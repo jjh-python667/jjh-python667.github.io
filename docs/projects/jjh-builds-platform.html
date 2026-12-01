@@ -6,22 +6,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>(function(){try{var k='jjh-theme',t=localStorage.getItem(k);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){}})();</script>
   <title>JJH Builds 平台 · 工匠的 GitHub 工坊</title>
-  <meta name="description" content="个人 AI 基础设施与代理管理平台：本机控制面、任务协议、Studio 工作台，以及隔离执行的安全边界。">
+  <meta name="description" content="我搭建的本地 AI 工作平台。通过 Studio 发起任务和回查运行状态，用同一追踪号串起模型选路、审批、执行与回执。">
   <link rel="canonical" href="https://jjh-python667.github.io/projects/jjh-builds-platform.html">
   <meta property="og:type" content="article">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="工匠的 GitHub 工坊">
   <meta property="og:title" content="JJH Builds 平台 · 工匠的 GitHub 工坊">
-  <meta property="og:description" content="个人 AI 基础设施与代理管理平台：本机控制面、任务协议、Studio 工作台，以及隔离执行的安全边界。">
+  <meta property="og:description" content="我搭建的本地 AI 工作平台。通过 Studio 发起任务和回查运行状态，用同一追踪号串起模型选路、审批、执行与回执。">
   <meta property="og:url" content="https://jjh-python667.github.io/projects/jjh-builds-platform.html">
   <meta property="og:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="JJH Builds 平台 · 工匠的 GitHub 工坊">
-  <meta name="twitter:description" content="个人 AI 基础设施与代理管理平台：本机控制面、任务协议、Studio 工作台，以及隔离执行的安全边界。">
+  <meta name="twitter:description" content="我搭建的本地 AI 工作平台。通过 Studio 发起任务和回查运行状态，用同一追踪号串起模型选路、审批、执行与回执。">
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-911b4e1eaddd.css">
+  <link rel="stylesheet" href="/assets/css/site-83a66230829d.css">
+
 
 
 
@@ -78,18 +79,57 @@
   </div>
 </div>
 
-  <main id="main" class="wrap detail-page" data-detail-root>
-    <div class="detail-hero"><div class="section-display" aria-hidden="true"><span class="display-inner">PROJECT / PLATFORM</span></div>
-      <p class="crumb"><a href="../index.html">首页</a> / <a href="../index.html#works">作品</a> / JJH Builds 平台</p>
-      <div class="card-top"><span class="status ">基础设施</span></div>
-      <h1>通道 A 返回 429，这次请求到底成没成？</h1>
-      <p class="detail-value">我打开「限流换路」的合成回放，从入口抄下 <code>trace_id = demo-route-01</code>。它贯穿整次请求，换通道后也能接着查。</p>
-      <div class="card-actions"><a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a><a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public">项目源码</a><a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.md">工作原理</a><a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.md">数据架构</a></div>
-    </div>
-    <div class="detail-sections detail-narrative">
-      <article><h2>我沿追踪号找到了两次尝试</h2><p>在入口往前走两步，通道 A 的第 1 次尝试返回 429。我再走一步，仍在路由节点，但通道已经换成 B，尝试次数变成 2。B 随后返回 200。最后一条回执把结果记成 <code>completed</code>，A 的限流记录也保留了下来。</p><p>对账时，我按追踪号查 <code>route_attempts</code> 的尝试明细，再查供应商回传的用量。这条合成回执给出了 <code>usage_source = official</code>，没有给出 token 数。我能确认用量来源，不能凭一个 200 推算消耗。</p></article>
-      <article><h2>什么时候给七维雷达再添一维</h2><p>以桥接可靠性为例，我先看桥接回执的样本数、动作覆盖和新鲜度。证据达标才把它作为第八维画进快照，同时记下首次激活时间。后面证据变旧，就标为待复验；之前的七维快照仍按当时的量表读。</p></article>
-      <article><h2>新进程健康了，我还要核一次源码指纹</h2><p>同一 Git 提交上，本机文件也可能有未提交的改动。我先核候选包的清单，再等同一个新 PID 连续通过健康检查，拿它实际报告的源码指纹和清单比对。最后确认发布指针仍指向预期旧版，才把流量切到这次发布。</p></article>
+  <main id="main" class="wrap detail-page platform-page" data-detail-root>
+    <header class="detail-hero">
+      <p class="crumb"><a href="../index.html">首页</a> / <a href="../index.html#works">作品</a> / JJH Builds</p>
+      <h1>JJH Builds 平台</h1>
+      <p class="detail-value">我给自己搭了一套本地 AI 工作平台。一次任务什么时候能执行、模型换过几次通道、结果从哪里来，都能在 Studio 和账本里接着查。</p>
+      <div class="card-actions">
+        <a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
+        <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public">项目源码</a>
+        <a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.md">工作原理</a>
+        <a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.md">数据架构</a>
+      </div>
+    </header>
+
+    <div class="platform-story">
+      <section aria-labelledby="platform-flow">
+        <h2 id="platform-flow">我怎样把一次任务串起来</h2>
+        <p>我希望过几天再回来看，仍能回答三个问题：谁批准了这次操作、执行停在哪一步、最后的结果有什么证据。我把这些状态集中到 Studio，并在后端分开记录任务、审批、路由和回执。</p>
+        <ol class="platform-flow">
+          <li><strong>在 Studio 发起</strong><p>控制面校验本机身份和项目范围，登记任务。任务号定位工作本身，追踪号串起这次执行留下的证据。</p></li>
+          <li><strong>审批后领取，暂停后续跑</strong><p>需要授权的任务由另一位合格的复核人决定。批准后 Worker 才能领取。执行中触发暂停时，可以写入检查点，恢复后从已有进度继续。</p></li>
+          <li><strong>选择模型通道并留痕</strong><p>我用可用性、延迟、失败情况、排队和冷却状态比较通道。每次尝试都留下通道和结果，供应商回传的用量按来源入账。</p></li>
+          <li><strong>回到工作台看结果</strong><p>任务状态、通知送达和审批决定各自留档。我用账本回答这次发生了什么，再把达到条件的证据汇入雷达和历史快照。</p></li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="platform-429">
+        <h2 id="platform-429">通道 A 返回 429，这次请求到底成没成？</h2>
+        <p>我打开「限流换路」的合成回放，记下 <code>trace_id = demo-route-01</code>。这是我在请求入口、尝试明细和最终回执之间对照的线索。</p>
+        <figure class="platform-case-image">
+          <img src="../assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" loading="lazy" decoding="async" alt="第 1 次尝试在模型路由节点留下通道 A 与 429">
+          <figcaption>合成回放 · 第 3 步记录了通道 A 的限流</figcaption>
+        </figure>
+        <p>我先在路由处看到 A 的第 1 次尝试返回 429。下一步还在同一个节点，通道变成 B，尝试次数变成 2。B 随后返回 200。末尾的回执把结果记为 <code>completed</code>，两次尝试都能沿原追踪号查到。</p>
+        <p>对账时，我到 <code>route_attempts</code> 核对用量和来源。样例中的 <code>usage_source = official</code> 表示采用供应商回传的用量。这份合成回执只展示来源字段，实际 token 数要看对应的用量记录。</p>
+      </section>
+
+      <section aria-labelledby="platform-decisions">
+        <h2 id="platform-decisions">我怎样判断证据已经够了</h2>
+        <div class="platform-decisions">
+          <article>
+            <h3>桥接可靠性什么时候进入雷达</h3>
+            <p>我先保留七维基线。桥接可靠性要等回执数量、动作覆盖和新鲜度都满足条件，才会第一次进图，并留下激活时间。工作流闭环和跨渠道计量各有自己的条件。</p>
+            <p>证据变旧时，我把已有维度标为待复验。读旧快照时，仍能看到当时用的量表和分数。</p>
+          </article>
+          <article>
+            <h3>新进程健康后为什么还要核指纹</h3>
+            <p>同一个 Git 提交可以有不同的本机源码字节。我在发布清单里绑定前端资源哈希和后端构建身份，先检查候选包，再等同一个新 PID 连续通过健康检查。</p>
+            <p>我用新进程实际报告的源码指纹核对发布清单，再确认发布指针仍指向预期旧版，最后切换版本。</p>
+          </article>
+        </div>
+      </section>
     </div>
   </main>
 

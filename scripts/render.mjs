@@ -4,28 +4,21 @@ import path from 'node:path';
 export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
-const date = value => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date(value));
-const names = { 'dealhunter': '全球羊毛情报中心', 'newsdesk': '资讯台 Newsdesk', 'antou-office-agent': '案头 ANTOU', 'personal-learning-agent': '学习搭子', 'yujiang-deepseek': '大肥鱼·雨酱',
-  'grokbot-workflow-notes': 'AI 工具工作流笔记', 'star-wars-mini': '星球大战 mini', 'python-learning': 'Python 学习记录' };
-
 export async function renderSite(directory, { requireIcp = false } = {}) {
   const config = JSON.parse(await readFile(path.join(directory, 'data/site.json'), 'utf8'));
-  const updates = JSON.parse(await readFile(path.join(directory, 'data/updates.json'), 'utf8'));
   const growth = JSON.parse(await readFile(path.join(directory, 'data/growth.json'), 'utf8'));
   const icp = config.icp_number.trim();
   if (requireIcp && !icp) throw new Error("Fill the approved ICP number in site/data/site.json before releasing to the Shanghai ECS.");
   if (icp && !/^[\u4e00-\u9fff]ICP备\d{6,12}号(?:-\d+)?$/.test(icp)) throw new Error('Check the ICP number in site/data/site.json');
   const e = escapeHtml;
-  const items = updates.items.slice(0, 3);
-  const latest = items[0];
-  const repoUrl = name => 'https://github.com/' + encodeURIComponent(config.github_user) + '/' + encodeURIComponent(name);
   const milestones = JSON.parse(await readFile(path.join(directory, 'data/milestones.json'), 'utf8'));
-  const delivery = item => '<time datetime="' + e(item.date) + '">' + e(item.date) +
-    '</time> · <a href="' + e(item.href) + '">' + e(item.summary) + '</a>';
-  const updateHtml = milestones.map(item => '<div class="update-item">' + delivery(item) + '</div>').join('');
-  const workbench = latest ? '<h2>工作台</h2><div class="wb-block"><p class="wb-label">最近在改进</p><a class="wb-update" href="' +
-    repoUrl(latest.name) + '" target="_blank" rel="noopener noreferrer"><span class="wb-name">' +
-    e(names[latest.name] || latest.name) + '</span><span class="wb-meta">更新于 ' + date(latest.pushed_at) + '</span></a></div>' : '';
+  const deliveryDate = item => '<time datetime="' + e(item.date) + '">' + e(item.date) + '</time>';
+  const updateHtml = milestones.map(item => '<article class="update-item">' + deliveryDate(item) +
+    '<div><h3><a href="' + e(item.href) + '">' + e(item.title) + '</a></h3><p>' +
+    e(item.summary) + '</p></div></article>').join('');
+  const latest = milestones[0];
+  const latestDelivery = latest ? deliveryDate(latest) + ' <a href="' + e(latest.href) + '">' +
+    e(latest.title) + '</a>' : '';
   const done = growth.done.map(item => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(item.date)) throw new Error('Invalid growth date');
     if (item.href && !/^(?:#works|projects\/[a-z0-9-]+\.html)$/.test(item.href)) throw new Error('Invalid growth link');
@@ -45,8 +38,7 @@ export async function renderSite(directory, { requireIcp = false } = {}) {
   html = html.slice(0, growthStart) + '<div class="growth-grid"><div class="panel"><h3>我正在做</h3>' + doing +
     '</div><div class="panel"><h3>已完成</h3><ol class="timeline">' + done + '</ol></div></div>\n' + html.slice(growthEnd);
   html = html.slice(0, updatesStart) + '<div class="updates">' + updateHtml + '</div>\n' + html.slice(updatesEnd);
-  html = html.replace(/(<aside class="workshop-card workbench[^"]*"[^>]*>)[\s\S]*?(<\/aside>)/g, '$1' + workbench + '$2');
-  html = html.replace('data-latest-delivery></p>', 'data-latest-delivery>' + delivery(milestones[0]) + '</p>');
+  html = html.replace('data-latest-delivery></p>', 'data-latest-delivery>' + latestDelivery + '</p>');
   await writeFile(indexPath, html);
   const files = ['index.html', '404.html', 'agent.html', ...(await readdir(path.join(directory, 'projects'))).filter(f => f.endsWith('.html')).map(f => 'projects/' + f)];
   for (const file of files) {
