@@ -100,3 +100,11 @@
   .platform-flow, .platform-decisions,
   .portfolio-home #updates .update-item { grid-template-columns: minmax(0, 1fr); }
 }
+
+#algorithms { scroll-margin-top: 6rem; }
+.algorithm-note { max-width: 52rem; margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+.platform-story .algorithm-example { padding: 1rem 1.25rem; border-left: 3px solid var(--accent); background: var(--bg-elevated); }
+.algorithm-note details { margin-block: 1rem .5rem; }
+.algorithm-note summary { cursor: pointer; padding-block: .4rem; font-weight: 600; }
+.algorithm-note pre { overflow-x: auto; padding: 1rem; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: .6rem; }
+.algo-source { font-size: .9rem; overflow-wrap: anywhere; }

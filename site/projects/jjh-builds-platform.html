@@ -87,6 +87,7 @@
       <div class="card-actions">
         <a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
         <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public">项目源码</a>
+        <a class="btn btn-secondary" href="#algorithms">看算法与算例</a>
         <a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.md">工作原理</a>
         <a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.md">数据架构</a>
       </div>
@@ -113,6 +114,51 @@
         </figure>
         <p>我先在路由处看到 A 的第 1 次尝试返回 429。下一步还在同一个节点，通道变成 B，尝试次数变成 2。B 随后返回 200。末尾的回执把结果记为 <code>completed</code>，两次尝试都能沿原追踪号查到。</p>
         <p>对账时，我到 <code>route_attempts</code> 核对用量和来源。样例中的 <code>usage_source = official</code> 表示采用供应商回传的用量。这份合成回执只展示来源字段，实际 token 数要看对应的用量记录。</p>
+      </section>
+
+      <section id="algorithms" aria-labelledby="algorithm-title">
+        <h2 id="algorithm-title">JJH Builds 里的算法怎样做决定</h2>
+        <p>下面挑了五处我在平台里用到的计算和判断。权重、阈值和代码取自同一版公开源码；算例使用假设输入，方便你自己复算。</p>
+        <article class="algorithm-note">
+          <h3>两条通道都可用，我怎么选</h3>
+          <p>我给每条候选通道计算六项贡献：延迟 25%、近期成功率 25%、空闲程度 20%、冷却恢复 15%、队列 10%、凭据 5%。正在冷却或缺少凭据时，候选资格会单独标为不可用。</p>
+          <p class="algorithm-example">假设通道的 P95 为 1000 ms、延迟指数移动平均为 500 ms。两项归一化后分别为 0.80 和 0.75，按 6∶4 混合得到 0.78。若成功率为 0.90、4 个并发位占了 2 个、冷却已恢复、排队延迟为 1000 ms 且凭据可用，总分是 0.25×0.78 + 0.25×0.90 + 0.20×0.50 + 0.15×1 + 0.10×0.50 + 0.05×1 = 0.77。</p>
+          <details><summary>展开源码片段</summary><pre><code>contributions = {name: round(WEIGHTS[name] * terms[name], 6) for name in WEIGHTS}
+total = round(sum(contributions.values()), 6)</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/route_health.py#L144-L145">route_health.py · 第 144–145 行</a>
+        </article>
+        <article class="algorithm-note">
+          <h3>429 之后，通道怎样重新参与选路</h3>
+          <p>冷却结束时间先决定候选资格。重新可用后，我按经过的时间逐步恢复冷却项的得分。短冷却的恢复窗口是 30 秒，窗口重置类是 300 秒。</p>
+          <p class="algorithm-example">假设短冷却刚结束 15 秒，恢复系数为 15 ÷ 30 = 0.5。通道已经可以参选，但冷却项只贡献 0.15 × 0.5 = 0.075。到第 30 秒，这一项才拿满 0.15。</p>
+          <details><summary>展开源码片段</summary><pre><code>if kind in RECOVERY_HORIZON and until_at is not None:
+    horizon = RECOVERY_HORIZON[kind]
+    recovered = min(1.0, max(0.0, (now - until_at) / horizon))
+    return recovered, True, &quot;recovering&quot; if recovered &lt; 1 else &quot;clear&quot;</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/route_health.py#L106-L109">route_health.py · 第 106–109 行</a>
+        </article>
+        <article class="algorithm-note">
+          <h3>一张七维快照，怎样算出分数和覆盖率</h3>
+          <p>我给七个维度分别设定观测项。以容错韧性为例，SQLite 完整性占 40%，租约健康占 20%，恢复探测占 40%。每项贡献都保留观测值、权重和新鲜度，可以从维度分数查回原始证据。</p>
+          <p class="algorithm-example">假设三项观测值都是 100，前两项新鲜，恢复探测的新鲜度系数为 0.5。总分为 40 + 20 + 20 = 80，当前有效期内的证据覆盖率是 60%。恢复探测仍有历史贡献，覆盖率只计入前两项。</p>
+          <details><summary>展开源码片段</summary><pre><code>score = round(sum(item[&quot;contribution&quot;] for item in evidence), 1)
+coverage = sum(item[&quot;weight&quot;] for item in evidence if item[&quot;status&quot;] == &quot;measured&quot;)</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/evolution_model.py#L221-L222">evolution_model.py · 第 221–222 行</a>
+        </article>
+        <article class="algorithm-note">
+          <h3>桥接、工作流和计量，什么时候能加进雷达</h3>
+          <p>我为三条新增轴设置了独立的激活条件。桥接至少要有 8 个新鲜样本，握手和任务各至少 3 个，覆盖至少 2 个节点，并检查超时、取消、换路回执。工作流至少要有 8 个终态任务，类别覆盖达到 75%，同时查恢复、取消和崩溃恢复的证据。</p>
+          <p class="algorithm-example">计量轴至少要有 12 个新鲜合格样本，四个通道各至少 2 个，官方用量覆盖至少 50%，追踪号匹配率至少 95%，还要有流式结束证据和至少 3 个新鲜的已标注中断样本。即使已有 12 个样本，只要它们都来自同一通道，这一轴仍待激活。</p>
+          <details><summary>展开源码片段</summary><pre><code>and fresh_usage_percent is not None and fresh_usage_percent &gt;= min_usage
+and match_st == &quot;measured&quot; and (match_val or 0) &gt;= 95
+and int_st in {&quot;measured&quot;, &quot;stale&quot;} and len(labeled_fresh) &gt;= spec[&quot;min_interrupt_samples&quot;]
+and all(len(by_slot[slot]) &gt;= spec[&quot;min_per_channel&quot;] for slot in CHANNEL_SLOTS)
+and explicit_fresh</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/radar_evolution.py#L1149-L1153">radar_evolution.py · 第 1149–1153 行</a>
+        </article>
+        <article class="algorithm-note">
+          <h3>有了雷达分数，我先补哪条证据</h3>
+          <p>我先从低于满分的维度里选出要处理的项。排序时，回落或滞后的维度会减去 10 个排序分。进入该维度后，再按证据缺口乘权重排序，生成下一项检查建议。</p>
+          <p class="algorithm-example">假设某维度得 82 分并被标为滞后，另一维得 76 分且状态平稳。排序键先比较 72 和 76，我会先检查 82 分的那一维。快照仍记录原来的 82 分。</p>
+          <details><summary>展开源码片段</summary><pre><code>ranked = sorted((axis for axis in axes if axis[&quot;score&quot;] &lt; 100),
+                key=lambda axis: (axis[&quot;score&quot;] - 10 * axis[&quot;lagging&quot;], axis[&quot;score&quot;]))</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/evolution_model.py#L233-L234">evolution_model.py · 第 233–234 行</a>
+        </article>
       </section>
 
       <section aria-labelledby="platform-decisions">
