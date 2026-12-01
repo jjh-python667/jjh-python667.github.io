@@ -215,6 +215,7 @@
     padding-inline-start: 16px;
   }
   .platform-toc ul { display: block; }
+  .platform-back-to-toc { display: none; }
 }
 
 @media (max-width: 820px) {
@@ -222,6 +223,11 @@
 }
 
 @media (max-width: 640px) {
+  .platform-toc a, .platform-back-to-toc a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
   .portfolio-home .platform-hero .hero { padding-block: 34px; }
   .portfolio-home .featured-grid.multi > .platform-feature,
   .platform-flow, .platform-decisions, .platform-brief, .platform-examples,
