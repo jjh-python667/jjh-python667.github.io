@@ -19,11 +19,11 @@ Public static portfolio for a first-year AI undergraduate. The lead project is *
 | 位置 | 内容 |
 | --- | --- |
 | 首屏 | 主项目 **JJH Builds 平台**、一键进入合成工作回放与平台案例页、最新公开交付提示、回放路径图 |
-| `#works` 精选作品 | 搜索、按标签筛选，以及按顺序排列的 7 个项目（JJH Builds 居首，学习搭子卡片内含可键盘操作的学习流程示意） |
+| `#works` 精选作品 | 搜索、按技术筛选。JJH Builds 居首，手机端其余项目按紧凑列表陈列，学习搭子保留可键盘操作的流程示意 |
 | `#updates` 近期交付 | 由 `site/data/milestones.json` 在构建时写入，汇总平台回放与各项目公开进展 |
 | `#growth` 成长记录 | 「我正在做」和「已完成」，由 `site/data/growth.json` 在构建时写入并链向站内项目页 |
 | `#about` 简介与工程说明 | 学习阶段自我介绍，以及无额外 npm 依赖静态构建、每日链接与无障碍巡检说明 |
-| `projects/jjh-builds-platform.html` | 主项目案例页：工作回放入口、429 换路对账、五段可展开算法算例（链到公开仓源码行号）、沿用作品集主题的[工作原理](https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio)与[数据架构](https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio)、独立模块示例与按日期开发记录 |
+| `projects/jjh-builds-platform.html` | 页内目录直达 429 合成回放、五段算法算例、沿用作品集主题的[工作原理](https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio)与[数据架构](https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio)、独立模块示例、公开源码和开发记录。算例保留公开源码行号，记录附有证据和验证范围 |
 | `agent.html` | 学习空间：固定讲解 / 答题示例；邀请试用写明准备中 |
 | `404.html` | 未找到页面 |
 
@@ -78,6 +78,7 @@ GitHub Pages 从 `docs/` 发布。不要在本仓库里存放私有凭据或其�
 ## 巡检
 
 `npm run patrol` 是本地 dry-run：请求线上地址，生成报告，不打开 issue，也不读取令牌。
+在 Windows 上可通过 `CHROME_PATH` 指定用于 Lighthouse 的 Chromium 浏览器。
 
 GitHub Actions 工作流 `.github/workflows/site-patrol.yml`：
 

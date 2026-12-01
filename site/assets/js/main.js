@@ -243,6 +243,7 @@
     function setStep(btn) {
       var key = btn.getAttribute("data-flow-step");
       currentKey = key;
+      panel.setAttribute("aria-labelledby", btn.id);
       var idx = stepIndex(key);
       steps.forEach(function (s, i) {
         var on = s === btn;
@@ -582,13 +583,14 @@
     }
   }
 
+  var themeTimer;
   function applyTheme(theme, persist) {
     if (theme !== "light" && theme !== "dark") return;
-    if (!reduceMotion) {
+    if (!reduceMotion && document.documentElement.dataset.theme !== theme) {
       document.documentElement.classList.add("theme-animating");
-      window.setTimeout(function () {
+      window.clearTimeout(themeTimer);
+      themeTimer = window.setTimeout(function () {
         document.documentElement.classList.remove("theme-animating");
-        clearOverlayResidue();
       }, 200);
     }
     document.documentElement.setAttribute("data-theme", theme);
@@ -728,21 +730,8 @@
     }
 
 
-    var filterAnimations = new WeakMap();
-    document.addEventListener("jjh:motionchange", function (event) {
-      if (!event.detail.reduced) return;
-      grid.querySelectorAll(".card[data-tags]").forEach(function (card) {
-        var animation = filterAnimations.get(card);
-        if (animation) animation.cancel();
-      });
-    });
-    function applyProjectFilters() {
-      var previous = new Map();
-      grid.querySelectorAll(".card[data-tags]").forEach(function (card) {
-        var animation = filterAnimations.get(card);
-        if (animation) animation.cancel();
-        if (!card.classList.contains("is-filtered-out")) previous.set(card, card.getBoundingClientRect());
-      });
+    function applyProjectFilters(withFeedback) {
+      grid.classList.toggle("is-filtering", withFeedback);
       var query = searchInput ? searchInput.value.trim().toLocaleLowerCase() : "";
       var visible = 0;
       grid.querySelectorAll(".card[data-tags]").forEach(function (card) {
@@ -751,6 +740,7 @@
         var matchesText = !query || card.textContent.toLocaleLowerCase().includes(query);
         var show = matchesTag && matchesText;
         card.classList.toggle("is-filtered-out", !show);
+        card.inert = !show;
         if (show) visible += 1;
       });
       if (emptyEl) {
@@ -759,29 +749,14 @@
       }
       if (projectCount) projectCount.textContent = visible + " 个作品";
       if (clearSearch) clearSearch.disabled = !query;
-      if (!reduceMotion && Element.prototype.animate) {
-        grid.querySelectorAll(".card[data-tags]:not(.is-filtered-out)").forEach(function (card) {
-          var before = previous.get(card), after = card.getBoundingClientRect();
-          if (after.bottom < 0 || after.top > innerHeight) return;
-          var dx = before ? before.left - after.left : 0, dy = before ? before.top - after.top : 12;
-          if (before && Math.abs(dx) + Math.abs(dy) < 1) return;
-          // Keep the visual transition local when a filter removes a tall project.
-          dy = Math.max(-60, Math.min(60, dy));
-          dx = Math.max(-60, Math.min(60, dx));
-          filterAnimations.set(card, card.animate([
-            { opacity: before ? 1 : 0, transform: "translate(" + dx + "px," + dy + "px)" },
-            { opacity: 1, transform: "translate(0,0)" }
-          ], { duration: 360, easing: motionSpec.entrance }));
-        });
-      }
     }
-    if (searchInput) searchInput.addEventListener("input", applyProjectFilters);
+    if (searchInput) searchInput.addEventListener("input", function () { applyProjectFilters(true); });
     if (clearSearch) clearSearch.addEventListener("click", function () {
       searchInput.value = "";
-      applyProjectFilters();
+      applyProjectFilters(true);
       searchInput.focus();
     });
-    applyProjectFilters();
+    applyProjectFilters(false);
     setFilterCollapsed(true);
     if (filterToggle) {
       filterToggle.addEventListener("click", function () {
@@ -804,7 +779,7 @@
       filterRoot.querySelectorAll("[data-filter-tag]").forEach(function (b) {
         b.setAttribute("aria-pressed", b === btn ? "true" : "false");
       });
-      applyProjectFilters();
+      applyProjectFilters(true);
       updateFilterCurrent(tag, label);
       /* After picking a tag on mobile, collapse and keep current condition visible */
       if (!filterIsDesktop()) {

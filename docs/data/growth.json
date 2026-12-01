@@ -5,8 +5,8 @@
       "description": "补充更多合成回放场景与对照说明；本机控制面配置、密钥和未脱敏运行数据继续留在本地。"
     },
     {
-      "title": "跟进优惠门户推荐榜与资讯台登录审阅",
-      "description": "Deal Hunter 首页推荐榜（PR #4）与资讯台 GitHub 登录整合（PR #5）仍在 GitHub 审阅，下一步验证缓存与响应耗时。"
+      "title": "跟进资讯台 GitHub 登录整合审阅",
+      "description": "资讯台 GitHub 登录整合（PR #5）仍在审阅。"
     },
     {
       "title": "补齐案头与学习搭子的实机验收",
@@ -29,7 +29,7 @@
     {
       "date": "2026-11-15",
       "title": "修复优惠门户在 Workers 上的 GitHub 登录重定向",
-      "description": "门户首页、AI 与云服务频道上线后，将 Workers 上的 GitHub 登录改为手动处理重定向；首页推荐榜仍在审阅中。",
+      "description": "门户首页、AI 与云服务频道上线后，将 Workers 上的 GitHub 登录改为手动处理重定向。",
       "href": "projects/dealhunter.html"
     },
     {
