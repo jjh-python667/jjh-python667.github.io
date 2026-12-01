@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-02
+
+- Added a case study contents list with jump links to the replay, algorithms, themed documents, module examples, public source, and development log.
+- Documented two routing and evidence decisions alongside the examples, and added scope notes to each algorithm example and development entry.
+- Formatted secondary projects as compact rows on phones while retaining the keyboard-operated learning demo. Shortened filter, theme, and disclosure feedback, and added one subtle shimmer to the case study replay button. These effects respect reduced motion.
+- Corrected the Deal Hunter recommendation proposal's status across the homepage, growth log, and project page.
+- Fixed Lighthouse startup when running the patrol through npm on Windows.
+
 ## 2026-12-01
 
 - Set **JJH Builds** as the lead project across the portfolio homepage, case study (`projects/jjh-builds-platform.html`), command palette, and bilingual `README.md` (`1.3.0`), matching the seven featured items on `#works`.

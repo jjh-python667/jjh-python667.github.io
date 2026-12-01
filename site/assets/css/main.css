@@ -2313,7 +2313,8 @@ body:not(.cmdk-open) {
 /* Theme transition — skipped under reduced-motion (global rule already kills transitions) */
 html.theme-animating body,
 html.theme-animating .card,
-html.theme-animating .site-header {
+html.theme-animating .site-header,
+html.theme-animating .algorithm-note pre {
   transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
 }
 

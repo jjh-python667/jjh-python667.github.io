@@ -110,7 +110,7 @@
   <div class="flow-steps" role="tablist" aria-label="学习流程步骤">
     <button type="button" class="flow-step is-active" role="tab" id="flow-tab-explain" data-flow-step="explain" aria-selected="true" aria-controls="flow-panel" tabindex="0">讲解</button><span class="flow-arrow" data-flow-arrow="0" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-quiz" data-flow-step="quiz" aria-selected="false" aria-controls="flow-panel" tabindex="-1">出题</button><span class="flow-arrow" data-flow-arrow="1" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-answer" data-flow-step="answer" aria-selected="false" aria-controls="flow-panel" tabindex="-1">答题</button><span class="flow-arrow" data-flow-arrow="2" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-continue" data-flow-step="continue" aria-selected="false" aria-controls="flow-panel" tabindex="-1">继续</button>
   </div>
-  <div class="flow-panel" id="flow-panel" role="tabpanel" tabindex="-1" data-flow-panel></div>
+  <div class="flow-panel" id="flow-panel" role="tabpanel" aria-labelledby="flow-tab-explain" tabindex="-1" data-flow-panel></div>
   <div class="flow-live visually-hidden" data-flow-live aria-live="polite" aria-atomic="true"></div>
   <div class="flow-actions" data-flow-actions></div>
   <p class="flow-hint">可点步骤跳转，也可按「下一步」顺序体验 · 答错可重试 · 方向键移动焦点，Enter/空格激活</p>

@@ -579,8 +579,9 @@ function nodeSupportsLighthouse() {
 }
 
 async function runLighthouse(url, outputPath, chromePath) {
+  const npmCli = process.platform === 'win32' && process.env.npm_execpath;
   const args = [
-    '--yes',
+    ...(npmCli ? [npmCli, 'exec', '--yes', '--'] : ['--yes']),
     LIGHTHOUSE_SPEC,
     url,
     '--quiet',
@@ -592,15 +593,17 @@ async function runLighthouse(url, outputPath, chromePath) {
     '--max-wait-for-load=60000',
   ];
   const env = { ...process.env, CHROME_PATH: chromePath || process.env.CHROME_PATH || '' };
-  const child = spawn('npx', args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(npmCli ? process.execPath : 'npx', args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let stderr = '';
   child.stderr.on('data', chunk => {
     stderr = (stderr + chunk.toString()).slice(-2000);
   });
   child.stdout.on('data', () => {});
   const timer = setTimeout(() => child.kill('SIGKILL'), 180000);
-  const code = await new Promise(resolve => child.on('close', resolve));
-  clearTimeout(timer);
+  const code = await new Promise((resolve, reject) => {
+    child.once('close', resolve);
+    child.once('error', reject);
+  }).finally(() => clearTimeout(timer));
   if (code !== 0) throw new Error(`Lighthouse 退出码 ${code}${stderr ? '：' + stderr.trim().slice(-500) : ''}`);
   const json = JSON.parse(await readFile(outputPath, 'utf8'));
   return json;

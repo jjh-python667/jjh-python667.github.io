@@ -20,7 +20,7 @@
   // Register leaf modules; a card's controls never receive separate arrival transforms.
   var selectors = [
     ".hero-copy", ".creative-stage", ".workbench-desktop", ".workbench-mobile", ".preview-project",
-    ".section-head", ".project-search-row", "[data-works-filter]", ".card[data-project]",
+    ".section-head", ".project-search-row", "[data-works-filter]",
     ".update-item", ".sync-bar", ".growth-grid > .panel:first-child", ".growth-grid > .panel:last-child > h3", ".timeline-item",
     ".about > .section-display", ".about > p", ".detail-hero", ".agent-launch-card", ".agent-feature-list",
     ".agent-demo-grid > .cover-flow", ".demo-companion", ".agent-progress-card", ".detail-shot",
@@ -34,7 +34,7 @@
     registry.push(node);
   });
   // Glow surfaces are independent, non-interactive border masks.
-  document.querySelectorAll(".card[data-project], .creative-stage, .workshop-card, .preview-project, .updates, .panel, .agent-launch-card, .agent-feature-list, .demo-companion, .agent-progress-card, .detail-shot, .detail-lead-card, .detail-sections > article, .agent-demo-grid > .cover-flow").forEach(function (node) {
+  document.querySelectorAll(".creative-stage, .workshop-card, .preview-project, .updates, .panel, .agent-launch-card, .agent-feature-list, .demo-companion, .agent-progress-card, .detail-shot, .detail-lead-card, .detail-sections > article, .agent-demo-grid > .cover-flow").forEach(function (node) {
     node.classList.add("glow-surface");
     var glow = document.createElement("span");
     glow.className = "surface-glow";

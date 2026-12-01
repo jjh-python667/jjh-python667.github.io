@@ -87,15 +87,23 @@
       <h1>JJH Builds 平台</h1>
       <p class="detail-value">我给自己搭了一套本地 AI 工作平台。一次任务什么时候能执行、模型换过几次通道、结果从哪里来，都能在 Studio 和账本里接着查。</p>
       <div class="card-actions">
-        <a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
+        <a class="btn btn-primary platform-replay-cta" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
         <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public">项目源码</a>
-        <a class="btn btn-secondary" href="#algorithms">看算法与算例</a>
-        <a class="btn btn-secondary" href="https://github.com/jjh-python667/platform-module-examples">跑模块示例</a>
-        <a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio">工作原理</a>
-        <a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio">数据架构</a>
-        <a class="btn btn-ghost" href="#dev-log">开发记录</a>
       </div>
     </header>
+
+    <nav class="platform-toc" aria-labelledby="platform-toc-title">
+      <h2 id="platform-toc-title">本页目录</h2>
+      <ul>
+        <li><a href="#platform-flow">任务流程</a></li>
+        <li><a href="#platform-429">工作回放与 429 换路</a></li>
+        <li><a href="#algorithms">算法与算例</a></li>
+        <li><a href="#platform-docs">工作原理与数据架构</a></li>
+        <li><a href="#module-examples">跑模块示例</a></li>
+        <li><a href="#platform-source">公开源码</a></li>
+        <li><a href="#dev-log">开发记录</a></li>
+      </ul>
+    </nav>
 
     <div class="platform-story">
       <section aria-label="问题、做法与价值">
@@ -107,7 +115,7 @@
       </section>
 
       <section aria-labelledby="platform-flow">
-        <h2 id="platform-flow">我怎样把一次任务串起来</h2>
+        <h2 id="platform-flow" tabindex="-1">我怎样把一次任务串起来</h2>
         <p>我希望过几天再回来看，仍能回答三个问题：谁批准了这次操作、执行停在哪一步、最后的结果有什么证据。我把这些状态集中到 Studio，并在后端分开记录任务、审批、路由和回执。</p>
         <ol class="platform-flow">
           <li><strong>在 Studio 发起</strong><p>控制面校验本机身份和项目范围，登记任务。任务号定位工作本身，追踪号串起这次执行留下的证据。</p></li>
@@ -118,7 +126,7 @@
       </section>
 
       <section aria-labelledby="platform-429">
-        <h2 id="platform-429">通道 A 返回 429，这次请求到底成没成？</h2>
+        <h2 id="platform-429" tabindex="-1">通道 A 返回 429，这次请求到底成没成？</h2>
         <p>我打开「限流换路」的合成回放，记下 <code>trace_id = demo-route-01</code>。这是我在请求入口、尝试明细和最终回执之间对照的线索。</p>
         <figure class="platform-case-image">
           <img src="../assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" loading="lazy" decoding="async" alt="第 1 次尝试在模型路由节点留下通道 A 与 429">
@@ -126,15 +134,17 @@
         </figure>
         <p>我先在路由处看到 A 的第 1 次尝试返回 429。下一步还在同一个节点，通道变成 B，尝试次数变成 2。B 随后返回 200。末尾的回执把结果记为 <code>completed</code>，两次尝试都能沿原追踪号查到。</p>
         <p>对账时，我到 <code>route_attempts</code> 核对用量和来源。样例中的 <code>usage_source = official</code> 表示采用供应商回传的用量。这份合成回执只展示来源字段，实际 token 数要看对应的用量记录。</p>
+        <p><a href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>，选择「限流换路」对照这两次尝试。</p>
       </section>
 
-      <section id="algorithms" aria-labelledby="algorithm-title">
+      <section id="algorithms" aria-labelledby="algorithm-title" tabindex="-1">
         <h2 id="algorithm-title">JJH Builds 里的算法怎样做决定</h2>
         <p>下面挑了五处我在平台里用到的计算和判断。权重、阈值和代码取自同一版公开源码；算例使用假设输入，方便你自己复算。</p>
         <article class="algorithm-note">
           <h3>两条通道都可用，我怎么选</h3>
           <p>我给每条候选通道计算六项贡献：延迟 25%、近期成功率 25%、空闲程度 20%、冷却恢复 15%、队列 10%、凭据 5%。正在冷却或缺少凭据时，候选资格会单独标为不可用。</p>
           <p class="algorithm-example">假设通道的 P95 为 1000 ms、延迟指数移动平均为 500 ms。两项归一化后分别为 0.80 和 0.75，按 6∶4 混合得到 0.78。若成功率为 0.90、4 个并发位占了 2 个、冷却已恢复、排队延迟为 1000 ms 且凭据可用，总分是 0.25×0.78 + 0.25×0.90 + 0.20×0.50 + 0.15×1 + 0.10×0.50 + 0.05×1 = 0.77。</p>
+          <p class="platform-limit">这里的 0.77 只对应这组假设输入，线上选路效果需要实测。</p>
           <details><summary>展开源码片段</summary><pre><code>contributions = {name: round(WEIGHTS[name] * terms[name], 6) for name in WEIGHTS}
 total = round(sum(contributions.values()), 6)</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/route_health.py#L144-L145">route_health.py · 第 144–145 行</a>
         </article>
@@ -142,6 +152,7 @@ total = round(sum(contributions.values()), 6)</code></pre></details><a class="al
           <h3>429 之后，通道怎样重新参与选路</h3>
           <p>冷却结束时间先决定候选资格。重新可用后，我按经过的时间逐步恢复冷却项的得分。短冷却的恢复窗口是 30 秒，窗口重置类是 300 秒。</p>
           <p class="algorithm-example">假设短冷却刚结束 15 秒，恢复系数为 15 ÷ 30 = 0.5。通道已经可以参选，但冷却项只贡献 0.15 × 0.5 = 0.075。到第 30 秒，这一项才拿满 0.15。</p>
+          <p class="platform-limit">这个时间窗用于平台内部评分，供应商实际恢复时刻还要看下一次请求回执。</p>
           <details><summary>展开源码片段</summary><pre><code>if kind in RECOVERY_HORIZON and until_at is not None:
     horizon = RECOVERY_HORIZON[kind]
     recovered = min(1.0, max(0.0, (now - until_at) / horizon))
@@ -151,6 +162,7 @@ total = round(sum(contributions.values()), 6)</code></pre></details><a class="al
           <h3>一张七维快照，怎样算出分数和覆盖率</h3>
           <p>我给七个维度分别设定观测项。以容错韧性为例，SQLite 完整性占 40%，租约健康占 20%，恢复探测占 40%。每项贡献都保留观测值、权重和新鲜度，可以从维度分数查回原始证据。</p>
           <p class="algorithm-example">假设三项观测值都是 100，前两项新鲜，恢复探测的新鲜度系数为 0.5。总分为 40 + 20 + 20 = 80，当前有效期内的证据覆盖率是 60%。恢复探测仍有历史贡献，覆盖率只计入前两项。</p>
+          <p class="platform-limit">60% 是该维度当前证据的权重占比。生产可用性需要另做测量。</p>
           <details><summary>展开源码片段</summary><pre><code>score = round(sum(item[&quot;contribution&quot;] for item in evidence), 1)
 coverage = sum(item[&quot;weight&quot;] for item in evidence if item[&quot;status&quot;] == &quot;measured&quot;)</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/evolution_model.py#L221-L222">evolution_model.py · 第 221–222 行</a>
         </article>
@@ -158,6 +170,7 @@ coverage = sum(item[&quot;weight&quot;] for item in evidence if item[&quot;statu
           <h3>桥接、工作流和计量，什么时候能加进雷达</h3>
           <p>我为三条新增轴设置了独立的激活条件。桥接至少要有 8 个新鲜样本，握手和任务各至少 3 个，覆盖至少 2 个节点，并检查超时、取消、换路回执。工作流至少要有 8 个终态任务，类别覆盖达到 75%，同时查恢复、取消和崩溃恢复的证据。</p>
           <p class="algorithm-example">计量轴至少要有 12 个新鲜合格样本，四个通道各至少 2 个，官方用量覆盖至少 50%，追踪号匹配率至少 95%，还要有流式结束证据和至少 3 个新鲜的已标注中断样本。即使已有 12 个样本，只要它们都来自同一通道，这一轴仍待激活。</p>
+          <p class="platform-limit">这个算例只演示单通道样本触发的门槛；不同环境的计量完整性要按各自回执核查。</p>
           <details><summary>展开源码片段</summary><pre><code>and fresh_usage_percent is not None and fresh_usage_percent &gt;= min_usage
 and match_st == &quot;measured&quot; and (match_val or 0) &gt;= 95
 and int_st in {&quot;measured&quot;, &quot;stale&quot;} and len(labeled_fresh) &gt;= spec[&quot;min_interrupt_samples&quot;]
@@ -168,6 +181,7 @@ and explicit_fresh</code></pre></details><a class="algo-source" href="https://gi
           <h3>有了雷达分数，我先补哪条证据</h3>
           <p>我先从低于满分的维度里选出要处理的项。排序时，回落或滞后的维度会减去 10 个排序分。进入该维度后，再按证据缺口乘权重排序，生成下一项检查建议。</p>
           <p class="algorithm-example">假设某维度得 82 分并被标为滞后，另一维得 76 分且状态平稳。排序键先比较 72 和 76，我会先检查 82 分的那一维。快照仍记录原来的 82 分。</p>
+          <p class="platform-limit">排序只给出先查哪项的建议，具体故障原因还要看该维度的原始证据。</p>
           <details><summary>展开源码片段</summary><pre><code>ranked = sorted((axis for axis in axes if axis[&quot;score&quot;] &lt; 100),
                 key=lambda axis: (axis[&quot;score&quot;] - 10 * axis[&quot;lagging&quot;], axis[&quot;score&quot;]))</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/evolution_model.py#L233-L234">evolution_model.py · 第 233–234 行</a>
         </article>
@@ -175,6 +189,10 @@ and explicit_fresh</code></pre></details><a class="algo-source" href="https://gi
 
       <section aria-labelledby="platform-decisions">
         <h2 id="platform-decisions">我怎样判断证据已经够了</h2>
+        <ul class="platform-routing-decisions">
+          <li><strong>先判断候选资格，再比较分数。</strong> 冷却中的通道退出候选，剩余通道再比较六项贡献。用上面的 0.77 算例复算权重，再对照<a href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/route_health.py#L144-L145">公开评分源码</a>。</li>
+          <li><strong>换路时保留原追踪号。</strong> <a href="#platform-429">429 合成回放</a>可按同一个追踪号查到 A 的 429、B 的 200 和最终完成回执，复核时能看出哪次尝试交付了结果。</li>
+        </ul>
         <div class="platform-decisions">
           <article>
             <h3>桥接可靠性什么时候进入雷达</h3>
@@ -189,9 +207,24 @@ and explicit_fresh</code></pre></details><a class="algo-source" href="https://gi
         </div>
       </section>
 
-      <section id="module-examples" aria-labelledby="module-examples-title">
+      <section id="platform-docs" aria-labelledby="platform-docs-title" tabindex="-1">
+        <h2 id="platform-docs-title">工作原理与数据架构</h2>
+        <p>用工作原理看一次任务怎样发起和结束，再用数据架构核对任务、尝试和回执如何关联。</p>
+        <div class="card-actions platform-section-actions">
+          <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio">工作原理</a>
+          <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio">数据架构</a>
+        </div>
+        <h3 class="platform-docs-decisions">公开展示的设计决定</h3>
+        <ul>
+          <li><strong>用静态 Pages 发布案例与文档。</strong> 读者可直接打开 HTML，<a href="#platform-429">合成回放</a>也能逐步查看，本机控制面可以单独运行。</li>
+          <li><strong>文档沿用作品集主题。</strong> 从本案进入文档时带上 <code>from=portfolio</code>，同源页面读取作品集的主题设置。改动见<a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/9">作品集 PR #9</a>。</li>
+          <li><strong>案例的源码入口指向脱敏公开仓。</strong> 用<a href="#algorithms">五个算例</a>里的固定提交行号对照当时的计算，再到<a href="#platform-source">公开源码</a>查看当前版本。</li>
+        </ul>
+      </section>
+
+      <section id="module-examples" aria-labelledby="module-examples-title" tabindex="-1">
         <h2 id="module-examples-title">可本地运行的独立模块示例</h2>
-        <p>我把上面两处判断抽成独立的中文示例仓库 <a href="https://github.com/jjh-python667/platform-module-examples">platform-module-examples</a>：<strong>全部使用合成数据、无需启动完整控制面即可在本地直接运行，并附带自动化测试</strong>。</p>
+        <p>我把雷达升维和构建指纹抽成独立的中文示例仓库 <a href="https://github.com/jjh-python667/platform-module-examples">platform-module-examples</a>。两项示例使用合成数据，可单独在本地运行，并附带自动化测试。</p>
         <div class="platform-examples">
           <article class="platform-example-card">
             <h3>动态能力雷达（Node.js 22.18+）</h3>
@@ -212,7 +245,13 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
         </div>
       </section>
 
-      <section id="dev-log" aria-labelledby="dev-log-title">
+      <section id="platform-source" aria-labelledby="platform-source-title" tabindex="-1">
+        <h2 id="platform-source-title">公开源码</h2>
+        <p>平台公开仓提供脱敏源码快照、中文文档与合成回放。要核对算例所用的版本，可从<a href="#algorithms">算法与算例</a>进入固定提交的源码行号。</p>
+        <p><a href="https://github.com/jjh-python667/jjh-builds-platform-public">打开 JJH Builds 脱敏公开仓</a></p>
+      </section>
+
+      <section id="dev-log" aria-labelledby="dev-log-title" tabindex="-1">
         <h2 id="dev-log-title">公开开发与交付记录</h2>
         <p>以下记录按日期汇总已公开的脱敏快照、合成回放、文档与作品集改动；本机私有运行环境与未脱敏数据不进入公开仓库。</p>
         <ol class="platform-log">
@@ -221,6 +260,7 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
             <div>
               <strong>原理与数据架构文档跟随作品集主题切换</strong>
               <p>从案例页进入「工作原理」与「数据架构」时携带 <code>from=portfolio</code>，直接打开沿用本站浅色/深色主题的公开 HTML 文档。</p>
+              <p class="platform-limit">主题继承覆盖从作品集进入的同源文档；直接打开文档时使用文档自己的样式。</p>
               <div class="platform-log-links"><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/9">作品集 PR #9</a><a href="https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio">工作原理</a><a href="https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio">数据架构</a></div>
             </div>
           </li>
@@ -229,6 +269,7 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
             <div>
               <strong>补齐五段平台算法算例与公开源码行号对照</strong>
               <p>拆解路由健康评分、429 冷却恢复、七维快照覆盖率、雷达十维激活条件和滞后维度排序，使用假设输入便于复算。</p>
+              <p class="platform-limit">算例检验固定版本的计算逻辑，实际延迟和覆盖率需要运行数据。</p>
               <div class="platform-log-links"><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/8">作品集 PR #8</a><a href="#algorithms">查看本页算例</a></div>
             </div>
           </li>
@@ -237,6 +278,7 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
             <div>
               <strong>将 JJH Builds 放上作品集首屏主位并接入工作回放</strong>
               <p>在作品集首页提供一键进入合成工作回放的入口，并在案例页以 <code>trace_id = demo-route-01</code> 串起一次 429 换路对账。</p>
+              <p class="platform-limit">通道名、追踪号和回执都是演示值，真实供应商回执保留在本机。</p>
               <div class="platform-log-links"><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/5">作品集 PR #5</a><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/6">PR #6</a><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/7">PR #7</a></div>
             </div>
           </li>
@@ -244,7 +286,8 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
             <time datetime="2026-12-01">2026-12-01</time>
             <div>
               <strong>改进工作可视网排障文案与手机端回放提示</strong>
-              <p>在手机回放控件旁直接显示当前步骤与异常，切换模型通道或新增雷达维度时即时标出变化（回放基于合成数据，非生产流量）。</p>
+              <p>在手机回放控件旁直接显示当前步骤与异常，切换模型通道或新增雷达维度时即时标出变化。</p>
+              <p class="platform-limit">手机端提示展示的是选定合成场景里的步骤和异常。</p>
               <div class="platform-log-links"><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/3">公开平台仓 PR #3</a><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/4">PR #4</a><a href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a></div>
             </div>
           </li>
@@ -253,6 +296,7 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
             <div>
               <strong>发布脱敏公开仓、中文工作原理文档与四种合成回放</strong>
               <p>整理任务账本、路由回执与快照关系说明，上线请求交付、独立审批、限流换路和雷达升维四种分步回放。</p>
+              <p class="platform-limit">公开快照使用示例身份和账本记录；真实任务、审批人与用量记录保留在本机。</p>
               <div class="platform-log-links"><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/1">公开平台仓 PR #1</a><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/2">PR #2</a><a href="https://github.com/jjh-python667/jjh-builds-platform-public">公开平台仓源码</a></div>
             </div>
           </li>
@@ -261,6 +305,7 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
             <div>
               <strong>公开独立模块示例仓与首版平台脱敏案例页</strong>
               <p>将动态能力雷达与后端构建指纹整理成带本地测试的中文示例，并在作品集上线首版 JJH Builds 平台介绍页。</p>
+              <p class="platform-limit">模块测试覆盖示例输入和局部规则，平台联调需要完整运行环境。</p>
               <div class="platform-log-links"><a href="https://github.com/jjh-python667/platform-module-examples">模块示例仓</a><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/4">作品集 PR #4</a></div>
             </div>
           </li>

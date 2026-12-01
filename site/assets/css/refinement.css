@@ -223,7 +223,10 @@ body { text-rendering: optimizeLegibility; }
 .portfolio-home .section-head p { font-size: 12px; }
 .portfolio-home .section { scroll-margin-top: 88px; }
 .portfolio-home .featured-grid { gap: 24px; }
-.portfolio-home .card-interactive { transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease; }
+.portfolio-home .card-interactive {
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 180ms ease,
+    background-color 180ms ease, color 180ms ease;
+}
 .portfolio-home .card h3 { letter-spacing: -.02em; }
 .portfolio-home .about { border-top: 1px solid var(--border); margin-top: 28px; padding-block: 35px; }
 .portfolio-home .about p { max-width: 48em; }
@@ -327,7 +330,7 @@ body { text-rendering: optimizeLegibility; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .stage-ticket:hover { transform: translateY(-4px) rotate(0); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); box-shadow: 0 13px 30px rgba(33, 55, 104, .12); color: var(--text); }
   .preview-project:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); box-shadow: var(--refined-shadow); color: var(--text); }
-  .portfolio-home .card-interactive:hover { transform: translateY(-4px); box-shadow: var(--refined-shadow); }
+  .portfolio-home .card-interactive:hover { transform: translateY(-2px); box-shadow: var(--refined-shadow); }
 }
 @media (prefers-reduced-motion: reduce) {
   .site-header, .stage-core, .stage-ticket, .preview-project, .portfolio-home .card-interactive { transition: none; }
