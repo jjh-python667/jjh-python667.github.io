@@ -68,6 +68,8 @@
   <div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="命令板" tabindex="-1">
     <div class="cmdk-head"><strong>快速跳转</strong><span class="hint" style="margin-left:auto;color:var(--text-muted);font-size:0.8rem">Esc 关闭</span></div>
     <ul class="cmdk-list" role="listbox" aria-label="命令">
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="projects/jjh-builds-platform.html" aria-selected="false">JJH Builds 案例<span class="hint">主项目</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://jjh-python667.github.io/jjh-builds-platform-public/" data-external="1" aria-selected="false">打开工作回放<span class="hint">合成回放</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="index.html#works" aria-selected="false">精选作品<span class="hint">#works</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="index.html#updates" aria-selected="false">最近动态<span class="hint">#updates</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="index.html#growth" aria-selected="false">成长记录<span class="hint">#growth</span></button></li>
@@ -109,7 +111,7 @@
 <article class="card card-interactive platform-feature" data-project="jjh-builds-platform" data-tags="Python,TypeScript,SQLite,Local control plane,Task protocol,Agent orchestration" style="--vt-title: vt-title-jjh-builds-platform;">
   <div>
     <h3><a class="card-title-link" href="projects/jjh-builds-platform.html">JJH Builds 平台</a></h3>
-    <p class="platform-feature-summary">我把一次 AI 请求拆成可以回查的过程。发起时有任务号，执行中有状态和检查点，结束后能沿追踪号查到每次尝试和供应商回执。</p>
+    <p class="platform-feature-summary">我把一次 AI 请求拆成可以回查的过程。发起时有任务号，执行中有状态和检查点，结束后能沿追踪号查到每次尝试和供应商回执；公开页提供合成工作回放、五段源码算例与可本地测试的模块示例。</p>
     <div class="card-actions">
       <a class="btn btn-primary card-detail-link" href="projects/jjh-builds-platform.html">阅读平台案例</a>
       <a class="btn btn-secondary" href="projects/jjh-builds-platform.html#algorithms">看算法与算例</a>
@@ -126,7 +128,7 @@
   <div class="card-body"><div class="card-top"><span class="status">门户版已上线</span></div>
   <h3><a class="card-title-link" href="projects/dealhunter.html">全球羊毛情报中心<span class="card-en">Deal Hunter · Read the conditions.</span></a></h3>
   <p class="summary">把 AI 工具、云服务、学生资源与数字优惠汇集起来：中文简介、原文对照、分类筛选、本机收藏与分页。</p>
-  <p class="card-use">公开优惠门户：今日精选、AI 与云服务频道、可分享的详情页和条件筛选。</p>
+  <p class="card-use">先看中文简介、再核对原文条件；今日精选与 AI / 云服务频道已上线，本机 44 项测试通过，推荐榜审阅中。</p>
   <ul class="tags"><li>TypeScript</li><li>Cloudflare</li><li>D1</li><li>RSS</li></ul>
   <div class="card-actions"><a class="btn btn-secondary" href="https://github.com/jjh-python667/dealhunter" target="_blank" rel="noopener noreferrer">查看源码</a><a class="btn btn-secondary" href="https://dealhunter.gongjiang667.workers.dev/" target="_blank" rel="noopener noreferrer">访问线上门户 ↗</a><a class="btn btn-ghost card-detail-link" href="projects/dealhunter.html">查看项目 <span class="card-arrow" aria-hidden="true">→</span></a></div></div>
   <a class="card-cover" href="projects/dealhunter.html" aria-label="查看全球羊毛情报中心项目"><img src="assets/img/screenshots/dealhunter-desktop.webp" alt="优惠情报站新版本机界面：中文简介、来源标值、分类与收藏，使用公开数据快照" width="1440" height="900" loading="lazy" decoding="async"><span class="cover-caption">新版本机预览 · 公开数据快照</span></a>
@@ -135,7 +137,7 @@
   <div class="card-body"><div class="card-top"><span class="status">个人自用 · 公开源码</span></div>
   <h3><a class="card-title-link" href="projects/newsdesk.html">资讯台<span class="card-en">Newsdesk · Stay curious.</span></a></h3>
   <p class="summary">把国内外 AI、科技与商业资讯放进自己的阅读台：定时采集、分类搜索、收藏与已读同步。</p>
-  <p class="card-use">Cloudflare Workers + D1；私人实例通过 Access 限制登录。本页提供项目介绍与本地演示截图。</p>
+  <p class="card-use">Cloudflare Workers + D1；私人实例通过 Access 限制登录，新版前端完成 24 项本地模拟接口回归。</p>
   <ul class="tags"><li>JavaScript</li><li>Cloudflare</li><li>D1</li><li>RSS</li></ul>
   <div class="card-actions"><a class="btn btn-secondary" href="https://github.com/jjh-python667/newsdesk" target="_blank" rel="noopener noreferrer">查看源码</a><a class="btn btn-ghost card-detail-link" href="projects/newsdesk.html">查看项目 <span class="card-arrow" aria-hidden="true">→</span></a></div></div>
   <a class="card-cover" href="projects/newsdesk.html" aria-label="查看资讯台项目"><img src="assets/img/screenshots/newsdesk-desktop.png" alt="资讯台新版前端的本地预览，使用固定演示数据" width="1440" height="1000" loading="lazy" decoding="async"><span class="cover-caption">本地预览 · 固定演示数据</span></a>
@@ -144,7 +146,7 @@
   <div class="card-body"><div class="card-top"><span class="status">本地原型 · v3.2</span></div>
   <h3><a class="card-title-link" href="projects/antou-office-agent.html">案头<span class="card-en">ANTOU · Office Agent</span></a></h3>
   <p class="summary">从讨论思路到文件交付：连续调用工具处理表格和文档，配备流式正文、任务取消、本机会话与任务历史。</p>
-  <p class="card-use">适合：资料整理、费用汇总、办公报告；当前为本地单用户原型。</p>
+  <p class="card-use">适合：资料整理、费用汇总、办公报告；47 项本地测试通过，当前为无公网后端的单机原型。</p>
   <ul class="tags"><li>Python</li><li>AI Agent</li><li>SQLite</li><li>GSAP</li></ul>
   <div class="card-actions"><a class="btn btn-secondary" href="https://github.com/jjh-python667/antou-office-agent" target="_blank" rel="noopener noreferrer">查看源码</a><a class="btn btn-ghost card-detail-link" href="projects/antou-office-agent.html">查看项目 <span class="card-arrow" aria-hidden="true">→</span></a></div></div>
   <a class="card-cover" href="projects/antou-office-agent.html" aria-label="查看案头项目"><img src="assets/img/screenshots/antou-v32.jpg" alt="案头 v3.2 的真实本地演示：费用汇总、资料选择与工具记录" width="1440" height="1050" loading="lazy" decoding="async"><span class="cover-caption">本地演示 · v3.2</span></a>
@@ -154,7 +156,7 @@
     <div class="card-top"><span class="status ">原型</span></div>
     <h3><a class="card-title-link" href="projects/personal-learning-agent.html">学习搭子<span class="card-en">Personal Learning Agent</span></a></h3>
     <p class="summary">围绕自己的资料，按「讲解 → 出题 → 答题 → 继续」一步步学习；新版加入邀请登录，每位用户分别保存自己的资料与进度。</p>
-    <p class="card-use">适合拿课堂讲义、自学 PDF，或自己写的 Markdown 笔记来练；不是一次性聊天，而是能暂停再继续的任务。</p><p class="card-support"><span class="support-label">当前进展</span> v0.4.0 已加入邀请登录与用户隔离。本站提供项目介绍和固定示例，邀请试用准备中。</p>
+    <p class="card-use">适合拿课堂讲义、自学 PDF，或自己写的 Markdown 笔记来练；不是一次性聊天，而是能暂停再继续的任务。</p><p class="card-support"><span class="support-label">当前进展</span> v0.4.0 已加入邀请登录与用户隔离（本地 51 项测试通过）。本站提供项目介绍和固定示例，邀请试用准备中。</p>
     <ul class="tags"><li>Python</li><li>FastAPI</li><li>SQLite</li><li>DeepSeek API</li><li>QQ Bot</li></ul>
     <div class="card-actions"><a class="btn btn-primary" href="agent.html">体验学习示例</a><a class="btn btn-secondary" href="https://github.com/jjh-python667/personal-learning-agent" rel="noopener noreferrer" target="_blank">查看源码</a><a class="btn btn-ghost card-detail-link" href="projects/personal-learning-agent.html">了解这个项目 <span class="card-arrow" aria-hidden="true">→</span></a></div>
 
@@ -176,7 +178,7 @@
   <div class="card-body">
     <div class="card-top"><span class="status done">已完成</span></div>
     <h3><a class="card-title-link" href="projects/star-wars-mini.html">星球大战 mini<span class="card-en">Pygame · 入门练习</span></a></h3>
-    <p class="summary">Python / Pygame 入门射击练习：修复子弹与生命边界，加入暂停、失焦保护和回归测试。</p>
+    <p class="summary">Python / Pygame 入门射击练习：修复子弹与生命边界，加入暂停与失焦保护，30 项回归测试通过。</p>
 
     <ul class="tags"><li>Python</li><li>Pygame</li><li>入门练习</li></ul>
     <div class="card-actions"><a class="btn btn-secondary" href="https://github.com/jjh-python667/star-wars-mini" rel="noopener noreferrer" target="_blank">查看源码</a><a class="btn btn-ghost card-detail-link" href="projects/star-wars-mini.html">查看详情 <span class="card-arrow" aria-hidden="true">→</span></a></div>
@@ -253,7 +255,7 @@
 
     <section class="wrap about" id="about" aria-labelledby="about-title">
       <div class="section-display" aria-hidden="true"><span class="display-inner">KEEP BUILDING.</span></div><h2 id="about-title" class="visually-hidden">简介</h2>
-      <p>我关注 AI 产品的界面与工作流：先理清一个问题怎样被解决，再借助 AI 编程助手实现、检查和迭代。Python 的类与基础仍在巩固，我希望能越来越多地解释和修改关键代码。</p><p>作品集已在 GitHub Pages 公开展示。接下来继续学习 C、C++、算法和 NumPy。</p>
+      <p>我关注 AI 产品的界面与工作流：先理清一个问题怎样被解决，再借助 AI 编程助手实现、检查和迭代。Python 的类与基础仍在巩固，我希望能越来越多地解释和修改关键代码。</p><p>本站用无额外 npm 依赖的自建 Node.js 脚本构建静态页面，保留跳过导航、键盘操作与减少动态效果支持，并通过本地 <code>npm run patrol</code> 与 <a href="https://github.com/jjh-python667/jjh-python667.github.io/blob/main/.github/workflows/site-patrol.yml" rel="noopener noreferrer" target="_blank">GitHub Actions 每日巡检</a>检查站内外链接、首页哈希基线和无障碍审计。接下来继续学习 C、C++、算法和 NumPy。</p>
       <p><a class="btn btn-secondary" href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">访问 GitHub</a></p>
     </section>
   </main>
@@ -262,7 +264,7 @@
 <footer class="site-footer">
   <div class="wrap row">
     <div>
-      <p>工匠 · 做 AI 产品与工作流</p>
+      <p>工匠 · 做 AI 产品与工作流 · 无额外 npm 依赖静态构建与每日巡检</p>
       <p class="icp" hidden data-icp-placeholder></p>
     </div>
     <p><a href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">@jjh-python667</a></p>

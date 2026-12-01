@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-01
+
+- Set **JJH Builds** as the lead project across the portfolio homepage, case study (`projects/jjh-builds-platform.html`), command palette, and bilingual `README.md` (`1.3.0`), matching the seven featured items on `#works`.
+- Preserved the synthetic work replay entry, the five expandable algorithm notes with public source line links, and the portfolio-themed principles / data-architecture links (`?from=portfolio`), while adding a concise problem / approach / value summary, a runnable `platform-module-examples` section, and a dated public development log with verified PR links.
+- Updated `site/data/growth.json` so both in-progress work and `2026-12-01` platform milestones align with `milestones.json` and link cleanly to internal project pages.
+- Updated the Personal Learning Agent detail page screenshot to the public `v0.4.0` workspace capture (`pla-v040-workspace.png`) with matching version and demo-state notes, and added `projects/yujiang-deepseek.html` to `sitemap.xml` and the growth timeline so it is no longer an unindexed orphan page.
+- Highlighted the zero-npm-dependency static build and `npm run patrol` / GitHub Actions link & accessibility patrol on the homepage `#about` and footer.
+
 ## 2026-11-11
 
 - Bilingual README for the static GitHub Pages portfolio: what the site is, the sections that are actually on the homepage and in the sitemap, how to build and preview locally, and the repository layout.

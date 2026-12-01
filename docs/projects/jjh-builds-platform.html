@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-10de78de82e5.css">
+  <link rel="stylesheet" href="/assets/css/site-15e22c18bbae.css">
 
 
 
@@ -68,6 +68,8 @@
   <div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="命令板" tabindex="-1">
     <div class="cmdk-head"><strong>快速跳转</strong><span class="hint" style="margin-left:auto;color:var(--text-muted);font-size:0.8rem">Esc 关闭</span></div>
     <ul class="cmdk-list" role="listbox" aria-label="命令">
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://jjh-python667.github.io/jjh-builds-platform-public/" data-external="1" aria-selected="false">打开工作回放<span class="hint">合成回放</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="#algorithms" aria-selected="false">算法与算例<span class="hint">#algorithms</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#works" aria-selected="false">精选作品<span class="hint">#works</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#updates" aria-selected="false">最近动态<span class="hint">#updates</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#growth" aria-selected="false">成长记录<span class="hint">#growth</span></button></li>
@@ -88,12 +90,22 @@
         <a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
         <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public">项目源码</a>
         <a class="btn btn-secondary" href="#algorithms">看算法与算例</a>
+        <a class="btn btn-secondary" href="https://github.com/jjh-python667/platform-module-examples">跑模块示例</a>
         <a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio">工作原理</a>
         <a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio">数据架构</a>
+        <a class="btn btn-ghost" href="#dev-log">开发记录</a>
       </div>
     </header>
 
     <div class="platform-story">
+      <section aria-label="问题、做法与价值">
+        <dl class="platform-brief">
+          <div><dt>要解决的痛点</dt><dd>临时脚本和单次对话跑完就散：遇到 429 换过哪条通道、谁批准过敏感动作、token 用量按什么口径记账，事后很难复查。</dd></div>
+          <div><dt>我的做法</dt><dd>用本机控制面统一登记任务号与 <code>trace_id</code>，把审批、检查点、路由尝试和用量回执拆进独立账本；公开版全部采用合成数据复现流程。</dd></div>
+          <div><dt>带来的价值</dt><dd>排障和复盘不必翻零散日志；雷达升维和版本切换都有明确门槛，核心判断可以直接对照公开源码复算。</dd></div>
+        </dl>
+      </section>
+
       <section aria-labelledby="platform-flow">
         <h2 id="platform-flow">我怎样把一次任务串起来</h2>
         <p>我希望过几天再回来看，仍能回答三个问题：谁批准了这次操作、执行停在哪一步、最后的结果有什么证据。我把这些状态集中到 Studio，并在后端分开记录任务、审批、路由和回执。</p>
@@ -175,6 +187,84 @@ and explicit_fresh</code></pre></details><a class="algo-source" href="https://gi
             <p>我用新进程实际报告的源码指纹核对发布清单，再确认发布指针仍指向预期旧版，最后切换版本。</p>
           </article>
         </div>
+      </section>
+
+      <section id="module-examples" aria-labelledby="module-examples-title">
+        <h2 id="module-examples-title">可本地运行的独立模块示例</h2>
+        <p>我把上面两处判断抽成独立的中文示例仓库 <a href="https://github.com/jjh-python667/platform-module-examples">platform-module-examples</a>：<strong>全部使用合成数据、无需启动完整控制面即可在本地直接运行，并附带自动化测试</strong>。</p>
+        <div class="platform-examples">
+          <article class="platform-example-card">
+            <h3>动态能力雷达（Node.js 22.18+）</h3>
+            <p>在固定 <code>320 × 320</code> 坐标系下，用模拟样本依次演示七维逐步升到十维；待激活维度单独列出，比较快照时缺失分数保留为 <code>null</code>。</p>
+            <pre><code>node radar/demo.mjs
+node --test radar/*.test.mjs</code></pre>
+          </article>
+          <article class="platform-example-card">
+            <h3>后端构建指纹（Python 3.11+）</h3>
+            <p>结合 Git 提交前缀与选定源码相对路径、原始字节计算可重复的构建标识；测试覆盖未跟踪源码、换行符变化和忽略目录。</p>
+            <pre><code>python fingerprint/backend_fingerprint.py /path/to/checkout
+python -B -m unittest discover -s fingerprint -v</code></pre>
+          </article>
+        </div>
+        <div class="card-actions platform-section-actions">
+          <a class="btn btn-secondary" href="https://github.com/jjh-python667/platform-module-examples">打开模块示例仓</a>
+          <a class="btn btn-ghost" href="https://github.com/jjh-python667/jjh-builds-platform-public">对比脱敏平台公开仓</a>
+        </div>
+      </section>
+
+      <section id="dev-log" aria-labelledby="dev-log-title">
+        <h2 id="dev-log-title">公开开发与交付记录</h2>
+        <p>以下记录按日期汇总已公开的脱敏快照、合成回放、文档与作品集改动；本机私有运行环境与未脱敏数据不进入公开仓库。</p>
+        <ol class="platform-log">
+          <li class="platform-log-item">
+            <time datetime="2026-12-01">2026-12-01</time>
+            <div>
+              <strong>原理与数据架构文档跟随作品集主题切换</strong>
+              <p>从案例页进入「工作原理」与「数据架构」时携带 <code>from=portfolio</code>，直接打开沿用本站浅色/深色主题的公开 HTML 文档。</p>
+              <div class="platform-log-links"><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/9">作品集 PR #9</a><a href="https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio">工作原理</a><a href="https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio">数据架构</a></div>
+            </div>
+          </li>
+          <li class="platform-log-item">
+            <time datetime="2026-12-01">2026-12-01</time>
+            <div>
+              <strong>补齐五段平台算法算例与公开源码行号对照</strong>
+              <p>拆解路由健康评分、429 冷却恢复、七维快照覆盖率、雷达十维激活条件和滞后维度排序，使用假设输入便于复算。</p>
+              <div class="platform-log-links"><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/8">作品集 PR #8</a><a href="#algorithms">查看本页算例</a></div>
+            </div>
+          </li>
+          <li class="platform-log-item">
+            <time datetime="2026-12-01">2026-12-01</time>
+            <div>
+              <strong>将 JJH Builds 放上作品集首屏主位并接入工作回放</strong>
+              <p>在作品集首页提供一键进入合成工作回放的入口，并在案例页以 <code>trace_id = demo-route-01</code> 串起一次 429 换路对账。</p>
+              <div class="platform-log-links"><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/5">作品集 PR #5</a><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/6">PR #6</a><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/7">PR #7</a></div>
+            </div>
+          </li>
+          <li class="platform-log-item">
+            <time datetime="2026-12-01">2026-12-01</time>
+            <div>
+              <strong>改进工作可视网排障文案与手机端回放提示</strong>
+              <p>在手机回放控件旁直接显示当前步骤与异常，切换模型通道或新增雷达维度时即时标出变化（回放基于合成数据，非生产流量）。</p>
+              <div class="platform-log-links"><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/3">公开平台仓 PR #3</a><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/4">PR #4</a><a href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a></div>
+            </div>
+          </li>
+          <li class="platform-log-item">
+            <time datetime="2026-12-01">2026-12-01</time>
+            <div>
+              <strong>发布脱敏公开仓、中文工作原理文档与四种合成回放</strong>
+              <p>整理任务账本、路由回执与快照关系说明，上线请求交付、独立审批、限流换路和雷达升维四种分步回放。</p>
+              <div class="platform-log-links"><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/1">公开平台仓 PR #1</a><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/2">PR #2</a><a href="https://github.com/jjh-python667/jjh-builds-platform-public">公开平台仓源码</a></div>
+            </div>
+          </li>
+          <li class="platform-log-item">
+            <time datetime="2026-12-01">2026-12-01</time>
+            <div>
+              <strong>公开独立模块示例仓与首版平台脱敏案例页</strong>
+              <p>将动态能力雷达与后端构建指纹整理成带本地测试的中文示例，并在作品集上线首版 JJH Builds 平台介绍页。</p>
+              <div class="platform-log-links"><a href="https://github.com/jjh-python667/platform-module-examples">模块示例仓</a><a href="https://github.com/jjh-python667/jjh-python667.github.io/pull/4">作品集 PR #4</a></div>
+            </div>
+          </li>
+        </ol>
       </section>
     </div>
   </main>

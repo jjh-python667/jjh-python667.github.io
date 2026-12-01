@@ -1,12 +1,16 @@
 # 工匠的 GitHub 工坊
 
-人工智能专业大一的公开静态作品集。页面标题是「做 AI 产品，也做工作流。」
+人工智能专业大一学生的公开静态作品集。主项目是 **JJH Builds 平台**——我搭建的本地 AI 工作平台，用来在本机统一管理模型选路、任务审批、执行检查点、用量回执与能力雷达。
 
-公开地址：[https://jjh-python667.github.io/](https://jjh-python667.github.io/)
+- **公开作品集：** [https://jjh-python667.github.io/](https://jjh-python667.github.io/)
+- **主项目案例页：** [projects/jjh-builds-platform.html](https://jjh-python667.github.io/projects/jjh-builds-platform.html)（含[五个算法算例](https://jjh-python667.github.io/projects/jjh-builds-platform.html#algorithms)与开发记录）
+- **合成工作回放：** [https://jjh-python667.github.io/jjh-builds-platform-public/](https://jjh-python667.github.io/jjh-builds-platform-public/)
+- **主项目脱敏公开仓：** [jjh-builds-platform-public](https://github.com/jjh-python667/jjh-builds-platform-public)（配套独立证据仓：[platform-module-examples](https://github.com/jjh-python667/platform-module-examples)）
+- **作者 GitHub 主页：** [@jjh-python667](https://github.com/jjh-python667) · **本仓库：** [jjh-python667.github.io](https://github.com/jjh-python667/jjh-python667.github.io)
 
-这个仓库只发布静态展示页。案头、学习搭子、资讯台和优惠情报站的后端都不在这里。仓库版本 `1.2.1` 增加的是说明和巡检，没有改页面外观或文案。页面内容沿用 `1.2.0`（2026-11-10）。合并提交 `643740a` 是当时的线上基准；之后 `main` 上的 `docs/` 又发布了优惠情报站等内容，线上首页能看到这些内容。
+本仓库（版本 `1.3.0`）只负责作品集静态页面、构建脚本与站点巡检。JJH Builds 的脱敏公开快照、合成回放与独立模块示例位于各自的公开仓库，在本站只作为公开证据链接引用；案头、学习搭子、资讯台与优惠情报站的后端或 Cloudflare Worker 代码也不在本仓库内。
 
-Public static portfolio for a first-year AI undergraduate. The headline is “做 AI 产品，也做工作流。” The live site is [https://jjh-python667.github.io/](https://jjh-python667.github.io/). This repository publishes the static pages only. Repository version `1.2.1` adds docs and the patrol workflow. It does not change the page design or copy. Merge `643740a` was the live baseline at that time; later commits on `main` also updated `docs/`, including Deal Hunter, and that content is what the public homepage shows.
+Public static portfolio for a first-year AI undergraduate. The lead project is **JJH Builds**, a local AI workspace and control plane connecting Studio task dispatch, independent approvals, channel routing, usage receipts, and an evidence-based capability radar. Live portfolio: [https://jjh-python667.github.io/](https://jjh-python667.github.io/) · Case study: [jjh-builds-platform.html](https://jjh-python667.github.io/projects/jjh-builds-platform.html) · Synthetic replay: [jjh-builds-platform-public](https://jjh-python667.github.io/jjh-builds-platform-public/) · Desensitized public source: [jjh-builds-platform-public](https://github.com/jjh-python667/jjh-builds-platform-public) (with standalone runnable examples in [platform-module-examples](https://github.com/jjh-python667/platform-module-examples) linked as external evidence). This repository (`1.3.0`) contains only the static portfolio source, zero-npm-dependency build scripts, and the site patrol workflow.
 
 ## 页面上有什么
 
@@ -14,35 +18,36 @@ Public static portfolio for a first-year AI undergraduate. The headline is “�
 
 | 位置 | 内容 |
 | --- | --- |
-| 首屏 | 标题、工坊舞台（案头、资讯台、学习搭子）、工作台 |
-| 预览条 | 资讯台、案头、学习搭子 |
-| `#works` 精选作品 | 搜索、按标签筛选，以及下面 6 个项目 |
-| `#updates` 最近在做什么 | 由 `site/data/updates.json` 在构建时写入，最多 3 个公开仓库 |
-| `#growth` 成长记录 | 「我正在做」和「已完成」，数据在 `site/data/growth.json` |
-| `#about` 简介 | 页脚前的一段自我介绍 |
-| `agent.html` | 学习空间：固定讲解 / 答题示例。邀请试用写的是准备中 |
+| 首屏 | 主项目 **JJH Builds 平台**、一键进入合成工作回放与平台案例页、最新公开交付提示、回放路径图 |
+| `#works` 精选作品 | 搜索、按标签筛选，以及按顺序排列的 7 个项目（JJH Builds 居首，学习搭子卡片内含可键盘操作的学习流程示意） |
+| `#updates` 近期交付 | 由 `site/data/milestones.json` 在构建时写入，汇总平台回放与各项目公开进展 |
+| `#growth` 成长记录 | 「我正在做」和「已完成」，由 `site/data/growth.json` 在构建时写入并链向站内项目页 |
+| `#about` 简介与工程说明 | 学习阶段自我介绍，以及无额外 npm 依赖静态构建、每日链接与无障碍巡检说明 |
+| `projects/jjh-builds-platform.html` | 主项目案例页：工作回放入口、429 换路对账、五段可展开算法算例（链到公开仓源码行号）、沿用作品集主题的[工作原理](https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio)与[数据架构](https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio)、独立模块示例与按日期开发记录 |
+| `agent.html` | 学习空间：固定讲解 / 答题示例；邀请试用写明准备中 |
 | `404.html` | 未找到页面 |
 
-精选作品，按首页顺序：
+精选作品，按首页顺序（共 7 项）：
 
-| 项目 | 页面 | 仓库 |
-| --- | --- | --- |
-| 全球羊毛情报中心 | [介绍](https://jjh-python667.github.io/projects/dealhunter.html) | [dealhunter](https://github.com/jjh-python667/dealhunter) |
-| 资讯台 Newsdesk | [介绍](https://jjh-python667.github.io/projects/newsdesk.html) | [newsdesk](https://github.com/jjh-python667/newsdesk) |
-| 案头 ANTOU | [介绍](https://jjh-python667.github.io/projects/antou-office-agent.html) | [antou-office-agent](https://github.com/jjh-python667/antou-office-agent) |
-| 学习搭子 | [介绍](https://jjh-python667.github.io/projects/personal-learning-agent.html) | [personal-learning-agent](https://github.com/jjh-python667/personal-learning-agent) |
-| 星球大战 mini | [介绍](https://jjh-python667.github.io/projects/star-wars-mini.html) | [star-wars-mini](https://github.com/jjh-python667/star-wars-mini) |
-| AI 工具工作流笔记 | [介绍](https://jjh-python667.github.io/projects/grokbot-workflow-notes.html) | [grokbot-workflow-notes](https://github.com/jjh-python667/grokbot-workflow-notes) |
+| 顺序 | 项目 | 站内页面 | 公开源码 / 证据 |
+| --- | --- | --- | --- |
+| 1 | **JJH Builds 平台**（主项目） | [案例页](https://jjh-python667.github.io/projects/jjh-builds-platform.html) · [工作回放](https://jjh-python667.github.io/jjh-builds-platform-public/) | [jjh-builds-platform-public](https://github.com/jjh-python667/jjh-builds-platform-public) · [platform-module-examples](https://github.com/jjh-python667/platform-module-examples) |
+| 2 | 全球羊毛情报中心 | [介绍](https://jjh-python667.github.io/projects/dealhunter.html) | [dealhunter](https://github.com/jjh-python667/dealhunter) |
+| 3 | 资讯台 Newsdesk | [介绍](https://jjh-python667.github.io/projects/newsdesk.html) | [newsdesk](https://github.com/jjh-python667/newsdesk) |
+| 4 | 案头 ANTOU | [介绍](https://jjh-python667.github.io/projects/antou-office-agent.html) | [antou-office-agent](https://github.com/jjh-python667/antou-office-agent) |
+| 5 | 学习搭子 | [介绍](https://jjh-python667.github.io/projects/personal-learning-agent.html) | [personal-learning-agent](https://github.com/jjh-python667/personal-learning-agent) |
+| 6 | 星球大战 mini | [介绍](https://jjh-python667.github.io/projects/star-wars-mini.html) | [star-wars-mini](https://github.com/jjh-python667/star-wars-mini) |
+| 7 | AI 工具工作流笔记 | [介绍](https://jjh-python667.github.io/projects/grokbot-workflow-notes.html) | [grokbot-workflow-notes](https://github.com/jjh-python667/grokbot-workflow-notes) |
 
-`site/projects/yujiang-deepseek.html` 仍在仓库和 `docs/` 里，但首页不链出，`sitemap.xml` 也没有它。它不是精选栏目。
+此外，`site/projects/yujiang-deepseek.html` 是个人部署文档说明页：不在首页 `#works` 精选卡片中展示，但从首页「成长记录」链入，并已收录进 `sitemap.xml`。
 
-站点地图里的地址是首页、学习空间，以及上表 6 个项目页。页面还有主题切换、命令板和本地 GSAP 3.15.1 动效。GSAP 的来源和许可见 `site/assets/vendor/gsap/`。
+站点地图包含首页、学习空间、上表 7 个精选项目页及 `yujiang-deepseek.html`。全站保留跳到主要内容、浅色/深色主题切换、命令板（`⌘K` / `Ctrl+K`）、系统「减少动态效果」适配及本地打包的 GSAP 3.15.1（许可见 `site/assets/vendor/gsap/`）。
 
-The header links to works, updates, the growth log, the learning page, and GitHub. Featured work is the six projects in the table above. Search and tag filters sit on `#works`. `#updates` and `#growth` are filled from `site/data/` at build time. `agent.html` is a fixed learning demo; the page says the invited trial is not open. `yujiang-deepseek.html` is still in the repo but is not linked from the homepage and is not in the sitemap.
+Featured work on `#works` lists the seven items above in order, led by **JJH Builds**. `#updates` and `#growth` are rendered at build time from `site/data/milestones.json` and `site/data/growth.json`. `yujiang-deepseek.html` remains a personal deployment note linked from the growth log and included in `sitemap.xml`, rather than a homepage featured card.
 
 ## 本地构建和预览
 
-需要 Node.js 20 或更新版本。站点构建没有 npm 依赖。
+需要 Node.js 20 或更新版本。站点构建没有额外 npm 依赖。
 
 ```sh
 npm run build
@@ -51,56 +56,42 @@ npm run preview
 
 浏览器打开 http://127.0.0.1:4176/ 。换端口：`node scripts/preview.mjs --port 4178`。
 
-`npm run prepare:pages` 会把 `dist/` 同步到 `docs/`，保留 `.nojekyll`。它不会提交、推送或部署。
+`npm run prepare:pages` 会先运行构建，再把 `dist/` 同步到 `docs/` 并保留 `.nojekyll`。它不会自动提交、推送或部署。
 
-`npm run sync` 会重新读取公开 GitHub 仓库动态；失败时保留上一次成功的快照。它会改页面里的动态内容，改样式时不必运行。
+`npm run sync` 会读取公开 GitHub 仓库元数据并更新 `site/data/updates.json` 快照；失败时保留上一次成功的快照。日常改文案或样式不必运行。
 
-缩略图脚本是 `node scripts/optimize-featured.mjs`，需要本机 Pillow，并用 `FEATURED_PYTHON` 指定 Python。日常构建不用它。
+缩略图维护脚本是 `node scripts/optimize-featured.mjs`，需要本机 Pillow 并可用 `FEATURED_PYTHON` 指定解释器，日常构建不依赖它。
 
-Node.js 20 or newer. The site build has no npm dependencies. `npm run build` writes `dist/`. `npm run preview` serves it at http://127.0.0.1:4176/ . `npm run prepare:pages` copies `dist/` into `docs/` and does not deploy. `npm run sync` refreshes the public GitHub activity block.
+Node.js 20 or newer. The site build has zero npm dependencies. `npm run build` writes `dist/`. `npm run preview` serves it at http://127.0.0.1:4176/ . `npm run prepare:pages` rebuilds and mirrors `dist/` into `docs/` without deploying.
 
 ## 目录
 
 ```text
 site/          页面源文件：HTML、CSS、JS、data、图片、robots.txt、sitemap.xml
 scripts/       build、render、preview、prepare-pages、sync、optimize、patrol
-docs/          GitHub Pages 目录，只放站点构建结果
+docs/          GitHub Pages 发布目录，只放构建产物
 .github/       巡检 workflow、首页哈希基线和样例报告 .github/patrol/sample.md
 ```
 
-GitHub Pages 使用 `docs/`。不要在这个仓库里改 Cloudflare Worker。
-
-`docs/` is the GitHub Pages directory and stays limited to the built site. The patrol sample is `.github/patrol/sample.md`. Worker code is not in this repository.
+GitHub Pages 从 `docs/` 发布。不要在本仓库里存放私有凭据或其他项目的后端代码。
 
 ## 巡检
 
-`npm run patrol` 是本地 dry-run：请求线上地址，写报告，不打开 issue，也不读取令牌。
+`npm run patrol` 是本地 dry-run：请求线上地址，生成报告，不打开 issue，也不读取令牌。
 
 GitHub Actions 工作流 `.github/workflows/site-patrol.yml`：
 
-- 每天 02:00 UTC 运行，也可以手动 `workflow_dispatch`。这两种才会巡检线上站点
-- 打开指向 `main` 的 pull request 时只运行 `node --check` 和 `node scripts/patrol.mjs --self-check`，不访问线上站点，也不创建或修改 issue
-- 定时和手动巡检必须检查 [https://jjh-python667.github.io/](https://jjh-python667.github.io/)
-- [https://dealhunter.gongjiang667.workers.dev/](https://dealhunter.gongjiang667.workers.dev/) 是可选项。打不开或返回错误只记警告，不让任务失败
-- 检查站内和站外链接。并发 2，相邻请求至少间隔 400 ms。站外链接（含源码压缩包）失败只记警告。Cloudflare Access 登录页（HTTP 302，或跳到登录页后的 200）只记为「受 Access 保护，只检查可达」，不把登录页当成站点正文
-- 用免费的 Lighthouse CLI（`lighthouse@13.6.0`，需要 Node.js 22.19+）测性能和无障碍。性能低于 50 或无障碍低于 90 记警告；性能低于 25 或无障碍低于 80 记未通过
-- 用首页 HTML 的 SHA-256 和 `.github/patrol/baseline.json` 比较。内容变化只写进报告，不单独当作失败
-- 中文报告写到 job summary，并上传 artifact `site-patrol-report`
-- 规则生成报告。`schedule` 和 `workflow_dispatch` 用内置 `GITHUB_TOKEN` 和该 job 的 `models: read` 调用 GitHub Models 补一段摘要；`pull_request` 不调用。Models 不可用时回退到规则报告
-- 只有结论是「未通过」时，才创建或更新一条标题为「站点巡检：待处理问题」、标签为 `site-patrol` 的 issue。链接返回 403 或 429、站外链接的 5xx、Deal Hunter 超时，以及 Lighthouse 警告，只写进 job summary。结论没变时不追加评论；结论回到「通过」时关闭这条 issue，并留一条恢复说明
+- 每天 02:00 UTC 运行，也支持手动 `workflow_dispatch`；这两种模式会检查线上站点
+- 指向 `main` 的 pull request 只运行离线静态检查（`node --check` 与 `node scripts/patrol.mjs --self-check`），不请求线上站点，也不创建或修改 issue
+- 定时和手动巡检必须检查 [https://jjh-python667.github.io/](https://jjh-python667.github.io/)；[https://dealhunter.gongjiang667.workers.dev/](https://dealhunter.gongjiang667.workers.dev/) 作为可选目标，异常只记警告
+- 限速检查站内与站外链接（并发 2，相邻请求至少间隔 400 ms）；Cloudflare Access 登录页只记为「受 Access 保护，只检查可达」
+- 使用免费开源的 Lighthouse CLI（`lighthouse@13.6.0`，需 Node.js 22.19+）审计性能与无障碍阈值，并将首页 HTML 的 SHA-256 与 `.github/patrol/baseline.json` 对照
+- 中文规则报告写入 job summary 并上传 artifact `site-patrol-report`；仅当结论为「未通过」时创建或更新带 `site-patrol` 标签的跟踪 issue，恢复通过后自动关闭
 
-不需要新增 secret，也不使用付费服务。Models 不可用时，定时和手动巡检仍给出规则报告。
+`npm run patrol` runs a local dry-run. Pull requests run the offline self-check only. Scheduled and manual runs check internal and external links with rate limiting, run Lighthouse performance and accessibility threshold checks, and compare the homepage SHA-256 against `.github/patrol/baseline.json`.
 
-`npm run patrol` is a local dry-run. A pull request only runs the offline self-check. The scheduled run and a manual dispatch check the portfolio, treat Deal Hunter as optional, check links with a rate limit, run Lighthouse, and compare the homepage hash with the committed baseline. The Chinese report is rule-based. `schedule` and `workflow_dispatch` ask GitHub Models for a short summary with the built-in `GITHUB_TOKEN`. A pull request does not. If Models is unavailable, the report stays the rule text. The daily run and a manual dispatch open or update one issue only when the conclusion is 未通过. Warnings stay in the job summary. A comment is posted only when that conclusion changes, and a later pass closes the issue with one recovered comment.
+## 第三方素材与许可
 
-## 第三方素材
-
-GSAP 与 ScrollTrigger 的来源和许可见 `site/assets/vendor/gsap/`。星球大战 mini 的画面在项目页里说明，素材不放进本仓库的根目录。
-
-GSAP and ScrollTrigger keep the terms shipped in `site/assets/vendor/gsap/`. The Star Wars mini page explains its own artwork.
-
-## 许可
+GSAP 与 ScrollTrigger 的来源和许可见 `site/assets/vendor/gsap/`。星球大战 mini 的素材说明见对应项目页。
 
 本仓库使用 [MIT License](LICENSE)。
-
-This repository is MIT.
