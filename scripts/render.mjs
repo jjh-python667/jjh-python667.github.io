@@ -19,10 +19,10 @@ export async function renderSite(directory, { requireIcp = false } = {}) {
   const items = updates.items.slice(0, 3);
   const latest = items[0];
   const repoUrl = name => 'https://github.com/' + encodeURIComponent(config.github_user) + '/' + encodeURIComponent(name);
-  const updateHtml = items.map(item => '<div class="update-item"><a href="' + repoUrl(item.name) +
-    '" target="_blank" rel="noopener noreferrer">' + e(names[item.name] || item.name) + '</a><p>' + e(config.project_descriptions?.[item.name] || item.description || '项目说明见公开仓库。') +
-    '</p><div class="update-meta"><span>最近更新：<time datetime="' + e(item.pushed_at) + '">' + date(item.pushed_at) + '</time></span>' +
-    (item.language ? '<span>' + e(item.language) + '</span>' : '') + '</div></div>').join('');
+  const milestones = JSON.parse(await readFile(path.join(directory, 'data/milestones.json'), 'utf8'));
+  const delivery = item => '<time datetime="' + e(item.date) + '">' + e(item.date) +
+    '</time> · <a href="' + e(item.href) + '">' + e(item.summary) + '</a>';
+  const updateHtml = milestones.map(item => '<div class="update-item">' + delivery(item) + '</div>').join('');
   const workbench = latest ? '<h2>工作台</h2><div class="wb-block"><p class="wb-label">最近在改进</p><a class="wb-update" href="' +
     repoUrl(latest.name) + '" target="_blank" rel="noopener noreferrer"><span class="wb-name">' +
     e(names[latest.name] || latest.name) + '</span><span class="wb-meta">更新于 ' + date(latest.pushed_at) + '</span></a></div>' : '';
@@ -44,9 +44,9 @@ export async function renderSite(directory, { requireIcp = false } = {}) {
   if ([updatesStart, updatesEnd, growthStart, growthEnd].some(i => i < 0)) throw new Error('Expected homepage sections missing');
   html = html.slice(0, growthStart) + '<div class="growth-grid"><div class="panel"><h3>我正在做</h3>' + doing +
     '</div><div class="panel"><h3>已完成</h3><ol class="timeline">' + done + '</ol></div></div>\n' + html.slice(growthEnd);
-  html = html.slice(0, updatesStart) + '<div class="updates">' + updateHtml + '</div><p class="sync-bar">资料核对于 ' +
-    date(updates.synced_at) + ' · 来自公开 GitHub 仓库</p>\n' + html.slice(updatesEnd);
+  html = html.slice(0, updatesStart) + '<div class="updates">' + updateHtml + '</div>\n' + html.slice(updatesEnd);
   html = html.replace(/(<aside class="workshop-card workbench[^"]*"[^>]*>)[\s\S]*?(<\/aside>)/g, '$1' + workbench + '$2');
+  html = html.replace('data-latest-delivery></p>', 'data-latest-delivery>' + delivery(milestones[0]) + '</p>');
   await writeFile(indexPath, html);
   const files = ['index.html', '404.html', 'agent.html', ...(await readdir(path.join(directory, 'projects'))).filter(f => f.endsWith('.html')).map(f => 'projects/' + f)];
   for (const file of files) {
