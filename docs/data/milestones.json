@@ -1,0 +1,32 @@
+[
+  {
+    "date": "2026-12-01",
+    "summary": "四种回放可以逐步查看请求、审批、限流换路和雷达升维。",
+    "href": "https://github.com/jjh-python667/jjh-builds-platform-public/pull/2"
+  },
+  {
+    "date": "2026-12-01",
+    "summary": "补齐了中文工作原理和数据流示例，可以对照账本追一次任务。",
+    "href": "https://github.com/jjh-python667/jjh-builds-platform-public/pull/1"
+  },
+  {
+    "date": "2026-12-01",
+    "summary": "公开了动态雷达和后端构建指纹的独立示例。",
+    "href": "https://github.com/jjh-python667/platform-module-examples/commit/0d71f8c42bcb3d003cf7b127ef798f4b1d657f36"
+  },
+  {
+    "date": "2026-11-15",
+    "summary": "修复了 DealHunter 在 Workers 上处理 GitHub 登录重定向的方式。",
+    "href": "https://github.com/jjh-python667/dealhunter/pull/13"
+  },
+  {
+    "date": "2026-11-05",
+    "summary": "学习搭子加入邀请登录，每位同学分别保存资料和学习进度。",
+    "href": "https://github.com/jjh-python667/personal-learning-agent/pull/1"
+  },
+  {
+    "date": "2026-11-04",
+    "summary": "雨酱公开了 QQ 账号校验和 B 站收件箱组件。",
+    "href": "https://github.com/jjh-python667/yujiang-deepseek/commit/c1ebe2fe96f6684f4d9072bc801fafcdcd964f74"
+  }
+]
