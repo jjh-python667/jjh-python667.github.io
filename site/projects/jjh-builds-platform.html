@@ -84,7 +84,7 @@
       <div class="card-top"><span class="status ">基础设施</span></div>
       <h1>通道 A 返回 429，这次请求到底成没成？</h1>
       <p class="detail-value">我打开「限流换路」的合成回放，从入口抄下 <code>trace_id = demo-route-01</code>。它贯穿整次请求，换通道后也能接着查。</p>
-      <div class="card-actions"><a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a><a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public">项目源码</a><a class="btn btn-ghost" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/main/docs/platform-principles.md">工作原理</a><a class="btn btn-ghost" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/main/docs/data-architecture.md">数据架构</a></div>
+      <div class="card-actions"><a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a><a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public">项目源码</a><a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.md">工作原理</a><a class="btn btn-ghost" href="https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.md">数据架构</a></div>
     </div>
     <div class="detail-sections detail-narrative">
       <article><h2>我沿追踪号找到了两次尝试</h2><p>在入口往前走两步，通道 A 的第 1 次尝试返回 429。我再走一步，仍在路由节点，但通道已经换成 B，尝试次数变成 2。B 随后返回 200。最后一条回执把结果记成 <code>completed</code>，A 的限流记录也保留了下来。</p><p>对账时，我按追踪号查 <code>route_attempts</code> 的尝试明细，再查供应商回传的用量。这条合成回执给出了 <code>usage_source = official</code>，没有给出 token 数。我能确认用量来源，不能凭一个 200 推算消耗。</p></article>
