@@ -2,6 +2,7 @@
 
 ## 2026-12-02
 
+- Kept long source excerpts inside the case study reading column on phones, aligned mobile search controls, and placed the replay preview and project screenshots beside their descriptions on tablets.
 - Added a case study contents list with jump links to the replay, algorithms, themed documents, module examples, public source, and development log.
 - Documented two routing and evidence decisions alongside the examples, and added scope notes to each algorithm example and development entry.
 - Formatted secondary projects as compact rows on phones while retaining the keyboard-operated learning demo. Shortened filter, theme, and disclosure feedback, and added one subtle shimmer to the case study replay button. These effects respect reduced motion.
