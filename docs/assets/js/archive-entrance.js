@@ -355,6 +355,7 @@
     const rig = {
       active: true, spotMultiplier: 0, spotOffsetX: 0, spotOffsetZ: 0,
       spotPosOffsetX: 0, spotPosOffsetZ: 0, slicePower: 0, beamBoost: 0,
+      sliceX: -2.9, sliceY: 1.28, sliceZ: 1.28,
       bookYaw: 0, bookLift: 0, exposure: 0.02, ambientScale: 0
     };
     const pose = engine.getRestPose();
@@ -374,11 +375,13 @@
     });
     introTimeline = timeline;
     timeline.call(() => setScene("lamp-on"), null, 0.35)
-      .to(rig, { spotMultiplier: 1.06, exposure: 1.06, ambientScale: 1, duration: 0.16, ease: "power2.out", onUpdate: light }, 0.35)
+      .to(rig, { spotMultiplier: 1.06, beamBoost: .24, exposure: 1.06, ambientScale: 1, duration: 0.19, ease: "power2.out", onUpdate: light }, 0.35)
       .call(() => setScene("cover-turn"), null, 1)
       .to(book, { cover: 1, duration: 0.58, ease: "none", onUpdate: () => engine.setIntroCoverProgress(book.cover) }, 1)
       .to(pose, { ...engine.getOpenPose(), duration: 0.77, ease: "sine.inOut", onUpdate: camera }, 0.92)
-      .to(rig, { spotOffsetX: -0.38, spotOffsetZ: 0.07, spotMultiplier: 1.15, duration: 0.6, ease: "sine.inOut", onUpdate: light }, 1.04)
+      .to(rig, { spotOffsetX: -.38, spotOffsetZ: .07, spotMultiplier: 1.12, duration: .6, ease: "sine.inOut", onUpdate: light }, 1.04)
+      .to(rig, { sliceX: -1.36, sliceY: 2.1, sliceZ: .52, slicePower: 1.85, beamBoost: .30, duration: .29, ease: "sine.out", onUpdate: light }, 1)
+      .to(rig, { sliceX: -.52, sliceY: 1.45, slicePower: 0, beamBoost: .13, duration: .36, ease: "sine.in", onUpdate: light }, 1.29)
       .call(() => setScene("printed"), null, 1.58)
       .call(() => setScene("pop-up"), null, 2.64)
       .to(book, { pop: 1.42, duration: 1.17, ease: "none", onUpdate: () => engine.setIntroPapercraftPop(book.pop) }, 2.64)
@@ -388,7 +391,7 @@
         engine.triggerSignature(false);
       }, null, 3.46)
       .to(rig, { spotOffsetX: 0.23, spotOffsetZ: -0.12, duration: 2.35, ease: "sine.inOut", onUpdate: light }, 3.56)
-      .to(rig, { spotOffsetX: 0, spotOffsetZ: 0, spotMultiplier: 1, duration: 2.53, ease: "sine.inOut", onUpdate: light }, 5.91);
+      .to(rig, { spotOffsetX: .15, spotOffsetZ: 0, spotMultiplier: 1, beamBoost: 0, duration: 2.53, ease: "sine.inOut", onUpdate: light }, 5.91);
   }
 
   function goToChapter(target) {

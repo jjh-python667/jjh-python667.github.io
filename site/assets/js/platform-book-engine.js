@@ -571,18 +571,19 @@
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
-  function createLeftPageTexture(THREE, ch, maxAniso) {
+  function createLeftPageTexture(THREE, ch, maxAniso, edition) {
     var w = 2560, h = 3300;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
     var ctx = c.getContext("2d");
     paintPaperBase(ctx, w, h, "left");
+    const printFont = edition === "portfolio" ? BOOK_SERIF : SANS_FONT;
 
     var mL = 204, mR = 264, innerW = w - mL - mR;
     /* Crisp running editorial header */
     ctx.fillStyle = "#5c5246";
     ctx.font = "700 48px " + MONO_FONT;
-    fillTextInt(ctx, ch.kicker || ("CHAPTER " + ch.num), mL, 206);
+    fillTextInt(ctx, edition === "portfolio" ? ch.num : ch.kicker || ("CHAPTER " + ch.num), mL, 206);
     ctx.textAlign = "right";
     fillTextInt(ctx, "工匠 · 作品集", w - mR, 206);
     ctx.textAlign = "left";
@@ -600,12 +601,12 @@
     fillTextInt(ctx, ch.num, mL, 424);
 
     ctx.fillStyle = "#0e0d0b";
-    ctx.font = "800 168px " + SANS_FONT;
+    ctx.font = "800 168px " + printFont;
     fillTextInt(ctx, ch.title, mL, 628);
 
     /* Lead paragraph */
     ctx.fillStyle = "#181512";
-    ctx.font = "600 72px " + SANS_FONT;
+    ctx.font = "600 72px " + printFont;
     var leadLines = wrapLines(ctx, ch.lead || "", innerW);
     var curY = 824;
     leadLines.forEach(function (line) {
@@ -616,7 +617,7 @@
     if (ch.paragraphs && ch.paragraphs.length) {
       curY += 36;
       ctx.fillStyle = "#2b2620";
-      ctx.font = "500 64px " + SANS_FONT;
+      ctx.font = "500 64px " + printFont;
       ch.paragraphs.forEach(function (para) {
         var pLines = wrapLines(ctx, para, innerW);
         pLines.forEach(function (pl) {
@@ -637,11 +638,11 @@
         curY += 98;
 
         ctx.fillStyle = "#845712";
-        ctx.font = "700 62px " + SANS_FONT;
+        ctx.font = "700 62px " + printFont;
         fillTextInt(ctx, pair[0], mL, curY);
 
         ctx.fillStyle = "#14110e";
-        ctx.font = "500 62px " + SANS_FONT;
+        ctx.font = "500 62px " + printFont;
         var bLines = wrapLines(ctx, pair[1], innerW - 496);
         bLines.forEach(function (bl, bi) {
           fillTextInt(ctx, bl, mL + 496, curY + bi * 96);
@@ -729,7 +730,7 @@
     return {tex, draw};
   }
 
-  function createRightPageTexture(THREE, ch, maxAniso, edition) {
+  function createPlatformRightPageTexture(THREE, ch, maxAniso) {
     var w = 2560, h = 3300;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
@@ -739,7 +740,7 @@
     var mL = 276, mR = 216, innerW = w - mL - mR;
     ctx.fillStyle = "#5e5448";
     ctx.font = "700 48px " + MONO_FONT;
-    fillTextInt(ctx, edition === "platform" ? "INTERACTIVE WINDOW" : "POP-UP PAPERCRAFT", mL, 206);
+    fillTextInt(ctx, "INTERACTIVE WINDOW", mL, 206);
     ctx.textAlign = "right";
     fillTextInt(ctx, ch.num + " / 04", w - mR, 206);
     ctx.textAlign = "left";
@@ -805,7 +806,7 @@
 
     ctx.fillStyle = "#5e5448";
     ctx.textAlign = "right";
-    fillTextInt(ctx, (edition === "platform" ? "JJH BUILDS · " : "工匠 · ") + ch.num, w - mR, h - 156);
+    fillTextInt(ctx, "JJH BUILDS · " + ch.num, w - mR, h - 156);
     ctx.textAlign = "left";
 
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
@@ -1388,8 +1389,8 @@
     var camera = new THREE.PerspectiveCamera(32, w / h, 0.1, 60);
     var camDefaultPos = edition === "portfolio" ? { x: 0, y: 4.25, z: 6.06 } : { x: 0, y: 5.75, z: 6.15 };
     var camDefaultTarget = edition === "portfolio" ? { x: 0, y: 0.70, z: -0.12 } : { x: 0, y: 0.24, z: -0.05 };
-    var camClosedPos = edition === "portfolio" ? { x: .36, y: 3.8, z: 4.34 } : { x: 0.06, y: 5.65, z: 6.42 };
-    var camClosedTarget = edition === "portfolio" ? { x: -.36, y: .39, z: -.10 } : { x: -0.24, y: 0.54, z: -0.32 };
+    var camClosedPos = edition === "portfolio" ? { x: .32, y: 4.12, z: 4.92 } : { x: 0.06, y: 5.65, z: 6.42 };
+    var camClosedTarget = edition === "portfolio" ? { x: -.36, y: .42, z: -.10 } : { x: -0.24, y: 0.54, z: -0.32 };
     var camState = {
       px: camClosedPos.x, py: camClosedPos.y, pz: camClosedPos.z,
       tx: camClosedTarget.x, ty: camClosedTarget.y, tz: camClosedTarget.z,
@@ -1421,9 +1422,10 @@
     scene.add(hemi);
 
     var keySpot = new THREE.SpotLight(0xffda9e, 3.9, 26, Math.PI * 0.27, 0.72, 1.04);
-    var defaultSpotPos = edition === "portfolio" ? new THREE.Vector3(-3.48,3.55,-1.09) : new THREE.Vector3(-1.60,2.08,-1.16);
+    // The archive fixture clears the far edge of the book even when the lid is upright.
+    var defaultSpotPos = edition === "portfolio" ? new THREE.Vector3(-2.73,1.09,-2.48) : new THREE.Vector3(-1.60,2.08,-1.16);
     keySpot.position.copy(defaultSpotPos);
-    var defaultSpotTarget = new THREE.Vector3(edition === "portfolio" ? -.58 : .18,.22,.12);
+    var defaultSpotTarget = edition === "portfolio" ? new THREE.Vector3(-.67,.28,.17) : new THREE.Vector3(.18,.22,.12);
     keySpot.target.position.copy(defaultSpotTarget);
     keySpot.castShadow = true;
     keySpot.shadow.mapSize.width = 2048;
@@ -1517,17 +1519,16 @@
     lampAO.position.set(-2.18, 0.005, -2.52);
     scene.add(lampAO);
 
-    /* Original CNC-machined precision cantilever optical lamp */
     const lamp = edition === "portfolio"
-      ? buildCroppedLamp(THREE,scene,camera,keySpot,defaultSpotPos)
+      ? buildArchiveLamp(THREE, scene, keySpot, renderer.getPixelRatio())
       : buildReadingLamp(THREE, scene, keySpot);
     if (edition === "portfolio") {
       blotterBase.visible = blotterTop.visible = lampAO.visible = false;
       desk.material.color.set(0x332722);
       desk.material.envMapIntensity = .07;
       rimLight.color.setHex(0xad967e);
-      keySpot.angle = .61;
-      keySpot.penumbra = .82;
+      keySpot.angle = .65;
+      keySpot.penumbra = 1;
     }
 
     /* ---------- Two-Layer CSS-Driven Scene & Theme Palette ---------- */
@@ -1575,7 +1576,7 @@
     function prepareChapter(ci) {
       if (rightTexes[ci]) return;
       const ch = activeChapters[ci];
-      if (!ui.onSurfaceMatrices) leftTexes[ci] = createLeftPageTexture(THREE, ch, maxAniso);
+      if (!ui.onSurfaceMatrices) leftTexes[ci] = createLeftPageTexture(THREE, ch, maxAniso, edition);
       if (edition === "portfolio") {
         const page = createPortfolioRightTexture(THREE, ch, maxAniso, images);
         rightTexes[ci] = page.tex;
@@ -1589,7 +1590,7 @@
           winTexes[ci] = configureTex(THREE, new THREE.Texture(replayImg), maxAniso, true);
         }
       } else {
-        rightTexes[ci] = createRightPageTexture(THREE, ch, maxAniso, edition);
+        rightTexes[ci] = createPlatformRightPageTexture(THREE, ch, maxAniso);
         winTexes[ci] = createWindowArtTexture(THREE, ch, replayImg, maxAniso);
       }
     }
@@ -1817,9 +1818,9 @@
           );
           shader.fragmentShader = "varying vec2 leafPosition;\nuniform vec2 leafLight;\n" + shader.fragmentShader.replace(
             "#include <output_fragment>",
-            "float glintDistance = (leafPosition.x + leafPosition.y * .39 - leafLight.x) / .16;\n" +
-            "float glint = (.73 * exp(-glintDistance * glintDistance) + .27 * exp(-glintDistance * glintDistance * .23)) * leafLight.y;\n" +
-            "outgoingLight += diffuseColor.rgb * vec3(1., .78, .51) * glint;\n" +
+            "float glintDistance = (leafPosition.x + leafPosition.y * .31 - leafLight.x) / .128;\n" +
+            "float glint = (.76 * exp(-glintDistance * glintDistance) + .24 * exp(-glintDistance * glintDistance * .23)) * leafLight.y;\n" +
+            "outgoingLight += diffuseColor.rgb * vec3(1., .69, .36) * glint;\n" +
             "#include <output_fragment>"
           );
         };
@@ -2352,7 +2353,7 @@
           applyLeafBend(currentTurnBend);
           turnWash = lift*lift;
           turnDirection = forward ? 1 : -1;
-          leafLight.value.set(forward ? 1.03 - angle * 1.08 : angle * 1.08 - .05, turnWash * .74);
+          leafLight.value.set(forward ? 1.03 - angle * 1.08 : angle * 1.08 - .05, turnWash * 1.82);
           turnDust?.sample(.15+angle*.48,.83*THREE.MathUtils.smoothstep(angle,.10,.65));
           turnShadowMesh.position.x = turnDirection*(.5-weight)*2.4;
           turnShadowMesh.material.opacity = lift*.56;
@@ -2387,7 +2388,7 @@
 
     // Dust lives inside the aperture in world space. Perspective carries the
     // reader between the flecks; a shared timeline reverses the same passage.
-    const grainCount = edition === "portfolio" ? 3600 : 2100;
+    const grainCount = edition === "portfolio" ? 4600 : 2100;
     const grains = new Float32Array(grainCount*3);
     const hues = new Float32Array(grainCount*3);
     const dustPalette = [0xeac787,0xf1e1bd,0xc79c63,0xa0aca5].map(c => new THREE.Color(c).convertSRGBToLinear());
@@ -2415,16 +2416,20 @@
     volume.setAttribute("color",new THREE.BufferAttribute(hues,3));
     const dustInk = new THREE.ShaderMaterial({
       transparent:true,depthWrite:false,vertexColors:true,blending:THREE.AdditiveBlending,
-      uniforms:{time:{value:0},density:{value:0},bloom:{value:0},ratio:{value:renderer.getPixelRatio()}},
+      uniforms:{time:{value:0},density:{value:0},bloom:{value:0},ratio:{value:renderer.getPixelRatio()},
+        spread:{value:edition === "portfolio" ? new THREE.Vector2(.32,.208) : new THREE.Vector2(.18,.105)},
+        scatter:{value:0},windowCenter:{value:WINDOW_CENTER}},
       vertexShader:`
         varying vec3 ink;
         varying float flake;
-        uniform float time,ratio,bloom;
+        uniform float time,ratio,bloom,scatter,windowCenter;
+        uniform vec2 spread;
         void main(){
           vec3 p=position;
           flake = fract(sin(dot(p,vec3(28.37,47.11,13.21)))*43758.54);
-          p.x += (.035+.18*bloom)*sin(time*.72+p.z*4.+p.y*6.);
-          p.y += (.021+.105*bloom)*cos(time*.62+p.x*7.+p.z*3.);
+          p.x += (.035+spread.x*bloom)*sin(time*.72+p.z*4.+p.y*6.);
+          p.y += (.021+spread.y*bloom)*cos(time*.62+p.x*7.+p.z*3.);
+          p.xy += (p.xy - vec2(0.,windowCenter)) * scatter * (.24+.34*flake);
           p.z += -.16*bloom*flake;
           vec4 eye=modelViewMatrix*vec4(p,1.);
           gl_Position=projectionMatrix*eye;
@@ -2506,7 +2511,8 @@
       inside.visible = t > .48;
       const bloom = THREE.MathUtils.smoothstep(t,.21,.53) * (1-THREE.MathUtils.smoothstep(t,.67,.985));
       dustInk.uniforms.bloom.value = bloom;
-      dustInk.uniforms.density.value = bloom*.94;
+      dustInk.uniforms.density.value = bloom * (edition === "portfolio" ? 1.14 : .94);
+      dustInk.uniforms.scatter.value = edition === "portfolio" ? bloom * THREE.MathUtils.smoothstep(t,.29,.72) : 0;
     }
 
     function pushCameraIntoWindow(onEntered) {
@@ -2569,6 +2575,7 @@
       setReplayCrop(0);
       dustInk.uniforms.density.value = 0;
       dustInk.uniforms.bloom.value = 0;
+      dustInk.uniforms.scatter.value = 0;
     }
 
     function setPullPreview(ratio) {
@@ -2667,6 +2674,9 @@
       popupPivot.visible = false;
       popupPivot.rotation.x = -Math.PI / 2;
       papercraft.setFold(0);
+      keySpot.intensity = keyFill.intensity = hemi.intensity = rimLight.intensity = sliceLight.intensity = 0;
+      renderer.toneMappingExposure = .02;
+      lamp.update(0, 0, palette, 1, 0, 1);
       renderer.shadowMap.needsUpdate = true;
     }
 
@@ -3051,14 +3061,12 @@
       var headSwayX = entranceRig.active ? entranceRig.spotPosOffsetX : (lightWalkActive ? Math.sin(elapsed * 0.44) * 0.14 : 0);
       var headSwayZ = entranceRig.active ? entranceRig.spotPosOffsetZ : (lightWalkActive ? Math.cos(elapsed * 0.33) * 0.10 : 0);
 
-      keySpot.position.set(
-        defaultSpotPos.x + headSwayX,
-        defaultSpotPos.y,
-        defaultSpotPos.z + headSwayZ
-      );
+      if (edition === "platform") {
+        keySpot.position.set(defaultSpotPos.x + headSwayX, defaultSpotPos.y, defaultSpotPos.z + headSwayZ);
+      }
       keySpot.target.position.set(
-        defaultSpotTarget.x + (entranceRig.active ? entranceRig.spotOffsetX : (lightWalkActive ? 0.62 + walkX : hoverParallaxX * 0.65)),
-        defaultSpotTarget.y + (lightWalkActive ? 0.28 : 0),
+        defaultSpotTarget.x + (entranceRig.active ? entranceRig.spotOffsetX : (lightWalkActive ? (edition === "portfolio" ? .15 : .62) + walkX : hoverParallaxX * .65)),
+        defaultSpotTarget.y + (lightWalkActive && edition === "platform" ? .28 : 0),
         defaultSpotTarget.z + (entranceRig.active ? entranceRig.spotOffsetZ : (lightWalkActive ? walkZ : -hoverParallaxY * 0.55))
       );
       keySpot.target.updateMatrixWorld();
@@ -3070,7 +3078,7 @@
       hemi.intensity = (0.06 + keySpot.intensity * 0.052) * ambScale;
       keyFill.intensity = (0.035 + keySpot.intensity * 0.036) * ambScale;
 
-      sliceLight.intensity = entranceRig.active ? entranceRig.slicePower : turnWash*(edition === "portfolio" ? 1.05 : 2.1);
+      sliceLight.intensity = entranceRig.active ? entranceRig.slicePower : turnWash*(edition === "portfolio" ? 1.65 : 2.1);
       if (entranceRig.active) {
         sliceLight.position.set(entranceRig.sliceX, entranceRig.sliceY, entranceRig.sliceZ);
       } else if (turnWash > 0 && edition === "portfolio") {
@@ -3098,7 +3106,8 @@
         renderer.shadowMap.needsUpdate = true;
       }
 
-      lamp.update(elapsed, keySpot.intensity, palette, blend, entranceRig.active ? entranceRig.beamBoost : 0, !journey);
+      const beamPresence = 1 - THREE.MathUtils.smoothstep(passageAlign,.18,.87);
+      lamp.update(elapsed, keySpot.intensity, palette, blend, entranceRig.active ? entranceRig.beamBoost : 0, beamPresence);
       emitSurfaceMatrices();
       renderer.render(scene, camera);
     }
@@ -3114,6 +3123,7 @@
         camera.updateProjectionMatrix();
       }
       renderer.setSize(nw, nh);
+      lamp.resize?.(renderer.getPixelRatio());
       dustInk.uniforms.ratio.value = renderer.getPixelRatio();
       turnDust?.resize(renderer.getPixelRatio());
       lockDust?.resize(renderer.getPixelRatio());
@@ -3210,85 +3220,165 @@
     };
   }
 
-  /* Original CNC-machined architectural optical reading luminaire (64-segment lathe & swept tubular cantilever) */
-  function buildCroppedLamp(T, scene, camera, light, spec) {
-    // The lamp's lip just crosses the camera boundary. The light itself stays fixed in the room.
-    const shade = new T.Group();
-    camera.add(shade);
-    scene.add(camera);
-    const copper = new T.MeshStandardMaterial({color:0x432c23,metalness:.42,roughness:.58,envMapIntensity:.21});
-    const shadeMesh = new T.Mesh(new T.CylinderGeometry(.20,.33,.115,40,1,true),copper);
-    shadeMesh.position.y = .07;
-    shade.add(shadeMesh);
-    const lip = new T.Mesh(new T.TorusGeometry(.327,.012,10,56),copper);
-    lip.rotation.x = Math.PI/2;
-    lip.position.y = .014;
-    shade.add(lip);
-    const warm = new T.MeshBasicMaterial({color:0xb47137,toneMapped:false});
-    const insert = new T.Mesh(new T.CircleGeometry(.315,40),warm);
-    insert.rotation.x = Math.PI/2;
-    insert.position.y = .029;
-    shade.add(insert);
-    const stem = new T.Mesh(new T.CylinderGeometry(.013,.013,.76,10),new T.MeshStandardMaterial({color:0x211917,roughness:.65}));
-    stem.rotation.z = .87;
-    stem.position.set(-.31,.33,0);
-    shade.add(stem);
-    shade.rotation.set(.79,0,-.21);
-    shade.scale.setScalar(.52);
+  function buildArchiveLamp(T, scene, light, pixelRatio) {
+    const fixture = new T.Group();
+    fixture.position.copy(light.position);
+    scene.add(fixture);
 
-    const start = spec.clone();
-    const axis = new T.Vector3(-.44,.23,.11).sub(start).normalize();
-    const across = new T.Vector3().crossVectors(axis, new T.Vector3(0,1,0)).normalize();
-    const across2 = new T.Vector3().crossVectors(axis,across);
-    const count = 118;
-    const positions = new Float32Array(count*3);
-    const seeds = [];
-    for (let i=0;i<count;i++) {
-      seeds.push([((i*47)%count)/count, ((i*61)%count)/count, i*2.39996]);
+    const darkMetal = new T.MeshStandardMaterial({
+      color:0x211a16, metalness:.64, roughness:.57, envMapIntensity:.29, emissive:0x23170f
+    });
+    const copper = new T.MeshStandardMaterial({
+      color:0x9f6340, metalness:.62, roughness:.39, envMapIntensity:.52, emissive:0x804822
+    });
+    const lens = new T.MeshBasicMaterial({color:0xffcf8e,toneMapped:false});
+    const forward = new T.Vector3(0,-1,0);
+    const direction = light.target.position.clone().sub(fixture.position).normalize();
+    const head = new T.Group();
+    head.quaternion.setFromUnitVectors(forward,direction);
+    fixture.add(head);
+
+    const addHeadPart = (width, depth, thickness, radius, bevel, y, material) => {
+      const part = new T.Mesh(createRoundedRectGeo(T,width,depth,thickness,radius,bevel),material);
+      part.position.y = y;
+      head.add(part);
+    };
+    addHeadPart(.49,.32,.17,.044,.026,.134,darkMetal);
+    addHeadPart(.55,.365,.065,.047,.018,.042,copper);
+    addHeadPart(.472,.287,.014,.036,.008,.01,lens);
+
+    const joint = new T.Vector3(0,.146,0).applyQuaternion(head.quaternion);
+    const elbow = new T.Vector3(-.39,.095,-.13);
+    const bracket = new T.Vector3(-4.55,-.62,.34);
+    for (const [from,to,width] of [[joint,elbow,.071],[elbow,bracket,.044]]) {
+      const bar = new T.Mesh(new T.BoxGeometry(width,from.distanceTo(to),width*.83),darkMetal);
+      bar.position.copy(from).lerp(to,.5);
+      bar.quaternion.setFromUnitVectors(forward,new T.Vector3().subVectors(from,to).normalize());
+      fixture.add(bar);
     }
-    const dots = new T.BufferGeometry();
-    dots.setAttribute("position",new T.BufferAttribute(positions,3));
-    const material = new T.ShaderMaterial({
-      transparent:true,depthWrite:false,
-      uniforms:{power:{value:0},tone:{value:new T.Color(0xe8c69a)}},
+    const pivot = new T.Mesh(new T.CylinderGeometry(.069,.069,.078,20),copper);
+    pivot.rotation.x = Math.PI / 2;
+    pivot.position.copy(elbow);
+    fixture.add(pivot);
+
+    // The beam and motes share the spotlight's tapered volume in scene coordinates.
+    const optics = new T.Group();
+    fixture.add(optics);
+    const mouth = .20;
+    const spread = .34;
+    const beamUniforms = {
+      power:{value:0},
+      tone:{value:new T.Color(0xffd59c)},
+      beamLength:{value:1},
+      mouth:{value:mouth},
+      spread:{value:spread}
+    };
+    const beamMaterial = new T.ShaderMaterial({
+      uniforms:beamUniforms, transparent:true, depthWrite:false, blending:T.AdditiveBlending,
       vertexShader:`
+        varying vec3 viewRay, surfaceNormal;
+        varying float along, height;
+        uniform float beamLength, mouth, spread;
         void main() {
-          vec4 eye=modelViewMatrix*vec4(position,1.);
-          gl_Position=projectionMatrix*eye;
-          gl_PointSize=clamp(18./max(.1,-eye.z),2.,5.);
+          along = .5 - position.y;
+          vec3 p = position;
+          p.xz *= (mouth + spread * along * beamLength) / (mouth + spread * along);
+          vec4 eye = modelViewMatrix * vec4(p,1.);
+          viewRay = -eye.xyz;
+          surfaceNormal = normalMatrix * normal;
+          height = (modelMatrix * vec4(p,1.)).y;
+          gl_Position = projectionMatrix * eye;
         }`,
       fragmentShader:`
         uniform float power;
         uniform vec3 tone;
+        varying vec3 viewRay, surfaceNormal;
+        varying float along, height;
         void main() {
-          gl_FragColor=vec4(tone,(1.-smoothstep(.07,.51,length(gl_PointCoord-.5)))*power);
+          float chord = max(0., dot(normalize(viewRay),normalize(surfaceNormal)));
+          float edge = smoothstep(.03,.88,chord);
+          float column = smoothstep(0.,.12,along) * (1. - smoothstep(.32,1.,along));
+          float landing = smoothstep(.24,.54,height);
+          gl_FragColor = vec4(tone, power * edge * column * landing);
           #include <encodings_fragment>
         }`
     });
-    const cloud = new T.Points(dots,material);
-    cloud.frustumCulled = false;
-    scene.add(cloud);
-    const v = new T.Vector3();
+    const beam = new T.Mesh(new T.CylinderGeometry(mouth,mouth+spread,1,64,1,true),beamMaterial);
+    beam.renderOrder = 2;
+    beam.frustumCulled = false;
+    optics.add(beam);
+
+    const count = 280;
+    const seeds = new Float32Array(count * 3);
+    for (let i=0; i<count; ++i) {
+      seeds.set([(i*149%count)/count,(i*73%count)/count,i*2.39996], i*3);
+    }
+    const grains = new T.BufferGeometry();
+    grains.setAttribute("position",new T.BufferAttribute(seeds,3));
+    const moteUniforms = {
+      power:{value:0}, time:{value:0}, beamLength:{value:1}, mouth:{value:mouth}, spread:{value:spread},
+      ratio:{value:pixelRatio}, tone:{value:new T.Color(0xffedc9)}
+    };
+    const motes = new T.Points(grains,new T.ShaderMaterial({
+      uniforms:moteUniforms, transparent:true, depthWrite:false,
+      vertexShader:`
+        uniform float time, beamLength, mouth, spread, ratio;
+        varying float fade, flake;
+        void main() {
+          flake = fract(position.z * .713);
+          float along = fract(position.x + time*(.020 + flake*.012));
+          float phase = position.z + .19*sin(time*.7 + position.z);
+          float radial = sqrt(position.y)*(.81 + .07*cos(time*.53 + position.z));
+          float reach = (mouth + spread * beamLength * along) * radial;
+          vec3 p = vec3(cos(phase)*reach,-along*beamLength,sin(phase)*reach);
+          float height = (modelMatrix * vec4(p,1.)).y;
+          vec4 eye = modelViewMatrix * vec4(p,1.);
+          gl_Position = projectionMatrix * eye;
+          gl_PointSize = clamp((7.0 + 18.0*flake*flake)/max(.2,-eye.z),1.3,5.1)*ratio;
+          fade = smoothstep(.025,.14,along) * (1.-smoothstep(.80,1.,along)) *
+            smoothstep(.26,.52,height) * (1.-.32*radial) * (.62 + .38*sin(time*.8+phase)*sin(time*.8+phase));
+        }`,
+      fragmentShader:`
+        uniform float power;
+        uniform vec3 tone;
+        varying float fade, flake;
+        void main() {
+          vec2 p = gl_PointCoord - .5;
+          float edge = 1. - smoothstep(.09,.5,length(vec2(p.x,p.y*(1.15+flake*.9))));
+          vec3 ink = mix(tone,vec3(.79,.44,.19),smoothstep(.22,.65,flake)*.79);
+          ink = mix(ink,vec3(.58,.63,.62),smoothstep(.91,.995,flake)*.79);
+          gl_FragColor = vec4(ink, edge*fade*power);
+          #include <encodings_fragment>
+        }`
+    }));
+    motes.renderOrder = 3;
+    motes.frustumCulled = false;
+    optics.add(motes);
+
     return {
-      update(time,power,palette,blend,boost,show) {
-        const depth = 1.72;
-        const vertical = Math.tan(T.MathUtils.degToRad(camera.fov*.5))*depth;
-        shade.position.set(-vertical*camera.aspect+.053,vertical+.087,-depth);
-        shade.visible = show && power > .075;
-        warm.color.copy(light.color).multiplyScalar(Math.min(.21,power*.068));
-        material.uniforms.power.value = Math.min(.57,power*.16);
-        material.uniforms.tone.value.copy(palette.dust);
-        for (let i=0;i<count;i++) {
-          const [height,radius,phase] = seeds[i];
-          const distance = .23+height*3.1;
-          const reach = Math.sqrt(radius)*distance*.30;
-          v.copy(start).addScaledVector(axis,distance)
-            .addScaledVector(across,reach*Math.cos(phase)+.08*Math.sin(time*.28+phase))
-            .addScaledVector(across2,reach*Math.sin(phase)+.052*Math.cos(time*.19+phase));
-          v.toArray(positions,i*3);
-        }
-        dots.attributes.position.needsUpdate = true;
-      }
+      update(time,power,palette,_blend,boost,presence) {
+        const lit = T.MathUtils.smoothstep(power,.08,3.25);
+        const intensity = lit * presence;
+        fixture.visible = intensity > .006;
+        if (!fixture.visible) return;
+        lens.color.set(0xffcf8e).lerp(light.color,.22).multiplyScalar(.45 + .55*intensity);
+        darkMetal.emissiveIntensity = intensity*.28;
+        copper.emissiveIntensity = intensity*.42;
+
+        direction.copy(light.target.position).sub(fixture.position);
+        const length = (fixture.position.y-.24) * direction.length() / -direction.y;
+        optics.quaternion.setFromUnitVectors(forward,direction.normalize());
+        beam.position.y = -length*.5;
+        beam.scale.y = length;
+        beamUniforms.beamLength.value = length;
+        beamUniforms.power.value = intensity * (.26 + palette.haze*.25 + boost*.34);
+        beamUniforms.tone.value.set(0xf4c78f).lerp(light.color,.25);
+        moteUniforms.time.value = time;
+        moteUniforms.beamLength.value = length;
+        moteUniforms.power.value = intensity * Math.min(1,.86+boost*.38);
+        moteUniforms.tone.value.set(0xffedc9).lerp(palette.dust,.38);
+      },
+      resize(ratio) { moteUniforms.ratio.value = ratio; }
     };
   }
 
