@@ -23,7 +23,6 @@
   const deepScene = stage.querySelector("#archive-deep-scene");
   const deepTitle = stage.querySelector("#archive-deep-title");
   const deepCloseBtn = stage.querySelector("#archive-deep-close");
-  const deepReplaySigBtn = stage.querySelector("#archive-deep-replay-sig");
   const deepGoCh2Btn = stage.querySelector("#archive-deep-go-ch2");
   const deepPanels = Array.from(stage.querySelectorAll("[data-archive-deep]"));
   const deepVideo = stage.querySelector("video[data-archive-deep-video]");
@@ -92,13 +91,13 @@
     return `matrix3d(${a.toFixed(6)},${d.toFixed(6)},0,${g.toFixed(8)},${b.toFixed(6)},${e.toFixed(6)},0,${h.toFixed(8)},0,0,1,0,${c.toFixed(3)},${f.toFixed(3)},0,1)`;
   }
 
-  function applySurfaceMatrix(el, surf) {
+  function applySurfaceMatrix(el, surf, width = SHEET_W) {
     if (!el) return false;
     if (!surf || !surf.pts || surf.opacity <= 0.015) {
       if (!el.hidden) el.hidden = true;
       return false;
     }
-    const m = computeHomographyMatrix3d(SHEET_W, SHEET_H, surf.pts);
+    const m = computeHomographyMatrix3d(width, SHEET_H, surf.pts);
     if (!m) {
       if (!el.hidden) el.hidden = true;
       return false;
@@ -172,16 +171,28 @@
     );
   }
 
-  function renderPageSheet(el, chIdx, isTurn) {
-    if (!el || !chapters[chIdx]) return;
-    if (isTurn) {
-      if (renderedTurnChapter === chIdx) return;
-      renderedTurnChapter = chIdx;
-    } else {
-      if (renderedSheetChapter === chIdx) return;
-      renderedSheetChapter = chIdx;
+  function renderTurnBands(surface) {
+    if (!turnSheet) return false;
+    turnSheet.hidden = !surface;
+    if (!surface) return false;
+    const width = SHEET_W / surface.bands.length;
+    if (renderedTurnChapter !== surface.chapter) {
+      renderedTurnChapter = surface.chapter;
+      const markup = buildPageMarkup(surface.chapter);
+      turnSheet.replaceChildren(...surface.bands.map((_,i) => {
+        const band = document.createElement("div");
+        band.className = "archive-ink-band";
+        band.style.width = width + "px";
+        const sheet = document.createElement("div");
+        sheet.className = "archive-page-sheet archive-leaf-ink";
+        sheet.style.left = -i*width + "px";
+        sheet.innerHTML = markup;
+        band.append(sheet);
+        return band;
+      }));
     }
-    el.innerHTML = buildPageMarkup(chIdx);
+    surface.bands.forEach((quad,i) => applySurfaceMatrix(turnSheet.children[i],quad,width));
+    return surface.bands.some(Boolean);
   }
 
   function handleSurfaceMatrices(payload) {
@@ -189,18 +200,16 @@
     coverSheetVisible = applySurfaceMatrix(coverSheet, payload.cover);
 
     if (payload.leftPage && payload.leftPage.chapter) {
-      renderPageSheet(pageSheet, payload.leftPage.chapter, false);
+      if (renderedSheetChapter !== payload.leftPage.chapter) {
+        renderedSheetChapter = payload.leftPage.chapter;
+        pageSheet.innerHTML = buildPageMarkup(renderedSheetChapter);
+      }
       pageOverlayVisible = applySurfaceMatrix(pageSheet, payload.leftPage);
     } else {
       pageOverlayVisible = applySurfaceMatrix(pageSheet, null);
     }
 
-    if (payload.turnBack && payload.turnBack.chapter) {
-      renderPageSheet(turnSheet, payload.turnBack.chapter, true);
-      turnSheetVisible = applySurfaceMatrix(turnSheet, payload.turnBack);
-    } else {
-      turnSheetVisible = applySurfaceMatrix(turnSheet, null);
-    }
+    turnSheetVisible = renderTurnBands(payload.turnBack);
 
     /* Keep floating darkroom particles strictly outside active reading typography bounds */
     const activeBounds = (pageOverlayVisible && payload.leftPage?.bounds)
@@ -225,7 +234,7 @@
     if (enterDeepBtn) {
       enterDeepBtn.disabled = !isOpen || inDeep || isTransitioning;
       enterDeepBtn.textContent = chapter === 1
-        ? "走近雕花与「工匠」 →"
+        ? "穿过窗洞读卷首 →"
         : chapter === 2
           ? "穿透窗洞看 429 回放 →"
           : "走进纸雕深层 →";
@@ -281,7 +290,7 @@
     inDeep = false;
     isTransitioning = false;
     queuedChapter = null;
-    stage.classList.remove("archive-intro");
+    stage.classList.remove("archive-intro", "archive-passage");
     clearIntroStyles();
     skip.hidden = true;
     scene("book-open");
@@ -316,7 +325,7 @@
     renderedSheetChapter = -1;
     renderedTurnChapter = -1;
     pauseDeepVideo();
-    stage.classList.remove("archive-intro");
+    stage.classList.remove("archive-intro", "archive-passage");
     clearIntroStyles();
     handleSurfaceMatrices({ cover: null, leftPage: null, turnBack: null });
     if (deepScene) {
@@ -378,12 +387,11 @@
     if (!engine || isTransitioning || inDeep || chapter === 0) return;
     const ch = chapters[chapter];
     if (deepTitle && ch) deepTitle.textContent = ch.num + " · " + ch.title;
-    if (deepScene) deepScene.dataset.deepMode = chapter === 1 ? "signature" : "panel";
-    if (deepReplaySigBtn) deepReplaySigBtn.hidden = chapter !== 1;
     deepPanels.forEach(panel => {
       panel.hidden = Number(panel.getAttribute("data-archive-deep")) !== chapter;
     });
 
+    stage.classList.add("archive-passage");
     scene("deep");
     engine.pushCameraIntoWindow(() => {
       inDeep = true;
@@ -409,6 +417,7 @@
     if (!inDeep || isTransitioning) return;
     if (chapter !== 2) pauseDeepVideo();
     inDeep = false;
+    isTransitioning = true;
     scene("book-open");
     const finish = () => {
       if (deepScene) {
@@ -417,7 +426,9 @@
         deepScene.style.opacity = "";
       }
       if (engine) engine.pullCameraOutOfWindow(() => {
+        stage.classList.remove("archive-passage");
         syncUI();
+        enterDeepBtn?.focus({preventScroll:true});
         if (afterExit) afterExit();
         else if (queuedChapter !== null) {
           const nextQ = queuedChapter;
@@ -440,7 +451,7 @@
      2) Steady camera -> weighted physical cover lift & fall (1.45–3.05s, 1.60s)
      3) Steady camera -> 6-layer filigree papercraft spring-pop & card lock rebound (3.05–3.65s, 0.60s)
      4) Steady camera -> main lamp shadow-walk across intricate filigree cutouts (3.65–5.85s, 2.20s)
-     5) Crisp camera push-through original chamfered-octagonal portal wipe -> decelerated emerge & full-bleed dock (5.85–8.85s)
+     5) Crisp camera push-through stepped binding aperture wipe -> decelerated emerge & full-bleed dock (5.85–8.85s)
      6) Settles OPEN on Chapter 01 interactive darkroom book -> triggers 「工匠」 particle signature!
      ========================================================================= */
   function playFullEntrance(slotRect) {
@@ -475,13 +486,12 @@
 
     const initW = window.innerWidth;
     const initH = window.innerHeight;
-    const closedPose = engine.getRestPose();
     const openPose = engine.getOpenPose();
 
     const cam = {
-      px: closedPose.px, py: closedPose.py, pz: closedPose.pz,
-      tx: closedPose.tx, ty: closedPose.ty, tz: closedPose.tz,
-      fov: closedPose.fov
+      px: openPose.px, py: openPose.py, pz: openPose.pz,
+      tx: openPose.tx, ty: openPose.ty, tz: openPose.tz,
+      fov: openPose.fov
     };
     const rig = {
       active: true,
@@ -531,19 +541,12 @@
       ease: "none",
       onUpdate: () => engine?.setIntroCoverProgress(bookAnim.coverU)
     }, 1.45);
-    /* Minimal lateral framing glide keeping the spreading book centered without distracting camera shake */
-    tl.to(cam, {
-      px: openPose.px, py: openPose.py, pz: openPose.pz,
-      tx: openPose.tx, ty: openPose.ty, tz: openPose.tz,
-      duration: 1.55, ease: "power2.inOut", onUpdate: syncCamera
-    }, 1.48);
-
     /* Beat 3 (3.05s – 3.65s, 0.60s): Steady camera -> 6-layer filigree springs up with heavy-cardstock lock rebound! */
     tl.call(() => { introBeat = "papercraft-pop"; }, null, 3.05);
     tl.to(bookAnim, {
       popP: 1,
-      duration: 0.60,
-      ease: "back.out(1.75)",
+      duration: 2.55,
+      ease: "none",
       onUpdate: () => engine?.setIntroPapercraftPop(bookAnim.popP)
     }, 3.05);
 
@@ -565,19 +568,17 @@
         duration: 0.45, ease: "power2.out", onUpdate: syncRig
       }, 5.47);
 
-    /* Beat 5 (5.85s – 8.85s): Decisive push-through original chamfered-octagonal portal wipe -> decelerated emerge & dock */
+    /* Beat 5 (5.85s – 8.85s): Decisive push-through stepped binding aperture wipe -> decelerated emerge & dock */
     tl.call(() => { introBeat = "portal-push"; scene("deep"); }, null, 5.85);
     /* 5a: Surge forward cleanly straight through Layers 1 -> 2 -> 3 -> 4 (filigree walls sweep past both viewport edges!) */
     tl.to(cam, {
       px: 1.52, py: 1.24, pz: 1.62,
       tx: 1.52, ty: 0.96, tz: -0.48,
-      fov: 35,
       duration: 0.62, ease: "power2.in", onUpdate: syncCamera
     }, 5.85)
       .to(cam, {
         px: 1.52, py: 1.06, pz: -0.16,
         tx: 1.52, ty: 0.96, tz: -1.40,
-        fov: 44,
         duration: 0.52, ease: "power2.out", onUpdate: syncCamera
       }, 6.47);
 
@@ -589,7 +590,6 @@
     tl.call(() => {
       introBeat = "dock-open";
       scene("book-open");
-      skip.hidden = true;
     }, null, 7.22);
 
     tl.to(cam, {
@@ -750,7 +750,6 @@
   if (nextBtn) nextBtn.addEventListener("click", () => goToChapter(chapter + 1));
   if (enterDeepBtn) enterDeepBtn.addEventListener("click", () => enterDeepScene());
   if (replaySigBtn) replaySigBtn.addEventListener("click", () => engine?.triggerSignature(false));
-  if (deepReplaySigBtn) deepReplaySigBtn.addEventListener("click", () => engine?.triggerSignature(false));
   if (deepCloseBtn) deepCloseBtn.addEventListener("click", () => exitDeepScene());
   if (deepGoCh2Btn) deepGoCh2Btn.addEventListener("click", () => goToChapter(2));
 

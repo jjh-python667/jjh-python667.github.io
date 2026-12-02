@@ -12,9 +12,7 @@
       kicker: "01 · ABOUT / 卷首自述",
       lead: "我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流。",
       paragraphs: [
-        "我关注 AI 产品的界面与执行过程：先理清一个问题怎样被拆解和核对，再借助 AI 编程助手一步步实现、检查与迭代。",
-        "这一段时间投入最多精力的作品是本地 AI 工作平台 JJH Builds，同时也在做边缘资讯工具与个人学习原型。",
-        "接下来会继续打磨 C、C++、算法与 NumPy。向右看这组展开的立体纸雕，或翻到下一章核对具体作品。"
+        "这是我的作品集。我用 JJH Builds 记录一个工具从想法到可以亲手核对的过程。"
       ],
       bullets: [
         ["现在在做什么", "人工智能专业大一 · 学习 Python、AI 工作流与工程实践。"],
@@ -22,7 +20,7 @@
         ["接下来", "继续扎实学习 C、C++、算法与 NumPy。"]
       ],
       foot: "工匠 · @jjh-python667",
-      windowTag: "点击立体纸雕 · 走近「工匠」粒子签名",
+      windowTag: "点击纸雕窗洞 · 走进卷首",
       pullHint: "点击立体纸雕或向右拉页 · 走入纸雕深层"
     },
     {
@@ -180,10 +178,7 @@
 
   export function awaitFonts() {
     if (!document.fonts || !document.fonts.ready) return Promise.resolve();
-    return Promise.race([
-      document.fonts.ready.catch(function () {}),
-      new Promise(function (res) { setTimeout(res, 1500); })
-    ]);
+    return document.fonts.ready;
   }
 
   /* ---------- Crisp 2x+ Print-Grade Procedural Textures ---------- */
@@ -1101,635 +1096,99 @@
     return geo;
   }
 
-  /* Helper to build a chamfered octagonal hole polygon [cw] strictly inside a wall */
-  function chamferHolePoly(x0, y0, x1, y1, ch) {
-    var c = Math.min(ch, (x1 - x0) * 0.25, (y1 - y0) * 0.25);
-    return [
-      [x0 + c, y0], [x0, y0 + c], [x0, y1 - c], [x0 + c, y1],
-      [x1 - c, y1], [x1, y1 - c], [x1, y0 + c], [x1 - c, y0]
-    ];
+  // The binding joints repeat in four orientations. Each pair of cuts leaves
+  // an unbroken, stepped paper rib between the needle slot and the trace.
+  function bindingCuts(holes, x, y, width, height, columns, rows, phase) {
+    const dx = width / columns, dy = height / rows;
+    const step = [[.06,.08],[.92,.08],[.92,.36],[.54,.36],[.54,.65],[.06,.65]];
+    const key = [[.09,.75],[.64,.75],[.64,.46],[.92,.46],[.92,.91],[.09,.91]];
+    const petal = [[.07,.5],[.37,.10],[.50,.19],[.62,.10],[.93,.50],[.52,.90]];
+    // A split lozenge leaves a diagonal stitch across selected cells.
+    const split = [[[.08,.52],[.46,.10],[.79,.43],[.28,.72]],
+                       [[.36,.78],[.86,.49],[.94,.55],[.52,.93]]];
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        const flip = (row + col + phase) % 2;
+        const rhythm = (row + phase) % 4;
+        const forms = rhythm === 2 ? [petal] : rhythm === 3 ? split : [step, key];
+        for (const form of forms) {
+          holes.push(form.map(([u,v]) => [
+            x + (col + (flip ? 1-u : u)) * dx,
+            y + (row + ((row + phase) % 2 ? 1-v : v)) * dy
+          ]));
+        }
+      }
+    }
   }
 
-  /* Procedural laser-cut filigree alpha mask + thickened twin-face cardstock assembly with customDepthMaterial shadow casting! */
-  function createFiligreeSheetGroup(THREE, w, h, thickness, baseColor, edgeColor, drawMaskFn, maxAniso) {
-    var cw = 1280, ch = Math.max(512, Math.round(1280 * (h / w)));
-    var can = document.createElement("canvas");
-    can.width = cw; can.height = ch;
-    var ctx = can.getContext("2d");
-    /* White = solid matte cardstock, Black = laser-cut perforation hole */
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, cw, ch);
-
-    /* Helper primitives for intricate original workshop filigree carving (ZERO arches, ZERO concentric circular tunnels!) */
-    var carve = {
-      w: cw,
-      h: ch,
-      diamond: function (cx, cy, rx, ry) {
-        if (rx < 1.5 || ry < 1.5) return;
-        ctx.fillStyle = "#000000";
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - ry);
-        ctx.lineTo(cx + rx, cy);
-        ctx.lineTo(cx, cy + ry);
-        ctx.lineTo(cx - rx, cy);
-        ctx.closePath();
-        ctx.fill();
-      },
-      rect: function (x, y, rw, rh) {
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(x, y, rw, rh);
-      },
-      chamferRect: function (x, y, rw, rh, c) {
-        ctx.fillStyle = "#000000";
-        ctx.beginPath();
-        ctx.moveTo(x + c, y);
-        ctx.lineTo(x + rw - c, y);
-        ctx.lineTo(x + rw, y + c);
-        ctx.lineTo(x + rw, y + rh - c);
-        ctx.lineTo(x + rw - c, y + rh);
-        ctx.lineTo(x + c, y + rh);
-        ctx.lineTo(x, y + rh - c);
-        ctx.lineTo(x, y + c);
-        ctx.closePath();
-        ctx.fill();
-      },
-      /* Graduated halftone diamond grid: hole size smoothly modulates with spatial density fn(u, v) in [0..1] */
-      diamondField: function (x0, y0, fw, fh, cols, rows, weightFn) {
-        var stepX = fw / cols;
-        var stepY = fh / rows;
-        for (var r = 0; r < rows; r++) {
-          for (var c = 0; c < cols; c++) {
-            var u = (c + 0.5) / cols;
-            var v = (r + 0.5) / rows;
-            var wt = weightFn ? weightFn(u, v, c, r) : 0.65;
-            if (wt <= 0.14) continue;
-            var cx = x0 + (c + 0.5 + (r % 2 === 1 ? 0.25 : -0.25) * 0.45) * stepX;
-            var cy = y0 + (r + 0.5) * stepY;
-            if (cx < x0 + 6 || cx > x0 + fw - 6) continue;
-            var rx = stepX * 0.43 * Math.min(0.92, wt);
-            var ry = stepY * 0.43 * Math.min(0.92, wt);
-            this.diamond(cx, cy, rx, ry);
-          }
-        }
-      },
-      /* Original stepped workshop joinery fretwork cell (modernized orthogonal mitered lattice) */
-      joineryBlock: function (x, y, bw, bh) {
-        var pad = Math.max(4, Math.min(bw, bh) * 0.12);
-        var innerW = bw - pad * 2;
-        var innerH = bh - pad * 2;
-        if (innerW < 10 || innerH < 10) return;
-        this.rect(x + pad, y + pad, innerW, innerH);
-        /* Leave crisp cross-linked solid paper fret bridge inside */
-        ctx.fillStyle = "#ffffff";
-        var bar = Math.max(3.5, Math.min(bw, bh) * 0.10);
-        ctx.fillRect(x + bw * 0.5 - bar * 0.5, y + pad, bar, innerH);
-        ctx.fillRect(x + pad, y + bh * 0.5 - bar * 0.5, innerW, bar);
-        /* Punch crisp center diamond eyelet right in the joinery cross */
-        this.diamond(x + bw * 0.5, y + bh * 0.5, bar * 1.15, bar * 1.15);
-      },
-      /* Slanted draftsman herringbone chevron slot */
-      chevronSlot: function (cx, cy, len, thick, angle) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(angle);
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(-len * 0.5, -thick * 0.5, len, thick);
-        ctx.restore();
-      }
-    };
-
-    drawMaskFn(ctx, carve);
-
-    /* Subtle tactile matte cotton-paper diffuse texture so card surface has real paper grain (no flat plastic!) */
-    var difC = document.createElement("canvas");
-    difC.width = 512; difC.height = 512;
-    var dctx = difC.getContext("2d");
-    dctx.fillStyle = baseColor;
-    dctx.fillRect(0, 0, 512, 512);
-    for (var fi = 0; fi < 2400; fi++) {
-      var fx = Math.abs(Math.sin(fi * 73.1) * 43758.5) % 1;
-      var fy = Math.abs(Math.sin(fi * 197.7) * 43758.5) % 1;
-      dctx.fillStyle = fi % 3 === 0 ? "rgba(255,252,244,0.08)" : "rgba(58,46,32,0.045)";
-      dctx.fillRect(Math.round(fx * 512), Math.round(fy * 512), (fi % 2) + 1, 2);
+  function buildPapercraftSculpture(THREE, artMat) {
+    const pivot = new THREE.Group();
+    const layers = [];
+    const hitTargets = [];
+    const edge = new THREE.MeshStandardMaterial({color: 0xd2b585, roughness: .68});
+    const colors = [0xe6d9bf, 0xc0aa83, 0xf4e8ce, 0xb68753, 0xd2ba90, 0x70563f];
+    for (let i = 0; i < colors.length; i++) {
+      const group = new THREE.Group();
+      const w = 1.20 - .016*i, h = 1.55 + .055*(i%3);
+      const seam = i % 2 ? .12 : -.10;
+      const left = -.62 + seam, right = .67 + seam;
+      const sill = .15 + .04*(i%3), head = h - .22 - .05*(i%2);
+      const outline = [[-w,0],[w,0],[w,h-.11],[w-.22,h-.11],[w-.22,h],
+        [-w+.14,h],[-w+.14,h-.07],[-w,h-.07]];
+      // Asymmetric stepped tool shoulder on the main opening.
+      const holes = [[[left,sill],[left,head-.12],[left+.15,head-.12],
+        [left+.15,head],[right,head],[right,sill+.09],[right-.11,sill+.09],[right-.11,sill]]];
+      bindingCuts(holes,-w+.035,.055,w+left-.068,h-.21,3,9,i);
+      bindingCuts(holes,right+.03,.055,w-right-.065,h-.23,3,9,5-i);
+      bindingCuts(holes,left+.02,head+.025,right-left-.04,h-head-.075,9,2,i);
+      bindingCuts(holes,left+.02,.025,right-left-.04,sill-.05,10,1,i+1);
+      const face = new THREE.MeshStandardMaterial({color: colors[i], roughness: .94, metalness: .015});
+      const card = new THREE.Mesh(createCutoutWallGeo(THREE,outline,holes,.026,0),[face,edge]);
+      card.castShadow = card.receiveShadow = true;
+      group.add(card);
+      pivot.add(group);
+      layers.push(group);
+      hitTargets.push(card);
     }
-
-    var maskTex = new THREE.CanvasTexture(can);
-    maskTex.generateMipmaps = true;
-    maskTex.minFilter = THREE.LinearMipmapLinearFilter;
-    maskTex.magFilter = THREE.LinearFilter;
-    maskTex.anisotropy = Math.min(16, maxAniso || 8);
-    maskTex.needsUpdate = true;
-
-    var difTex = configureTex(THREE, new THREE.CanvasTexture(difC), maxAniso, true);
-
-    var faceMat = new THREE.MeshStandardMaterial({
-      map: difTex,
-      alphaMap: maskTex,
-      alphaTest: 0.48,
-      roughness: 0.90,
-      metalness: 0.02,
-      envMapIntensity: 0.34,
-      side: THREE.DoubleSide
-    });
-    var coreEdgeMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(edgeColor),
-      alphaMap: maskTex,
-      alphaTest: 0.34,
-      roughness: 0.58,
-      metalness: 0.06,
-      envMapIntensity: 0.55,
-      side: THREE.DoubleSide
-    });
-    var depthMat = new THREE.MeshDepthMaterial({
-      depthPacking: THREE.RGBADepthPacking,
-      alphaMap: maskTex,
-      alphaTest: 0.48
-    });
-
-    var g = new THREE.Group();
-    var planeGeo = new THREE.PlaneGeometry(w, h);
-    /* Front heavy cardstock skin — casts razor-sharp filigree shadows through every single micro-cutout! */
-    var frontSkin = new THREE.Mesh(planeGeo, faceMat);
-    frontSkin.position.set(0, h * 0.5, thickness * 0.5);
-    frontSkin.castShadow = true;
-    frontSkin.receiveShadow = true;
-    frontSkin.customDepthMaterial = depthMat;
-    frontSkin.name = "popup-window";
-    g.add(frontSkin);
-
-    /* Center light-catching cut-edge core slightly lower alphaTest so every hole reveals a bright sharp cardstock rim! */
-    var midRim = new THREE.Mesh(planeGeo, coreEdgeMat);
-    midRim.position.set(0, h * 0.5, 0);
-    midRim.receiveShadow = true;
-    g.add(midRim);
-
-    /* Rear heavy cardstock skin for real physical double-sided thickness when orbiting! */
-    var backSkin = new THREE.Mesh(planeGeo, faceMat);
-    backSkin.position.set(0, h * 0.5, -thickness * 0.5);
-    backSkin.receiveShadow = true;
-    g.add(backSkin);
-
-    return { group: g, hitMesh: frontSkin };
-  }
-
-  function buildPapercraftSculpture(THREE, goldFoilMat, artMat, maxAniso) {
-    var pivot = new THREE.Group();
-    var hitTargets = [];
-
-    /* Heavy matte archival cardstock faces + narrow light-catching cut-edge bevels [faceMat, cutEdgeMat] */
-    var cutEdgeLightMat = new THREE.MeshStandardMaterial({ color: 0xfffbf2, roughness: 0.54, metalness: 0.08, envMapIntensity: 0.65 });
-    var cutEdgeDarkMat = new THREE.MeshStandardMaterial({ color: 0xd9c6a3, roughness: 0.60, metalness: 0.14, envMapIntensity: 0.72 });
-
-    var cardL1Mat = [
-      new THREE.MeshStandardMaterial({ color: 0xf7f1e5, roughness: 0.89, metalness: 0.02, envMapIntensity: 0.36 }),
-      cutEdgeLightMat
-    ];
-    var cardL2Mat = [
-      new THREE.MeshStandardMaterial({ color: 0xefe4d0, roughness: 0.90, metalness: 0.02, envMapIntensity: 0.34 }),
-      cutEdgeLightMat
-    ];
-    var cardL3Mat = [
-      new THREE.MeshStandardMaterial({ color: 0xe4d5ba, roughness: 0.90, metalness: 0.02, envMapIntensity: 0.32 }),
-      cutEdgeLightMat
-    ];
-    var cardL4Mat = [
-      new THREE.MeshStandardMaterial({ color: 0xd7c3a1, roughness: 0.90, metalness: 0.03, envMapIntensity: 0.32 }),
-      cutEdgeLightMat
-    ];
-    var cardL5Mat = [
-      new THREE.MeshStandardMaterial({ color: 0xc7ae87, roughness: 0.86, metalness: 0.05, envMapIntensity: 0.44 }),
-      cutEdgeDarkMat
-    ];
-    var bezelMat = new THREE.MeshStandardMaterial({ color: 0x15161b, roughness: 0.42, metalness: 0.36, envMapIntensity: 0.95 });
-
-    /* =========================================================================
-       LAYER 1 (z = +0.86): Front Draftsman's Stepped Octagonal Proscenium
-       Slim architectural outer rails opening expansive laser-cut diamond-lace wings, vernier crown & sill!
-       ========================================================================= */
-    var layer1Group = new THREE.Group();
-    layer1Group.position.set(0, 0, 0.86);
-    pivot.add(layer1Group);
-
-    var l1Outer = [
-      [-1.26, 0], [1.26, 0], [1.26, 1.48], [0.80, 1.48],
-      [0.70, 1.70], [-0.70, 1.70], [-0.80, 1.48], [-1.26, 1.48]
-    ];
-    var l1Holes = [
-      chamferHolePoly(-0.69, 0.24, 0.69, 1.24, 0.14),
-      [-1.20, 0.08, -0.74, 1.42],
-      [0.74, 0.08, 1.20, 1.42],
-      [-0.65, 1.29, 0.65, 1.64],
-      [-0.65, 0.05, 0.65, 0.20]
-    ];
-    var l1Chassis = new THREE.Mesh(createCutoutWallGeo(THREE, l1Outer, l1Holes, 0.028, 0.0044), cardL1Mat);
-    l1Chassis.castShadow = true;
-    l1Chassis.receiveShadow = true;
-    l1Chassis.name = "popup-window";
-    layer1Group.add(l1Chassis);
-    hitTargets.push(l1Chassis);
-
-    /* Intricate Laser-Cut Filigree Overlay seated cleanly inside Layer 1's expansive bays (casts ultra-crisp diamond lace!) */
-    var l1Filigree = createFiligreeSheetGroup(THREE, 2.48, 1.68, 0.022, "#f7f1e5", "#fffcf4", function (ctx, cv) {
-      /* Trim outside stepped silhouette + keep central chamfered octagonal portal 100% open */
-      cv.rect(0, 0, cv.w * 0.175, cv.h * 0.125);
-      cv.rect(cv.w * 0.825, 0, cv.w * 0.175, cv.h * 0.125);
-      cv.chamferRect(cv.w * 0.215, cv.h * 0.248, cv.w * 0.57, cv.h * 0.606, 56);
-
-      /* Left & Right Broad Expansive Wings: Dense Graduated Halftone Diamond Lace + Mitered Corner Medallions */
-      var lwX = cv.w * 0.024, lwW = cv.w * 0.178, bayY = cv.h * 0.145, bayH = cv.h * 0.80;
-      var rwX = cv.w * 0.798;
-      cv.diamondField(lwX, bayY, lwW, bayH, 8, 26, function (u, v) {
-        var edgeBias = 0.92 - u * 0.34;
-        var wave = 0.82 + 0.18 * Math.sin(v * Math.PI * 6);
-        return edgeBias * wave;
-      });
-      cv.diamondField(rwX, bayY, lwW, bayH, 8, 26, function (u, v) {
-        var edgeBias = 0.58 + u * 0.34;
-        var wave = 0.82 + 0.18 * Math.sin(v * Math.PI * 6);
-        return edgeBias * wave;
-      });
-
-      /* Bookbinding stitch oblong eyelets framing both inner portal piers */
-      for (var s = 0; s < 15; s++) {
-        var sy = bayY + 20 + s * ((bayH - 40) / 14);
-        cv.diamond(cv.w * 0.205, sy, 7, 13.5);
-        cv.diamond(cv.w * 0.795, sy, 7, 13.5);
-      }
-
-      /* Stepped Crown Frieze: Draftsman's Vernier Scale Slits & Dual Micro-Diamond Band */
-      var crownX = cv.w * 0.238, crownW = cv.w * 0.524;
-      for (var t = 0; t < 28; t++) {
-        var tx = crownX + (t + 0.5) * (crownW / 28);
-        var tall = t % 4 === 0 ? 58 : (t % 2 === 0 ? 40 : 26);
-        cv.rect(tx - 4.5, cv.h * 0.048 + (58 - tall) * 0.5, 9, tall);
-      }
-      cv.diamondField(crownX + 10, cv.h * 0.132, crownW - 20, cv.h * 0.092, 26, 3, function (u) {
-        return 0.58 + 0.34 * Math.sin(u * Math.PI);
-      });
-
-      /* Lower Apron Lace Band (casts delicate dotted light right onto the right page caption!) */
-      cv.diamondField(cv.w * 0.23, cv.h * 0.868, cv.w * 0.54, cv.h * 0.102, 26, 3, function (u) {
-        return 0.52 + 0.38 * Math.sin(u * Math.PI);
-      });
-    }, maxAniso);
-    layer1Group.add(l1Filigree.group);
-    hitTargets.push(l1Filigree.hitMesh);
-
-    /* Delicate champagne-gold hairline lintel accents on Layer 1 portal bevels */
-    var l1TopBar = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.015, 0.036), goldFoilMat);
-    l1TopBar.position.set(0, 1.246, 0.002);
-    layer1Group.add(l1TopBar);
-    var l1BotBar = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.015, 0.036), goldFoilMat);
-    l1BotBar.position.set(0, 0.234, 0.002);
-    layer1Group.add(l1BotBar);
-    var l1Crest = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.018, 0.036), goldFoilMat);
-    l1Crest.position.set(0, 1.704, 0.002);
-    layer1Group.add(l1Crest);
-
-    /* =========================================================================
-       LAYER 2 (z = +0.58): Angled V-Folded Workshop Joinery Fretwork Wings + Perforated Scale Bridge
-       ========================================================================= */
-    var layer2Group = new THREE.Group();
-    layer2Group.position.set(0, 0, 0.58);
-    pivot.add(layer2Group);
-
-    var leftWingPivot = new THREE.Group();
-    leftWingPivot.position.set(-1.19, 0, 0);
-    layer2Group.add(leftWingPivot);
-
-    var rightWingPivot = new THREE.Group();
-    rightWingPivot.position.set(1.19, 0, 0);
-    layer2Group.add(rightWingPivot);
-
-    var wingW = 0.72, wingH = 1.56;
-    var lwChassis = new THREE.Mesh(
-      createCutoutWallGeo(THREE, [[0, 0], [wingW, 0], [wingW, wingH - 0.06], [0, wingH]], [[0.045, 0.07, wingW - 0.045, wingH - 0.11]], 0.022, 0.0034),
-      cardL2Mat
-    );
-    lwChassis.castShadow = true;
-    lwChassis.receiveShadow = true;
-    leftWingPivot.add(lwChassis);
-
-    var rwChassis = new THREE.Mesh(
-      createCutoutWallGeo(THREE, [[-wingW, 0], [0, 0], [0, wingH], [-wingW, wingH - 0.06]], [[-wingW + 0.045, 0.07, -0.045, wingH - 0.11]], 0.022, 0.0034),
-      cardL2Mat
-    );
-    rwChassis.castShadow = true;
-    rwChassis.receiveShadow = true;
-    rightWingPivot.add(rwChassis);
-
-    function drawJoineryWing(ctx, cv) {
-      /* 4 stacked rows of interlocking orthogonal workshop joinery fretwork + interleaved halftone diamond ribbons */
-      var padX = cv.w * 0.065, padY = cv.h * 0.055, innerW = cv.w * 0.87, innerH = cv.h * 0.89;
-      var bands = 4;
-      var bandH = innerH / bands;
-      for (var b = 0; b < bands; b++) {
-        var by = padY + b * bandH;
-        var cellW = innerW * 0.485;
-        cv.joineryBlock(padX, by + 5, cellW, bandH * 0.62);
-        cv.joineryBlock(padX + innerW - cellW, by + 5, cellW, bandH * 0.62);
-        cv.diamondField(padX + 4, by + bandH * 0.69, innerW - 8, bandH * 0.27, 10, 2, function (u) {
-          return 0.64 + 0.30 * Math.sin(u * Math.PI);
-        });
-      }
+    // The replay is a small moving clue at the rear edge of the binding.
+    const foldout = new THREE.PlaneGeometry(.72,.36,12,1);
+    const foldVertices = foldout.attributes.position;
+    for (let i=0;i<foldVertices.count;i++) {
+      foldVertices.setZ(i, .036*Math.cos(i%13*Math.PI/3));
     }
-    var lwFil = createFiligreeSheetGroup(THREE, wingW - 0.03, wingH - 0.04, 0.018, "#efe4d0", "#fff9ec", drawJoineryWing, maxAniso);
-    lwFil.group.position.set(wingW * 0.5, 0.02, 0);
-    leftWingPivot.add(lwFil.group);
-    hitTargets.push(lwFil.hitMesh);
+    foldout.computeVertexNormals();
+    const popupArt = new THREE.Mesh(foldout,artMat);
+    popupArt.position.set(-.36,.76,-.045);
+    popupArt.rotation.y = .18;
+    layers[5].add(popupArt);
+    // Inked paper tab behind the particle imprint. Two needle slots keep it
+    // physically attached to the third leaf as that leaf folds.
+    const sealStock = new THREE.MeshBasicMaterial({color:0x130d08,toneMapped:false,fog:false,transparent:true,depthWrite:false});
+    const seal = new THREE.Mesh(createCutoutWallGeo(THREE,
+      [[-.65,.25],[.62,.25],[.62,.78],[.43,.78],[.43,.86],[-.41,.86],[-.41,.79],[-.65,.79]],
+      [[-.54,.71,-.46,.74],[.46,.71,.54,.74]],.018,0),sealStock);
+    seal.position.z = .12;
+    seal.renderOrder = -1;
+    layers[2].add(seal);
+    const entry = new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.48),
+      new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));
+    entry.position.set(0,.76,0);
+    layers[0].add(entry);
+    hitTargets.push(entry);
 
-    var rwFil = createFiligreeSheetGroup(THREE, wingW - 0.03, wingH - 0.04, 0.018, "#efe4d0", "#fff9ec", drawJoineryWing, maxAniso);
-    rwFil.group.position.set(-wingW * 0.5, 0.02, 0);
-    rightWingPivot.add(rwFil.group);
-    hitTargets.push(rwFil.hitMesh);
-
-    /* Upper carved drafting bridge uniting the V-folded wings */
-    var l2BridgeFil = createFiligreeSheetGroup(THREE, 2.28, 0.34, 0.018, "#efe4d0", "#fff9ec", function (ctx, cv) {
-      cv.diamondField(cv.w * 0.04, cv.h * 0.14, cv.w * 0.92, cv.h * 0.72, 34, 3, function (u, v) {
-        return 0.58 + 0.34 * Math.sin(u * Math.PI * 4) * (0.72 + 0.28 * v);
+    function setFold(ratio) {
+      const r = Math.min(1,Math.max(0,ratio));
+      layers.forEach((layer,i) => {
+        const u = Math.min(1,Math.max(0,(r*6.6-i)/1.6));
+        const smooth = u*u*(3-2*u);
+        const lock = smooth + .065*Math.sin(Math.PI*Math.max(0,(u-.52)/.48));
+        layer.position.set((i%2 ? -.16 : .16)*(1-lock), .003*i, (.84-.32*i)*lock);
+        layer.rotation.x = -(1-lock)*Math.max(0,1.32+pivot.rotation.x);
+        layer.rotation.y = (i%2 ? .045 : -.045)*lock;
       });
-    }, maxAniso);
-    l2BridgeFil.group.position.set(0, 1.30, 0);
-    layer2Group.add(l2BridgeFil.group);
-
-    /* =========================================================================
-       LAYER 3 (z = +0.28): Suspended Trace-Node & Faceted Diamond Compass Filigree Curtain
-       ========================================================================= */
-    var layer3Group = new THREE.Group();
-    layer3Group.position.set(0, 0, 0.28);
-    pivot.add(layer3Group);
-
-    var l3Outer = [
-      [-1.22, 0], [1.22, 0], [1.22, 1.56], [0.96, 1.68], [-0.96, 1.68], [-1.22, 1.56]
-    ];
-    var l3Holes = [
-      chamferHolePoly(-0.74, 0.22, 0.74, 1.26, 0.16),
-      [-1.16, 0.09, -0.79, 1.48],
-      [0.79, 0.09, 1.16, 1.48],
-      [-0.73, 1.31, 0.73, 1.62]
-    ];
-    var l3Chassis = new THREE.Mesh(createCutoutWallGeo(THREE, l3Outer, l3Holes, 0.024, 0.0036), cardL3Mat);
-    l3Chassis.castShadow = true;
-    l3Chassis.receiveShadow = true;
-    l3Chassis.name = "popup-window";
-    layer3Group.add(l3Chassis);
-    hitTargets.push(l3Chassis);
-
-    var l3Fil = createFiligreeSheetGroup(THREE, 2.40, 1.64, 0.020, "#e4d5ba", "#fff7e6", function (ctx, cv) {
-      cv.chamferRect(cv.w * 0.19, cv.h * 0.22, cv.w * 0.62, cv.h * 0.64, 68);
-
-      [cv.w * 0.092, cv.w * 0.908].forEach(function (cx) {
-        [cv.h * 0.26, cv.h * 0.53, cv.h * 0.80].forEach(function (cy) {
-          cv.diamond(cx, cy, 48, 58);
-          ctx.fillStyle = "#ffffff";
-          ctx.beginPath();
-          ctx.moveTo(cx, cy - 27); ctx.lineTo(cx + 23, cy);
-          ctx.lineTo(cx, cy + 27); ctx.lineTo(cx - 23, cy);
-          ctx.closePath(); ctx.fill();
-          cv.diamond(cx, cy, 12, 14);
-        });
-        cv.diamondField(cx - 72, cv.h * 0.09, 144, cv.h * 0.84, 7, 28, function (u) {
-          var distCenter = Math.abs(u - 0.5) * 2;
-          return distCenter > 0.42 ? 0.80 : 0.0;
-        });
-      });
-
-      for (var k = 0; k < 24; k++) {
-        var kx = cv.w * 0.16 + (k + 0.5) * (cv.w * 0.68 / 24);
-        cv.chevronSlot(kx, cv.h * 0.088, 44, 8.5, (k % 2 === 0 ? 1 : -1) * 0.68);
-        cv.diamond(kx, cv.h * 0.156, 9, 9);
-      }
-      cv.diamondField(cv.w * 0.20, cv.h * 0.885, cv.w * 0.60, cv.h * 0.08, 28, 2, function () { return 0.78; });
-    }, maxAniso);
-    layer3Group.add(l3Fil.group);
-    hitTargets.push(l3Fil.hitMesh);
-
-    /* =========================================================================
-       LAYER 4 (z = -0.04): Inner Chamber Portal + Hollow Ch01 Sanctuary / Recessed Ch02-04 Display
-       ========================================================================= */
-    var layer4Group = new THREE.Group();
-    layer4Group.position.set(0, 0, -0.04);
-    pivot.add(layer4Group);
-
-    var l4Chassis = new THREE.Mesh(
-      createCutoutWallGeo(
-        THREE,
-        [[-1.18, 0], [1.18, 0], [1.18, 1.56], [-1.18, 1.56]],
-        [chamferHolePoly(-0.79, 0.21, 0.79, 1.25, 0.10), [-1.12, 0.11, -0.84, 1.46], [0.84, 0.11, 1.12, 1.46]],
-        0.026, 0.0035
-      ),
-      cardL4Mat
-    );
-    l4Chassis.castShadow = true;
-    l4Chassis.receiveShadow = true;
-    l4Chassis.name = "popup-window";
-    layer4Group.add(l4Chassis);
-    hitTargets.push(l4Chassis);
-
-    var l4Fil = createFiligreeSheetGroup(THREE, 2.32, 1.52, 0.018, "#d7c3a1", "#f8efe0", function (ctx, cv) {
-      cv.rect(cv.w * 0.155, cv.h * 0.165, cv.w * 0.69, cv.h * 0.70);
-      [cv.w * 0.028, cv.w * 0.858].forEach(function (bx) {
-        for (var col = 0; col < 4; col++) {
-          var sx = bx + col * (cv.w * 0.028);
-          cv.rect(sx, cv.h * 0.08, 10, cv.h * 0.84);
-        }
-        cv.diamondField(bx - 4, cv.h * 0.07, cv.w * 0.114, cv.h * 0.86, 5, 26, function (u, v) {
-          return 0.62 + 0.28 * Math.cos(v * Math.PI * 6);
-        });
-      });
-      cv.diamondField(cv.w * 0.16, cv.h * 0.05, cv.w * 0.68, cv.h * 0.09, 30, 2, function () { return 0.80; });
-    }, maxAniso);
-    layer4Group.add(l4Fil.group);
-    hitTargets.push(l4Fil.hitMesh);
-
-    /* Obsidian recessed optical bezel around aperture inside Layer 4 */
-    var l4Bezel = new THREE.Mesh(
-      createCutoutWallGeo(
-        THREE,
-        [[-0.84, 0.18], [0.84, 0.18], [0.84, 1.28], [-0.84, 1.28]],
-        [chamferHolePoly(-0.78, 0.22, 0.78, 1.24, 0.08)],
-        0.034, 0.003
-      ),
-      bezelMat
-    );
-    l4Bezel.position.z = -0.01;
-    l4Bezel.castShadow = true;
-    layer4Group.add(l4Bezel);
-
-    /* Interactive Aperture Pane (HIDDEN on portfolio Ch01 so camera flies cleanly through hollow depth into Layers 5 & 6;
-       ACTIVE on Ch02 live 429 VideoTexture and Ch03-04 blueprints!) */
-    var popupArt = new THREE.Mesh(new THREE.PlaneGeometry(1.60, 1.04), artMat);
-    popupArt.position.set(0, 0.73, -0.032);
-    popupArt.name = "popup-window";
-    layer4Group.add(popupArt);
-    hitTargets.push(popupArt);
-
-    /* =========================================================================
-       LAYER 5 (z = -0.36): Warm Champagne-Sand Backstage Herringbone & Diamond Filigree Screen
-       ========================================================================= */
-    var layer5Group = new THREE.Group();
-    layer5Group.position.set(0, 0, -0.36);
-    pivot.add(layer5Group);
-
-    var l5Chassis = new THREE.Mesh(
-      createCutoutWallGeo(
-        THREE,
-        [[-1.14, 0], [1.14, 0], [1.14, 1.48], [0.74, 1.60], [-0.74, 1.60], [-1.14, 1.48]],
-        [chamferHolePoly(-0.66, 0.20, 0.66, 1.18, 0.14), [-1.06, 0.11, -0.72, 1.42], [0.72, 0.11, 1.06, 1.42]],
-        0.022, 0.0032
-      ),
-      cardL5Mat
-    );
-    l5Chassis.castShadow = true;
-    l5Chassis.receiveShadow = true;
-    layer5Group.add(l5Chassis);
-
-    var l5Fil = createFiligreeSheetGroup(THREE, 2.24, 1.56, 0.018, "#c7ae87", "#f6e5c4", function (ctx, cv) {
-      cv.chamferRect(cv.w * 0.21, cv.h * 0.23, cv.w * 0.58, cv.h * 0.62, 54);
-      /* Crisp herringbone chevron & diamond lace covering left, right & top */
-      for (var r = 0; r < 18; r++) {
-        for (var c = 0; c < 18; c++) {
-          var cx = cv.w * 0.04 + (c + 0.5) * (cv.w * 0.92 / 18);
-          var cy = cv.h * 0.07 + (r + 0.5) * (cv.h * 0.86 / 18);
-          if (cx > cv.w * 0.19 && cx < cv.w * 0.81 && cy > cv.h * 0.21 && cy < cv.h * 0.86) continue;
-          cv.chevronSlot(cx, cy, 46, 10, (c % 2 === 0 ? 0.72 : -0.72));
-        }
-      }
-      cv.diamondField(cv.w * 0.22, cv.h * 0.055, cv.w * 0.56, cv.h * 0.13, 24, 3, function () { return 0.76; });
-    }, maxAniso);
-    layer5Group.add(l5Fil.group);
-
-    /* =========================================================================
-       LAYER 6 (z = -0.66): Velvet-Bronze Backlit Sanctuary Frame + Luminous Perimeter Micro-Lace
-       Calm obsidian-bronze velvet core keeps floating 「工匠」 crystal-clear while golden rear backlight
-       glows through the fine diamond perimeter lace during Beat 5 push-through & orbiting!
-       ========================================================================= */
-    var layer6Group = new THREE.Group();
-    layer6Group.position.set(0, 0, -0.66);
-    pivot.add(layer6Group);
-
-    var l6Fil = createFiligreeSheetGroup(THREE, 2.18, 1.50, 0.020, "#241d16", "#e4c284", function (ctx, cv) {
-      /* Perimeter diamond micro-lace halo framing a serene velvet-bronze central sanctuary */
-      cv.diamondField(cv.w * 0.04, cv.h * 0.06, cv.w * 0.92, cv.h * 0.88, 34, 24, function (u, v) {
-        var dx = Math.abs(u - 0.5) * 2;
-        var dy = Math.abs(v - 0.5) * 2;
-        var edgeDist = Math.max(dx, dy);
-        if (edgeDist < 0.54) return 0; /* Keep central sanctuary calm for high-contrast golden 「工匠」 */
-        return Math.min(0.84, (edgeDist - 0.50) * 1.9);
-      });
-      /* Delicate mitered architectural sight-ticks around the sanctuary perimeter */
-      for (var t = 0; t < 16; t++) {
-        var tx = cv.w * 0.24 + (t + 0.5) * (cv.w * 0.52 / 16);
-        cv.diamond(tx, cv.h * 0.225, 6.5, 6.5);
-        cv.diamond(tx, cv.h * 0.775, 6.5, 6.5);
-      }
-    }, maxAniso);
-    layer6Group.add(l6Fil.group);
-
-    /* Subtle warm sunlit parchment backdrop glow plane just behind Layer 6 so perimeter lace glows golden! */
-    var backGlowC = document.createElement("canvas");
-    backGlowC.width = 512; backGlowC.height = 384;
-    var bgCtx = backGlowC.getContext("2d");
-    var bgGrad = bgCtx.createRadialGradient(256, 192, 24, 256, 192, 260);
-    bgGrad.addColorStop(0.0, "#19130d");
-    bgGrad.addColorStop(0.42, "#352617");
-    bgGrad.addColorStop(0.76, "#b48640");
-    bgGrad.addColorStop(1.0, "#f2cf84");
-    bgCtx.fillStyle = bgGrad;
-    bgCtx.fillRect(0, 0, 512, 384);
-    var backGlowMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.10, 1.42),
-      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(backGlowC), side: THREE.DoubleSide })
-    );
-    backGlowMesh.position.set(0, 0.75, -0.06);
-    layer6Group.add(backGlowMesh);
-
-    /* Warm gold & restrained titanium rear chamber lights shining forward through all 6 carved layers! */
-    var chamberLight = new THREE.PointLight(0xffcf82, 0, 5.4, 1.45);
-    chamberLight.position.set(-0.24, 0.84, -0.82);
-    pivot.add(chamberLight);
-
-    var chamberRimLight = new THREE.PointLight(0x9ec8e8, 0, 5.0, 1.55);
-    chamberRimLight.position.set(0.42, 1.02, -0.78);
-    pivot.add(chamberRimLight);
-
-    /* =========================================================================
-       CARVED V-GUSSET SIDE BUTTRESSES & SLOTTED ACCORDION FLOOR TRACKS
-       ========================================================================= */
-    var gussetGroup = new THREE.Group();
-    pivot.add(gussetGroup);
-    var gussetGeo = createCutoutWallGeo(
-      THREE,
-      [[-0.66, 0], [0.86, 0], [0.68, 0.68], [-0.48, 0.78]],
-      [
-        chamferHolePoly(-0.34, 0.14, -0.02, 0.52, 0.06),
-        chamferHolePoly(0.10, 0.14, 0.44, 0.48, 0.06)
-      ],
-      0.015, 0.0022
-    );
-    [-1.16, 1.16].forEach(function (gx) {
-      var strut = new THREE.Mesh(gussetGeo, cardL3Mat);
-      strut.rotation.y = Math.PI / 2;
-      strut.position.set(gx, 0, 0.10);
-      strut.castShadow = true;
-      strut.receiveShadow = true;
-      gussetGroup.add(strut);
-    });
-
-    var baseRail = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.016, 1.56), cardL4Mat[0]);
-    baseRail.position.set(0, 0.008, 0.10);
-    baseRail.receiveShadow = true;
-    gussetGroup.add(baseRail);
-
-    var layerNodes = [
-      { node: layer1Group, z: 0.86, lag: 0.00 },
-      { node: layer2Group, z: 0.58, lag: 0.04 },
-      { node: layer3Group, z: 0.28, lag: 0.08 },
-      { node: layer4Group, z: -0.04, lag: 0.11 },
-      { node: layer5Group, z: -0.36, lag: 0.14 },
-      { node: layer6Group, z: -0.66, lag: 0.17 }
-    ];
-
-    var foldState = 0;
-    function setFold(rawRatio) {
-      /* Allow subtle physical overshoot up to ~1.08 for crisp heavy-cardstock lock rebound! */
-      var r = Math.max(0, Math.min(1.12, rawRatio));
-      foldState = Math.min(1, r);
-      for (var i = 0; i < layerNodes.length; i++) {
-        var ln = layerNodes[i];
-        var localF = r <= 0 ? 0 : Math.max(0, Math.min(1.10, (r - ln.lag * 0.45) / (1 - ln.lag * 0.45)));
-        ln.node.position.z = ln.z * (0.04 + 0.96 * localF);
-      }
-      var wingAngle = 0.24 * Math.min(1.08, r);
-      leftWingPivot.rotation.y = wingAngle;
-      rightWingPivot.rotation.y = -wingAngle;
-      gussetGroup.scale.z = 0.05 + 0.95 * Math.min(1.06, r);
-      gussetGroup.scale.y = Math.max(0.04, Math.min(1.04, r));
     }
-
-    function updateLight(elapsed, chIdx, active) {
-      if (!active) {
-        chamberLight.intensity = 0;
-        chamberRimLight.intensity = 0;
-        return;
-      }
-      var warmHex = (chIdx === 3 || chIdx === 4) ? 0xa4cce6 : 0xffd082;
-      chamberLight.color.lerp(new THREE.Color(warmHex), 0.08);
-      var breathe = 1.65 + 0.34 * Math.sin(elapsed * 1.15);
-      chamberLight.intensity = breathe * foldState;
-      chamberRimLight.intensity = (0.78 + 0.18 * Math.cos(elapsed * 0.88)) * foldState;
-    }
-
     setFold(0);
-    return {
-      pivot: pivot,
-      popupArt: popupArt,
-      l4Bezel: l4Bezel,
-      hitTargets: hitTargets,
-      layerCount: layerNodes.length,
-      setFold: setFold,
-      updateLight: updateLight
-    };
+    return {pivot,popupArt,seal,hitTargets,layerCount:layers.length,setFold};
   }
 
   /* ---------- 3D Tech-Particle Convergence Forming 「工匠」 Inside the Unfolded Papercraft ---------- */
@@ -1804,7 +1263,7 @@
         edgeFlag = gp.isEdge;
         tx = ((gp.x - cw * 0.5) / (cw * 0.5)) * 0.54;
         ty = 0.56 + ((ch * 0.5 - gp.y) / (ch * 0.5)) * 0.25;
-        tz = 0.44 + (edgeFlag ? 0.032 : 0.0) + (rnd() - 0.5) * 0.016;
+        tz = 0.53 + (edgeFlag ? 0.032 : 0.0) + (rnd() - 0.5) * 0.016;
         /* Left char 「工」 writes 0.00 -> 0.48, right char 「匠」 writes 0.40 -> 0.94 */
         if (tx < 0) {
           ord = ((tx + 0.54) / 0.54) * 0.38 + ((0.81 - ty) / 0.50) * 0.10;
@@ -2455,7 +1914,7 @@
       emissiveIntensity: 0.22,
       envMapIntensity: 0.45
     });
-    var papercraft = buildPapercraftSculpture(THREE, goldFoilMat, artMat, maxAniso);
+    var papercraft = buildPapercraftSculpture(THREE, artMat);
     var popupPivot = papercraft.pivot;
     popupPivot.position.set(PAGE_W / 2 + 0.04, COVER_T + BLOCK_T + 0.028, -0.32);
     popupPivot.visible = false;
@@ -2477,9 +1936,9 @@
     function syncHollowPortal(chIdx) {
       /* On portfolio Chapter 01, Layer 4's portal stays genuinely HOLLOW so backlit Layers 5-6 shine through
          and the Beat 5 cinematic camera flies cleanly right through the filigree planes! */
-      var showArtPane = edition === "platform" || chIdx !== 1;
+      var showArtPane = edition === "platform" || chIdx === 2;
       papercraft.popupArt.visible = showArtPane;
-      if (papercraft.l4Bezel) papercraft.l4Bezel.visible = showArtPane;
+      papercraft.seal.visible = edition === "portfolio" && chIdx === 1;
     }
 
     function ensureChapter2VideoTexture() {
@@ -2844,7 +2303,7 @@
 
       activeTween = gsap.to(state, {
         t: 1,
-        duration: 0.96,
+        duration: 1.5,
         ease: "none",
         onUpdate: function () {
           var t = state.t;
@@ -2924,51 +2383,101 @@
       });
     }
 
+    // Dust lives inside the aperture in world space. Perspective carries the
+    // reader between the flecks; a shared timeline reverses the same passage.
+    const grainCount = 3900;
+    const grains = new Float32Array(grainCount*3);
+    const hues = new Float32Array(grainCount*3);
+    const dustPalette = [0xeac787,0xf9edd5,0xc79c63,0x9aaeb0].map(c => new THREE.Color(c));
+    let seed = 729;
+    function randomGrain() {
+      seed = (1664525*seed+1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    for (let i=0;i<grainCount;i++) {
+      grains[i*3]=(randomGrain()-.5)*1.34;
+      grains[i*3+1]=.83+(randomGrain()-.5)*.92;
+      grains[i*3+2]=-.1-randomGrain()*1.75;
+      dustPalette[i%19===0 ? 3 : i%3].toArray(hues,i*3);
+    }
+    const volume = new THREE.BufferGeometry();
+    volume.setAttribute("position",new THREE.BufferAttribute(grains,3));
+    volume.setAttribute("color",new THREE.BufferAttribute(hues,3));
+    const dustInk = new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,vertexColors:true,blending:THREE.AdditiveBlending,
+      uniforms:{time:{value:0},density:{value:0},ratio:{value:renderer.getPixelRatio()}},
+      vertexShader:`
+        varying vec3 ink; uniform float time,ratio;
+        void main(){
+          vec3 p=position;
+          p.x+=.059*sin(time*.85+p.z*5.+p.y*6.);
+          p.y+=.044*cos(time*.63+p.x*7.+p.z*3.);
+          vec4 eye=modelViewMatrix*vec4(p,1.);
+          gl_Position=projectionMatrix*eye;
+          gl_PointSize=clamp(3.8/max(.18,-eye.z),1.5,8.)*ratio;
+          ink=color;
+        }`,
+      fragmentShader:`
+        varying vec3 ink; uniform float density;
+        void main(){
+          float r=length(gl_PointCoord-.5);
+          gl_FragColor=vec4(ink,density*(1.-smoothstep(.09,.5,r)));
+        }`
+    });
+    const passage = new THREE.Points(volume,dustInk);
+    passage.renderOrder=5;
+    popupPivot.add(passage);
+    passage.visible=false;
+    // Recessed lacquer behind the paper provides contrast for the signature.
+    const chamber = new THREE.Mesh(new THREE.PlaneGeometry(2.22,1.52),
+      new THREE.MeshBasicMaterial({color:0x0d0906,transparent:true,depthWrite:false}));
+    chamber.renderOrder = -2;
+    chamber.position.set(0,.81,-.32);
+    papercraft.popupArt.parent.add(chamber);
+    const voidWall = new THREE.Mesh(new THREE.PlaneGeometry(6,4),
+      new THREE.MeshBasicMaterial({color:0x020101,toneMapped:false,fog:false,transparent:true,opacity:0,depthWrite:false}));
+    voidWall.renderOrder = -3;
+    voidWall.position.set(0,.81,-2.1);
+    popupPivot.add(voidWall);
+    voidWall.visible=false;
+    artMat.transparent=true;
+    artMat.depthWrite=false;
+    let journey=null;
     function pushCameraIntoWindow(onEntered) {
-      ui.isTransitioning = true;
-      targetOrbitYaw = 0;
-      targetOrbitPitch = 0;
+      ui.isTransitioning=true;
+      targetOrbitYaw=0;
+      targetOrbitPitch=0;
       syncUI();
-      var isSigChapter = edition === "portfolio" && ui.currentChapter === 1;
-      activeTween = gsap.to(camState, {
-        px: PAGE_W / 2 + 0.04,
-        py: isSigChapter ? 1.22 : 1.24,
-        pz: isSigChapter ? 2.48 : 1.02,
-        tx: PAGE_W / 2 + 0.04,
-        ty: isSigChapter ? 0.86 : 1.04,
-        tz: isSigChapter ? 0.10 : -0.34,
-        fov: isSigChapter ? 30 : 24,
-        duration: 0.72,
-        ease: "power3.inOut",
-        onComplete: function () {
-          ui.isTransitioning = false;
-          if (craftsmanSig && isSigChapter && craftsmanSig.getState() === "hidden") {
-            craftsmanSig.play(false);
-          }
-          if (onEntered) onEntered();
-        }
-      });
+      passage.visible=true;
+      voidWall.visible=true;
+      journey=gsap.timeline({onComplete:function(){
+        ui.isTransitioning=false;
+        onEntered?.();
+      }});
+      activeTween=journey;
+      journey.to(artMat,{opacity:0,duration:.56,ease:"sine.inOut"},0)
+        .to(papercraft.seal.material,{opacity:0,duration:.56},0)
+        .to(chamber.material,{opacity:0,duration:.56},.22)
+        .to(voidWall.material,{opacity:1,duration:.75},.25)
+        .to(camState,{px:PAGE_W/2+.04,py:1.15,pz:-.86,
+        tx:PAGE_W/2+.04,ty:1.02,tz:-2.25,duration:2.05,ease:"power2.inOut"},0)
+        .to(dustInk.uniforms.density,{value:1,duration:.92,ease:"sine.inOut"},.28)
+        .to(dustInk.uniforms.density,{value:.48,duration:.46,ease:"sine.inOut"},2.64);
     }
 
     function pullCameraOutOfWindow(onExited) {
-      ui.isTransitioning = true;
+      ui.isTransitioning=true;
       syncUI();
-      activeTween = gsap.to(camState, {
-        px: camDefaultPos.x,
-        py: camDefaultPos.y,
-        pz: camDefaultPos.z,
-        tx: camDefaultTarget.x,
-        ty: camDefaultTarget.y,
-        tz: camDefaultTarget.z,
-        fov: 32,
-        duration: 0.64,
-        ease: "power3.out",
-        onComplete: function () {
-          ui.isTransitioning = false;
-          if (onExited) onExited();
-          syncUI();
-        }
+      journey.eventCallback("onReverseComplete",function(){
+        passage.visible=false;
+        voidWall.visible=false;
+        journey.kill();
+        journey=null;
+        ui.isTransitioning=false;
+        onExited?.();
+        syncUI();
       });
+      journey.timeScale(1.45).reverse();
     }
 
     function setPullPreview(ratio) {
@@ -3042,6 +2551,9 @@
     /* Reset book cleanly to closed cover ready for Beat 1 blackout -> sudden lamp ignition */
     function prepareIntroClosed() {
       if (activeTween) { activeTween.kill(); activeTween = null; }
+      passage.visible = voidWall.visible = false;
+      papercraft.seal.material.opacity = chamber.material.opacity = artMat.opacity = 1;
+      dustInk.uniforms.density.value = 0;
       ui.isTransitioning = false;
       targetOrbitYaw = 0;
       targetOrbitPitch = 0;
@@ -3103,9 +2615,9 @@
         return;
       }
       popupPivot.visible = true;
-      var clampedRot = Math.max(0, Math.min(1.07, rawPop));
+      var clampedRot = Math.min(1, rawPop * 4);
       popupPivot.rotation.x = -Math.PI / 2 + clampedRot * (Math.PI / 2 - 0.16);
-      papercraft.setFold(rawPop);
+      papercraft.setFold(Math.max(0,(rawPop-.18)/.82));
       renderer.shadowMap.needsUpdate = true;
     }
 
@@ -3145,6 +2657,9 @@
     function snapToOpen(targetChapter, instantSig) {
       var ci = targetChapter || 1;
       if (activeTween) { activeTween.kill(); activeTween = null; }
+      passage.visible = voidWall.visible = false;
+      papercraft.seal.material.opacity = chamber.material.opacity = artMat.opacity = 1;
+      dustInk.uniforms.density.value = 0;
       ui.isTransitioning = false;
       entranceRig.active = false;
       entranceRig.spotMultiplier = 1;
@@ -3285,7 +2800,7 @@
       var litAlpha = Math.max(0, Math.min(1, (keySpot.intensity * 0.65 + sliceLight.intensity * 0.35 + renderer.toneMappingExposure * 0.18 - 0.16) / 0.85));
 
       var coverSurf = null;
-      if (!ui.inDeepScene && coverPivot.rotation.z < 1.52 && litAlpha > 0.02) {
+      if (!ui.inDeepScene && litAlpha > 0.02) {
         coverSurf = projectQuadSurface(frontCoverFace, coverLocalCorners, coverLocalNormal, cw, ch);
         if (coverSurf) coverSurf.opacity *= litAlpha;
       }
@@ -3301,25 +2816,19 @@
 
       var turnSurf = null;
       if (!ui.inDeepScene && turnPivot.visible) {
-        /* Bind full-leaf opaque paper vector sheet strictly to true displaced leaf corner edges (zero protrusion!) */
-        var bend = currentTurnBend;
-        var outerX = PAGE_W - Math.abs(bend) * 0.14;
-        var spineX = 0.0;
-        var zTop = -PAGE_H / 2;
-        var zBot = PAGE_H / 2;
-        turnLocalCorners[0].set(outerX, -0.008, zTop);
-        turnLocalCorners[1].set(spineX, -0.008, zTop);
-        turnLocalCorners[2].set(outerX, -0.008, zBot);
-        turnLocalCorners[3].set(spineX, -0.008, zBot);
-        turnSurf = projectQuadSurface(turnPivot, turnLocalCorners, turnLocalNormal, cw, ch);
-        if (turnSurf) {
-          turnSurf.chapter = turnBackChapter;
-          /* Gently attenuate underlying static left page as descending opaque leaf sweeps over it -> zero double-text! */
-          if (leftSurf && turnPivot.rotation.z > Math.PI * 0.54) {
-            var sweep = Math.min(1, (turnPivot.rotation.z - Math.PI * 0.54) / (Math.PI * 0.24));
-            leftSurf.opacity *= Math.max(0, 1 - sweep * 0.92);
-          }
+        // Sample the actual deformed back grid (nine boundaries across 32 columns).
+        // Each column follows both the bend and the foreshortening of the leaf.
+        const vertices = leafBackGeo.attributes.position;
+        const bands = [];
+        for (let band=0; band<8; band++) {
+          const first = band*4, last = first+4, bottom = leafSegsZ*(leafSegsX+1);
+          const indices = [first,last,bottom+first,bottom+last];
+          indices.forEach((vertex,i) => turnLocalCorners[i].fromBufferAttribute(vertices,vertex));
+          turnLocalNormal.subVectors(turnLocalCorners[2],turnLocalCorners[0])
+            .cross(worldNormal.subVectors(turnLocalCorners[1],turnLocalCorners[0])).normalize();
+          bands.push(projectQuadSurface(turnPivot,turnLocalCorners,turnLocalNormal,cw,ch));
         }
+        turnSurf = {chapter:turnBackChapter,bands};
       }
 
       ui.onSurfaceMatrices({
@@ -3349,6 +2858,7 @@
       var blend = 1 - Math.exp(-dt * (entranceRig.active ? 18 : 5.8));
       previousFrame = now;
 
+      dustInk.uniforms.time.value = now * .001;
       var elapsed = (now - startT) * 0.001;
       var idleSec = (now - ui.lastInteractionAt) * 0.001;
       var idleWeight = (!entranceRig.active && !ui.isTransitioning && !ui.inDeepScene && idleSec > 1.4)
@@ -3461,7 +2971,6 @@
         renderer.shadowMap.needsUpdate = true;
       }
 
-      papercraft.updateLight(elapsed, ui.currentChapter || 1, popupPivot.visible);
       if (craftsmanSig) craftsmanSig.update(elapsed);
       lamp.update(elapsed, keySpot.intensity, palette, blend, entranceRig.active ? entranceRig.beamBoost : 0);
       emitSurfaceMatrices();

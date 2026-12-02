@@ -5175,10 +5175,26 @@ body.portfolio-darkroom-top.portfolio-darkroom-header .site-header .cmdk-kbd {
   color: #14110d;
 }
 .archive-turn-sheet {
+  position: absolute;
+  inset: 0;
   z-index: 7;
+  pointer-events: none;
+}
+.archive-ink-band {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 1060px;
+  transform-origin: 0 0;
+  overflow: hidden;
+}
+.archive-leaf-ink {
   padding: 68px 84px 64px 70px;
-  background: linear-gradient(96deg, #f3ecdf 0%, #ede4d1 74%, #e3d6be 100%);
-  box-shadow: -10px 0 28px rgba(10, 8, 6, 0.22), inset -18px 0 26px rgba(90, 70, 44, 0.08);
+  background: #eee6d7;
+}
+.archive-page-sheet {
+  color: #30271d;
+  text-shadow: 0 0.8px 0 rgba(255, 249, 226, .68);
 }
 .sheet-head {
   display: flex;
@@ -5454,16 +5470,6 @@ body.portfolio-darkroom-top.portfolio-darkroom-header .site-header .cmdk-kbd {
 }
 .archive-deep-scene[hidden] { display: none; }
 
-/* Chapter 01 Deep Chamber keeps the upper 3D canvas transparent so the live 「工匠」 particle sculpture shines clearly above */
-.archive-deep-scene[data-deep-mode="signature"] {
-  background: linear-gradient(180deg, rgba(6, 6, 8, 0.56) 0%, rgba(6, 6, 8, 0.04) 24%, rgba(6, 6, 8, 0.04) 56%, rgba(6, 6, 8, 0.88) 74%, rgba(6, 6, 8, 0.96) 100%);
-  pointer-events: none;
-  justify-content: space-between;
-}
-.archive-deep-scene[data-deep-mode="signature"] .archive-deep-head,
-.archive-deep-scene[data-deep-mode="signature"] .archive-deep-sig-card {
-  pointer-events: auto;
-}
 .archive-deep-head {
   display: flex;
   flex-wrap: wrap;
@@ -5942,4 +5948,10 @@ body.portfolio-darkroom-top.portfolio-darkroom-header .site-header .cmdk-kbd {
 }
 @media (prefers-reduced-motion: reduce) {
   .growth-earlier-toggle::after { transition: none; }
+}
+
+.archive-passage .archive-hud-top,
+.archive-passage .archive-actions {
+  opacity: 0;
+  pointer-events: none;
 }
