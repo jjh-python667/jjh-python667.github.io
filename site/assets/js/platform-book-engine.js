@@ -1,85 +1,36 @@
   export const PORTFOLIO_CHAPTERS = [
+    { index: 0, num: "00", title: "工匠" },
     {
-      index: 0,
-      num: "00",
-      title: "工匠 · 个人作品集",
-      pullHint: ""
+      index: 1, num: "01", title: "卷首自述",
+      paragraphs: [
+        "我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流，关注 AI 产品的界面与执行过程：先理清一个问题怎样被拆解和核对，再借助 AI 编程助手一步步实现、检查与迭代。接下来继续学习 C、C++、算法与 NumPy。"
+      ]
     },
     {
-      index: 1,
-      num: "01",
-      title: "你好，我是工匠",
-      kicker: "01 · ABOUT / 卷首自述",
-      lead: "我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流。",
+      index: 2, num: "02", title: "JJH Builds",
+      lead: "我大一搭建的本地 AI 工作平台。",
       paragraphs: [
-        "这是我的作品集。我用 JJH Builds 记录一个工具从想法到可以亲手核对的过程。"
+        "第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却；第 4 步同一请求沿原追踪号切至通道 B 返回 200。"
       ],
-      bullets: [
-        ["现在在做什么", "人工智能专业大一 · 学习 Python、AI 工作流与工程实践。"],
-        ["代表作品", "本地 AI 工作平台 JJH Builds，以及边缘资讯台与学习原型。"],
-        ["接下来", "继续扎实学习 C、C++、算法与 NumPy。"]
-      ],
-      foot: "工匠 · @jjh-python667",
-      windowTag: "点击纸雕窗洞 · 走进卷首",
-      pullHint: "点击立体纸雕或向右拉页 · 走入纸雕深层"
+      foot: "合成回放，非生产实况 · trace_id = demo-route-01"
     },
     {
-      index: 2,
-      num: "02",
-      title: "JJH Builds · 429 回放",
-      kicker: "02 · SELECTED WORK / 作品证据",
-      lead: "JJH Builds 是我大一搭建的本地 AI 工作平台，也是这本作品集里投入最深的一件作品。",
-      paragraphs: [
-        "右侧多层镂空纸雕的窗洞里，呈现的是脱敏公开仓的合成回放（trace_id = demo-route-01，非生产实况）。",
-        "第 3 步通道 A 第 1 次尝试返回 HTTP 429 并进入短冷却；第 4 步同一请求沿原追踪号切至通道 B 返回 200，最终按官方用量口径写入回执。"
-      ],
+      index: 3, num: "03", title: "线上产品",
       bullets: [
-        ["第 1 次尝试", "模型路由选中通道 A，返回 HTTP 429，触发短冷却。"],
-        ["第 2 次尝试", "沿同一追踪号切至通道 B，返回 HTTP 200 并留档。"],
-        ["数据口径", "录制自公开合成回放，非线上真实生产流量。"]
-      ],
-      foot: "合成回放 · demo-route-01 · 非生产实况",
-      windowTag: "穿透纸雕窗洞 · 观看 429 合成回放",
-      pullHint: "点击纸雕窗洞或向右拉页 · 完整播放 429 合成回放"
+        ["Deal Hunter", "汇集 AI 工具、云服务、学生资源与数字优惠，提供中文导读和原文对照。"],
+        ["案头", "处理表格和文档的本地原型，保留工具记录、会话与任务历史。"],
+        ["学习搭子", "用自己的资料做分步练习。新版加入邀请登录并分开保存各自的进度。"]
+      ]
     },
     {
-      index: 3,
-      num: "03",
-      title: "冷却恢复 · 算法走读",
-      kicker: "03 · ALGORITHM NOTE / 公开算例",
-      lead: "对应公开仓 route_health.py（第 106–109 行）：通道遇 429 短冷却结束后，按 30 秒恢复窗口逐步回权。",
-      paragraphs: [
-        "代入页面既有假设值：已过时间 15 秒、恢复窗口 30 秒、满额权重 0.15。此时恢复系数为 15 ÷ 30 = 0.5，冷却项贡献 0.075（recovering）。",
-        "到第 30 秒系数达 1.0，拿满 0.15（clear）。这个时间窗用于平台内部评分，实际恢复时刻仍以供应商下一次请求回执为准。"
-      ],
+      index: 4, num: "04", title: "练习与笔记",
       bullets: [
-        ["假设输入", "短冷却结束 15 秒 · 恢复窗口 30 秒 · 满额权重 0.15。"],
-        ["逐步代入", "恢复系数 0.5 · 冷却项贡献 0.15 × 0.5 = 0.075。"],
-        ["真实限度", "仅作内部评分参考，实际恢复看下一次请求回执。"]
-      ],
-      foot: "公开源码 · route_health.py#L106-L109",
-      windowTag: "点击立体纸雕 · 交互式数据走一遍",
-      pullHint: "点击纸雕窗洞或向右拉页 · 冷却恢复三步走读"
+        ["星球大战入门练习", "用 Python 和 Pygame 实现，加入暂停与失焦保护。"],
+        ["AI 工具工作流笔记", "记录连续对话、异步任务与多角色协作的设计。"],
+        ["雨酱 DeepSeek 本地部署记录", "本地接入笔记与两项已公开的集成组件。"]
+      ]
     },
-    {
-      index: 4,
-      num: "04",
-      title: "公开模块与作品索引",
-      kicker: "04 · PUBLIC ARCHIVE / 可核对证据",
-      lead: "书内保留可核对的核心切面，下方首页与独立子页保留全部公开仓库、项目网络与成长记录。",
-      paragraphs: [
-        "独立示例仓 platform-module-examples（MIT · 合成数据）收录动态能力雷达（Node.js 22.18+）与后端构建指纹（Python 3.11+），均可本地直接跑通测试。",
-        "项目网络图谱与平台结构树仍在各自独立页面中展开，不在本书内强行嵌套。"
-      ],
-      bullets: [
-        ["动态能力雷达", "Node.js 22.18+ · 320×320 坐标系七维升十维与单测。"],
-        ["后端构建指纹", "Python 3.11+ · Git 提交与源码原始字节指纹校验。"],
-        ["独立图谱页", "项目网络与平台结构树在独立页展开，正文下方见全部作品。"]
-      ],
-      foot: "公开证据 · platform-module-examples · 合成数据",
-      windowTag: "点击立体纸雕 · 查看命令与全站入口",
-      pullHint: "点击纸雕窗洞或向右拉页 · 模块命令与全站入口"
-    }
+    { index: 5, num: "05", title: "成长记录", lead: "进行中" }
   ];
 
   export const CHAPTERS = [
@@ -156,6 +107,26 @@
   ];
 
   const SANS_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+  const PORTFOLIO_IMAGES = {
+    3: [
+      ["Deal Hunter", "screenshots/dealhunter-desktop.webp"],
+      ["案头", "screenshots/antou-v32.jpg"],
+      ["学习搭子", "screenshots/pla-v040-workspace.png"]
+    ],
+    4: [["星球大战入门练习", "optimized/swm-run-960.webp"]]
+  };
+
+  const WINDOW_WIDTH = 1.55;
+  const WINDOW_CENTER = 1.12;
+  const FRAME_WIDTH = 2.53;
+  const FRAME_HEIGHT = 2.26;
+  const WINDOW_TILT = -0.49;
+  const FOLDED_ANGLE = -Math.PI / 2;
+  const WINDOW_BASE_Z = 0.90;
+  const PAGE_WIDTH = 2.95;
+  const PAGE_HEIGHT = 3.82;
+  const REPLAY_ASPECT = 16 / 9;
+
   const MONO_FONT = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
 
   var threePromise = null;
@@ -304,7 +275,26 @@
 
   /* Cover PBR Texture Suite: 2560x3300 print-sharp diffuse + synchronized foil metalness/roughness/bump maps */
   function createCoverTextures(THREE, maxAniso, edition) {
-    var isPortfolio = edition !== "platform";
+    if (edition === "portfolio") {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1024;
+      canvas.height = 1350;
+      const ink = canvas.getContext("2d");
+      const lacquer = ink.createLinearGradient(0, 0, canvas.width, canvas.height);
+      lacquer.addColorStop(0, "#361814");
+      lacquer.addColorStop(0.4, "#261517");
+      lacquer.addColorStop(1, "#211415");
+      ink.fillStyle = lacquer;
+      ink.fillRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < 38000; i++) {
+        const x = (173 * i + 13 * (i % 97)) % canvas.width;
+        const y = (271 * i + 23 * (i % 101)) % canvas.height;
+        ink.fillStyle = i % 2 ? "#efc28b0d" : "#00000017";
+        ink.fillRect(x, y, i % 3 + 1, 1);
+      }
+      return { map: configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true) };
+    }
+    var isPortfolio = false;
     var w = 2560, h = 3300;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
@@ -613,7 +603,7 @@
     /* Lead paragraph */
     ctx.fillStyle = "#181512";
     ctx.font = "600 72px " + SANS_FONT;
-    var leadLines = wrapLines(ctx, ch.lead, innerW);
+    var leadLines = wrapLines(ctx, ch.lead || "", innerW);
     var curY = 824;
     leadLines.forEach(function (line) {
       fillTextInt(ctx, line, mL, curY);
@@ -666,12 +656,109 @@
     ctx.stroke();
     ctx.fillStyle = "#5a5044";
     ctx.font = "600 48px " + MONO_FONT;
-    fillTextInt(ctx, ch.foot, mL, h - 156);
+    if (ch.foot) fillTextInt(ctx, ch.foot, mL, h - 156);
     ctx.textAlign = "right";
     fillTextInt(ctx, "— " + ch.num + " —", w - mR, h - 156);
     ctx.textAlign = "left";
 
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
+  }
+
+  function paintPortfolioRight(ctx, ch, growth, images, older) {
+    const w = ctx.canvas.width, h = ctx.canvas.height;
+    const left = Math.round(w * .13), right = Math.round(w * .88);
+    paintPaperBase(ctx, w, h, "right");
+    const text = (value, x, y, font, color = "#342722") => {
+      ctx.font = font + " " + SANS_FONT;
+      ctx.fillStyle = color;
+      fillTextInt(ctx, value, x, y);
+    };
+    if (ch.index <= 2) {
+      // The printed outline uses the same coordinates as the flat-cut stock.
+      const map = ([x,y]) => [w * (.5 + x / PAGE_WIDTH), h * (.5 + (WINDOW_BASE_Z - y) / PAGE_HEIGHT)];
+      const plate = windowStock();
+      ctx.strokeStyle = "#775d4782";
+      ctx.lineWidth = 3;
+      const trace = points => {
+        ctx.beginPath();
+        points.forEach((point, i) => {
+          const [x,y] = map(point);
+          if (i === 0) ctx.moveTo(x,y);
+          else ctx.lineTo(x,y);
+        });
+        ctx.closePath();
+        ctx.stroke();
+      };
+      trace(plate.outline);
+      for (const cut of plate.cuts) {
+        const ring = Array.isArray(cut[0]) ? cut : [[cut[0],cut[1]],[cut[0],cut[3]],[cut[2],cut[3]],[cut[2],cut[1]]];
+        trace(ring);
+      }
+      // A strip of uninterrupted paper keeps the plate caption outside the cut.
+      text(ch.index === 1 ? "步步锦窗格" : "429 限流换路", left, h * .10, "600 66px");
+      if (ch.index === 2) {
+        text("合成回放，非生产实况", left, h * .84, "600 57px");
+        text("trace_id = demo-route-01", left, h * .87, "500 46px");
+      }
+      return;
+    }
+
+    if (ch.index === 5) {
+      text(older ? "更早记录" : "最近记录", left, h*.12, "650 86px");
+      const records = (older ? growth?.older : growth?.recent) || [];
+      let y = h * .215;
+      for (const record of records) {
+        text(record.date, left, y, "500 47px", "#6c5949");
+        text(record.title, left + 310, y, "650 59px");
+        if (record.detail) {
+          ctx.font = "500 51px " + SANS_FONT;
+          wrapLines(ctx, record.detail, right-left-310).slice(0,2).forEach((line,i) => {
+            text(line, left+310, y+88+i*72, "500 51px");
+          });
+        }
+        ctx.fillStyle = "#684f3a38";
+        ctx.fillRect(left, y+193, right-left, 2);
+        y += Math.min(450, h*.67 / Math.max(5, records.length));
+      }
+      return;
+    }
+
+    const plates = PORTFOLIO_IMAGES[ch.index] || [];
+    if (ch.index === 4) {
+      const preview = images[plates[0][1]];
+      if (preview?.naturalWidth) {
+        const width = right - left;
+        ctx.drawImage(preview, left, h*.17, width, width * preview.naturalHeight / preview.naturalWidth);
+      }
+      text(plates[0][0], left, h*.61, "600 66px");
+      text("AI 工具工作流笔记", left, h*.70, "600 60px");
+      text("雨酱 DeepSeek 本地部署记录", left, h*.77, "600 60px");
+      return;
+    }
+
+    const thumbWidth = (right-left) * .64;
+    plates.forEach(([title,src],i) => {
+      const y = h * (.095 + i*.278);
+      const preview = images[src];
+      if (preview?.naturalWidth) {
+        const fit = Math.min(thumbWidth / preview.naturalWidth, h*.205 / preview.naturalHeight);
+        ctx.drawImage(preview, left, y, preview.naturalWidth * fit, preview.naturalHeight * fit);
+      }
+      text(title, left, y + h*.233, "600 60px");
+    });
+  }
+
+  function createPortfolioRightTexture(THREE, ch, maxAniso, growth, images) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 2048;
+    canvas.height = 2652;
+    const tex = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true);
+    const draw = (older = false) => {
+      paintPortfolioRight(canvas.getContext("2d"), ch, growth, images, older);
+      tex.needsUpdate = true;
+    };
+    draw();
+    return {tex, draw};
   }
 
   function createRightPageTexture(THREE, ch, maxAniso, edition) {
@@ -1056,7 +1143,7 @@
     return geo;
   }
 
-  /* ---------- Original 6-Layer Ultra-Intricate Laser-Cut Filigree Papercraft Pop-Up ---------- */
+  /* Cut and beveled card stock */
   function createCutoutWallGeo(THREE, outerPts, holes, depth, bevel) {
     var shape = new THREE.Shape();
     shape.moveTo(outerPts[0][0], outerPts[0][1]);
@@ -1096,375 +1183,169 @@
     return geo;
   }
 
-  // The binding joints repeat in four orientations. Each pair of cuts leaves
-  // an unbroken, stepped paper rib between the needle slot and the trace.
-  function bindingCuts(holes, x, y, width, height, columns, rows, phase) {
+  // The same interlocking orthogonal grain is cut into every register.
+  function bindingCuts(holes, x, y, width, height, columns, rows, vertical = false) {
+    const joint = [[.11,.15],[.88,.15],[.88,.36],[.58,.36],[.58,.68],[.11,.68]];
+    const needle = [[.68,.52],[.87,.52],[.87,.83],[.68,.83]];
     const dx = width / columns, dy = height / rows;
-    const step = [[.06,.08],[.92,.08],[.92,.36],[.54,.36],[.54,.65],[.06,.65]];
-    const key = [[.09,.75],[.64,.75],[.64,.46],[.92,.46],[.92,.91],[.09,.91]];
-    const petal = [[.07,.5],[.37,.10],[.50,.19],[.62,.10],[.93,.50],[.52,.90]];
-    // A split lozenge leaves a diagonal stitch across selected cells.
-    const split = [[[.08,.52],[.46,.10],[.79,.43],[.28,.72]],
-                       [[.36,.78],[.86,.49],[.94,.55],[.52,.93]]];
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < columns; col++) {
-        const flip = (row + col + phase) % 2;
-        const rhythm = (row + phase) % 4;
-        const forms = rhythm === 2 ? [petal] : rhythm === 3 ? split : [step, key];
-        for (const form of forms) {
-          holes.push(form.map(([u,v]) => [
-            x + (col + (flip ? 1-u : u)) * dx,
-            y + (row + ((row + phase) % 2 ? 1-v : v)) * dy
+        for (const cut of [joint, needle]) {
+          holes.push(cut.map(([u,v]) => [
+            x + (col + (vertical ? v : u)) * dx,
+            y + (row + (vertical ? 1-u : v)) * dy
           ]));
         }
       }
     }
   }
 
+  function windowStock() {
+    const x = FRAME_WIDTH / 2, h = FRAME_HEIGHT;
+    const half = WINDOW_WIDTH / 2, bottom = WINDOW_CENTER - half, top = WINDOW_CENTER + half;
+    const outline = [[-x,0],[x,0],[x,h-.10],[x-.10,h-.10],[x-.10,h],[-x+.10,h],[-x+.10,h-.10],[-x,h-.10]];
+    const cuts = [[-half,bottom,half,top]];
+    bindingCuts(cuts,-x+.049,.055,x-half-.09,h-.205,3,11,true);
+    bindingCuts(cuts,half+.042,.055,x-half-.092,h-.205,3,11,true);
+    bindingCuts(cuts,-half+.025,.042,WINDOW_WIDTH-.05,bottom-.076,10,2);
+    bindingCuts(cuts,-half+.025,top+.037,WINDOW_WIDTH-.05,h-top-.083,10,2);
+    return {outline,cuts};
+  }
+
   function buildPapercraftSculpture(THREE, artMat) {
     const pivot = new THREE.Group();
     const layers = [];
-    const hitTargets = [];
-    const edge = new THREE.MeshStandardMaterial({color: 0xd2b585, roughness: .68});
-    const colors = [0xe6d9bf, 0xc0aa83, 0xf4e8ce, 0xb68753, 0xd2ba90, 0x70563f];
-    for (let i = 0; i < colors.length; i++) {
-      const group = new THREE.Group();
-      const w = 1.20 - .016*i, h = 1.55 + .055*(i%3);
-      const seam = i % 2 ? .12 : -.10;
-      const left = -.62 + seam, right = .67 + seam;
-      const sill = .15 + .04*(i%3), head = h - .22 - .05*(i%2);
-      const outline = [[-w,0],[w,0],[w,h-.11],[w-.22,h-.11],[w-.22,h],
-        [-w+.14,h],[-w+.14,h-.07],[-w,h-.07]];
-      // Asymmetric stepped tool shoulder on the main opening.
-      const holes = [[[left,sill],[left,head-.12],[left+.15,head-.12],
-        [left+.15,head],[right,head],[right,sill+.09],[right-.11,sill+.09],[right-.11,sill]]];
-      bindingCuts(holes,-w+.035,.055,w+left-.068,h-.21,3,9,i);
-      bindingCuts(holes,right+.03,.055,w-right-.065,h-.23,3,9,5-i);
-      bindingCuts(holes,left+.02,head+.025,right-left-.04,h-head-.075,9,2,i);
-      bindingCuts(holes,left+.02,.025,right-left-.04,sill-.05,10,1,i+1);
-      const face = new THREE.MeshStandardMaterial({color: colors[i], roughness: .94, metalness: .015});
-      const card = new THREE.Mesh(createCutoutWallGeo(THREE,outline,holes,.026,0),[face,edge]);
-      card.castShadow = card.receiveShadow = true;
-      group.add(card);
-      pivot.add(group);
-      layers.push(group);
-      hitTargets.push(card);
-    }
-    // The replay is a small moving clue at the rear edge of the binding.
-    const foldout = new THREE.PlaneGeometry(.72,.36,12,1);
-    const foldVertices = foldout.attributes.position;
-    for (let i=0;i<foldVertices.count;i++) {
-      foldVertices.setZ(i, .036*Math.cos(i%13*Math.PI/3));
-    }
-    foldout.computeVertexNormals();
-    const popupArt = new THREE.Mesh(foldout,artMat);
-    popupArt.position.set(-.36,.76,-.045);
-    popupArt.rotation.y = .18;
-    layers[5].add(popupArt);
-    // Inked paper tab behind the particle imprint. Two needle slots keep it
-    // physically attached to the third leaf as that leaf folds.
-    const sealStock = new THREE.MeshBasicMaterial({color:0x130d08,toneMapped:false,fog:false,transparent:true,depthWrite:false});
-    const seal = new THREE.Mesh(createCutoutWallGeo(THREE,
-      [[-.65,.25],[.62,.25],[.62,.78],[.43,.78],[.43,.86],[-.41,.86],[-.41,.79],[-.65,.79]],
-      [[-.54,.71,-.46,.74],[.46,.71,.54,.74]],.018,0),sealStock);
-    seal.position.z = .12;
-    seal.renderOrder = -1;
-    layers[2].add(seal);
-    const entry = new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.48),
-      new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));
-    entry.position.set(0,.76,0);
-    layers[0].add(entry);
-    hitTargets.push(entry);
+    const {outline,cuts} = windowStock();
+    const geometry = createCutoutWallGeo(THREE, outline, cuts, .025, .004);
+    const edge = new THREE.MeshStandardMaterial({color:0xad8865,roughness:.87});
+    const colors = [0xe9d9ba, 0xcbb793, 0xdcc5a2];
+    colors.forEach(color => {
+      const face = new THREE.MeshStandardMaterial({color,roughness:.91});
+      const frame = new THREE.Mesh(geometry,[face,edge]);
+      frame.castShadow = frame.receiveShadow = true;
+      const layer = new THREE.Group();
+      layer.add(frame);
+      pivot.add(layer);
+      layers.push(layer);
+    });
 
+    const gate = new THREE.Group();
+    gate.position.set(0, WINDOW_CENTER, -.151);
+    pivot.add(gate);
+    const back = new THREE.Mesh(
+      new THREE.PlaneGeometry(WINDOW_WIDTH+.025,WINDOW_WIDTH+.025),
+      new THREE.MeshBasicMaterial({
+        color:new THREE.Color(0x0d100e).convertSRGBToLinear(),toneMapped:false,fog:false
+      })
+    );
+    gate.add(back);
+    const popupArt = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW_WIDTH+.025,WINDOW_WIDTH+.025),artMat);
+    popupArt.position.z = .006;
+    gate.add(popupArt);
+
+    const seal = new THREE.Mesh(
+      new THREE.PlaneGeometry(WINDOW_WIDTH+.024,WINDOW_WIDTH+.024),
+      new THREE.MeshStandardMaterial({color:0x67443a,roughness:1,envMapIntensity:.16})
+    );
+    seal.position.copy(gate.position);
+    seal.position.z += .003;
+    pivot.add(seal);
+
+    const entry = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW_WIDTH,WINDOW_WIDTH),
+      new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));
+    entry.position.set(0,WINDOW_CENTER,.03);
+    pivot.add(entry);
     function setFold(ratio) {
-      const r = Math.min(1,Math.max(0,ratio));
+      const r = Math.min(1, Math.max(0, ratio));
       layers.forEach((layer,i) => {
-        const u = Math.min(1,Math.max(0,(r*6.6-i)/1.6));
-        const smooth = u*u*(3-2*u);
-        const lock = smooth + .065*Math.sin(Math.PI*Math.max(0,(u-.52)/.48));
-        layer.position.set((i%2 ? -.16 : .16)*(1-lock), .003*i, (.84-.32*i)*lock);
-        layer.rotation.x = -(1-lock)*Math.max(0,1.32+pivot.rotation.x);
-        layer.rotation.y = (i%2 ? .045 : -.045)*lock;
+        const u = Math.min(1,Math.max(0,(r-i*.13)/.72));
+        const fold = u*u*(3-2*u) + .035*Math.sin(Math.PI*u)**6;
+        layer.rotation.x = (FOLDED_ANGLE-pivot.rotation.x)*(1-fold);
+        layer.position.set(0, .003*i*(1-fold), -.074*i*fold);
       });
+      gate.visible = r > .88;
+      seal.visible = r > .88 && !back.visible;
     }
     setFold(0);
-    return {pivot,popupArt,seal,hitTargets,layerCount:layers.length,setFold};
+    return {pivot,gate,back,popupArt,seal,hitTargets:[entry],layerCount:layers.length+1,setFold};
   }
 
-  /* ---------- 3D Tech-Particle Convergence Forming 「工匠」 Inside the Unfolded Papercraft ---------- */
   function buildCraftsmanParticles(THREE, gsap) {
-    var group = new THREE.Group();
+    const group = new THREE.Group();
     group.visible = false;
-
-    /* Sample crisp stroke + edge points of 「工匠」 after fonts are ready */
-    var cw = 640, ch = 300;
-    var scan = document.createElement("canvas");
-    scan.width = cw; scan.height = ch;
-    var sctx = scan.getContext("2d");
-    sctx.clearRect(0, 0, cw, ch);
-    sctx.fillStyle = "#ffffff";
-    sctx.font = "900 228px " + SANS_FONT;
-    sctx.textAlign = "center";
-    sctx.textBaseline = "middle";
-    sctx.fillText("工匠", cw / 2, ch / 2 + 8);
-    var img = sctx.getImageData(0, 0, cw, ch).data;
-
-    var rawPts = [];
-    var step = 3;
-    for (var y = 6; y < ch - 6; y += step) {
-      for (var x = 6; x < cw - 6; x += step) {
-        var a = img[(y * cw + x) * 4 + 3];
-        if (a < 130) continue;
-        var aL = img[(y * cw + (x - step)) * 4 + 3];
-        var aR = img[(y * cw + (x + step)) * 4 + 3];
-        var aU = img[((y - step) * cw + x) * 4 + 3];
-        var aD = img[((y + step) * cw + x) * 4 + 3];
-        var isEdge = (aL < 95 || aR < 95 || aU < 95 || aD < 95);
-        rawPts.push({ x: x, y: y, isEdge: isEdge });
+    const mask = document.createElement("canvas");
+    mask.width = 540;
+    mask.height = 240;
+    const ctx = mask.getContext("2d", {willReadFrequently:true});
+    ctx.font = "800 202px " + SANS_FONT;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("工匠", 270, 126);
+    const rgba = ctx.getImageData(0,0,540,240).data;
+    const start = [], end = [], color = [];
+    const tones = [0xe5bd76,0xf1d49b,0xc3a073,0xcbc2ad].map(c => new THREE.Color(c));
+    let seed = 33;
+    const random = () => {
+      seed = (1664525*seed+1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let y=2; y<238; y+=4) {
+      for (let x=2; x<538; x+=4) {
+        if (rgba[(540*y+x)*4+3] < 165) continue;
+        end.push((x-270)*.00275, WINDOW_CENTER+(126-y)*.00275, .043+random()*.006);
+        start.push((random()-.5)*WINDOW_WIDTH*.97, WINDOW_CENTER+(random()-.5)*WINDOW_WIDTH*.94, .04+random()*.34);
+        const tone = tones[Math.floor(random()*tones.length)];
+        color.push(tone.r,tone.g,tone.b);
       }
     }
-
-    /* Rich, solid-stroke glyph sampling (~2250 crisp gold core + titanium rim particles) */
-    var edgePts = rawPts.filter(function (p) { return p.isEdge; });
-    var fillPts = rawPts.filter(function (p) { return !p.isEdge; });
-    var maxFill = Math.max(1150, 2250 - edgePts.length);
-    var stride = fillPts.length > maxFill ? fillPts.length / maxFill : 1;
-    var glyphPts = edgePts.slice();
-    for (var fi = 0; fi < fillPts.length; fi += stride) {
-      glyphPts.push(fillPts[Math.floor(fi)]);
-    }
-
-    var escortCount = 86;
-    var totalCount = glyphPts.length + escortCount;
-    var targets = new Float32Array(totalCount * 3);
-    var starts = new Float32Array(totalCount * 3);
-    var positions = new Float32Array(totalCount * 3);
-    var colors = new Float32Array(totalCount * 3);
-    var orders = new Float32Array(totalCount);
-    var seeds = new Float32Array(totalCount * 4);
-
-    var seedN = 8821;
-    function rnd() {
-      seedN = (seedN * 1664525 + 1013904223) % 4294967296;
-      return seedN / 4294967296;
-    }
-
-    var goldA = new THREE.Color(0xfce39e);
-    var goldB = new THREE.Color(0xe5b75f);
-    var titaniumA = new THREE.Color(0xbce0f7);
-    var titaniumB = new THREE.Color(0x8bb9d9);
-    var tmpColor = new THREE.Color();
-
-    for (var i = 0; i < totalCount; i++) {
-      var isEscort = i >= glyphPts.length;
-      var tx, ty, tz, ord, edgeFlag = false;
-      if (!isEscort) {
-        var gp = glyphPts[i];
-        edgeFlag = gp.isEdge;
-        tx = ((gp.x - cw * 0.5) / (cw * 0.5)) * 0.54;
-        ty = 0.56 + ((ch * 0.5 - gp.y) / (ch * 0.5)) * 0.25;
-        tz = 0.53 + (edgeFlag ? 0.032 : 0.0) + (rnd() - 0.5) * 0.016;
-        /* Left char 「工」 writes 0.00 -> 0.48, right char 「匠」 writes 0.40 -> 0.94 */
-        if (tx < 0) {
-          ord = ((tx + 0.54) / 0.54) * 0.38 + ((0.81 - ty) / 0.50) * 0.10;
-        } else {
-          ord = 0.42 + (tx / 0.54) * 0.38 + ((0.81 - ty) / 0.50) * 0.14;
-        }
-        ord = Math.max(0, Math.min(0.95, ord));
-      } else {
-        var ang = rnd() * Math.PI * 2;
-        var rad = 0.56 + rnd() * 0.30;
-        tx = Math.cos(ang) * rad * 1.10;
-        ty = 0.56 + Math.sin(ang) * rad * 0.48;
-        tz = 0.34 + (rnd() - 0.5) * 0.34;
-        ord = rnd();
-      }
-      targets[i * 3] = tx;
-      targets[i * 3 + 1] = ty;
-      targets[i * 3 + 2] = tz;
-      orders[i] = ord;
-
-      /* Scattered starting cloud drifting inside the papercraft chamber & lamp volume */
-      var sa = rnd() * Math.PI * 2;
-      var sr = 0.55 + rnd() * 1.15;
-      starts[i * 3] = tx * 0.35 + Math.cos(sa) * sr;
-      starts[i * 3 + 1] = 0.22 + rnd() * 1.38;
-      starts[i * 3 + 2] = 0.12 + (rnd() - 0.35) * 0.95;
-
-      positions[i * 3] = starts[i * 3];
-      positions[i * 3 + 1] = starts[i * 3 + 1];
-      positions[i * 3 + 2] = starts[i * 3 + 2];
-
-      seeds[i * 4] = rnd() * Math.PI * 2;
-      seeds[i * 4 + 1] = 0.65 + rnd() * 0.85;
-      seeds[i * 4 + 2] = (rnd() - 0.5) * 2;
-      seeds[i * 4 + 3] = isEscort ? 1 : (edgeFlag ? 2 : 0);
-
-      if (isEscort) {
-        tmpColor.copy(rnd() < 0.62 ? goldB : titaniumB);
-      } else if (edgeFlag) {
-        tmpColor.copy(rnd() < 0.58 ? titaniumA : goldA);
-      } else {
-        tmpColor.copy(goldA).lerp(goldB, rnd() * 0.65);
-      }
-      colors[i * 3] = tmpColor.r;
-      colors[i * 3 + 1] = tmpColor.g;
-      colors[i * 3 + 2] = tmpColor.b;
-    }
-
-    /* Crisp tight radial pinpoint sprite so 「工匠」 reads razor-clear, never as blurry blobs */
-    var dotC = document.createElement("canvas");
-    dotC.width = dotC.height = 64;
-    var dctx = dotC.getContext("2d");
-    var dgrad = dctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    dgrad.addColorStop(0.0, "rgba(255, 254, 248, 1.0)");
-    dgrad.addColorStop(0.28, "rgba(255, 246, 224, 0.95)");
-    dgrad.addColorStop(0.55, "rgba(255, 232, 185, 0.28)");
-    dgrad.addColorStop(1.0, "rgba(255, 220, 165, 0.0)");
-    dctx.fillStyle = dgrad;
-    dctx.fillRect(0, 0, 64, 64);
-
-    var ptsGeo = new THREE.BufferGeometry();
-    ptsGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    ptsGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    var ptsMat = new THREE.PointsMaterial({
-      size: 0.056,
-      map: new THREE.CanvasTexture(dotC),
-      vertexColors: true,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(end,3));
+    geometry.setAttribute("drift",new THREE.Float32BufferAttribute(start,3));
+    geometry.setAttribute("color",new THREE.Float32BufferAttribute(color,3));
+    const material = new THREE.ShaderMaterial({
+      transparent:true, depthWrite:false, vertexColors:true,
+      uniforms:{gather:{value:0}},
+      vertexShader:`
+        uniform float gather;
+        attribute vec3 drift;
+        varying vec3 ink;
+        void main() {
+          float beat = smoothstep(0.,.92,gather-.13*fract(drift.x*32.));
+          vec4 eye = modelViewMatrix*vec4(mix(drift,position,beat),1.);
+          gl_Position = projectionMatrix*eye;
+          gl_PointSize = clamp(29./max(.2,-eye.z),2.,6.);
+          ink=color;
+        }`,
+      fragmentShader:`
+        uniform float gather;
+        varying vec3 ink;
+        void main() {
+          float alpha=(1.-smoothstep(.28,.51,length(gl_PointCoord-.5)))*smoothstep(0.,.16,gather);
+          gl_FragColor=vec4(ink,alpha);
+          #include <encodings_fragment>
+        }`
     });
-    var points = new THREE.Points(ptsGeo, ptsMat);
+    const points = new THREE.Points(geometry,material);
     points.frustumCulled = false;
     group.add(points);
-
-    /* Delicate tech filaments tracing glyph contour connections during convergence */
-    var pairIdx = [];
-    var maxPairs = 340;
-    var edgeLimit = Math.min(edgePts.length, glyphPts.length);
-    for (var a = 0; a < edgeLimit && pairIdx.length < maxPairs * 2; a += 2) {
-      var ax = targets[a * 3], ay = targets[a * 3 + 1];
-      var bestB = -1, bestD = 0.095;
-      for (var b = a + 1; b < Math.min(edgeLimit, a + 28); b++) {
-        var d = Math.hypot(targets[b * 3] - ax, targets[b * 3 + 1] - ay);
-        if (d > 0.018 && d < bestD) { bestD = d; bestB = b; }
-      }
-      if (bestB >= 0) { pairIdx.push(a, bestB); }
-    }
-    var linePositions = new Float32Array(pairIdx.length * 3);
-    var lineGeo = new THREE.BufferGeometry();
-    lineGeo.setAttribute("position", new THREE.BufferAttribute(linePositions, 3));
-    var lineMat = new THREE.LineBasicMaterial({
-      color: 0xb7d9f2,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending
-    });
-    var lines = new THREE.LineSegments(lineGeo, lineMat);
-    lines.frustumCulled = false;
-    group.add(lines);
-
-    var sigState = { progress: 0, opacity: 0, phase: "hidden" };
-    var sigTween = null;
-
-    function update(elapsed) {
-      if (!group.visible) return;
-      var prog = sigState.progress;
-      ptsMat.opacity = sigState.opacity;
-
-      /* Filaments peak cleanly during active convergence (0.2..0.85), then settle into quiet architectural outline */
-      var linePeak = Math.sin(Math.min(1, prog) * Math.PI);
-      lineMat.opacity = sigState.opacity * (0.11 + 0.30 * linePeak);
-
-      for (var i = 0; i < totalCount; i++) {
-        var ix = i * 3;
-        var kind = seeds[i * 4 + 3];
-        var ph = seeds[i * 4];
-        var spd = seeds[i * 4 + 1];
-        var swirlSign = seeds[i * 4 + 2];
-
-        if (kind === 1) {
-          /* Sparse orbiting escort motes gently circling formed 「工匠」 */
-          var ang = ph + elapsed * 0.24 * spd;
-          var rx = 0.70 + 0.12 * Math.sin(ph * 2.1);
-          var ry = 0.34 + 0.06 * Math.cos(ph * 1.7);
-          positions[ix] = Math.cos(ang) * rx;
-          positions[ix + 1] = 0.56 + Math.sin(ang) * ry;
-          positions[ix + 2] = 0.38 + Math.sin(ang * 1.6) * 0.14;
-          continue;
-        }
-
-        /* Staggered smooth write-in per stroke order */
-        var ord = orders[i];
-        var localP = Math.max(0, Math.min(1, (prog * 1.48 - ord * 0.50) / 0.56));
-        /* Cubic ease-out with subtle helical convergence swirl */
-        var ease = 1 - Math.pow(1 - localP, 3);
-        var swirl = (1 - ease) * Math.sin(localP * Math.PI) * 0.16 * swirlSign;
-        var breatheX = ease * Math.sin(elapsed * 1.25 * spd + ph) * 0.0028;
-        var breatheY = ease * Math.cos(elapsed * 1.05 * spd + ph) * 0.0028;
-
-        positions[ix] = starts[ix] + (targets[ix] - starts[ix]) * ease + swirl + breatheX;
-        positions[ix + 1] = starts[ix + 1] + (targets[ix + 1] - starts[ix + 1]) * ease + Math.abs(swirl) * 0.42 + breatheY;
-        positions[ix + 2] = starts[ix + 2] + (targets[ix + 2] - starts[ix + 2]) * ease + Math.sin(localP * Math.PI) * 0.09;
-      }
-      ptsGeo.attributes.position.needsUpdate = true;
-
-      for (var k = 0; k < pairIdx.length; k++) {
-        var pid = pairIdx[k] * 3;
-        var lid = k * 3;
-        linePositions[lid] = positions[pid];
-        linePositions[lid + 1] = positions[pid + 1];
-        linePositions[lid + 2] = positions[pid + 2];
-      }
-      lineGeo.attributes.position.needsUpdate = true;
-    }
-
-    function play(instant) {
-      if (sigTween) { sigTween.kill(); sigTween = null; }
-      group.visible = true;
-      if (instant || !gsap) {
-        sigState.progress = 1;
-        sigState.opacity = 0.96;
-        sigState.phase = "formed";
-        update(performance.now() * 0.001);
-        return;
-      }
-      sigState.progress = 0;
-      sigState.opacity = 0;
-      sigState.phase = "assembling";
-      sigTween = gsap.timeline({
-        onComplete: function () {
-          sigState.progress = 1;
-          sigState.opacity = 0.96;
-          sigState.phase = "formed";
-          sigTween = null;
-        }
-      });
-      sigTween.to(sigState, { opacity: 0.98, duration: 0.42, ease: "power2.out" }, 0)
-        .to(sigState, { progress: 1, duration: 2.15, ease: "power2.inOut" }, 0.04);
-    }
-
+    let tween, phase = "hidden";
     function hide() {
-      if (sigTween) { sigTween.kill(); sigTween = null; }
-      sigState.progress = 0;
-      sigState.opacity = 0;
-      sigState.phase = "hidden";
+      tween?.kill();
+      phase = "hidden";
       group.visible = false;
     }
-
-    return {
-      group: group,
-      play: play,
-      hide: hide,
-      update: update,
-      getState: function () { return sigState.phase; },
-      dispose: function () {
-        if (sigTween) { sigTween.kill(); sigTween = null; }
+    function play(instant) {
+      tween?.kill();
+      group.visible = true;
+      material.uniforms.gather.value = instant ? 1.05 : 0;
+      phase = instant ? "formed" : "forming";
+      if (!instant) {
+        tween = gsap.to(material.uniforms.gather,{
+          value:1.05,duration:1.62,ease:"power2.inOut",onComplete:() => { phase = "formed"; }
+        });
       }
-    };
+    }
+    return {group,play,hide,getState:() => phase,dispose:hide};
   }
 
   export function createBook(THREE, replayImg, ui) {
@@ -1481,10 +1362,10 @@
     scene.fog = new THREE.FogExp2(0x060608, 0.032);
 
     var camera = new THREE.PerspectiveCamera(32, w / h, 0.1, 60);
-    var camDefaultPos = edition === "portfolio" ? { x: 0, y: 5.58, z: 5.96 } : { x: 0, y: 5.75, z: 6.15 };
-    var camDefaultTarget = edition === "portfolio" ? { x: 0, y: 0.46, z: -0.20 } : { x: 0, y: 0.24, z: -0.05 };
-    var camClosedPos = edition === "portfolio" ? { x: 0.08, y: 5.56, z: 6.24 } : { x: 0.06, y: 5.65, z: 6.42 };
-    var camClosedTarget = edition === "portfolio" ? { x: -0.24, y: 0.64, z: -0.36 } : { x: -0.24, y: 0.54, z: -0.32 };
+    var camDefaultPos = edition === "portfolio" ? { x: 0, y: 4.25, z: 6.06 } : { x: 0, y: 5.75, z: 6.15 };
+    var camDefaultTarget = edition === "portfolio" ? { x: 0, y: 0.70, z: -0.12 } : { x: 0, y: 0.24, z: -0.05 };
+    var camClosedPos = edition === "portfolio" ? { x: .36, y: 3.8, z: 4.34 } : { x: 0.06, y: 5.65, z: 6.42 };
+    var camClosedTarget = edition === "portfolio" ? { x: -.36, y: .39, z: -.10 } : { x: -0.24, y: 0.54, z: -0.32 };
     var camState = {
       px: camClosedPos.x, py: camClosedPos.y, pz: camClosedPos.z,
       tx: camClosedTarget.x, ty: camClosedTarget.y, tz: camClosedTarget.z,
@@ -1516,9 +1397,9 @@
     scene.add(hemi);
 
     var keySpot = new THREE.SpotLight(0xffda9e, 3.9, 26, Math.PI * 0.27, 0.72, 1.04);
-    var defaultSpotPos = new THREE.Vector3(-1.60, 2.08, -1.16);
+    var defaultSpotPos = edition === "portfolio" ? new THREE.Vector3(-3.48,3.55,-1.09) : new THREE.Vector3(-1.60,2.08,-1.16);
     keySpot.position.copy(defaultSpotPos);
-    var defaultSpotTarget = new THREE.Vector3(0.18, 0.22, 0.12);
+    var defaultSpotTarget = new THREE.Vector3(edition === "portfolio" ? -.58 : .18,.22,.12);
     keySpot.target.position.copy(defaultSpotTarget);
     keySpot.castShadow = true;
     keySpot.shadow.mapSize.width = 2048;
@@ -1526,8 +1407,8 @@
     keySpot.shadow.camera.near = 0.5;
     keySpot.shadow.camera.far = 10.5;
     keySpot.shadow.bias = -0.00018;
-    keySpot.shadow.normalBias = 0.008;
-    keySpot.shadow.radius = 1.15;
+    keySpot.shadow.normalBias = edition === "portfolio" ? .0032 : .008;
+    keySpot.shadow.radius = edition === "portfolio" ? .65 : 1.15;
     scene.add(keySpot);
     scene.add(keySpot.target);
 
@@ -1541,7 +1422,7 @@
     scene.add(rimLight);
 
     /* Dedicated optical slice light used for high-tech opening sweep across beveled spine & foil */
-    var sliceLight = new THREE.PointLight(0xb2d4ec, 0, 10, 1.5);
+    var sliceLight = new THREE.PointLight(edition === "portfolio" ? 0xffdcac : 0xb2d4ec, 0, 10, 1.5);
     sliceLight.position.set(-2.6, 1.25, 1.8);
     scene.add(sliceLight);
 
@@ -1601,7 +1482,17 @@
     scene.add(lampAO);
 
     /* Original CNC-machined precision cantilever optical lamp */
-    const lamp = buildReadingLamp(THREE, scene, keySpot);
+    const lamp = edition === "portfolio"
+      ? buildCroppedLamp(THREE,scene,camera,keySpot,defaultSpotPos)
+      : buildReadingLamp(THREE, scene, keySpot);
+    if (edition === "portfolio") {
+      blotterBase.visible = blotterTop.visible = lampAO.visible = false;
+      desk.material.color.set(0x332722);
+      desk.material.envMapIntensity = .07;
+      rimLight.color.setHex(0xad967e);
+      keySpot.angle = .61;
+      keySpot.penumbra = .82;
+    }
 
     /* ---------- Two-Layer CSS-Driven Scene & Theme Palette ---------- */
     let palette;
@@ -1617,7 +1508,7 @@
         haze: num("--haze", 0.14),
         rimPower: num("--rim-power", 0.45),
         key: new THREE.Color(value("--scene-key") || "#ffda9e"),
-        rim: new THREE.Color(value("--lamp-rim") || "#9bbad1"),
+        rim: new THREE.Color(edition === "portfolio" ? "#b29f88" : value("--lamp-rim") || "#9bbad1"),
         paper: new THREE.Color(value("--archive-paper") || "#faf4e6"),
         cloth: new THREE.Color(value("--archive-cloth") || "#17171b"),
         dust: new THREE.Color(value("--dust") || "#ffe7bc"),
@@ -1642,17 +1533,40 @@
     var rightTexes = {};
     var winTexes = {};
     var ch2VideoTex = null;
+    let replayCanvasTexture = null;
+    let paintedReplayFrame = -1;
+    const images = {};
+    const portfolioPages = {};
+    function setOlderGrowth(visible) {
+      portfolioPages[5]?.draw(visible);
+    }
     function prepareChapter(ci) {
-      if (leftTexes[ci]) return;
-      leftTexes[ci] = createLeftPageTexture(THREE, activeChapters[ci], maxAniso);
-      rightTexes[ci] = createRightPageTexture(THREE, activeChapters[ci], maxAniso, edition);
-      winTexes[ci] = createWindowArtTexture(THREE, activeChapters[ci], replayImg, maxAniso, edition);
+      if (rightTexes[ci]) return;
+      const ch = activeChapters[ci];
+      if (!ui.onSurfaceMatrices) leftTexes[ci] = createLeftPageTexture(THREE, ch, maxAniso);
+      if (edition === "portfolio") {
+        const page = createPortfolioRightTexture(THREE, ch, maxAniso, ui.growth, images);
+        rightTexes[ci] = page.tex;
+        portfolioPages[ci] = page;
+        for (const [,src] of PORTFOLIO_IMAGES[ci] || []) {
+          const img = new Image();
+          images[src] = img;
+          img.onload = () => { if (!disposed) page.draw(); };
+          img.src = new URL("../img/" + src, import.meta.url).href;
+        }
+        if (ci === 2 && replayImg?.naturalWidth) {
+          winTexes[ci] = configureTex(THREE, new THREE.Texture(replayImg), maxAniso, true);
+        }
+      } else {
+        rightTexes[ci] = createRightPageTexture(THREE, ch, maxAniso, edition);
+        winTexes[ci] = createWindowArtTexture(THREE, ch, replayImg, maxAniso, edition);
+      }
     }
     if (replayImg) prepareChapter(1);
 
     /* ---------- Physical 3D Luxury Monograph Assembly ---------- */
-    var PAGE_W = 2.95;
-    var PAGE_H = 3.82;
+    var PAGE_W = PAGE_WIDTH;
+    var PAGE_H = PAGE_HEIGHT;
     var BLOCK_T = 0.24;
     var COVER_T = 0.082;
     var BOARD_W = PAGE_W + 0.14;
@@ -1690,13 +1604,13 @@
     });
     var frontCoverFaceMat = new THREE.MeshStandardMaterial({
       map: coverMaps.map,
-      roughnessMap: coverMaps.roughnessMap,
-      metalnessMap: coverMaps.metalnessMap,
-      bumpMap: coverMaps.bumpMap,
+      roughnessMap: coverMaps.roughnessMap || null,
+      metalnessMap: coverMaps.metalnessMap || null,
+      bumpMap: coverMaps.bumpMap || null,
       bumpScale: 0.008,
-      roughness: 1.0,
-      metalness: 1.0,
-      envMapIntensity: 1.45
+      roughness: edition === "portfolio" ? 0.58 : 1,
+      metalness: edition === "portfolio" ? 0.05 : 1,
+      envMapIntensity: edition === "portfolio" ? 0.52 : 1.45
     });
 
     /* Beveled Back Hardcover Board */
@@ -1859,6 +1773,26 @@
 
     var leafFrontMat = new THREE.MeshStandardMaterial({ map: rightTexes[1] || null, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.24 });
     var leafBackMat = new THREE.MeshStandardMaterial({ map: leftTexes[1] || null, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.24 });
+    const leafLight = { value: new THREE.Vector2(0, 0) };
+    if (edition === "portfolio") {
+      for (const material of [leafFrontMat, leafBackMat]) {
+        material.onBeforeCompile = shader => {
+          shader.uniforms.leafLight = leafLight;
+          shader.vertexShader = "varying vec2 leafPosition;\n" + shader.vertexShader.replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\nleafPosition = vec2(position.x / " + PAGE_W.toFixed(3) +
+              ", position.z / " + PAGE_H.toFixed(3) + ");"
+          );
+          shader.fragmentShader = "varying vec2 leafPosition;\nuniform vec2 leafLight;\n" + shader.fragmentShader.replace(
+            "#include <output_fragment>",
+            "float glintDistance = (leafPosition.x + leafPosition.y * .32 - leafLight.x) / .19;\n" +
+            "float glint = exp(-glintDistance * glintDistance) * leafLight.y;\n" +
+            "outgoingLight += diffuseColor.rgb * vec3(1., .78, .51) * glint;\n" +
+            "#include <output_fragment>"
+          );
+        };
+      }
+    }
     var leafFrontMesh = new THREE.Mesh(leafFrontGeo, leafFrontMat);
     var leafBackMesh = new THREE.Mesh(leafBackGeo, leafBackMat);
     leafFrontMesh.castShadow = true;
@@ -1870,6 +1804,35 @@
     turnPivot.position.set(0.02, COVER_T + BLOCK_T + 0.022, 0);
     turnPivot.add(leafFrontMesh);
     turnPivot.add(leafBackMesh);
+    const rimVertices = [];
+    const stride = leafSegsX + 1;
+    for (let x=0;x<leafSegsX;x++) {
+      rimVertices.push([x,x+1],[leafSegsZ*stride+x,leafSegsZ*stride+x+1]);
+    }
+    for (let row=0;row<leafSegsZ;row++) {
+      rimVertices.push([row*stride,(row+1)*stride],[row*stride+leafSegsX,(row+1)*stride+leafSegsX]);
+    }
+    const leafEdge = new THREE.BufferGeometry();
+    const leafEdgePositions = new THREE.BufferAttribute(new Float32Array(rimVertices.length*18),3);
+    leafEdge.setAttribute("position",leafEdgePositions);
+    const edgeMesh = new THREE.Mesh(leafEdge,
+      new THREE.MeshStandardMaterial({color:0xd0b797,roughness:.78,side:THREE.DoubleSide}));
+    edgeMesh.frustumCulled = false;
+    turnPivot.add(edgeMesh);
+    const edgePoint = new THREE.Vector3();
+    function updateLeafEdge(fp,bp) {
+      let offset = 0;
+      for (const [first,last] of rimVertices) {
+        const mirror = i => Math.floor(i/stride)*stride + leafSegsX - i%stride;
+        const af = mirror(first), al = mirror(last);
+        for (const vertex of [[fp,first],[fp,last],[bp,af],[bp,af],[fp,last],[bp,al]]) {
+          edgePoint.fromBufferAttribute(...vertex).toArray(leafEdgePositions.array,offset);
+          offset += 3;
+        }
+      }
+      leafEdgePositions.needsUpdate = true;
+      leafEdge.computeVertexNormals();
+    }
     turnPivot.visible = false;
     bookGroup.add(turnPivot);
 
@@ -1893,7 +1856,9 @@
       bp.needsUpdate = true;
       leafFrontGeo.computeVertexNormals();
       leafBackGeo.computeVertexNormals();
+      updateLeafEdge(fp,bp);
     }
+    applyLeafBend(0);
 
     /* High-res 1024x256 moving contact shadow across gutter during turn */
     var shadowTex = createTurnShadowTexture(THREE);
@@ -1905,26 +1870,19 @@
     turnShadowMesh.position.set(0, COVER_T + BLOCK_T + 0.038, 0);
     bookGroup.add(turnShadowMesh);
 
-    /* ---------- Original 6-Layer Laser-Cut Filigree Papercraft Standing on Right Page ---------- */
-    var artMat = new THREE.MeshStandardMaterial({
-      map: winTexes[1] || null,
-      roughness: 0.42,
-      metalness: 0.05,
-      emissive: new THREE.Color(0x141210),
-      emissiveIntensity: 0.22,
-      envMapIntensity: 0.45
-    });
+    /* ---------- Layered cut-paper window on the right page ---------- */
+    var artMat = new THREE.MeshBasicMaterial({map:winTexes[1] || null,toneMapped:false,fog:false});
     var papercraft = buildPapercraftSculpture(THREE, artMat);
     var popupPivot = papercraft.pivot;
-    popupPivot.position.set(PAGE_W / 2 + 0.04, COVER_T + BLOCK_T + 0.028, -0.32);
+    if (edition === "platform") papercraft.popupArt.scale.y = 1/REPLAY_ASPECT;
+    popupPivot.position.set(PAGE_W / 2, COVER_T + BLOCK_T + .045, WINDOW_BASE_Z);
     popupPivot.visible = false;
     popupPivot.rotation.x = -Math.PI / 2;
     bookGroup.add(popupPivot);
 
-    /* 3D Tech-Particle Convergence Forming 「工匠」 (portfolio opening edition only; floats inside hollow filigree depth!) */
+    /* The portfolio signature assembles in front of the first aperture. */
     var craftsmanSig = edition === "portfolio" ? buildCraftsmanParticles(THREE, gsap) : null;
     if (craftsmanSig) {
-      craftsmanSig.group.position.set(0, 0.02, -0.04);
       popupPivot.add(craftsmanSig.group);
     }
 
@@ -1932,13 +1890,25 @@
     var staticLeftChapter = 1;
     var turnBackChapter = 1;
     var currentTurnBend = 0;
+    let turnWash = 0, turnDirection = 1;
 
     function syncHollowPortal(chIdx) {
-      /* On portfolio Chapter 01, Layer 4's portal stays genuinely HOLLOW so backlit Layers 5-6 shine through
-         and the Beat 5 cinematic camera flies cleanly right through the filigree planes! */
-      var showArtPane = edition === "platform" || chIdx === 2;
-      papercraft.popupArt.visible = showArtPane;
-      papercraft.seal.visible = edition === "portfolio" && chIdx === 1;
+      const hasPreview = edition === "platform" || chIdx === 2;
+      papercraft.popupArt.visible = papercraft.back.visible = hasPreview;
+      papercraft.seal.visible = !hasPreview && chIdx === 1;
+    }
+    function chapterHasWindow(index) {
+      return edition === "platform" || index === 1 || index === 2;
+    }
+    function chapterCanEnter(index) {
+      return edition === "platform" || index === 2;
+    }
+    function setPaperRise(ratio, index) {
+      const value = Math.max(0, Math.min(1,ratio));
+      popupPivot.visible = value > .001 && chapterHasWindow(index);
+      popupPivot.rotation.x = FOLDED_ANGLE + value * (WINDOW_TILT-FOLDED_ANGLE);
+      papercraft.setFold(value);
+      renderer.shadowMap.needsUpdate = true;
     }
 
     function ensureChapter2VideoTexture() {
@@ -1957,6 +1927,10 @@
     }
 
     function syncChapter2Media(chIdx) {
+      if (edition === "portfolio") {
+        ui.setReplayPlaying?.(chIdx === 2);
+        return;
+      }
       var vid = ui.replayVideo;
       if (!vid) return;
       if (chIdx === 2) {
@@ -1991,7 +1965,7 @@
     }
 
     renderer.domElement.addEventListener("pointerdown", function (ev) {
-      if (ev.button !== 0 || ui.isTransitioning || ui.inDeepScene || entranceRig.active) return;
+      if (edition === "portfolio" || ev.button !== 0 || ui.isTransitioning || ui.inDeepScene || entranceRig.active) return;
       markInteracted();
       orbitDragging = true;
       dragMoved = false;
@@ -2024,8 +1998,9 @@
         hoveringWindow = false;
         webglHost.style.cursor = hoveringCover ? "pointer" : "grab";
       } else {
-        var hitsW = raycaster.intersectObjects(papercraft.hitTargets, false);
-        hoveringWindow = hitsW.length > 0;
+        hoveringWindow = chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
+          raycaster.intersectObjects(papercraft.hitTargets,false).length > 0;
+        ui.onWindowHover?.(hoveringWindow);
         hoveringCover = false;
         webglHost.style.cursor = hoveringWindow ? "pointer" : "grab";
       }
@@ -2042,6 +2017,7 @@
     renderer.domElement.addEventListener("pointerleave", function () {
       hoveringCover = false;
       hoveringWindow = false;
+      ui.onWindowHover?.(false);
       if (!orbitDragging) webglHost.style.cursor = "default";
     });
     renderer.domElement.addEventListener("dblclick", function () {
@@ -2059,7 +2035,8 @@
           goToChapter(1);
         }
       } else {
-        if (raycaster.intersectObjects(papercraft.hitTargets, false).length > 0) {
+        if (chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
+            raycaster.intersectObjects(papercraft.hitTargets,false).length > 0) {
           enterDeepScene();
         }
       }
@@ -2086,7 +2063,15 @@
       rightBlockTopMat.map = rightTexes[chIdx];
       rightBlockTopMat.needsUpdate = true;
       syncHollowPortal(chIdx);
-      if (chIdx === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2 && ensureChapter2VideoTexture()) {
+      if (chIdx === 2 && edition === "portfolio" && ui.replayCanvas) {
+        if (!replayCanvasTexture) {
+          replayCanvasTexture = configureTex(THREE,new THREE.CanvasTexture(ui.replayCanvas),maxAniso,true);
+          replayCanvasTexture.minFilter = THREE.LinearFilter;
+          replayCanvasTexture.generateMipmaps = false;
+        }
+        artMat.map = replayCanvasTexture;
+        setReplayCrop(0);
+      } else if (chIdx === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2 && ensureChapter2VideoTexture()) {
         artMat.map = ch2VideoTex;
       } else {
         artMat.map = winTexes[chIdx];
@@ -2165,8 +2150,7 @@
             /* Heavy cardstock lock rebound (gentle back.out overshoot) */
             var c1 = 1.65, c3 = c1 + 1;
             var pop = 1 + c3 * Math.pow(rise - 1, 3) + c1 * Math.pow(rise - 1, 2);
-            popupPivot.rotation.x = -Math.PI / 2 + Math.min(1.06, pop) * (Math.PI / 2 - 0.16);
-            papercraft.setFold(pop);
+            setPaperRise(pop,targetIdx);
           }
         },
         onComplete: function () {
@@ -2180,8 +2164,7 @@
           turnShadowMesh.material.opacity = 0;
           leftBlock.visible = true;
           leftBlock.scale.y = 1;
-          popupPivot.rotation.x = -0.16;
-          papercraft.setFold(1);
+          setPaperRise(1,targetIdx);
           ui.isTransitioning = false;
           if (craftsmanSig && targetIdx === 1) {
             craftsmanSig.play(Boolean(instant));
@@ -2208,8 +2191,7 @@
         onUpdate: function () {
           var t = state.t;
           var fold = Math.min(1, t / 0.32);
-          popupPivot.rotation.x = -0.16 - fold * (Math.PI / 2 - 0.16);
-          papercraft.setFold(1 - fold);
+          setPaperRise(1-fold,ui.currentChapter);
 
           if (t < 0.30) {
             var sy = Math.max(0.05, 1 - (t / 0.30));
@@ -2265,127 +2247,78 @@
       prepareChapter(fromIdx);
       prepareChapter(toIdx);
       ui.isTransitioning = true;
-      targetOrbitYaw = 0;
-      targetOrbitPitch = 0;
-      if (craftsmanSig) craftsmanSig.hide();
+      suppressNextClick = false;
+      targetOrbitYaw = targetOrbitPitch = 0;
+      craftsmanSig?.hide();
+      ui.onWindowHover?.(false);
       syncChapter2Media(toIdx);
       syncUI();
-      var forward = toIdx > fromIdx;
 
-      if (forward) {
-        staticLeftChapter = fromIdx;
-        turnBackChapter = toIdx;
-        leafFrontMat.map = rightTexes[fromIdx];
-        leafBackMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[toIdx];
-        leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[fromIdx];
-        leftBlockTopMat.needsUpdate = true;
-        rightBlockTopMat.map = rightTexes[fromIdx];
-        rightBlockTopMat.needsUpdate = true;
-      } else {
-        staticLeftChapter = fromIdx;
-        turnBackChapter = fromIdx;
-        leafFrontMat.map = rightTexes[toIdx];
-        leafBackMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[fromIdx];
-        leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[fromIdx];
-        leftBlockTopMat.needsUpdate = true;
-        rightBlockTopMat.map = rightTexes[fromIdx];
-        rightBlockTopMat.needsUpdate = true;
-      }
-      currentLeftIsBlank = useHtmlSurfaces;
-      leafFrontMat.needsUpdate = true;
-      leafBackMat.needsUpdate = true;
-
-      turnPivot.visible = true;
+      const forward = toIdx > fromIdx;
+      turnBackChapter = toIdx;
+      leafFrontMat.map = rightTexes[forward ? fromIdx : toIdx];
+      leafBackMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[turnBackChapter];
+      leafFrontMat.needsUpdate = leafBackMat.needsUpdate = true;
       turnPivot.rotation.z = forward ? 0 : Math.PI;
-      var liftedSwitched = false;
-      var midlineSwitched = false;
-      var state = { t: 0 };
+      const fold = {value:1};
+      const leaf = {value:0};
+      const rise = {value:0};
+      const finish = () => {
+        ui.isTransitioning = false;
+        if (craftsmanSig && toIdx === 1) craftsmanSig.play(false);
+        onDone?.();
+        syncUI();
+      };
 
-      activeTween = gsap.to(state, {
-        t: 1,
-        duration: 1.5,
-        ease: "none",
-        onUpdate: function () {
-          var t = state.t;
-          if (t < 0.22) {
-            var f = t / 0.22;
-            popupPivot.rotation.x = -0.16 - f * (Math.PI / 2 - 0.16);
-            papercraft.setFold(1 - f);
-          } else if (t < 0.62) {
-            popupPivot.rotation.x = -Math.PI / 2;
-            papercraft.setFold(0);
-            popupPivot.visible = false;
-          } else {
-            if (!popupPivot.visible) {
-              syncHollowPortal(toIdx);
-              artMat.map = (toIdx === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2 && ensureChapter2VideoTexture())
-                ? ch2VideoTex
-                : winTexes[toIdx];
-              artMat.needsUpdate = true;
-              popupPivot.visible = true;
-            }
-            var r = (t - 0.62) / 0.38;
-            var c1 = 1.55, c3 = c1 + 1;
-            var pop = 1 + c3 * Math.pow(r - 1, 3) + c1 * Math.pow(r - 1, 2);
-            popupPivot.rotation.x = -Math.PI / 2 + Math.min(1.06, pop) * (Math.PI / 2 - 0.16);
-            papercraft.setFold(pop);
-          }
-
-          if (t >= 0.04 && !liftedSwitched) {
-            liftedSwitched = true;
-            if (forward) {
-              rightBlockTopMat.map = rightTexes[toIdx];
-              rightBlockTopMat.needsUpdate = true;
-            } else {
-              staticLeftChapter = toIdx;
-              leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[toIdx];
-              leftBlockTopMat.needsUpdate = true;
-            }
-          }
-
-          var wt = weightedCoverCurve(t);
-          var angle = forward ? wt * Math.PI : Math.PI * (1 - wt);
-          turnPivot.rotation.z = angle;
-          currentTurnBend = Math.sin(wt * Math.PI) * 0.14;
+      const timeline = gsap.timeline({onComplete:finish});
+      activeTween = timeline;
+      if (chapterHasWindow(fromIdx)) {
+        timeline.to(fold,{value:0,duration:.18,ease:"sine.in",onUpdate:() => setPaperRise(fold.value,fromIdx)});
+      }
+      timeline.call(() => {
+        turnPivot.visible = true;
+        setPaperRise(0,toIdx);
+        staticLeftChapter = toIdx;
+        leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[toIdx];
+        rightBlockTopMat.map = rightTexes[toIdx];
+        leftBlockTopMat.needsUpdate = rightBlockTopMat.needsUpdate = true;
+      });
+      timeline.to(leaf,{
+        value:1,duration:.82,ease:"none",
+        onUpdate:() => {
+          const angle = leaf.value;
+          const weight = angle*angle*(3-2*angle);
+          const lift = Math.sin(weight*Math.PI);
+          turnPivot.rotation.z = (forward ? weight : 1-weight)*Math.PI;
+          turnPivot.position.y = COVER_T+BLOCK_T+.035 + .034*lift;
+          currentTurnBend = lift*.29;
           applyLeafBend(currentTurnBend);
-
-          turnShadowMesh.position.x = (forward ? (0.5 - wt) : (wt - 0.5)) * 2.4;
-          turnShadowMesh.material.opacity = Math.sin(wt * Math.PI) * 0.56;
-
-          if (t >= 0.92 && !midlineSwitched) {
-            midlineSwitched = true;
-            if (forward) {
-              staticLeftChapter = toIdx;
-              leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[toIdx];
-              leftBlockTopMat.needsUpdate = true;
-            } else {
-              rightBlockTopMat.map = rightTexes[toIdx];
-              rightBlockTopMat.needsUpdate = true;
-            }
-          }
+          turnWash = lift*lift;
+          turnDirection = forward ? 1 : -1;
+          leafLight.value.set(forward ? 1.12 - angle * 1.24 : angle * 1.24 - .12, turnWash * .95);
+          turnShadowMesh.position.x = turnDirection*(.5-weight)*2.4;
+          turnShadowMesh.material.opacity = lift*.56;
         },
-        onComplete: function () {
+        onComplete:() => {
           turnPivot.visible = false;
-          currentTurnBend = 0;
+          currentTurnBend = turnWash = 0;
+          leafLight.value.y = 0;
           applyLeafBend(0);
           turnShadowMesh.material.opacity = 0;
           setSpreadChapterTextures(toIdx);
-          popupPivot.visible = true;
-          popupPivot.rotation.x = -0.16;
-          papercraft.setFold(1);
-          ui.isTransitioning = false;
-          if (craftsmanSig && toIdx === 1) {
-            craftsmanSig.play(false);
-          }
-          if (onDone) onDone();
-          syncUI();
         }
       });
+      if (chapterHasWindow(toIdx)) {
+        timeline.to(rise,{
+          value:1,duration:.83,delay:1.03,ease:"none",
+          onUpdate:() => setPaperRise(rise.value,toIdx)
+        });
+      }
     }
 
     // Dust lives inside the aperture in world space. Perspective carries the
     // reader between the flecks; a shared timeline reverses the same passage.
-    const grainCount = 3900;
+    const grainCount = 2100;
     const grains = new Float32Array(grainCount*3);
     const hues = new Float32Array(grainCount*3);
     const dustPalette = [0xeac787,0xf9edd5,0xc79c63,0x9aaeb0].map(c => new THREE.Color(c));
@@ -2395,9 +2328,9 @@
       return seed / 4294967296;
     }
     for (let i=0;i<grainCount;i++) {
-      grains[i*3]=(randomGrain()-.5)*1.34;
-      grains[i*3+1]=.83+(randomGrain()-.5)*.92;
-      grains[i*3+2]=-.1-randomGrain()*1.75;
+      grains[i*3]=(randomGrain()-.5)*WINDOW_WIDTH*.98;
+      grains[i*3+1]=WINDOW_CENTER+(randomGrain()-.5)*WINDOW_WIDTH*.98;
+      grains[i*3+2]=.09-randomGrain()*1.49;
       dustPalette[i%19===0 ? 3 : i%3].toArray(hues,i*3);
     }
     const volume = new THREE.BufferGeometry();
@@ -2414,7 +2347,7 @@
           p.y+=.044*cos(time*.63+p.x*7.+p.z*3.);
           vec4 eye=modelViewMatrix*vec4(p,1.);
           gl_Position=projectionMatrix*eye;
-          gl_PointSize=clamp(3.8/max(.18,-eye.z),1.5,8.)*ratio;
+          gl_PointSize=clamp(2.05/max(.18,-eye.z),1.0,5.5)*ratio;
           ink=color;
         }`,
       fragmentShader:`
@@ -2426,58 +2359,128 @@
     });
     const passage = new THREE.Points(volume,dustInk);
     passage.renderOrder=5;
+    passage.frustumCulled = false;
     popupPivot.add(passage);
     passage.visible=false;
-    // Recessed lacquer behind the paper provides contrast for the signature.
-    const chamber = new THREE.Mesh(new THREE.PlaneGeometry(2.22,1.52),
-      new THREE.MeshBasicMaterial({color:0x0d0906,transparent:true,depthWrite:false}));
-    chamber.renderOrder = -2;
-    chamber.position.set(0,.81,-.32);
-    papercraft.popupArt.parent.add(chamber);
-    const voidWall = new THREE.Mesh(new THREE.PlaneGeometry(6,4),
-      new THREE.MeshBasicMaterial({color:0x020101,toneMapped:false,fog:false,transparent:true,opacity:0,depthWrite:false}));
-    voidWall.renderOrder = -3;
-    voidWall.position.set(0,.81,-2.1);
-    popupPivot.add(voidWall);
-    voidWall.visible=false;
-    artMat.transparent=true;
-    artMat.depthWrite=false;
-    let journey=null;
+    // The same media surface stays on the optical axis through the full passage.
+    const inside = new THREE.Mesh(
+      new THREE.PlaneGeometry(16,16),
+      new THREE.MeshBasicMaterial({
+        color:new THREE.Color(0x0d100e).convertSRGBToLinear(),toneMapped:false,fog:false
+      })
+    );
+    inside.position.set(0,WINDOW_CENTER,-.181);
+    inside.visible = false;
+    popupPivot.add(inside);
+    const cameraUp = new THREE.Vector3(0,1,0);
+    const portalUp = new THREE.Vector3();
+    const normal = new THREE.Vector3();
+    const apertureCenter = new THREE.Vector3();
+    const enterPosition = new THREE.Vector3();
+    const enterTarget = new THREE.Vector3();
+    const passageTarget = new THREE.Vector3();
+    let passageAlign = 0;
+    let journey = null;
+    let readingPose = null;
+
+    function setReplayCrop(progress) {
+      const ratio = THREE.MathUtils.lerp(1,REPLAY_ASPECT,progress);
+      if (!replayCanvasTexture) return REPLAY_ASPECT;
+      papercraft.popupArt.scale.y = 1/ratio;
+      replayCanvasTexture.repeat.x = ratio/REPLAY_ASPECT;
+      replayCanvasTexture.offset.x = (1-replayCanvasTexture.repeat.x)*.5;
+      return ratio;
+    }
+
+    function renderPassage(percent, initial) {
+      const t = THREE.MathUtils.smoothstep(percent,0,1);
+      const align = THREE.MathUtils.smoothstep(t,0,.61);
+      const depth = THREE.MathUtils.lerp(2.95,-.43,t);
+      passageAlign = align;
+      enterPosition.set(initial.px,initial.py,initial.pz).lerp(
+        enterTarget.copy(apertureCenter).addScaledVector(normal,depth),align
+      );
+      enterTarget.set(initial.tx,initial.ty,initial.tz).lerp(passageTarget,align);
+      camState.px = enterPosition.x;
+      camState.py = enterPosition.y;
+      camState.pz = enterPosition.z;
+      camState.tx = enterTarget.x;
+      camState.ty = enterTarget.y;
+      camState.tz = enterTarget.z;
+
+      const travel = THREE.MathUtils.smoothstep(t,.23,.89);
+      const z = THREE.MathUtils.lerp(-.151,-.88,travel);
+      const ratio = setReplayCrop(travel);
+      papercraft.gate.position.z = z;
+      inside.position.z = z - .03;
+      const widthPerDepth = 2 * Math.tan(THREE.MathUtils.degToRad(camState.fov * .5)) * Math.min(camera.aspect,ratio);
+      const fit = Math.min(1,widthPerDepth * (depth-z) / (WINDOW_WIDTH + .025 + .006 * widthPerDepth));
+      papercraft.gate.scale.setScalar(THREE.MathUtils.lerp(1,fit,THREE.MathUtils.smoothstep(t,.22,.48)));
+      papercraft.back.visible = t < .87;
+      inside.visible = t > .48;
+      dustInk.uniforms.density.value =
+        .95 * THREE.MathUtils.smoothstep(t,.26,.64) * (1-THREE.MathUtils.smoothstep(t,.72,.985));
+    }
+
     function pushCameraIntoWindow(onEntered) {
-      ui.isTransitioning=true;
-      targetOrbitYaw=0;
-      targetOrbitPitch=0;
+      ui.isTransitioning = true;
+      ui.onWindowHover?.(false);
       syncUI();
-      passage.visible=true;
-      voidWall.visible=true;
-      journey=gsap.timeline({onComplete:function(){
-        ui.isTransitioning=false;
-        onEntered?.();
-      }});
-      activeTween=journey;
-      journey.to(artMat,{opacity:0,duration:.56,ease:"sine.inOut"},0)
-        .to(papercraft.seal.material,{opacity:0,duration:.56},0)
-        .to(chamber.material,{opacity:0,duration:.56},.22)
-        .to(voidWall.material,{opacity:1,duration:.75},.25)
-        .to(camState,{px:PAGE_W/2+.04,py:1.15,pz:-.86,
-        tx:PAGE_W/2+.04,ty:1.02,tz:-2.25,duration:2.05,ease:"power2.inOut"},0)
-        .to(dustInk.uniforms.density,{value:1,duration:.92,ease:"sine.inOut"},.28)
-        .to(dustInk.uniforms.density,{value:.48,duration:.46,ease:"sine.inOut"},2.64);
+      popupPivot.updateWorldMatrix(true,false);
+      apertureCenter.set(0,WINDOW_CENTER,0);
+      popupPivot.localToWorld(apertureCenter);
+      const rotation = popupPivot.getWorldQuaternion(new THREE.Quaternion());
+      normal.set(0,0,1).applyQuaternion(rotation);
+      portalUp.set(0,1,0).applyQuaternion(rotation);
+      passageTarget.copy(apertureCenter).addScaledVector(normal,-2.8);
+      readingPose = { ...camState, orbitYaw, orbitPitch, targetOrbitYaw, targetOrbitPitch };
+      const initial = { ...camState, px:camera.position.x, py:camera.position.y, pz:camera.position.z };
+      orbitYaw = orbitPitch = targetOrbitYaw = targetOrbitPitch = 0;
+      hoverParallaxX = hoverParallaxY = 0;
+      const move = {fraction:0};
+      passage.visible = true;
+      journey = gsap.timeline({
+        onComplete() {
+          ui.isTransitioning = false;
+          onEntered?.();
+        }
+      });
+      activeTween = journey;
+      journey.to(move,{fraction:1,duration:.98,ease:"none",onUpdate:() => renderPassage(move.fraction,initial)});
     }
 
     function pullCameraOutOfWindow(onExited) {
-      ui.isTransitioning=true;
+      if (!journey) {
+        onExited?.();
+        return;
+      }
+      ui.isTransitioning = true;
       syncUI();
-      journey.eventCallback("onReverseComplete",function(){
-        passage.visible=false;
-        voidWall.visible=false;
-        journey.kill();
-        journey=null;
-        ui.isTransitioning=false;
+      journey.eventCallback("onReverseComplete",() => {
+        const {orbitYaw:yaw, orbitPitch:pitch, targetOrbitYaw:yawTarget, targetOrbitPitch:pitchTarget, ...pose} = readingPose;
+        Object.assign(camState,pose);
+        orbitYaw = yaw;
+        orbitPitch = pitch;
+        targetOrbitYaw = yawTarget;
+        targetOrbitPitch = pitchTarget;
+        resetPassage();
+        ui.isTransitioning = false;
         onExited?.();
         syncUI();
       });
-      journey.timeScale(1.45).reverse();
+      journey.reverse();
+    }
+
+    function resetPassage() {
+      journey?.kill();
+      journey = null;
+      readingPose = null;
+      passage.visible = inside.visible = false;
+      passageAlign = 0;
+      papercraft.gate.position.z = -.151;
+      papercraft.gate.scale.setScalar(1);
+      setReplayCrop(0);
+      dustInk.uniforms.density.value = 0;
     }
 
     function setPullPreview(ratio) {
@@ -2551,9 +2554,7 @@
     /* Reset book cleanly to closed cover ready for Beat 1 blackout -> sudden lamp ignition */
     function prepareIntroClosed() {
       if (activeTween) { activeTween.kill(); activeTween = null; }
-      passage.visible = voidWall.visible = false;
-      papercraft.seal.material.opacity = chamber.material.opacity = artMat.opacity = 1;
-      dustInk.uniforms.density.value = 0;
+      resetPassage();
       ui.isTransitioning = false;
       targetOrbitYaw = 0;
       targetOrbitPitch = 0;
@@ -2606,19 +2607,8 @@
       renderer.shadowMap.needsUpdate = true;
     }
 
-    /* Beat 3 spring-lock filigree papercraft pop-up driven by intro timeline (0 -> 1 with overshoot rebound) */
     function setIntroPapercraftPop(rawPop) {
-      if (rawPop <= 0.001) {
-        popupPivot.visible = false;
-        popupPivot.rotation.x = -Math.PI / 2;
-        papercraft.setFold(0);
-        return;
-      }
-      popupPivot.visible = true;
-      var clampedRot = Math.min(1, rawPop * 4);
-      popupPivot.rotation.x = -Math.PI / 2 + clampedRot * (Math.PI / 2 - 0.16);
-      papercraft.setFold(Math.max(0,(rawPop-.18)/.82));
-      renderer.shadowMap.needsUpdate = true;
+      setPaperRise(rawPop,1);
     }
 
     function snapToRest() {
@@ -2657,9 +2647,7 @@
     function snapToOpen(targetChapter, instantSig) {
       var ci = targetChapter || 1;
       if (activeTween) { activeTween.kill(); activeTween = null; }
-      passage.visible = voidWall.visible = false;
-      papercraft.seal.material.opacity = chamber.material.opacity = artMat.opacity = 1;
-      dustInk.uniforms.density.value = 0;
+      resetPassage();
       ui.isTransitioning = false;
       entranceRig.active = false;
       entranceRig.spotMultiplier = 1;
@@ -2694,9 +2682,7 @@
       leftBlock.scale.y = 1;
       turnPivot.visible = false;
       turnShadowMesh.material.opacity = 0;
-      popupPivot.visible = true;
-      popupPivot.rotation.x = -0.16;
-      papercraft.setFold(1);
+      setPaperRise(1,ci);
 
       setCameraPose(getOpenPose());
       keySpot.position.copy(defaultSpotPos);
@@ -2711,6 +2697,8 @@
       resize();
       if (craftsmanSig && ci === 1) {
         craftsmanSig.play(Boolean(instantSig));
+      } else {
+        craftsmanSig?.hide();
       }
     }
 
@@ -2826,7 +2814,8 @@
           indices.forEach((vertex,i) => turnLocalCorners[i].fromBufferAttribute(vertices,vertex));
           turnLocalNormal.subVectors(turnLocalCorners[2],turnLocalCorners[0])
             .cross(worldNormal.subVectors(turnLocalCorners[1],turnLocalCorners[0])).normalize();
-          bands.push(projectQuadSurface(turnPivot,turnLocalCorners,turnLocalNormal,cw,ch));
+          const surface = projectQuadSurface(turnPivot,turnLocalCorners,turnLocalNormal,cw,ch);
+          bands.push(surface);
         }
         turnSurf = {chapter:turnBackChapter,bands};
       }
@@ -2835,9 +2824,28 @@
         cover: coverSurf,
         leftPage: leftSurf,
         turnBack: turnSurf,
+        leafSilhouette: leftSurf && turnPivot.visible ? projectLeafSilhouette(cw,ch) : null,
         width: cw,
         height: ch
       });
+    }
+
+    function projectLeafSilhouette(width,height) {
+      const vertices = leafFrontGeo.attributes.position;
+      const bottom = leafSegsZ * (leafSegsX + 1);
+      vpMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(turnPivot.matrixWorld);
+      const points = [];
+      for (const row of [0,bottom]) {
+        for (let step = 0; step <= leafSegsX; step += 2) {
+          const index = row ? row + leafSegsX - step : step;
+          projV.set(vertices.getX(index),vertices.getY(index),vertices.getZ(index),1).applyMatrix4(vpMatrix);
+          if (projV.w <= .18) return null;
+          const x = (.5 + projV.x / (2 * projV.w)) * width;
+          const y = (.5 - projV.y / (2 * projV.w)) * height;
+          points.push(x.toFixed(1) + "px " + y.toFixed(1) + "px");
+        }
+      }
+      return [...points,points[0]].join(", ");
     }
 
     /* ---------- Render Loop ---------- */
@@ -2877,8 +2885,8 @@
       hoverParallaxX += (targetPX - hoverParallaxX) * (1 - Math.exp(-dt * 4.5));
       hoverParallaxY += (targetPY - hoverParallaxY) * (1 - Math.exp(-dt * 4.5));
 
-      var swayX = Math.sin(elapsed * 0.48) * 0.07 * idleWeight;
-      var swayY = Math.cos(elapsed * 0.36) * 0.035 * idleWeight;
+      var swayX = Math.sin(elapsed * 0.48) * (edition === "portfolio" ? .016 : .07) * idleWeight;
+      var swayY = Math.cos(elapsed * 0.36) * (edition === "portfolio" ? .012 : .035) * idleWeight;
 
       /* Apply smooth orbital rotation around camState target */
       orbitOffsetVec.set(camState.px - camState.tx, camState.py - camState.ty, camState.pz - camState.tz);
@@ -2899,15 +2907,21 @@
         camera.fov = camState.fov;
         camera.updateProjectionMatrix();
       }
+      camera.up.copy(cameraUp).lerp(portalUp,passageAlign);
       camera.lookAt(camState.tx, camState.ty, camState.tz);
       camera.updateMatrixWorld();
 
       if (!entranceRig.active && !ui.isTransitioning && !ui.inDeepScene && ui.currentChapter > 0 && popupPivot.visible) {
-        var desiredRot = -0.16 + (hoveringWindow ? 0.07 : 0) + pullTiltExtra;
+        var desiredRot = WINDOW_TILT + (edition === "platform" ? pullTiltExtra : 0);
         popupPivot.rotation.x += (desiredRot - popupPivot.rotation.x) * 0.14;
       }
 
-      /* Live Chapter 02 429 VideoTexture binding inside Layer 4's recessed filigree window */
+      if (replayCanvasTexture && ui.currentChapter === 2 && paintedReplayFrame !== ui.replayFrame) {
+        replayCanvasTexture.needsUpdate = true;
+        paintedReplayFrame = ui.replayFrame;
+      }
+
+      /* Optional platform-book video */
       if (ui.currentChapter === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2) {
         var vt = ensureChapter2VideoTexture();
         if (vt && artMat.map !== vt) {
@@ -2924,7 +2938,7 @@
       keySpot.intensity += (targetKeyPower - keySpot.intensity) * blend;
       keySpot.color.lerp(palette.key, blend);
 
-      /* Living light walk across the 6-layer filigree cutouts when book is open */
+      /* The key light drifts across the cutouts while the spread is open. */
       var lightWalkActive = !entranceRig.active && ui.currentChapter > 0 && !ui.inDeepScene;
       var walkX = lightWalkActive ? Math.sin(elapsed * 0.44) * 0.56 : 0;
       var walkZ = lightWalkActive ? Math.cos(elapsed * 0.33) * 0.36 : 0;
@@ -2944,15 +2958,17 @@
       keySpot.target.updateMatrixWorld();
 
       rimLight.color.lerp(palette.rim, blend);
-      var targetRim = palette.rimPower * (entranceRig.active ? (0.35 + ambScale * 0.85) : 0.72) + keySpot.intensity * 0.05;
+      var targetRim = (palette.rimPower * (entranceRig.active ? (0.35 + ambScale * 0.85) : 0.72) + keySpot.intensity * 0.05) * (edition === "portfolio" ? .54 : 1);
       rimLight.intensity += (targetRim - rimLight.intensity) * blend;
 
       hemi.intensity = (0.06 + keySpot.intensity * 0.052) * ambScale;
       keyFill.intensity = (0.035 + keySpot.intensity * 0.036) * ambScale;
 
-      sliceLight.intensity = entranceRig.active ? entranceRig.slicePower : 0;
+      sliceLight.intensity = entranceRig.active ? entranceRig.slicePower : (edition === "platform" ? turnWash*2.1 : 0);
       if (entranceRig.active) {
         sliceLight.position.set(entranceRig.sliceX, entranceRig.sliceY, entranceRig.sliceZ);
+      } else if (turnWash > 0) {
+        sliceLight.position.set(-1.48*turnDirection,2.28,.45);
       }
 
       scene.background.lerp(palette.surround, blend);
@@ -2971,8 +2987,7 @@
         renderer.shadowMap.needsUpdate = true;
       }
 
-      if (craftsmanSig) craftsmanSig.update(elapsed);
-      lamp.update(elapsed, keySpot.intensity, palette, blend, entranceRig.active ? entranceRig.beamBoost : 0);
+      lamp.update(elapsed, keySpot.intensity, palette, blend, entranceRig.active ? entranceRig.beamBoost : 0, !journey);
       emitSurfaceMatrices();
       renderer.render(scene, camera);
     }
@@ -2988,13 +3003,34 @@
         camera.updateProjectionMatrix();
       }
       renderer.setSize(nw, nh);
+      dustInk.uniforms.ratio.value = renderer.getPixelRatio();
       emitSurfaceMatrices();
       renderer.render(scene, camera);
     }
     const sizeObserver = new ResizeObserver(resize);
     sizeObserver.observe(webglHost);
 
+    function getWindowBounds() {
+      if (!chapterCanEnter(ui.currentChapter) || !popupPivot.visible) return null;
+      const half = WINDOW_WIDTH / 2;
+      const points = [[-half,half],[half,half],[-half,-half],[half,-half]];
+      let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+      for (const [x,y] of points) {
+        projV.set(x,WINDOW_CENTER+y,.03,1).applyMatrix4(popupPivot.matrixWorld);
+        projV.applyMatrix4(camera.matrixWorldInverse).applyMatrix4(camera.projectionMatrix);
+        if (projV.w <= 0) return null;
+        const px = (.5+projV.x/(2*projV.w))*webglHost.clientWidth;
+        const py = (.5-projV.y/(2*projV.w))*webglHost.clientHeight;
+        left = Math.min(left,px);
+        right = Math.max(right,px);
+        top = Math.min(top,py);
+        bottom = Math.max(bottom,py);
+      }
+      return {left,top,width:right-left,height:bottom-top};
+    }
+
     return {
+      getWindowBounds,
       openCoverToChapter: openCoverToChapter,
       closeBookToCover: closeBookToCover,
       turnSpreadPage: turnSpreadPage,
@@ -3012,6 +3048,7 @@
       setIntroPapercraftPop: setIntroPapercraftPop,
       snapToRest: snapToRest,
       snapToOpen: snapToOpen,
+      setOlderGrowth,
       getPapercraftLayerCount: function () { return papercraft.layerCount; },
       triggerSignature: function (instant) {
         if (craftsmanSig && ui.currentChapter === 1) craftsmanSig.play(Boolean(instant));
@@ -3048,6 +3085,7 @@
         }
         textures.add(leftPaperSheetTex);
         if (ch2VideoTex) textures.add(ch2VideoTex);
+        if (replayCanvasTexture) textures.add(replayCanvasTexture);
         [...Object.values(leftTexes), ...Object.values(rightTexes), ...Object.values(winTexes)].forEach(function (t) { textures.add(t); });
         textures.forEach(function (t) { t.dispose(); });
         if (studioEnvRT) studioEnvRT.dispose();
@@ -3060,6 +3098,87 @@
   }
 
   /* Original CNC-machined architectural optical reading luminaire (64-segment lathe & swept tubular cantilever) */
+  function buildCroppedLamp(T, scene, camera, light, spec) {
+    // The lamp's lip just crosses the camera boundary. The light itself stays fixed in the room.
+    const shade = new T.Group();
+    camera.add(shade);
+    scene.add(camera);
+    const copper = new T.MeshStandardMaterial({color:0x73503a,metalness:.67,roughness:.36});
+    const shadeMesh = new T.Mesh(new T.CylinderGeometry(.20,.33,.115,40,1,true),copper);
+    shadeMesh.position.y = .07;
+    shade.add(shadeMesh);
+    const lip = new T.Mesh(new T.TorusGeometry(.327,.012,10,56),copper);
+    lip.rotation.x = Math.PI/2;
+    lip.position.y = .014;
+    shade.add(lip);
+    const warm = new T.MeshBasicMaterial({color:0xb47137,toneMapped:false});
+    const insert = new T.Mesh(new T.CircleGeometry(.315,40),warm);
+    insert.rotation.x = Math.PI/2;
+    insert.position.y = .029;
+    shade.add(insert);
+    const stem = new T.Mesh(new T.CylinderGeometry(.013,.013,.76,10),new T.MeshStandardMaterial({color:0x211917,roughness:.65}));
+    stem.rotation.z = .87;
+    stem.position.set(-.31,.33,0);
+    shade.add(stem);
+    shade.rotation.set(.79,0,-.21);
+    shade.scale.setScalar(.70);
+
+    const start = spec.clone();
+    const axis = new T.Vector3(-.44,.23,.11).sub(start).normalize();
+    const across = new T.Vector3().crossVectors(axis, new T.Vector3(0,1,0)).normalize();
+    const across2 = new T.Vector3().crossVectors(axis,across);
+    const count = 86;
+    const positions = new Float32Array(count*3);
+    const seeds = [];
+    for (let i=0;i<count;i++) {
+      seeds.push([((i*47)%count)/count, ((i*61)%count)/count, i*2.39996]);
+    }
+    const dots = new T.BufferGeometry();
+    dots.setAttribute("position",new T.BufferAttribute(positions,3));
+    const material = new T.ShaderMaterial({
+      transparent:true,depthWrite:false,
+      uniforms:{power:{value:0},tone:{value:new T.Color(0xe8c69a)}},
+      vertexShader:`
+        void main() {
+          vec4 eye=modelViewMatrix*vec4(position,1.);
+          gl_Position=projectionMatrix*eye;
+          gl_PointSize=clamp(18./max(.1,-eye.z),2.,5.);
+        }`,
+      fragmentShader:`
+        uniform float power;
+        uniform vec3 tone;
+        void main() {
+          gl_FragColor=vec4(tone,(1.-smoothstep(.07,.51,length(gl_PointCoord-.5)))*power);
+          #include <encodings_fragment>
+        }`
+    });
+    const cloud = new T.Points(dots,material);
+    cloud.frustumCulled = false;
+    scene.add(cloud);
+    const v = new T.Vector3();
+    return {
+      update(time,power,palette,blend,boost,show) {
+        const depth = 1.72;
+        const vertical = Math.tan(T.MathUtils.degToRad(camera.fov*.5))*depth;
+        shade.position.set(-vertical*camera.aspect+.20,vertical+.09,-depth);
+        shade.visible = show && power > .075;
+        warm.color.copy(light.color).multiplyScalar(Math.min(.56,power*.15));
+        material.uniforms.power.value = Math.min(.51,power*.15);
+        material.uniforms.tone.value.copy(palette.dust);
+        for (let i=0;i<count;i++) {
+          const [height,radius,phase] = seeds[i];
+          const distance = .23+height*3.1;
+          const reach = Math.sqrt(radius)*distance*.30;
+          v.copy(start).addScaledVector(axis,distance)
+            .addScaledVector(across,reach*Math.cos(phase)+.08*Math.sin(time*.28+phase))
+            .addScaledVector(across2,reach*Math.sin(phase)+.052*Math.cos(time*.19+phase));
+          v.toArray(positions,i*3);
+        }
+        dots.attributes.position.needsUpdate = true;
+      }
+    };
+  }
+
   function buildReadingLamp(T, scene, light) {
     const champagneBrass = new T.MeshStandardMaterial({
       color: 0xd6b068,

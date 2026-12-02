@@ -9,6 +9,7 @@
     // Reserve the book's first paint only when this visitor can use the stage.
     try {
       if (matchMedia("(min-width:860px) and (prefers-reduced-motion:no-preference)").matches &&
+          (!location.hash || location.hash === "#main") &&
           localStorage.getItem("jjh-motion") !== "off") {
         const probe = document.createElement("canvas");
         const gl = probe.getContext("webgl2") || probe.getContext("webgl");
@@ -110,197 +111,9 @@
           <div class="hero-actions">
             <a class="btn btn-primary" href="#works">浏览精选作品</a>
             <a class="btn btn-secondary" href="projects/jjh-builds-platform.html">主项目 · JJH Builds 案例</a>
+            <button type="button" class="btn btn-ghost" id="archive-launch" hidden>重播开场</button>
           </div>
           <p class="platform-latest" data-latest-delivery></p>
-        </div>
-        <div id="archive-stage" class="archive-stage" data-scene="rest" data-book-open="false" hidden>
-          <div class="archive-canvas" aria-hidden="true"></div>
-          <canvas class="stage-ambient-particles" aria-hidden="true"></canvas>
-
-          <!-- Supersampled live matrix3d browser-vector typography layers bound every frame to 3D book surfaces -->
-          <article class="archive-cover-sheet" id="archive-cover-sheet" aria-hidden="true" hidden>
-            <p class="cover-eyebrow">00 / PORTFOLIO OPENING</p>
-            <h2 class="cover-title">工匠</h2>
-            <p class="cover-sub">个人作品集</p>
-            <p class="cover-bio">人工智能专业大一学生，正在学习 Python 与 AI 工作流，关注 AI 产品的界面与执行过程。</p>
-            <p class="cover-emblem">ABOUT · PAPERCRAFT · WORKS</p>
-            <dl class="cover-meta">
-              <div><dt>INSIDE THIS FOLIO</dt><dd>01 卷首自述 · 立体纸雕 &nbsp;·&nbsp; 02 429 合成回放</dd></div>
-              <div><dt>PUBLIC EVIDENCE</dt><dd>03 算法走读 &nbsp;·&nbsp; 04 公开模块与全站作品</dd></div>
-            </dl>
-            <footer class="cover-foot"><span>工匠 · @jjh-python667</span><span>PORTFOLIO · 2026</span></footer>
-          </article>
-          <article class="archive-page-sheet" id="archive-page-sheet" aria-live="polite" hidden></article>
-          <article class="archive-turn-sheet" id="archive-turn-sheet" aria-hidden="true" hidden></article>
-
-          <!-- Minimal blackout veil used only for the initial dark beat before sudden lamp ignition -->
-          <div class="archive-reticle" aria-hidden="true" hidden>
-            <div class="archive-reticle-shutter s-top"></div>
-            <div class="archive-reticle-shutter s-bot"></div>
-            <div class="archive-reticle-frame">
-              <span class="archive-reticle-corner c-tl"></span>
-              <span class="archive-reticle-corner c-tr"></span>
-              <span class="archive-reticle-corner c-bl"></span>
-              <span class="archive-reticle-corner c-br"></span>
-            </div>
-            <div class="archive-reticle-scan"></div>
-            <span class="archive-reticle-label"><i></i>工匠 · PORTFOLIO OPENING 00</span>
-          </div>
-
-          <button type="button" class="archive-skip" hidden>跳过开场</button>
-
-          <!-- Quiet darkroom top whisper bar -->
-          <div class="archive-hud-top" id="archive-hud-top">
-            <span class="archive-hud-status" id="archive-hud-status" role="status" aria-live="polite"><strong>00 工匠 · 个人作品集</strong> · 拖动旋转视角 · 点击封面翻开</span>
-            <span class="archive-hud-keys">拖动旋转 · 双击复位 · ←/→ 翻页 · Esc 退回</span>
-          </div>
-
-          <!-- Quiet bottom darkroom interactive dock (closed cover vs opened papercraft chapters) -->
-          <div class="archive-actions" id="archive-dock">
-            <div class="archive-closed-controls" id="archive-closed-controls">
-              <div class="archive-closed-primary">
-                <button type="button" class="archive-open-book" id="archive-open-book">翻开这本作品集 <span aria-hidden="true">→</span></button>
-                <a class="archive-scroll-evidence" href="#works">向下看全部证据 <span aria-hidden="true">↓</span></a>
-              </div>
-              <button type="button" class="archive-replay-intro" aria-label="重播开场过场动画">重播过场</button>
-            </div>
-
-            <div class="archive-open-controls" id="archive-open-controls" hidden>
-              <nav class="archive-chapter-rail" aria-label="作品集档案章节">
-                <button type="button" class="archive-rail-btn" data-home-chapter="0" aria-current="false">00 封面</button>
-                <button type="button" class="archive-rail-btn" data-home-chapter="1" aria-current="step">01 卷首自述 · 纸雕</button>
-                <button type="button" class="archive-rail-btn" data-home-chapter="2" aria-current="false">02 429 合成回放</button>
-                <button type="button" class="archive-rail-btn" data-home-chapter="3" aria-current="false">03 算法走读</button>
-                <button type="button" class="archive-rail-btn" data-home-chapter="4" aria-current="false">04 公开模块</button>
-              </nav>
-              <div class="archive-open-tools">
-                <button type="button" class="archive-tool-btn" id="archive-prev-ch">← 上一章</button>
-                <button type="button" class="archive-tool-btn" id="archive-next-ch">下一章 →</button>
-                <button type="button" class="archive-tool-btn archive-tool-accent" id="archive-enter-deep">走进纸雕深层 →</button>
-                <button type="button" class="archive-tool-btn" id="archive-replay-sig">重演「工匠」</button>
-                <button type="button" class="archive-replay-intro" data-replay-intro-open aria-label="重播开场过场动画">重播过场</button>
-                <a class="archive-scroll-evidence" href="#works">向下看证据 ↓</a>
-              </div>
-            </div>
-          </div>
-
-          <!-- Full-stage Deep Chamber inside the portfolio opening book -->
-          <div class="archive-deep-scene" id="archive-deep-scene" role="region" aria-labelledby="archive-deep-title" hidden>
-            <div class="archive-deep-head">
-              <h2 id="archive-deep-title">纸雕深层</h2>
-              <div class="archive-deep-head-actions">
-                <button type="button" class="archive-tool-btn archive-tool-accent" id="archive-deep-close">← 退回书页 (Esc)</button>
-              </div>
-            </div>
-
-            <!-- Deep 01: Translucent lower showcase leaving the live 3D 「工匠」 particle sculpture framed cleanly above -->
-            <div class="archive-deep-body archive-deep-sig-view" data-archive-deep="1" hidden>
-              <div class="archive-deep-sig-card">
-                <p class="archive-deep-kicker">01 · ABOUT / 卷首自述 · 纸雕深层</p>
-                <h3>工匠 · 人工智能专业大一学生</h3>
-                <p>正在学习 Python 与 AI 工作流，关注 AI 产品的界面与执行过程：先理清一个问题怎样被拆解和核对，再借助 AI 编程助手一步步实现、检查与迭代。接下来继续学习 C、C++、算法与 NumPy。</p>
-                <div class="archive-deep-links">
-                  <button type="button" class="btn btn-primary" id="archive-deep-go-ch2">翻到第 02 章 · 429 合成回放 →</button>
-                  <a class="btn btn-secondary" href="#works">向下浏览全部作品 ↓</a>
-                  <a class="btn btn-ghost" href="#growth">查看成长记录</a>
-                </div>
-              </div>
-            </div>
-
-            <!-- Deep 02: JJH Builds 429 Synthetic Replay housed inside the papercraft chamber -->
-            <div class="archive-deep-body" data-archive-deep="2" hidden>
-              <div class="archive-deep-grid">
-                <div class="archive-deep-video-wrap">
-                  <video data-archive-deep-video muted loop playsinline preload="metadata" poster="assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" aria-label="429 限流换路静音合成回放：通道 A 第 1 次尝试返回 429，随后切换到通道 B 返回 200">
-                    <source src="assets/video/jjh-builds-replay-429.webm" type="video/webm">
-                    <source src="assets/video/jjh-builds-replay-429.mp4" type="video/mp4">
-                  </video>
-                  <div class="archive-deep-links">
-                    <button type="button" class="btn btn-secondary" id="archive-video-toggle">暂停回放</button>
-                    <button type="button" class="btn btn-ghost" id="archive-video-restart">从头重播</button>
-                    <a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">打开完整公开回放 ↗</a>
-                    <a class="btn btn-ghost" href="projects/jjh-builds-platform.html">阅读 JJH Builds 案例</a>
-                  </div>
-                </div>
-                <div class="archive-deep-note">
-                  <p class="archive-deep-kicker">02 · SELECTED WORK / 作品证据</p>
-                  <h3>JJH Builds · 追踪号对账 <code>demo-route-01</code></h3>
-                  <p>这是作品集里投入最深的一件作品的公开证据切面：第 3 步模型路由选择通道 A，第 1 次尝试返回 <code>429</code> 触发短冷却；第 4 步同一请求沿原追踪号切至通道 B 返回 <code>200</code>；第 6 步按官方用量口径 <code>usage_source = official</code> 写入 <code>completed</code> 回执。</p>
-                  <p class="archive-deep-limit">口径说明：本片录制自脱敏公开仓的合成回放（非生产实况），仅用于演示限流换路与留痕机制，不代表线上真实生产流量。</p>
-                </div>
-              </div>
-            </div>
-
-            <!-- Deep 03: Algorithm #2 Interactive 3-step Walkthrough -->
-            <div class="archive-deep-body" data-archive-deep="3" hidden>
-              <div class="algo-walkthrough" data-algo-walkthrough aria-label="书内 429 冷却恢复数据走一遍">
-                <div class="algo-walk-head">
-                  <span class="algo-walk-kicker">429 之后，通道怎样重新参与选路 · 数据走一遍</span>
-                  <p class="algo-walk-status" data-walk-status role="status" aria-live="polite">第 1 / 3 步：输入</p>
-                </div>
-                <div class="algo-walk-tabs" role="tablist" aria-label="走读步骤">
-                  <button type="button" class="algo-walk-tab is-active" role="tab" id="hwalk-tab-0" data-walk-tab="0" data-walk-label="输入" aria-selected="true" aria-current="step" aria-controls="hwalk-panel-0" tabindex="0">1. 输入</button>
-                  <button type="button" class="algo-walk-tab" role="tab" id="hwalk-tab-1" data-walk-tab="1" data-walk-label="步骤" aria-selected="false" aria-current="false" aria-controls="hwalk-panel-1" tabindex="-1">2. 步骤</button>
-                  <button type="button" class="algo-walk-tab" role="tab" id="hwalk-tab-2" data-walk-tab="2" data-walk-label="结果" aria-selected="false" aria-current="false" aria-controls="hwalk-panel-2" tabindex="-1">3. 结果</button>
-                </div>
-                <div class="algo-walk-steps">
-                  <div class="algo-walk-step is-active" id="hwalk-panel-0" role="tabpanel" aria-labelledby="hwalk-tab-0" data-walk-panel="0">
-                    <span class="algo-walk-step-label">步骤 1 · 输入（页面既有假设值）</span>
-                    <dl class="algo-walk-kv">
-                      <div><dt>冷却种类</dt><dd>短冷却</dd></div>
-                      <div><dt>已过时间</dt><dd>15 秒</dd></div>
-                      <div><dt>恢复窗口</dt><dd>30 秒</dd></div>
-                      <div><dt>满额权重</dt><dd>0.15</dd></div>
-                    </dl>
-                  </div>
-                  <div class="algo-walk-step" id="hwalk-panel-1" role="tabpanel" aria-labelledby="hwalk-tab-1" data-walk-panel="1" hidden>
-                    <span class="algo-walk-step-label">步骤 2 · 逐步代入公开公式</span>
-                    <p class="algo-walk-formula">恢复系数 = min(1.0, max(0.0, 15 ÷ 30)) = <strong>0.5</strong><br>冷却项贡献 = 0.15 × 0.5 = <strong>0.075</strong></p>
-                    <div class="algo-walk-meter" aria-hidden="true"><span style="width:50%"></span></div>
-                  </div>
-                  <div class="algo-walk-step" id="hwalk-panel-2" role="tabpanel" aria-labelledby="hwalk-tab-2" data-walk-panel="2" hidden>
-                    <span class="algo-walk-step-label">步骤 3 · 结果与满额时刻</span>
-                    <p class="algo-walk-formula">15 秒时：系数 <strong>0.5</strong>，贡献 <strong>0.075</strong>，通道已可参选（<code>recovering</code>）；到第 30 秒系数达 <strong>1.0</strong>，拿满 <strong>0.15</strong>（<code>clear</code>）。</p>
-                    <div class="algo-walk-meter" aria-hidden="true"><span style="width:100%"></span></div>
-                  </div>
-                </div>
-                <div class="algo-walk-controls">
-                  <button type="button" class="btn btn-ghost" data-walk-prev disabled>上一步</button>
-                  <button type="button" class="btn btn-secondary" data-walk-next>下一步</button>
-                  <button type="button" class="btn btn-ghost" data-walk-all aria-pressed="false">显示完整推导</button>
-                </div>
-                <p class="platform-limit">这个时间窗用于平台内部评分，供应商实际恢复时刻还要看下一次请求回执。</p>
-              </div>
-              <div class="archive-deep-links">
-                <a class="btn btn-primary" href="projects/jjh-builds-platform.html#algorithms">查看全部五个算法算例</a>
-                <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/route_health.py#L106-L109" target="_blank" rel="noopener noreferrer">对照 route_health.py 源码 ↗</a>
-              </div>
-            </div>
-
-            <!-- Deep 04: Runnable Public Module Examples & Standalone Graph Links -->
-            <div class="archive-deep-body" data-archive-deep="4" hidden>
-              <div class="platform-examples" style="margin-top:0">
-                <article class="platform-example-card">
-                  <h3>动态能力雷达（Node.js 22.18+）</h3>
-                  <p>使用合成样本在固定 <code>320 × 320</code> 坐标系下依次演示七维升到十维，附本地测试。</p>
-                  <pre><code>node radar/demo.mjs
-node --test radar/*.test.mjs</code></pre>
-                </article>
-                <article class="platform-example-card">
-                  <h3>后端构建指纹（Python 3.11+）</h3>
-                  <p>结合 Git 提交前缀与源码相对路径原始字节生成可重复的构建标识，附单元测试。</p>
-                  <pre><code>python fingerprint/backend_fingerprint.py /path/to/checkout
-python -B -m unittest discover -s fingerprint -v</code></pre>
-                </article>
-              </div>
-              <div class="archive-deep-links">
-                <a class="btn btn-primary" href="#works">回到本页全部作品 ↓</a>
-                <a class="btn btn-secondary" href="projects/network.html">前往项目网络页</a>
-                <a class="btn btn-secondary" href="projects/platform-tree.html">查看平台结构树</a>
-                <a class="btn btn-ghost" href="https://github.com/jjh-python667/platform-module-examples" target="_blank" rel="noopener noreferrer">打开模块示例仓 ↗</a>
-              </div>
-            </div>
-          </div>
         </div>
         <figure class="platform-preview">
           <div class="platform-device-frame" data-replay-video-frame tabindex="0" role="group" aria-label="JJH Builds 限流换路静音预览框，悬停或聚焦播放">
@@ -559,6 +372,54 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
     <p><a href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">@jjh-python667</a></p>
   </div>
 </footer>
+
+<dialog id="archive-stage" class="archive-stage" aria-label="工匠的作品集" data-scene="loading" hidden>
+  <div class="archive-canvas" aria-hidden="true"></div>
+  <div class="archive-cover-sheet" id="archive-cover-sheet" aria-hidden="true" hidden><span>工匠</span></div>
+  <div class="archive-page-ink">
+    <article class="archive-page-sheet" id="archive-page-sheet" hidden></article>
+  </div>
+  <div class="archive-turn-sheet" id="archive-turn-sheet" aria-hidden="true" hidden></div>
+
+  <button type="button" class="archive-skip" autofocus>跳过</button>
+  <div class="archive-book-controls" hidden>
+    <div class="archive-book-tools">
+      <button type="button" id="archive-replay-opening">重播开场</button>
+      <button type="button" id="archive-close-book">浏览作品集</button>
+    </div>
+    <div class="archive-dock">
+      <nav class="archive-chapter-rail" aria-label="作品集章节">
+        <button type="button" data-home-chapter="1" aria-current="step">卷首自述</button>
+        <button type="button" data-home-chapter="2">JJH Builds</button>
+        <button type="button" data-home-chapter="3">线上产品</button>
+        <button type="button" data-home-chapter="4">练习与笔记</button>
+        <button type="button" data-home-chapter="5">成长记录</button>
+      </nav>
+      <div class="archive-dock-actions">
+        <button type="button" id="archive-enter-deep" aria-controls="archive-deep-scene" hidden>进入</button>
+        <button type="button" id="archive-older-growth" aria-pressed="false" hidden>展开更早记录</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="archive-deep-scene" class="archive-deep-scene" aria-labelledby="archive-deep-title" hidden>
+    <canvas data-archive-trace-canvas width="1440" height="810" role="img" aria-label="429 限流换路合成回放"></canvas>
+    <header class="archive-deep-plaque">
+      <h2 id="archive-deep-title">JJH Builds · 429 限流换路</h2>
+      <p class="archive-deep-meta">合成回放，非生产实况 <code>trace_id = demo-route-01</code></p>
+      <p>第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却。第 4 步同一请求沿原追踪号切至通道 B 返回 200。</p>
+      <a href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">打开完整公开回放</a>
+      <div class="archive-deep-back">
+        <button type="button" id="archive-deep-close">退回书页</button>
+        <span>滚动或按 Esc</span>
+      </div>
+    </header>
+    <div class="archive-replay-controls">
+      <button type="button" id="archive-video-toggle">播放回放</button>
+      <input type="range" id="archive-video-time" min="0" max="1" step="0.01" value="0" aria-label="回放时间" disabled>
+    </div>
+  </section>
+</dialog>
 <script src="assets/js/main.js" defer></script>
 <script src="assets/vendor/gsap/gsap.min.js" defer></script>
 <script src="assets/js/refinement.js" defer></script>
