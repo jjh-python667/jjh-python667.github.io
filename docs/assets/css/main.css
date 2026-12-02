@@ -19,6 +19,8 @@
   --font: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
     "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --focus: 0 0 0 3px rgba(29, 78, 216, 0.32);
   --aurora-1: rgba(30, 64, 175, 0.10);
   --aurora-2: rgba(148, 120, 88, 0.055);
@@ -2315,7 +2317,15 @@ html.theme-animating body,
 html.theme-animating .card,
 html.theme-animating .site-header,
 html.theme-animating .algorithm-note pre {
-  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out), border-color 180ms var(--ease-out);
+}
+
+/* Command palette must open and close instantaneously with zero animation */
+.cmdk-backdrop,
+.cmdk,
+.cmdk-item {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* ===== R7 P0：景深 / 表面光 / Hero bloom / catch light / 色温洗 ===== */
@@ -2328,7 +2338,7 @@ html.theme-animating .algorithm-note pre {
     var(--surface-glow),
     var(--surface-top),
     var(--surface-rim);
-  transition: box-shadow 0.2s ease, border-color 0.18s ease;
+  transition: transform 160ms var(--ease-out), box-shadow 180ms var(--ease-out), border-color 180ms var(--ease-out);
 }
 .card-interactive:hover,
 .card-interactive:focus-within {

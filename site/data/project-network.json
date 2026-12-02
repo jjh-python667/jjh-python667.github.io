@@ -1,0 +1,235 @@
+{
+  "meta": {
+    "title": "项目网络",
+    "description": "按真实关系整理工匠公开作品集的入口与模块：JJH Builds 周围是平台里的五个判断模块、合成回放与独立模块示例；其余节点按同一产品入口或主题相近标注，不编造技术依赖。",
+    "updatedAt": "2026-12-02"
+  },
+  "nodes": [
+    {
+      "id": "jjh-builds",
+      "label": "JJH Builds 平台",
+      "shortLabel": "JJH Builds",
+      "group": "lead",
+      "groupLabel": "主项目",
+      "val": 24,
+      "href": "projects/jjh-builds-platform.html",
+      "external": false,
+      "summary": "本地 AI 工作平台：用同一追踪号串起任务发起、独立审批、模型通道选路、用量回执、能力雷达与发布指纹。"
+    },
+    {
+      "id": "algo-route-select",
+      "label": "两条通道都可用，我怎么选",
+      "shortLabel": "通道六项选路评分",
+      "group": "module",
+      "groupLabel": "平台里的判断模块",
+      "val": 7,
+      "href": "projects/jjh-builds-platform.html#algo-route-select",
+      "external": false,
+      "summary": "平台里的判断模块：按延迟、成功率、空闲度、冷却恢复、队列和凭据六项权重计算候选通道总分（route_health.py 第 144–145 行）。"
+    },
+    {
+      "id": "algo-429-recovery",
+      "label": "429 之后，通道怎样重新参与选路",
+      "shortLabel": "429 冷却恢复窗口",
+      "group": "module",
+      "groupLabel": "平台里的判断模块",
+      "val": 7,
+      "href": "projects/jjh-builds-platform.html#algo-429-recovery",
+      "external": false,
+      "summary": "平台里的判断模块：冷却结束后按恢复窗口线性恢复冷却项得分，如短冷却过 15 秒系数为 0.5、贡献 0.075（route_health.py 第 106–109 行）。"
+    },
+    {
+      "id": "algo-radar-score",
+      "label": "一张七维快照，怎样算出分数和覆盖率",
+      "shortLabel": "七维快照分数与覆盖率",
+      "group": "module",
+      "groupLabel": "平台里的判断模块",
+      "val": 7,
+      "href": "projects/jjh-builds-platform.html#algo-radar-score",
+      "external": false,
+      "summary": "平台里的判断模块：按观测值、权重与新鲜度累加维度分数，并仅将有效期内观测计入覆盖率（evolution_model.py 第 221–222 行）。"
+    },
+    {
+      "id": "algo-radar-activation",
+      "label": "桥接、工作流和计量，什么时候能加进雷达",
+      "shortLabel": "雷达十维激活门槛",
+      "group": "module",
+      "groupLabel": "平台里的判断模块",
+      "val": 7,
+      "href": "projects/jjh-builds-platform.html#algo-radar-activation",
+      "external": false,
+      "summary": "平台里的判断模块：三条新增轴须满足独立新鲜样本数、通道覆盖与官方用量占比门槛后才首次激活（radar_evolution.py 第 1149–1153 行）。"
+    },
+    {
+      "id": "algo-evidence-priority",
+      "label": "有了雷达分数，我先补哪条证据",
+      "shortLabel": "滞后维度排查排序",
+      "group": "module",
+      "groupLabel": "平台里的判断模块",
+      "val": 7,
+      "href": "projects/jjh-builds-platform.html#algo-evidence-priority",
+      "external": false,
+      "summary": "平台里的判断模块：滞后维度在排序键中减去 10 分以优先排查，同时快照保留真实分数（evolution_model.py 第 233–234 行）。"
+    },
+    {
+      "id": "platform-replay",
+      "label": "公开工作回放",
+      "shortLabel": "合成工作回放",
+      "group": "platform-entry",
+      "groupLabel": "平台公开入口",
+      "val": 10,
+      "href": "https://jjh-python667.github.io/jjh-builds-platform-public/",
+      "external": true,
+      "summary": "平台过程的公开说明：用合成数据逐步演示正常交付、独立审批、429 限流换路与雷达升维。"
+    },
+    {
+      "id": "module-examples",
+      "label": "独立模块示例",
+      "shortLabel": "模块示例（合成数据）",
+      "group": "platform-entry",
+      "groupLabel": "平台公开入口",
+      "val": 10,
+      "href": "projects/jjh-builds-platform.html#module-examples",
+      "external": false,
+      "summary": "先进入案例页查看说明与命令，再前往 platform-module-examples 独立运行雷达升维与构建指纹测试。"
+    },
+    {
+      "id": "dealhunter",
+      "label": "全球羊毛情报中心",
+      "shortLabel": "Deal Hunter",
+      "group": "project",
+      "groupLabel": "精选作品",
+      "val": 11,
+      "href": "projects/dealhunter.html",
+      "external": false,
+      "summary": "Cloudflare Workers + D1 公开优惠门户：中文简介、原文条件对照、分类筛选与收藏。"
+    },
+    {
+      "id": "newsdesk",
+      "label": "资讯台",
+      "shortLabel": "Newsdesk",
+      "group": "project",
+      "groupLabel": "精选作品",
+      "val": 11,
+      "href": "projects/newsdesk.html",
+      "external": false,
+      "summary": "Cloudflare Workers + D1 私人 RSS 阅读台：定时采集、搜索、收藏与已读同步，公开源码。"
+    },
+    {
+      "id": "antou-office-agent",
+      "label": "案头",
+      "shortLabel": "ANTOU",
+      "group": "project",
+      "groupLabel": "精选作品",
+      "val": 11,
+      "href": "projects/antou-office-agent.html",
+      "external": false,
+      "summary": "本地办公 Agent 原型（v3.2）：流式正文、工具调用生成 Excel/Word、本机会话与任务历史。"
+    },
+    {
+      "id": "personal-learning-agent",
+      "label": "学习搭子",
+      "shortLabel": "学习搭子",
+      "group": "project",
+      "groupLabel": "精选作品",
+      "val": 11,
+      "href": "projects/personal-learning-agent.html",
+      "external": false,
+      "summary": "个人学习 Agent（v0.4.0）：按「讲解 → 出题 → 答题 → 继续」练习，支持邀请登录与用户数据隔离。"
+    },
+    {
+      "id": "learning-space",
+      "label": "学习空间",
+      "shortLabel": "学习空间 (agent.html)",
+      "group": "entry",
+      "groupLabel": "站内入口",
+      "val": 9,
+      "href": "agent.html",
+      "external": false,
+      "summary": "作品集内置的固定讲解与答题体验页，对应学习搭子的站内预览入口；公网试用仍在准备。"
+    },
+    {
+      "id": "star-wars-mini",
+      "label": "星球大战 mini",
+      "shortLabel": "星球大战 mini",
+      "group": "standalone",
+      "groupLabel": "独立入门练习",
+      "val": 8,
+      "href": "projects/star-wars-mini.html",
+      "external": false,
+      "summary": "Python / Pygame 入门射击练习，30 项回归测试通过；作为独立节点呈现，与 JJH Builds 平台无连接关系。"
+    }
+  ],
+  "links": [
+    {
+      "source": "jjh-builds",
+      "target": "algo-route-select",
+      "type": "composition",
+      "label": "组成",
+      "detail": "平台里的判断模块：候选通道六项权重评分"
+    },
+    {
+      "source": "jjh-builds",
+      "target": "algo-429-recovery",
+      "type": "composition",
+      "label": "组成",
+      "detail": "平台里的判断模块：429 冷却后线性恢复权重"
+    },
+    {
+      "source": "jjh-builds",
+      "target": "algo-radar-score",
+      "type": "composition",
+      "label": "组成",
+      "detail": "平台里的判断模块：七维快照分数与有效期覆盖率"
+    },
+    {
+      "source": "jjh-builds",
+      "target": "algo-radar-activation",
+      "type": "composition",
+      "label": "组成",
+      "detail": "平台里的判断模块：桥接、工作流与计量轴激活门槛"
+    },
+    {
+      "source": "jjh-builds",
+      "target": "algo-evidence-priority",
+      "type": "composition",
+      "label": "组成",
+      "detail": "平台里的判断模块：滞后维度减 10 分优先排查排序"
+    },
+    {
+      "source": "jjh-builds",
+      "target": "platform-replay",
+      "type": "composition",
+      "label": "组成",
+      "detail": "回放是平台过程的公开说明（合成事件）"
+    },
+    {
+      "source": "jjh-builds",
+      "target": "module-examples",
+      "type": "composition",
+      "label": "组成",
+      "detail": "从平台抽出的可本地测试独立模块示例"
+    },
+    {
+      "source": "personal-learning-agent",
+      "target": "learning-space",
+      "type": "same-product",
+      "label": "同一产品的两个入口",
+      "detail": "项目介绍页与作品集站内学习流程体验页"
+    },
+    {
+      "source": "dealhunter",
+      "target": "newsdesk",
+      "type": "theme",
+      "label": "主题不是依赖",
+      "detail": "同属 Cloudflare Workers + RSS 信息聚合主题，二者没有代码调用或共用后端"
+    },
+    {
+      "source": "antou-office-agent",
+      "target": "personal-learning-agent",
+      "type": "theme",
+      "label": "主题不是依赖",
+      "detail": "同属本地 Python AI Agent 原型主题，二者没有代码调用或共用后端"
+    }
+  ]
+}

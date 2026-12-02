@@ -1,0 +1,720 @@
+/* 3.11 JJH Builds Platform Folio — pure CSS 3D + GSAP 3.15.1 (zero Three.js, zero copied Paper Machines assets) */
+.folio-page {
+  padding-block: clamp(22px, 3.6vw, 42px) clamp(48px, 7vw, 84px);
+}
+.folio-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 20px;
+  margin-bottom: 18px;
+}
+.folio-top h1 {
+  margin: 8px 0 6px;
+  font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+  line-height: 1.12;
+}
+.folio-top p {
+  margin: 0;
+  color: var(--text-muted);
+  max-width: 44rem;
+  line-height: 1.65;
+  font-size: 0.95rem;
+}
+.folio-mode-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.folio-mode-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.folio-mode-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.folio-mode-btn:disabled {
+  opacity: 0.46;
+  cursor: not-allowed;
+}
+
+/* 3D Book Stage (active on desktop when motion is enabled) */
+.folio-stage-shell {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 42%, var(--hero-bloom), transparent 70%),
+    var(--bg-elevated);
+  padding: clamp(22px, 3vw, 34px) clamp(18px, 3vw, 34px) 22px;
+  overflow: hidden;
+}
+.folio-stage-shell[hidden] { display: none; }
+
+.folio-status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+.folio-status-bar strong {
+  color: var(--text);
+}
+
+.folio-viewport {
+  position: relative;
+  min-height: 510px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1900px;
+  perspective-origin: 50% 44%;
+}
+
+/* Book assembly */
+.folio-book {
+  position: relative;
+  width: min(100%, 920px);
+  height: 496px;
+  transform-style: preserve-3d;
+  transform: rotateX(11deg) rotateY(0deg);
+  will-change: transform;
+}
+.folio-book.is-closed {
+  width: min(100%, 450px);
+}
+
+/* Hardcover base shadow & page-edge stack */
+.folio-book::after {
+  content: "";
+  position: absolute;
+  inset: 14px -8px -14px -8px;
+  border-radius: 16px;
+  background: rgba(10, 14, 23, 0.24);
+  filter: blur(18px);
+  transform: translateZ(-26px);
+  pointer-events: none;
+}
+[data-theme="dark"] .folio-book::after {
+  background: rgba(0, 0, 0, 0.56);
+}
+
+/* Closed Cover View (Chapter 00) */
+.folio-cover-view {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px 18px 18px 8px;
+  border: 1px solid var(--border);
+  background:
+    linear-gradient(90deg, rgba(15, 23, 42, 0.12) 0, rgba(15, 23, 42, 0.04) 22px, transparent 26px),
+    var(--bg);
+  box-shadow:
+    inset 18px 0 0 rgba(29, 78, 216, 0.08),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14),
+    10px 10px 0 -2px var(--bg-elevated),
+    10px 10px 0 -1px var(--border),
+    16px 15px 0 -4px var(--bg-elevated),
+    16px 15px 0 -3px var(--border);
+  padding: 36px 36px 32px 52px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+[data-theme="dark"] .folio-cover-view {
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.42) 0, rgba(0, 0, 0, 0.15) 22px, transparent 26px),
+    #131820;
+  box-shadow:
+    inset 18px 0 0 rgba(123, 150, 184, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    10px 10px 0 -2px #1a202a,
+    10px 10px 0 -1px var(--border),
+    16px 15px 0 -4px #161b24,
+    16px 15px 0 -3px var(--border);
+}
+.folio-cover-view[hidden] { display: none; }
+.folio-cover-eyebrow {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  text-transform: uppercase;
+}
+.folio-cover-title {
+  margin: 14px 0 10px;
+  font-size: clamp(2rem, 3.6vw, 2.85rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.folio-cover-sub {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.75;
+  font-size: 0.96rem;
+}
+.folio-cover-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.folio-cover-meta strong {
+  display: block;
+  color: var(--text);
+  font-size: 0.9rem;
+  margin-bottom: 2px;
+}
+.folio-cover-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+}
+
+/* Open Spread View (Chapters 01-04) */
+.folio-spread {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  box-shadow:
+    0 12px 0 -5px var(--bg-elevated),
+    0 12px 0 -4px var(--border),
+    0 20px 44px rgba(15, 23, 42, 0.14);
+  transform-style: preserve-3d;
+}
+[data-theme="dark"] .folio-spread {
+  background: #141922;
+  box-shadow:
+    0 12px 0 -5px #1a202a,
+    0 12px 0 -4px var(--border),
+    0 24px 52px rgba(0, 0, 0, 0.45);
+}
+.folio-spread[hidden] { display: none; }
+
+/* Central spine gutter & ribbon bookmark */
+.folio-spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 28px;
+  transform: translateX(-50%) translateZ(2px);
+  background: linear-gradient(90deg, transparent, rgba(15, 23, 42, 0.13) 48%, rgba(15, 23, 42, 0.18) 50%, rgba(15, 23, 42, 0.1) 54%, transparent);
+  pointer-events: none;
+  z-index: 4;
+}
+[data-theme="dark"] .folio-spine {
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.42) 48%, rgba(0, 0, 0, 0.56) 50%, rgba(0, 0, 0, 0.36) 54%, transparent);
+}
+.folio-bookmark {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 10px;
+  height: calc(100% + 26px);
+  transform: translateX(-50%) translateZ(3px);
+  background: var(--accent);
+  opacity: 0.72;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 96%, 0 100%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.folio-leaf {
+  position: relative;
+  padding: 28px 32px 24px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  transform-style: preserve-3d;
+}
+.folio-leaf-left {
+  padding-right: 36px;
+  border-right: 1px solid var(--border);
+}
+.folio-leaf-right {
+  padding-left: 36px;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.folio-page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+}
+.folio-chapter-title {
+  margin: 0 0 10px;
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  line-height: 1.18;
+}
+.folio-chapter-lead {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.72;
+}
+.folio-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  font-size: 0.86rem;
+}
+.folio-facts li {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  line-height: 1.55;
+}
+.folio-facts strong {
+  color: var(--text);
+}
+.folio-leaf-foot {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  font-size: 0.83rem;
+}
+.folio-leaf-foot a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Raised 3D Pop-up Viewing Window on Right Page ("视窗 + 拉页") */
+.folio-popup-stage {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  transform-style: preserve-3d;
+}
+.folio-popup-window {
+  appearance: none;
+  position: relative;
+  width: 100%;
+  max-width: 358px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transform-origin: bottom center;
+  transform: rotateX(-14deg) translateZ(22px);
+  box-shadow:
+    0 18px 26px rgba(15, 23, 42, 0.14),
+    0 2px 0 var(--border),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition: transform 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+[data-theme="dark"] .folio-popup-window {
+  background: #1b222e;
+  box-shadow:
+    0 20px 30px rgba(0, 0, 0, 0.44),
+    0 2px 0 var(--border),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.folio-popup-window:hover,
+.folio-popup-window:focus-visible {
+  border-color: var(--accent);
+  transform: rotateX(-8deg) translateZ(34px) translateY(-4px);
+  box-shadow:
+    0 26px 34px rgba(29, 78, 216, 0.16),
+    0 2px 0 var(--accent);
+}
+.folio-popup-aperture {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 12px;
+  overflow: hidden;
+  min-height: 158px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.folio-popup-aperture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+.folio-popup-enter-tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.folio-mini-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 0.78rem;
+}
+.folio-mini-steps span {
+  padding: 8px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  line-height: 1.4;
+}
+.folio-mini-steps strong {
+  display: block;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+.folio-mini-metric {
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  line-height: 1.75;
+}
+.folio-mini-metric big {
+  display: block;
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+/* Tactile Pull-Tab Control below the pop-up window ("拉页进入") */
+.folio-pull-bar {
+  width: 100%;
+  max-width: 358px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 999px;
+  border: 1px dashed var(--border);
+  background: var(--bg-elevated);
+}
+.folio-pull-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.folio-pull-btn {
+  appearance: none;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+.folio-pull-btn:hover {
+  background: var(--accent-hover);
+  transform: translateX(3px);
+}
+
+/* Animated 3D Turning Page Leaf */
+.folio-turn-leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 50%;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  pointer-events: none;
+  z-index: 8;
+  opacity: 0;
+}
+.folio-turn-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 0 14px 14px 0;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  backface-visibility: hidden;
+  box-shadow: inset 12px 0 24px rgba(15, 23, 42, 0.08);
+}
+.folio-turn-face.is-back {
+  border-radius: 14px 0 0 14px;
+  transform: rotateY(180deg);
+  box-shadow: inset -12px 0 24px rgba(15, 23, 42, 0.08);
+}
+
+/* Deep Scene Overlay ("进入更深场景") */
+.folio-deep-scene {
+  position: absolute;
+  inset: 14px;
+  z-index: 15;
+  border-radius: 16px;
+  border: 1px solid var(--accent);
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  padding: clamp(20px, 3vw, 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+.folio-deep-scene[hidden] { display: none; }
+.folio-deep-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.folio-deep-head h2 {
+  margin: 0;
+  font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+}
+.folio-deep-body {
+  display: grid;
+  gap: 16px;
+}
+.folio-deep-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.folio-deep-video-wrap video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #10201a;
+}
+.folio-deep-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.folio-stage-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.folio-stage-tab {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.folio-stage-tab[aria-selected="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.folio-stage-detail {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  line-height: 1.75;
+}
+.folio-stage-detail h3 { margin: 0 0 6px; font-size: 1.08rem; }
+.folio-stage-detail p { margin: 0; color: var(--text-muted); }
+
+/* Bottom Chapter Rail ("底部章节轨") */
+.folio-rail-wrap {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.folio-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.folio-rail-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.folio-rail-btn:hover {
+  color: var(--text);
+}
+.folio-rail-btn[aria-current="step"] {
+  background: var(--accent);
+  color: #fff;
+}
+.folio-rail-nav {
+  display: inline-flex;
+  gap: 8px;
+}
+
+/* Flat Chapter List Fallback (Mobile, reduced motion, no WebGL, or manual toggle) */
+.folio-flat-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+}
+.folio-flat-section[hidden] { display: none; }
+.folio-flat-banner {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  min-width: 0;
+}
+.folio-flat-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.folio-flat-toc a {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.folio-flat-chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+}
+.folio-flat-chapter {
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-elevated);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.folio-flat-chapter pre {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.folio-flat-chapter-num {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.folio-flat-chapter h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+}
+.folio-flat-chapter p {
+  margin: 8px 0 0;
+  line-height: 1.75;
+  color: var(--text-muted);
+}
+.folio-flat-chapter ul {
+  margin: 10px 0 0;
+  padding-inline-start: 1.25rem;
+  line-height: 1.75;
+}
+.folio-flat-chapter pre {
+  overflow-x: auto;
+  padding: 0.9rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+}
+.folio-flat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+@media (max-width: 859px) {
+  .folio-deep-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folio-mode-btn,
+  .folio-popup-window,
+  .folio-pull-btn,
+  .folio-rail-btn {
+    transition: none;
+  }
+}

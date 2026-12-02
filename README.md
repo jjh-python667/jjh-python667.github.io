@@ -3,8 +3,9 @@
 人工智能专业大一学生的公开静态作品集。主项目是 **JJH Builds 平台**——我搭建的本地 AI 工作平台，用来在本机统一管理模型选路、任务审批、执行检查点、用量回执与能力雷达。
 
 - **公开作品集：** [https://jjh-python667.github.io/](https://jjh-python667.github.io/)
-- **主项目案例页：** [projects/jjh-builds-platform.html](https://jjh-python667.github.io/projects/jjh-builds-platform.html)（含[五个算法算例](https://jjh-python667.github.io/projects/jjh-builds-platform.html#algorithms)与开发记录）
+- **主项目案例页：** [projects/jjh-builds-platform.html](https://jjh-python667.github.io/projects/jjh-builds-platform.html)（含[五个算法算例](https://jjh-python667.github.io/projects/jjh-builds-platform.html#algorithms)、429 冷却恢复走读与开发记录）
 - **合成工作回放：** [https://jjh-python667.github.io/jjh-builds-platform-public/](https://jjh-python667.github.io/jjh-builds-platform-public/)
+- **独立交互页：** [项目网络](https://jjh-python667.github.io/projects/network.html)（关系图，桌面 3D 按需加载 / 2D 与文字列表降级） · [JJH Builds 平台书](https://jjh-python667.github.io/projects/platform-folio.html)（CSS 3D 翻页实验 / 平面章节清单降级）
 - **主项目脱敏公开仓：** [jjh-builds-platform-public](https://github.com/jjh-python667/jjh-builds-platform-public)（配套独立证据仓：[platform-module-examples](https://github.com/jjh-python667/platform-module-examples)）
 - **作者 GitHub 主页：** [@jjh-python667](https://github.com/jjh-python667) · **本仓库：** [jjh-python667.github.io](https://github.com/jjh-python667/jjh-python667.github.io)
 
@@ -18,12 +19,14 @@ Public static portfolio for a first-year AI undergraduate. The lead project is *
 
 | 位置 | 内容 |
 | --- | --- |
-| 首屏 | 主项目 **JJH Builds 平台**、一键进入合成工作回放与平台案例页、最新公开交付提示、回放路径图 |
-| `#works` 精选作品 | 搜索、按技术筛选。JJH Builds 居首，手机端其余项目按紧凑列表陈列，学习搭子保留可键盘操作的流程示意 |
+| 首屏 | 主项目 **JJH Builds 平台**、带克制流光的一键回放按钮与案例页入口、最新公开交付提示、CSS 设备框内的 429 限流换路静音短视频（减少动态时停在封面图） |
+| `#works` 精选作品 | 搜索、按技术筛选，以及指向[项目网络](https://jjh-python667.github.io/projects/network.html)和[平台书](https://jjh-python667.github.io/projects/platform-folio.html)的入口；JJH Builds 居首，手机端其余项目按紧凑列表陈列，学习搭子同时保留 `v0.4.0` 网页界面截图与可键盘操作的流程示意 |
 | `#updates` 近期交付 | 由 `site/data/milestones.json` 在构建时写入，汇总平台回放与各项目公开进展 |
 | `#growth` 成长记录 | 「我正在做」和「已完成」，由 `site/data/growth.json` 在构建时写入并链向站内项目页 |
-| `#about` 简介与工程说明 | 学习阶段自我介绍，以及无额外 npm 依赖静态构建、每日链接与无障碍巡检说明 |
-| `projects/jjh-builds-platform.html` | 页内目录直达 429 合成回放、五段算法算例、沿用作品集主题的[工作原理](https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio)与[数据架构](https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio)、独立模块示例、公开源码和开发记录。算例保留公开源码行号，记录附有证据和验证范围 |
+| `#about` 简介与工程说明 | 人工智能专业大一与 JJH Builds 主项目自我介绍，以及无额外 npm 依赖静态构建、每日链接与无障碍巡检说明 |
+| `projects/jjh-builds-platform.html` | 页内目录直达 429 合成回放设备框视频、五段算法算例（含第 2 篇 429 冷却恢复三步「数据走一遍」）、沿用作品集主题的[工作原理](https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio)与[数据架构](https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio)、独立模块示例、公开源码和开发记录 |
+| `projects/network.html` | 独立「项目网络」关系图页：数据与渲染分离（`site/data/project-network.json`），支持桌面按需加载 3D 力导向图、2D / 静止图降级与可键盘阅读的文字关系列表 |
+| `projects/platform-folio.html` | 独立 JJH Builds 平台书页：用 CSS 3D 与本地 GSAP 3.15.1 实现封面翻开、两页对开翻页、底部章节轨与点视窗/拉页进入 429 短视频和算法走读；手机、减少动态或无 WebGL 自动降级为平面章节清单 |
 | `agent.html` | 学习空间：固定讲解 / 答题示例；邀请试用写明准备中 |
 | `404.html` | 未找到页面 |
 
@@ -41,9 +44,9 @@ Public static portfolio for a first-year AI undergraduate. The lead project is *
 
 此外，`site/projects/yujiang-deepseek.html` 是个人部署文档说明页：不在首页 `#works` 精选卡片中展示，但从首页「成长记录」链入，并已收录进 `sitemap.xml`。
 
-站点地图包含首页、学习空间、上表 7 个精选项目页及 `yujiang-deepseek.html`。全站保留跳到主要内容、浅色/深色主题切换、命令板（`⌘K` / `Ctrl+K`）、系统「减少动态效果」适配及本地打包的 GSAP 3.15.1（许可见 `site/assets/vendor/gsap/`）。
+站点地图包含首页、学习空间、上表 7 个精选项目页、`projects/network.html`、`projects/platform-folio.html` 及 `yujiang-deepseek.html`。全站保留跳到主要内容、浅色/深色主题切换、无动画即时响应的命令板（`⌘K` / `Ctrl+K`）、系统「减少动态效果」适配及本地打包的 GSAP 3.15.1（许可见 `site/assets/vendor/gsap/`）。
 
-Featured work on `#works` lists the seven items above in order, led by **JJH Builds**. `#updates` and `#growth` are rendered at build time from `site/data/milestones.json` and `site/data/growth.json`. `yujiang-deepseek.html` remains a personal deployment note linked from the growth log and included in `sitemap.xml`, rather than a homepage featured card.
+Featured work on `#works` lists the seven items above in order, led by **JJH Builds**, alongside standalone links to `/projects/network.html` and `/projects/platform-folio.html`. `#updates` and `#growth` are rendered at build time from `site/data/milestones.json` and `site/data/growth.json`. `yujiang-deepseek.html` remains a personal deployment note linked from the growth log and included in `sitemap.xml`, rather than a homepage featured card.
 
 ## 本地构建和预览
 
@@ -56,18 +59,18 @@ npm run preview
 
 浏览器打开 http://127.0.0.1:4176/ 。换端口：`node scripts/preview.mjs --port 4178`。
 
-`npm run prepare:pages` 会先运行构建，再把 `dist/` 同步到 `docs/` 并保留 `.nojekyll`。它不会自动提交、推送或部署。
+`npm run prepare:pages` 会先运行构建，再把 `dist/` 同步到 `docs/` 并保留 `.nojekyll`。它不会自动提交、推送或部署。构建阶段同时校验页面引用的本地预览视频文件存在且不超过体积上限，缺失时非零退出。
 
 `npm run sync` 会读取公开 GitHub 仓库元数据并更新 `site/data/updates.json` 快照；失败时保留上一次成功的快照。日常改文案或样式不必运行。
 
 缩略图维护脚本是 `node scripts/optimize-featured.mjs`，需要本机 Pillow 并可用 `FEATURED_PYTHON` 指定解释器，日常构建不依赖它。
 
-Node.js 20 or newer. The site build has zero npm dependencies. `npm run build` writes `dist/`. `npm run preview` serves it at http://127.0.0.1:4176/ . `npm run prepare:pages` rebuilds and mirrors `dist/` into `docs/` without deploying.
+Node.js 20 or newer. The site build has zero npm dependencies. `npm run build` writes `dist/` and checks referenced local preview videos. `npm run preview` serves `dist/` at http://127.0.0.1:4176/ . `npm run prepare:pages` rebuilds and mirrors `dist/` into `docs/` without deploying.
 
 ## 目录
 
 ```text
-site/          页面源文件：HTML、CSS、JS、data、图片、robots.txt、sitemap.xml
+site/          页面源文件：HTML、CSS、JS、data、图片、视频、vendor UMD、robots.txt、sitemap.xml
 scripts/       build、render、preview、prepare-pages、sync、optimize、patrol
 docs/          GitHub Pages 发布目录，只放构建产物
 .github/       巡检 workflow、首页哈希基线和样例报告 .github/patrol/sample.md
@@ -93,6 +96,9 @@ GitHub Actions 工作流 `.github/workflows/site-patrol.yml`：
 
 ## 第三方素材与许可
 
-GSAP 与 ScrollTrigger 的来源和许可见 `site/assets/vendor/gsap/`。星球大战 mini 的素材说明见对应项目页。
+- GSAP 3.15.1 与 ScrollTrigger 的来源和许可见 `site/assets/vendor/gsap/`。
+- 项目网络页按需加载的官方 UMD 单文件 `3d-force-graph@1.80.3` 与 `force-graph@1.52.1`（均为 MIT 许可）位于 `site/assets/vendor/`，来源 URL、版本号、SHA-256 与许可全文见 `site/assets/vendor/force-graph-provenance.json`、`3d-force-graph-LICENSE` 与 `force-graph-LICENSE`。二者仅在 `projects/network.html` 按需加载，不在首页预加载，也没有新增 `package.json` 运行时依赖。
+- 平台书页（`projects/platform-folio.html`）仅使用手写 CSS 3D 与已内置的 GSAP 3.15.1，未引入 Three.js。
+- 星球大战 mini 的素材说明见对应项目页。
 
 本仓库使用 [MIT License](LICENSE)。

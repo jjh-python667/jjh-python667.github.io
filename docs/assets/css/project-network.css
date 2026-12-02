@@ -1,0 +1,308 @@
+/* Project Network (Scheme A: honest project relationship graph, zero neural layers) */
+.network-page {
+  padding-block: clamp(28px, 4.5vw, 56px) clamp(48px, 7vw, 84px);
+}
+.network-hero {
+  max-width: 52rem;
+  margin-bottom: clamp(20px, 3vw, 32px);
+}
+.network-hero h1 {
+  margin: 10px 0 12px;
+  font-size: clamp(2.1rem, 4.8vw, 3.6rem);
+  line-height: 1.08;
+}
+.network-hero .detail-value {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.75;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+}
+.network-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+}
+.network-mode-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.network-mode-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  padding: 7px 13px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.network-mode-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.network-mode-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.network-status {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.network-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 20px;
+  align-items: stretch;
+}
+.network-stage-wrap {
+  position: relative;
+  min-height: 520px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+.network-canvas-host {
+  width: 100%;
+  height: 520px;
+  position: relative;
+}
+.network-canvas-host canvas {
+  display: block;
+  outline: none;
+}
+.network-static-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.network-static-svg .net-node {
+  cursor: pointer;
+}
+.network-static-svg .net-node:focus-visible circle {
+  stroke: var(--accent);
+  stroke-width: 3px;
+}
+.network-stage-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 12px;
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-header);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+.network-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+.network-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.legend-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+  flex: none;
+}
+.legend-line {
+  width: 22px;
+  height: 0;
+  border-top: 2px solid var(--accent);
+  display: inline-block;
+  flex: none;
+}
+.legend-line.is-product { border-top-color: var(--ok); }
+.legend-line.is-theme { border-top-style: dashed; border-top-color: var(--orange); }
+
+.network-inspector {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--bg-elevated);
+}
+.network-inspector-kicker {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.02em;
+}
+.network-inspector h2 {
+  margin: 0;
+  font-size: 1.35rem;
+  line-height: 1.3;
+}
+.network-inspector-summary {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.75;
+  font-size: 0.94rem;
+}
+.network-inspector-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.network-inspector-links li {
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+.network-rel-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  margin-right: 6px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+}
+.network-rel-badge.is-theme {
+  background: var(--orange-soft);
+  color: var(--orange);
+}
+.network-rel-badge.is-product {
+  background: var(--status-ok-bg);
+  color: var(--status-ok-fg);
+}
+.network-rel-badge.is-comp {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.network-neighbor-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+  text-align: left;
+}
+.network-inspector-actions {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Always-available semantic relationship list */
+.network-list-section {
+  margin-top: clamp(32px, 5vw, 56px);
+  padding-top: clamp(24px, 4vw, 40px);
+  border-top: 1px solid var(--border);
+}
+.network-list-section h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.4rem, 2.8vw, 2rem);
+}
+.network-list-intro {
+  margin: 0 0 22px;
+  color: var(--text-muted);
+  max-width: 48rem;
+  line-height: 1.75;
+}
+.network-list-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.network-list-block h3 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+}
+.network-semantic-nodes,
+.network-semantic-edges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.network-semantic-nodes li,
+.network-semantic-edges li {
+  border-top: 1px solid var(--border);
+  padding: 11px 0;
+  line-height: 1.65;
+  font-size: 0.92rem;
+}
+.network-semantic-nodes a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.network-semantic-nodes p,
+.network-semantic-edges p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 0.87rem;
+}
+.network-focus-trigger {
+  margin-left: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 2px 9px;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .network-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .network-stage-wrap,
+  .network-canvas-host {
+    min-height: 380px;
+    height: 380px;
+  }
+  .network-list-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .network-mode-btn {
+    transition: none;
+  }
+}

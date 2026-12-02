@@ -51,6 +51,37 @@ async function mirrorContents(from, to) {
   for (const name of outgoing.keys()) await removeManaged(path.join(to, name));
 }
 
+async function assertVideoAssets(directory) {
+  const htmlFiles = [
+    path.join(directory, 'index.html'),
+    ...(await readdir(path.join(directory, 'projects'))).filter(f => f.endsWith('.html')).map(f => path.join(directory, 'projects', f)),
+  ];
+  const checked = new Set();
+  for (const htmlFile of htmlFiles) {
+    const html = await readFile(htmlFile, 'utf8');
+    for (const match of html.matchAll(/<source\b[^>]*src="([^"]+)"[^>]*>/gi)) {
+      const src = match[1].trim();
+      if (!src || /^https?:\/\//i.test(src)) continue;
+      const resolved = src.startsWith('/') ? path.resolve(directory, '.' + src) : path.resolve(path.dirname(htmlFile), src);
+      const rel = path.relative(directory, resolved).replace(/\\/g, '/');
+      if (checked.has(rel)) continue;
+      checked.add(rel);
+      let info;
+      try {
+        info = await stat(resolved);
+      } catch {
+        throw new Error('Missing preview video asset: site/' + rel + ' (referenced by ' + path.relative(directory, htmlFile).replace(/\\/g, '/') + ')');
+      }
+      if (!info.isFile() || info.size === 0) {
+        throw new Error('Invalid empty preview video asset: site/' + rel);
+      }
+      if (info.size > 5 * 1024 * 1024) {
+        throw new Error('Preview video exceeds 5 MB ceiling (' + info.size + ' bytes): site/' + rel);
+      }
+    }
+  }
+}
+
 try {
   staging = await mkdtemp(path.join(root, '.build-'));
   const candidate = path.join(staging, 'candidate');
@@ -58,6 +89,7 @@ try {
   await cp(source, candidate, { recursive: true });
   await stat(path.join(candidate, 'index.html'));
   await renderSite(candidate, { requireIcp: process.argv.includes('--release') });
+  await assertVideoAssets(candidate);
   await optimizeStatic(candidate);
   await assertOrdinaryTree(candidate);
 

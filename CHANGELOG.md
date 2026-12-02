@@ -2,6 +2,12 @@
 
 ## 2026-12-02
 
+- Added muted 429 fallback preview videos (`jjh-builds-replay-429.webm` and faststart H.264 `.mp4`, both well under 2 MB) inside a pure-CSS device frame on the homepage lead preview and case study, with hover/focus playback on desktop, viewport playback on touch/narrow viewports, poster pause under `prefers-reduced-motion`, and a build guard that fails non-zero if preview video assets are missing.
+- Extended the case study's `platform-replay-cta` shimmer to the homepage primary CTA, standardized short transitions to 150–200ms with `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` and `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)`, and removed animation from command palette open/close.
+- Added a three-step keyboard-accessible walkthrough ("输入 → 步骤 → 结果") exclusively to the second algorithm note ("429 之后，通道怎样重新参与选路", preserving `15 ÷ 30 = 0.5` and `0.15 × 0.5 = 0.075`) while keeping all five algorithm notes and pinned public source links intact.
+- Added standalone Project Network (`/projects/network.html`) backed by `site/data/project-network.json` and vendored MIT UMD single files (`3d-force-graph@1.80.3` loaded on demand for WebGL desktop only, `force-graph@1.52.1` / static SVG fallback + keyboard-readable semantic relationship list).
+- Added standalone JJH Builds Platform Folio (`/projects/platform-folio.html`) using pure CSS 3D + existing GSAP 3.15.1 (cover open, spread page turn, bottom chapter rail, pop-up viewing windows entering the 429 replay video and algorithm walkthrough, with automatic flat chapter list fallback on mobile, reduced motion, or no WebGL).
+- Updated `.brand-sub` to「AI 产品与工作流」, aligned homepage `#about` copy and footer closure, added the `v0.4.0` workspace screenshot to the homepage Personal Learning Agent card alongside its keyboard flow demo, and updated sitemap, command palette, growth log, and documentation.
 - Kept long source excerpts inside the case study reading column on phones, aligned mobile search controls, and placed the replay preview and project screenshots beside their descriptions on tablets.
 - Added a case study contents list with jump links to the replay, algorithms, themed documents, module examples, public source, and development log.
 - Documented two routing and evidence decisions alongside the examples, and added scope notes to each algorithm example and development entry.

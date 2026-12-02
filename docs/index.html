@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-cfb6e4c85831.css">
+  <link rel="stylesheet" href="/assets/css/site-f8d4c5629b01.css">
 
 
 
@@ -41,7 +41,7 @@
     <a class="brand" href="index.html">
       <span class="brand-mark" aria-hidden="true">工</span>
       <span class="brand-text">工匠</span>
-      <span class="brand-sub">AI 设计师</span>
+      <span class="brand-sub">AI 产品与工作流</span>
     </a>
     <div class="header-tools">
       <button type="button" class="icon-btn cmdk-trigger" data-cmdk-open aria-haspopup="dialog" aria-controls="cmdk" aria-label="打开命令板">
@@ -70,6 +70,8 @@
     <ul class="cmdk-list" role="listbox" aria-label="命令">
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="projects/jjh-builds-platform.html" aria-selected="false">JJH Builds 案例<span class="hint">主项目</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://jjh-python667.github.io/jjh-builds-platform-public/" data-external="1" aria-selected="false">打开工作回放<span class="hint">合成回放</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="projects/network.html" aria-selected="false">项目网络<span class="hint">关系图</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="projects/platform-folio.html" aria-selected="false">打开平台书<span class="hint">书页实验</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="index.html#works" aria-selected="false">精选作品<span class="hint">#works</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="index.html#updates" aria-selected="false">最近动态<span class="hint">#updates</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="index.html#growth" aria-selected="false">成长记录<span class="hint">#growth</span></button></li>
@@ -89,14 +91,27 @@
           <h1 id="hero-title">JJH Builds <span>平台</span></h1>
           <p class="lead">这是我在人工智能专业大一搭建的主项目，一套本地 AI 工作平台。打开合成回放，可以逐步看任务怎样获批、模型遇到限流后怎样换路。</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
+            <a class="btn btn-primary platform-replay-cta" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
             <a class="btn btn-secondary" href="projects/jjh-builds-platform.html">阅读平台案例</a>
           </div>
           <p class="platform-latest" data-latest-delivery><time datetime="2026-12-01">2026-12-01</time> <a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/4">JJH Builds 改进手机回放</a></p>
         </div>
         <figure class="platform-preview">
-          <img src="assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" decoding="async" alt="回放的请求路径图高亮模型路由节点，显示通道 A 第一次尝试返回 429">
-          <figcaption>合成回放 · 通道 A 第 1 次尝试返回 429</figcaption>
+          <div class="platform-device-frame" data-replay-video-frame tabindex="0" role="group" aria-label="JJH Builds 限流换路静音预览框，悬停或聚焦播放">
+            <div class="device-chrome" aria-hidden="true">
+              <span class="device-dots"><i></i><i></i><i></i></span>
+              <span class="device-title">jjh-builds · demo-route-01 · 限流换路</span>
+              <span class="device-status" data-video-badge>悬停或聚焦播放 · 静音</span>
+            </div>
+            <div class="device-screen">
+              <video class="platform-preview-video" data-replay-video muted loop playsinline preload="metadata" poster="assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" aria-label="合成回放静音短片：请求经过模型路由时通道 A 第 1 次尝试返回 429，随后切换到通道 B 返回 200 并记录最终回执">
+                <source src="assets/video/jjh-builds-replay-429.webm" type="video/webm">
+                <source src="assets/video/jjh-builds-replay-429.mp4" type="video/mp4">
+              </video>
+            </div>
+          </div>
+          <div class="device-base" aria-hidden="true"></div>
+          <figcaption>合成回放 · 通道 A 第 1 次尝试返回 429，随后切到通道 B 返回 200（悬停或聚焦预览，非生产实况）</figcaption>
         </figure>
       </div>
     </section>
@@ -105,6 +120,13 @@
       <div class="section-head">
         <h2 id="works-title">精选作品</h2>
         <p>我的 AI 工作平台、工具和学习项目</p>
+      </div>
+      <div class="works-explore-bar">
+        <p>想按关系图看清各项目与判断模块，或按立体书页翻阅平台证据？</p>
+        <div class="works-explore-actions">
+          <a class="btn btn-secondary" href="projects/network.html">项目网络</a>
+          <a class="btn btn-secondary" href="projects/platform-folio.html">打开平台书</a>
+        </div>
       </div>
       <div class="project-search-row"><label class="project-search"><span>找一个作品</span><input type="search" data-project-search placeholder="试试：羊毛、资讯台、案头、Python、平台…" aria-label="搜索作品名称、用途或技术"></label><button class="btn btn-ghost" type="button" data-clear-search>清空搜索</button><span class="project-count" data-project-count role="status"></span></div>
       <div class="works-filter" data-works-filter data-collapsed="true"><div class="filter-bar" role="toolbar" aria-label="按标签筛选作品"><button type="button" class="filter-chip" data-filter-tag="*" aria-pressed="true">全部作品</button><button type="button" class="filter-toggle" data-filter-toggle aria-expanded="false" aria-controls="works-filter-chips">按技术筛选</button><span class="filter-current" data-filter-current hidden></span></div><div class="filter-chips" id="works-filter-chips" data-filter-chips hidden><button type="button" class="filter-chip" data-filter-tag="TypeScript" aria-pressed="false">TypeScript</button><button type="button" class="filter-chip" data-filter-tag="JavaScript" aria-pressed="false">JavaScript</button><button type="button" class="filter-chip" data-filter-tag="Cloudflare Workers" aria-pressed="false">Cloudflare</button><button type="button" class="filter-chip" data-filter-tag="Python" aria-pressed="false">Python</button><button type="button" class="filter-chip" data-filter-tag="FastAPI" aria-pressed="false">FastAPI</button><button type="button" class="filter-chip" data-filter-tag="SQLite" aria-pressed="false">SQLite</button><button type="button" class="filter-chip" data-filter-tag="DeepSeek API" aria-pressed="false">DeepSeek API</button><button type="button" class="filter-chip" data-filter-tag="QQ Bot" aria-pressed="false">QQ Bot</button><button type="button" class="filter-chip" data-filter-tag="Pygame" aria-pressed="false">Pygame</button><button type="button" class="filter-chip" data-filter-tag="入门练习" aria-pressed="false">入门练习</button><button type="button" class="filter-chip" data-filter-tag="学习笔记" aria-pressed="false">学习笔记</button><button type="button" class="filter-chip" data-filter-tag="工作流" aria-pressed="false">工作流</button><button type="button" class="filter-chip" data-filter-tag="文档" aria-pressed="false">文档</button></div></div><div class="featured-grid multi" data-featured-grid>
@@ -116,6 +138,7 @@
       <a class="btn btn-primary card-detail-link" href="projects/jjh-builds-platform.html">阅读平台案例</a>
       <a class="btn btn-secondary" href="projects/jjh-builds-platform.html#algorithms">看算法与算例</a>
       <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
+      <a class="btn btn-ghost" href="projects/platform-folio.html">打开平台书</a>
     </div>
   </div>
   <dl class="platform-capabilities">
@@ -162,16 +185,22 @@
 
   </div>
 
-<div class="card-cover cover-flow" data-flow-demo data-detail-href="projects/personal-learning-agent.html">
-  <div class="flow-badge">流程示意</div>
-  <p class="flow-title">同一例子：列表从 0 开始索引</p>
-  <div class="flow-steps" role="tablist" aria-label="学习流程步骤">
-    <button type="button" class="flow-step is-active" role="tab" id="flow-tab-explain" data-flow-step="explain" aria-selected="true" aria-controls="flow-panel" tabindex="0">讲解</button><span class="flow-arrow" data-flow-arrow="0" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-quiz" data-flow-step="quiz" aria-selected="false" aria-controls="flow-panel" tabindex="-1">出题</button><span class="flow-arrow" data-flow-arrow="1" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-answer" data-flow-step="answer" aria-selected="false" aria-controls="flow-panel" tabindex="-1">答题</button><span class="flow-arrow" data-flow-arrow="2" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-continue" data-flow-step="continue" aria-selected="false" aria-controls="flow-panel" tabindex="-1">继续</button>
+<div class="card-cover-stack">
+  <a class="card-cover product-hero" href="projects/personal-learning-agent.html" aria-label="查看学习搭子 v0.4.0 项目页">
+    <img src="assets/img/screenshots/pla-v040-workspace.png" width="1440" height="960" loading="lazy" decoding="async" alt="学习搭子 v0.4.0 网页界面：包含邀请同学入口、默认课程与会话、五步学习引导及示例资料区">
+    <span class="cover-caption">网页界面 · v0.4.0（内置示例资料）</span>
+  </a>
+  <div class="card-cover cover-flow is-secondary" data-flow-demo data-detail-href="projects/personal-learning-agent.html">
+    <div class="flow-badge">流程示意</div>
+    <p class="flow-title">同一例子：列表从 0 开始索引</p>
+    <div class="flow-steps" role="tablist" aria-label="学习流程步骤">
+      <button type="button" class="flow-step is-active" role="tab" id="flow-tab-explain" data-flow-step="explain" aria-selected="true" aria-controls="flow-panel" tabindex="0">讲解</button><span class="flow-arrow" data-flow-arrow="0" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-quiz" data-flow-step="quiz" aria-selected="false" aria-controls="flow-panel" tabindex="-1">出题</button><span class="flow-arrow" data-flow-arrow="1" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-answer" data-flow-step="answer" aria-selected="false" aria-controls="flow-panel" tabindex="-1">答题</button><span class="flow-arrow" data-flow-arrow="2" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-continue" data-flow-step="continue" aria-selected="false" aria-controls="flow-panel" tabindex="-1">继续</button>
+    </div>
+    <div class="flow-panel" id="flow-panel" role="tabpanel" aria-labelledby="flow-tab-explain" tabindex="-1" data-flow-panel></div>
+    <div class="flow-live visually-hidden" data-flow-live aria-live="polite" aria-atomic="true"></div>
+    <div class="flow-actions" data-flow-actions></div>
+    <p class="flow-hint">可点步骤跳转，也可按「下一步」顺序体验 · 答错可重试 · 方向键移动焦点，Enter/空格激活</p>
   </div>
-  <div class="flow-panel" id="flow-panel" role="tabpanel" aria-labelledby="flow-tab-explain" tabindex="-1" data-flow-panel></div>
-  <div class="flow-live visually-hidden" data-flow-live aria-live="polite" aria-atomic="true"></div>
-  <div class="flow-actions" data-flow-actions></div>
-  <p class="flow-hint">可点步骤跳转，也可按「下一步」顺序体验 · 答错可重试 · 方向键移动焦点，Enter/空格激活</p>
 </div>
 </article>
 <article class="card card-interactive" data-project="star-wars-mini" data-work-number="06" data-tags="Python,Pygame,入门练习" style="--vt-title: vt-title-star-wars-mini; --vt-cover: vt-cover-star-wars-mini;">
@@ -234,12 +263,13 @@
         <p>给每一次小进步留个位置</p>
       </div>
 
-<div class="growth-grid"><div class="panel"><h3>我正在做</h3><div class="current-goal"><strong>持续完善 JJH Builds 的公开回放与案例记录</strong><p>补充更多合成回放场景与对照说明；本机控制面配置、密钥和未脱敏运行数据继续留在本地。</p></div><div class="current-goal"><strong>跟进资讯台 GitHub 登录整合审阅</strong><p>资讯台 GitHub 登录整合（PR #5）仍在审阅。</p></div><div class="current-goal"><strong>补齐案头与学习搭子的实机验收</strong><p>继续推进案头的真实服务商联调与 Microsoft Office 内版式检查，以及学习搭子在手机与真实 HTTPS 下的完整流程验证。</p></div></div><div class="panel"><h3>已完成</h3><ol class="timeline"><li class="timeline-item"><time datetime="2026-12-01">2026-12-01</time><div class="timeline-body"><strong>补齐 JJH Builds 算法算例、主题化文档与独立模块示例</strong><p>在平台案例页拆解路由评分、429 冷却恢复、雷达覆盖率、十维激活条件与滞后排序五段公开源码算例，接通沿用作品集主题的工作原理与数据架构页，并公开带本地测试的雷达与构建指纹示例。</p><a class="timeline-link" href="projects/jjh-builds-platform.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-12-01">2026-12-01</time><div class="timeline-body"><strong>公开 JJH Builds 脱敏平台仓与四种合成工作回放</strong><p>整理平台公开快照与中文数据流文档，上线请求交付、独立审批、限流换路和雷达升维四种分步回放，并改进手机端异常与换路提示。</p><a class="timeline-link" href="projects/jjh-builds-platform.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-15">2026-11-15</time><div class="timeline-body"><strong>修复优惠门户在 Workers 上的 GitHub 登录重定向</strong><p>门户首页、AI 与云服务频道上线后，将 Workers 上的 GitHub 登录改为手动处理重定向。</p><a class="timeline-link" href="projects/dealhunter.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-10">2026-11-10</time><div class="timeline-body"><strong>公开优惠情报站与新版中文前端</strong><p>整理公开优惠来源，补齐当前 28 条记录的中文简介、筛选、收藏与分页；本机 44 项测试、24 项浏览器验收通过，门户版随后上线。</p><a class="timeline-link" href="projects/dealhunter.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-10">2026-11-10</time><div class="timeline-body"><strong>给 Pygame 练习补上可靠的边界与测试</strong><p>修复子弹、生命、计分和越界问题，加入暂停、失焦保护与图片缓存；30 项回归测试及四组云端检查通过。</p><a class="timeline-link" href="projects/star-wars-mini.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-10">2026-11-10</time><div class="timeline-body"><strong>核对公开作品集上线</strong><p>在 GitHub Pages 展示 AI 产品、工作流与学习记录；建立每日链接与无障碍巡检，并持续补充可复核素材。</p><a class="timeline-link" href="#works">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-09">2026-11-09</time><div class="timeline-body"><strong>完成私人资讯台与新版阅读界面</strong><p>接通 Cloudflare Workers、D1 与个人 Access 登录，采集回报 24/25 来源成功；新版动效前端完成 24 项本地模拟接口回归，公开源码并整理性能边界。</p><a class="timeline-link" href="projects/newsdesk.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-09">2026-11-09</time><div class="timeline-body"><strong>发布案头 v3.2 办公助手</strong><p>以 v3.1 为基线补齐流式正文、参数适配、上下文预算、本机会话和任务历史。47 项本地测试通过，真实云端和 Office 应用内验收待补。</p><a class="timeline-link" href="projects/antou-office-agent.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-07">2026-11-07</time><div class="timeline-body"><strong>让学习搭子在作品集里真正运行</strong><p>接通本机真实模型、资料上传与学习对话，补齐课程、会话与邀请隔离检查。公网试用仍在准备。</p><a class="timeline-link" href="projects/personal-learning-agent.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-05">2026-11-05</time><div class="timeline-body"><strong>学习搭子 v0.4.0 合入 main</strong><p>新增邀请登录与多用户数据隔离。项目记录本地 51 项测试、验收 1–6 通过，手机完整流程与真实 HTTPS 待验证。</p><a class="timeline-link" href="projects/personal-learning-agent.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-05">2026-11-05</time><div class="timeline-body"><strong>把作品和学习进度整理成个人网站</strong><p>完成手机、平板和桌面浏览器的页面检查；接下来准备正式上线。</p><a class="timeline-link" href="#works">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-04">2026-11-04</time><div class="timeline-body"><strong>学习搭子更新到 v0.3.0</strong><p>加入课程与会话，让不同资料的学习过程可以分开保存。</p><a class="timeline-link" href="projects/personal-learning-agent.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-04">2026-11-04</time><div class="timeline-body"><strong>整理雨酱个人部署文档并公开两项集成组件</strong><p>公开 QQ 登录账号校验与 B 站收件箱读取组件（MIT），并写明本机单独保管的配置与数据边界。</p><a class="timeline-link" href="projects/yujiang-deepseek.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-02">2026-11-02</time><div class="timeline-body"><strong>公开学习搭子第一版</strong><p>发布可运行的学习原型，开始记录改进过程。</p><a class="timeline-link" href="projects/personal-learning-agent.html">看看相关作品 →</a></div></li></ol></div></div>
+<div class="growth-grid"><div class="panel"><h3>我正在做</h3><div class="current-goal"><strong>持续完善 JJH Builds 的公开回放与案例记录</strong><p>补充更多合成回放场景与对照说明；本机控制面配置、密钥和未脱敏运行数据继续留在本地。</p></div><div class="current-goal"><strong>跟进资讯台 GitHub 登录整合审阅</strong><p>资讯台 GitHub 登录整合（PR #5）仍在审阅。</p></div><div class="current-goal"><strong>补齐案头与学习搭子的实机验收</strong><p>继续推进案头的真实服务商联调与 Microsoft Office 内版式检查，以及学习搭子在手机与真实 HTTPS 下的完整流程验证。</p></div></div><div class="panel"><h3>已完成</h3><ol class="timeline"><li class="timeline-item"><time datetime="2026-12-02">2026-12-02</time><div class="timeline-body"><strong>上线独立「项目网络」关系图与 JJH Builds 平台书页</strong><p>按真实组成与入口关系构建项目关系图（桌面 3D 按需加载、降级 2D 与键盘文字列表），并新增可翻页进入 429 合成回放与冷却恢复走读的独立平台书页（窄屏与减少动态自动切换平面章节清单）。</p><a class="timeline-link" href="projects/platform-folio.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-12-02">2026-12-02</time><div class="timeline-body"><strong>补齐首页 429 静音预览与 429 冷却恢复算法走读</strong><p>首页主预览加入 CSS 设备框与 429 限流换路静音短视频，主按钮接入克制流光；案例页为「429 之后，通道怎样重新参与选路」增加三步数据走读；首页学习搭子卡补齐 v0.4.0 界面截图。</p><a class="timeline-link" href="projects/jjh-builds-platform.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-12-01">2026-12-01</time><div class="timeline-body"><strong>补齐 JJH Builds 算法算例、主题化文档与独立模块示例</strong><p>在平台案例页拆解路由评分、429 冷却恢复、雷达覆盖率、十维激活条件与滞后排序五段公开源码算例，接通沿用作品集主题的工作原理与数据架构页，并公开带本地测试的雷达与构建指纹示例。</p><a class="timeline-link" href="projects/jjh-builds-platform.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-12-01">2026-12-01</time><div class="timeline-body"><strong>公开 JJH Builds 脱敏平台仓与四种合成工作回放</strong><p>整理平台公开快照与中文数据流文档，上线请求交付、独立审批、限流换路和雷达升维四种分步回放，并改进手机端异常与换路提示。</p><a class="timeline-link" href="projects/jjh-builds-platform.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-15">2026-11-15</time><div class="timeline-body"><strong>修复优惠门户在 Workers 上的 GitHub 登录重定向</strong><p>门户首页、AI 与云服务频道上线后，将 Workers 上的 GitHub 登录改为手动处理重定向。</p><a class="timeline-link" href="projects/dealhunter.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-10">2026-11-10</time><div class="timeline-body"><strong>公开优惠情报站与新版中文前端</strong><p>整理公开优惠来源，补齐当前 28 条记录的中文简介、筛选、收藏与分页；本机 44 项测试、24 项浏览器验收通过，门户版随后上线。</p><a class="timeline-link" href="projects/dealhunter.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-10">2026-11-10</time><div class="timeline-body"><strong>给 Pygame 练习补上可靠的边界与测试</strong><p>修复子弹、生命、计分和越界问题，加入暂停、失焦保护与图片缓存；30 项回归测试及四组云端检查通过。</p><a class="timeline-link" href="projects/star-wars-mini.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-10">2026-11-10</time><div class="timeline-body"><strong>核对公开作品集上线</strong><p>在 GitHub Pages 展示 AI 产品、工作流与学习记录；建立每日链接与无障碍巡检，并持续补充可复核素材。</p><a class="timeline-link" href="#works">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-09">2026-11-09</time><div class="timeline-body"><strong>完成私人资讯台与新版阅读界面</strong><p>接通 Cloudflare Workers、D1 与个人 Access 登录，采集回报 24/25 来源成功；新版动效前端完成 24 项本地模拟接口回归，公开源码并整理性能边界。</p><a class="timeline-link" href="projects/newsdesk.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-09">2026-11-09</time><div class="timeline-body"><strong>发布案头 v3.2 办公助手</strong><p>以 v3.1 为基线补齐流式正文、参数适配、上下文预算、本机会话和任务历史。47 项本地测试通过，真实云端和 Office 应用内验收待补。</p><a class="timeline-link" href="projects/antou-office-agent.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-07">2026-11-07</time><div class="timeline-body"><strong>让学习搭子在作品集里真正运行</strong><p>接通本机真实模型、资料上传与学习对话，补齐课程、会话与邀请隔离检查。公网试用仍在准备。</p><a class="timeline-link" href="projects/personal-learning-agent.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-05">2026-11-05</time><div class="timeline-body"><strong>学习搭子 v0.4.0 合入 main</strong><p>新增邀请登录与多用户数据隔离。项目记录本地 51 项测试、验收 1–6 通过，手机完整流程与真实 HTTPS 待验证。</p><a class="timeline-link" href="projects/personal-learning-agent.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-05">2026-11-05</time><div class="timeline-body"><strong>把作品和学习进度整理成个人网站</strong><p>完成手机、平板和桌面浏览器的页面检查；接下来准备正式上线。</p><a class="timeline-link" href="#works">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-04">2026-11-04</time><div class="timeline-body"><strong>学习搭子更新到 v0.3.0</strong><p>加入课程与会话，让不同资料的学习过程可以分开保存。</p><a class="timeline-link" href="projects/personal-learning-agent.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-04">2026-11-04</time><div class="timeline-body"><strong>整理雨酱个人部署文档并公开两项集成组件</strong><p>公开 QQ 登录账号校验与 B 站收件箱读取组件（MIT），并写明本机单独保管的配置与数据边界。</p><a class="timeline-link" href="projects/yujiang-deepseek.html">看看相关作品 →</a></div></li><li class="timeline-item"><time datetime="2026-11-02">2026-11-02</time><div class="timeline-body"><strong>公开学习搭子第一版</strong><p>发布可运行的学习原型，开始记录改进过程。</p><a class="timeline-link" href="projects/personal-learning-agent.html">看看相关作品 →</a></div></li></ol></div></div>
     </section>
 
     <section class="wrap about" id="about" aria-labelledby="about-title">
       <div class="section-display" aria-hidden="true"><span class="display-inner">KEEP BUILDING.</span></div><h2 id="about-title" class="visually-hidden">简介</h2>
-      <p>我关注 AI 产品的界面与工作流：先理清一个问题怎样被解决，再借助 AI 编程助手实现、检查和迭代。Python 的类与基础仍在巩固，我希望能越来越多地解释和修改关键代码。</p><p>本站用无额外 npm 依赖的自建 Node.js 脚本构建静态页面，保留跳过导航、键盘操作与减少动态效果支持，并通过本地 <code>npm run patrol</code> 与 <a href="https://github.com/jjh-python667/jjh-python667.github.io/blob/main/.github/workflows/site-patrol.yml" rel="noopener noreferrer" target="_blank">GitHub Actions 每日巡检</a>检查站内外链接、首页哈希基线和无障碍审计。接下来继续学习 C、C++、算法和 NumPy。</p>
+      <p>我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流。当前投入最多精力的主项目是 JJH Builds。我关注 AI 产品的界面与工作流：先理清一个问题怎样被解决，再借助 AI 编程助手实现、检查和迭代。</p>
+      <p>本站采用无额外 npm 依赖的自建 Node.js 静态构建，保留跳过导航、键盘操作与减少动态效果支持，并通过本地 <code>npm run patrol</code> 与 <a href="https://github.com/jjh-python667/jjh-python667.github.io/blob/main/.github/workflows/site-patrol.yml" rel="noopener noreferrer" target="_blank">GitHub Actions 每日巡检</a>检查站内外链接、首页哈希基线和无障碍审计。接下来继续学习 C、C++、算法和 NumPy。</p>
       <p><a class="btn btn-secondary" href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">访问 GitHub</a></p>
     </section>
   </main>
@@ -255,7 +285,7 @@
   </div>
 </footer>
 <script src="/assets/js/vendor-gsap-9d9e0d0b8a88.js" defer></script>
-<script src="/assets/js/portfolio-522924b61876.js" defer></script>
+<script src="/assets/js/portfolio-fb775e5c22d6.js" defer></script>
 
 
 

@@ -41,7 +41,7 @@
     <a class="brand" href="../index.html">
       <span class="brand-mark" aria-hidden="true">工</span>
       <span class="brand-text">工匠</span>
-      <span class="brand-sub">AI 设计师</span>
+      <span class="brand-sub">AI 产品与工作流</span>
     </a>
     <div class="header-tools"><button class="motion-toggle motion-toggle-header" type="button" data-motion-toggle aria-pressed="false" hidden>播放动效</button>
       <button type="button" class="icon-btn cmdk-trigger" data-cmdk-open aria-haspopup="dialog" aria-controls="cmdk" aria-label="打开命令板">
@@ -70,6 +70,8 @@
     <ul class="cmdk-list" role="listbox" aria-label="命令">
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://jjh-python667.github.io/jjh-builds-platform-public/" data-external="1" aria-selected="false">打开工作回放<span class="hint">合成回放</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="#algorithms" aria-selected="false">算法与算例<span class="hint">#algorithms</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="network.html" aria-selected="false">项目网络<span class="hint">关系图</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-folio.html" aria-selected="false">打开平台书<span class="hint">书页实验</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#works" aria-selected="false">精选作品<span class="hint">#works</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#updates" aria-selected="false">最近动态<span class="hint">#updates</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#growth" aria-selected="false">成长记录<span class="hint">#growth</span></button></li>
@@ -129,8 +131,21 @@
         <h2 id="platform-429" tabindex="-1">通道 A 返回 429，这次请求到底成没成？</h2>
         <p>我打开「限流换路」的合成回放，记下 <code>trace_id = demo-route-01</code>。这是我在请求入口、尝试明细和最终回执之间对照的线索。</p>
         <figure class="platform-case-image">
-          <img src="../assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" loading="lazy" decoding="async" alt="第 1 次尝试在模型路由节点留下通道 A 与 429">
-          <figcaption>合成回放 · 第 3 步记录了通道 A 的限流</figcaption>
+          <div class="platform-device-frame" data-replay-video-frame tabindex="0" role="group" aria-label="JJH Builds 429 限流换路合成回放静音预览框">
+            <div class="device-chrome" aria-hidden="true">
+              <span class="device-dots"><i></i><i></i><i></i></span>
+              <span class="device-title">jjh-builds · demo-route-01 · 限流换路</span>
+              <span class="device-status" data-video-badge>悬停或聚焦播放 · 静音</span>
+            </div>
+            <div class="device-screen">
+              <video class="platform-preview-video" data-replay-video muted loop playsinline preload="metadata" poster="../assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" aria-label="合成回放静音短片：第 3 步通道 A 返回 429，第 4 步切到通道 B 返回 200 并落盘回执">
+                <source src="../assets/video/jjh-builds-replay-429.webm" type="video/webm">
+                <source src="../assets/video/jjh-builds-replay-429.mp4" type="video/mp4">
+              </video>
+            </div>
+          </div>
+          <div class="device-base" aria-hidden="true"></div>
+          <figcaption>合成回放 · 第 3 步记录了通道 A 的限流，第 4 步切到通道 B 返回 200（悬停或聚焦播放静音短片）</figcaption>
         </figure>
         <p>我先在路由处看到 A 的第 1 次尝试返回 429。下一步还在同一个节点，通道变成 B，尝试次数变成 2。B 随后返回 200。末尾的回执把结果记为 <code>completed</code>，两次尝试都能沿原追踪号查到。</p>
         <p>对账时，我到 <code>route_attempts</code> 核对用量和来源。样例中的 <code>usage_source = official</code> 表示采用供应商回传的用量。这份合成回执只展示来源字段，实际 token 数要看对应的用量记录。</p>
@@ -140,7 +155,7 @@
       <section id="algorithms" aria-labelledby="algorithm-title" tabindex="-1">
         <h2 id="algorithm-title">JJH Builds 里的算法怎样做决定</h2>
         <p>下面挑了五处我在平台里用到的计算和判断。权重、阈值和代码取自同一版公开源码；算例使用假设输入，方便你自己复算。</p>
-        <article class="algorithm-note">
+        <article class="algorithm-note" id="algo-route-select">
           <h3>两条通道都可用，我怎么选</h3>
           <p>我给每条候选通道计算六项贡献：延迟 25%、近期成功率 25%、空闲程度 20%、冷却恢复 15%、队列 10%、凭据 5%。正在冷却或缺少凭据时，候选资格会单独标为不可用。</p>
           <p class="algorithm-example">假设通道的 P95 为 1000 ms、延迟指数移动平均为 500 ms。两项归一化后分别为 0.80 和 0.75，按 6∶4 混合得到 0.78。若成功率为 0.90、4 个并发位占了 2 个、冷却已恢复、排队延迟为 1000 ms 且凭据可用，总分是 0.25×0.78 + 0.25×0.90 + 0.20×0.50 + 0.15×1 + 0.10×0.50 + 0.05×1 = 0.77。</p>
@@ -148,17 +163,54 @@
           <details><summary>展开源码片段</summary><pre><code>contributions = {name: round(WEIGHTS[name] * terms[name], 6) for name in WEIGHTS}
 total = round(sum(contributions.values()), 6)</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/route_health.py#L144-L145">route_health.py · 第 144–145 行</a>
         </article>
-        <article class="algorithm-note">
+        <article class="algorithm-note" id="algo-429-recovery">
           <h3>429 之后，通道怎样重新参与选路</h3>
           <p>冷却结束时间先决定候选资格。重新可用后，我按经过的时间逐步恢复冷却项的得分。短冷却的恢复窗口是 30 秒，窗口重置类是 300 秒。</p>
           <p class="algorithm-example">假设短冷却刚结束 15 秒，恢复系数为 15 ÷ 30 = 0.5。通道已经可以参选，但冷却项只贡献 0.15 × 0.5 = 0.075。到第 30 秒，这一项才拿满 0.15。</p>
-          <p class="platform-limit">这个时间窗用于平台内部评分，供应商实际恢复时刻还要看下一次请求回执。</p>
+          <div class="algo-walkthrough" data-algo-walkthrough aria-label="429 冷却恢复数据走一遍">
+            <div class="algo-walk-head">
+              <span class="algo-walk-kicker">数据走一遍 · 复用上文假设输入</span>
+              <p class="algo-walk-status" data-walk-status role="status" aria-live="polite">第 1 / 3 步：输入</p>
+            </div>
+            <div class="algo-walk-tabs" role="tablist" aria-label="走读步骤">
+              <button type="button" class="algo-walk-tab is-active" role="tab" id="walk-tab-0" data-walk-tab="0" data-walk-label="输入" aria-selected="true" aria-current="step" aria-controls="walk-panel-0" tabindex="0">1. 输入</button>
+              <button type="button" class="algo-walk-tab" role="tab" id="walk-tab-1" data-walk-tab="1" data-walk-label="步骤" aria-selected="false" aria-current="false" aria-controls="walk-panel-1" tabindex="-1">2. 步骤</button>
+              <button type="button" class="algo-walk-tab" role="tab" id="walk-tab-2" data-walk-tab="2" data-walk-label="结果" aria-selected="false" aria-current="false" aria-controls="walk-panel-2" tabindex="-1">3. 结果</button>
+            </div>
+            <div class="algo-walk-steps">
+              <div class="algo-walk-step is-active" id="walk-panel-0" role="tabpanel" aria-labelledby="walk-tab-0" data-walk-panel="0">
+                <span class="algo-walk-step-label">步骤 1 · 输入（假设值，非生产实测）</span>
+                <dl class="algo-walk-kv">
+                  <div><dt>冷却种类</dt><dd>短冷却</dd></div>
+                  <div><dt>已过时间 (now - until_at)</dt><dd>15 秒</dd></div>
+                  <div><dt>恢复窗口 (horizon)</dt><dd>30 秒</dd></div>
+                  <div><dt>冷却项满额权重</dt><dd>0.15</dd></div>
+                </dl>
+              </div>
+              <div class="algo-walk-step" id="walk-panel-1" role="tabpanel" aria-labelledby="walk-tab-1" data-walk-panel="1" hidden>
+                <span class="algo-walk-step-label">步骤 2 · 按公开公式计算</span>
+                <p class="algo-walk-formula">恢复系数 = min(1.0, max(0.0, 15 ÷ 30)) = <strong>0.5</strong><br>冷却项贡献 = 0.15 × 0.5 = <strong>0.075</strong></p>
+                <div class="algo-walk-meter" aria-label="15 秒对应 30 秒恢复窗口的 50%"><span style="width:50%"></span></div>
+              </div>
+              <div class="algo-walk-step" id="walk-panel-2" role="tabpanel" aria-labelledby="walk-tab-2" data-walk-panel="2" hidden>
+                <span class="algo-walk-step-label">步骤 3 · 输出结果</span>
+                <p class="algo-walk-formula">15 秒：恢复系数 <strong>0.5</strong> · 冷却项贡献 <strong>0.075</strong> · 状态 <code>recovering</code>（通道已可参选，但未拿满）<br>30 秒：恢复系数 <strong>1.0</strong> · 冷却项拿满 <strong>0.15</strong> · 状态 <code>clear</code></p>
+                <div class="algo-walk-meter" aria-label="30 秒拿满 100%"><span style="width:100%"></span></div>
+              </div>
+            </div>
+            <div class="algo-walk-controls">
+              <button type="button" class="btn btn-ghost" data-walk-prev disabled>上一步</button>
+              <button type="button" class="btn btn-secondary" data-walk-next>下一步</button>
+              <button type="button" class="btn btn-ghost" data-walk-all aria-pressed="false">显示完整推导</button>
+            </div>
+            <p class="platform-limit">这个时间窗用于平台内部评分，供应商实际恢复时刻还要看下一次请求回执。</p>
+          </div>
           <details><summary>展开源码片段</summary><pre><code>if kind in RECOVERY_HORIZON and until_at is not None:
     horizon = RECOVERY_HORIZON[kind]
     recovered = min(1.0, max(0.0, (now - until_at) / horizon))
     return recovered, True, &quot;recovering&quot; if recovered &lt; 1 else &quot;clear&quot;</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/route_health.py#L106-L109">route_health.py · 第 106–109 行</a>
         </article>
-        <article class="algorithm-note">
+        <article class="algorithm-note" id="algo-radar-score">
           <h3>一张七维快照，怎样算出分数和覆盖率</h3>
           <p>我给七个维度分别设定观测项。以容错韧性为例，SQLite 完整性占 40%，租约健康占 20%，恢复探测占 40%。每项贡献都保留观测值、权重和新鲜度，可以从维度分数查回原始证据。</p>
           <p class="algorithm-example">假设三项观测值都是 100，前两项新鲜，恢复探测的新鲜度系数为 0.5。总分为 40 + 20 + 20 = 80，当前有效期内的证据覆盖率是 60%。恢复探测仍有历史贡献，覆盖率只计入前两项。</p>
@@ -166,7 +218,7 @@ total = round(sum(contributions.values()), 6)</code></pre></details><a class="al
           <details><summary>展开源码片段</summary><pre><code>score = round(sum(item[&quot;contribution&quot;] for item in evidence), 1)
 coverage = sum(item[&quot;weight&quot;] for item in evidence if item[&quot;status&quot;] == &quot;measured&quot;)</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/evolution_model.py#L221-L222">evolution_model.py · 第 221–222 行</a>
         </article>
-        <article class="algorithm-note">
+        <article class="algorithm-note" id="algo-radar-activation">
           <h3>桥接、工作流和计量，什么时候能加进雷达</h3>
           <p>我为三条新增轴设置了独立的激活条件。桥接至少要有 8 个新鲜样本，握手和任务各至少 3 个，覆盖至少 2 个节点，并检查超时、取消、换路回执。工作流至少要有 8 个终态任务，类别覆盖达到 75%，同时查恢复、取消和崩溃恢复的证据。</p>
           <p class="algorithm-example">计量轴至少要有 12 个新鲜合格样本，四个通道各至少 2 个，官方用量覆盖至少 50%，追踪号匹配率至少 95%，还要有流式结束证据和至少 3 个新鲜的已标注中断样本。即使已有 12 个样本，只要它们都来自同一通道，这一轴仍待激活。</p>
@@ -177,7 +229,7 @@ and int_st in {&quot;measured&quot;, &quot;stale&quot;} and len(labeled_fresh) &
 and all(len(by_slot[slot]) &gt;= spec[&quot;min_per_channel&quot;] for slot in CHANNEL_SLOTS)
 and explicit_fresh</code></pre></details><a class="algo-source" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/radar_evolution.py#L1149-L1153">radar_evolution.py · 第 1149–1153 行</a>
         </article>
-        <article class="algorithm-note">
+        <article class="algorithm-note" id="algo-evidence-priority">
           <h3>有了雷达分数，我先补哪条证据</h3>
           <p>我先从低于满分的维度里选出要处理的项。排序时，回落或滞后的维度会减去 10 个排序分。进入该维度后，再按证据缺口乘权重排序，生成下一项检查建议。</p>
           <p class="algorithm-example">假设某维度得 82 分并被标为滞后，另一维得 76 分且状态平稳。排序键先比较 72 和 76，我会先检查 82 分的那一维。快照仍记录原来的 82 分。</p>
@@ -255,6 +307,15 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
         <h2 id="dev-log-title">公开开发与交付记录</h2>
         <p>以下记录按日期汇总已公开的脱敏快照、合成回放、文档与作品集改动；本机私有运行环境与未脱敏数据不进入公开仓库。</p>
         <ol class="platform-log">
+          <li class="platform-log-item">
+            <time datetime="2026-12-02">2026-12-02</time>
+            <div>
+              <strong>补充 429 换路静音预览、冷却恢复走读、项目网络与独立平台书</strong>
+              <p>从公开合成回放录制 429 限流换路静音短片并放进 CSS 设备框，为第 2 个算法补上「输入 → 步骤 → 结果」三步走读，并新增独立的项目关系图页与平台书页。</p>
+              <p class="platform-limit">短片与走读全部使用合成回放和假设输入，不代表线上生产流量；减少动态时视频停在封面图，项目网络与平台书均自动降级为平面版本。</p>
+              <div class="platform-log-links"><a href="#platform-429">429 换路预览</a><a href="#algo-429-recovery">429 冷却走读</a><a href="network.html">项目网络</a><a href="platform-folio.html">平台书</a></div>
+            </div>
+          </li>
           <li class="platform-log-item">
             <time datetime="2026-12-01">2026-12-01</time>
             <div>

@@ -41,7 +41,7 @@
     <a class="brand" href="index.html">
       <span class="brand-mark" aria-hidden="true">工</span>
       <span class="brand-text">工匠</span>
-      <span class="brand-sub">AI 设计师</span>
+      <span class="brand-sub">AI 产品与工作流</span>
     </a>
     <div class="header-tools">
       <button type="button" class="icon-btn cmdk-trigger" data-cmdk-open aria-haspopup="dialog" aria-controls="cmdk" aria-label="打开命令板">
@@ -70,6 +70,8 @@
     <ul class="cmdk-list" role="listbox" aria-label="命令">
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="projects/jjh-builds-platform.html" aria-selected="false">JJH Builds 案例<span class="hint">主项目</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://jjh-python667.github.io/jjh-builds-platform-public/" data-external="1" aria-selected="false">打开工作回放<span class="hint">合成回放</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="projects/network.html" aria-selected="false">项目网络<span class="hint">关系图</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="projects/platform-folio.html" aria-selected="false">打开平台书<span class="hint">书页实验</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="index.html#works" aria-selected="false">精选作品<span class="hint">#works</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="index.html#updates" aria-selected="false">最近动态<span class="hint">#updates</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="index.html#growth" aria-selected="false">成长记录<span class="hint">#growth</span></button></li>
@@ -89,14 +91,27 @@
           <h1 id="hero-title">JJH Builds <span>平台</span></h1>
           <p class="lead">这是我在人工智能专业大一搭建的主项目，一套本地 AI 工作平台。打开合成回放，可以逐步看任务怎样获批、模型遇到限流后怎样换路。</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
+            <a class="btn btn-primary platform-replay-cta" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
             <a class="btn btn-secondary" href="projects/jjh-builds-platform.html">阅读平台案例</a>
           </div>
           <p class="platform-latest" data-latest-delivery></p>
         </div>
         <figure class="platform-preview">
-          <img src="assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" decoding="async" alt="回放的请求路径图高亮模型路由节点，显示通道 A 第一次尝试返回 429">
-          <figcaption>合成回放 · 通道 A 第 1 次尝试返回 429</figcaption>
+          <div class="platform-device-frame" data-replay-video-frame tabindex="0" role="group" aria-label="JJH Builds 限流换路静音预览框，悬停或聚焦播放">
+            <div class="device-chrome" aria-hidden="true">
+              <span class="device-dots"><i></i><i></i><i></i></span>
+              <span class="device-title">jjh-builds · demo-route-01 · 限流换路</span>
+              <span class="device-status" data-video-badge>悬停或聚焦播放 · 静音</span>
+            </div>
+            <div class="device-screen">
+              <video class="platform-preview-video" data-replay-video muted loop playsinline preload="metadata" poster="assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" aria-label="合成回放静音短片：请求经过模型路由时通道 A 第 1 次尝试返回 429，随后切换到通道 B 返回 200 并记录最终回执">
+                <source src="assets/video/jjh-builds-replay-429.webm" type="video/webm">
+                <source src="assets/video/jjh-builds-replay-429.mp4" type="video/mp4">
+              </video>
+            </div>
+          </div>
+          <div class="device-base" aria-hidden="true"></div>
+          <figcaption>合成回放 · 通道 A 第 1 次尝试返回 429，随后切到通道 B 返回 200（悬停或聚焦预览，非生产实况）</figcaption>
         </figure>
       </div>
     </section>
@@ -105,6 +120,13 @@
       <div class="section-head">
         <h2 id="works-title">精选作品</h2>
         <p>我的 AI 工作平台、工具和学习项目</p>
+      </div>
+      <div class="works-explore-bar">
+        <p>想按关系图看清各项目与判断模块，或按立体书页翻阅平台证据？</p>
+        <div class="works-explore-actions">
+          <a class="btn btn-secondary" href="projects/network.html">项目网络</a>
+          <a class="btn btn-secondary" href="projects/platform-folio.html">打开平台书</a>
+        </div>
       </div>
       <div class="project-search-row"><label class="project-search"><span>找一个作品</span><input type="search" data-project-search placeholder="试试：羊毛、资讯台、案头、Python、平台…" aria-label="搜索作品名称、用途或技术"></label><button class="btn btn-ghost" type="button" data-clear-search>清空搜索</button><span class="project-count" data-project-count role="status"></span></div>
       <div class="works-filter" data-works-filter data-collapsed="true"><div class="filter-bar" role="toolbar" aria-label="按标签筛选作品"><button type="button" class="filter-chip" data-filter-tag="*" aria-pressed="true">全部作品</button><button type="button" class="filter-toggle" data-filter-toggle aria-expanded="false" aria-controls="works-filter-chips">按技术筛选</button><span class="filter-current" data-filter-current hidden></span></div><div class="filter-chips" id="works-filter-chips" data-filter-chips hidden><button type="button" class="filter-chip" data-filter-tag="TypeScript" aria-pressed="false">TypeScript</button><button type="button" class="filter-chip" data-filter-tag="JavaScript" aria-pressed="false">JavaScript</button><button type="button" class="filter-chip" data-filter-tag="Cloudflare Workers" aria-pressed="false">Cloudflare</button><button type="button" class="filter-chip" data-filter-tag="Python" aria-pressed="false">Python</button><button type="button" class="filter-chip" data-filter-tag="FastAPI" aria-pressed="false">FastAPI</button><button type="button" class="filter-chip" data-filter-tag="SQLite" aria-pressed="false">SQLite</button><button type="button" class="filter-chip" data-filter-tag="DeepSeek API" aria-pressed="false">DeepSeek API</button><button type="button" class="filter-chip" data-filter-tag="QQ Bot" aria-pressed="false">QQ Bot</button><button type="button" class="filter-chip" data-filter-tag="Pygame" aria-pressed="false">Pygame</button><button type="button" class="filter-chip" data-filter-tag="入门练习" aria-pressed="false">入门练习</button><button type="button" class="filter-chip" data-filter-tag="学习笔记" aria-pressed="false">学习笔记</button><button type="button" class="filter-chip" data-filter-tag="工作流" aria-pressed="false">工作流</button><button type="button" class="filter-chip" data-filter-tag="文档" aria-pressed="false">文档</button></div></div><div class="featured-grid multi" data-featured-grid>
@@ -116,6 +138,7 @@
       <a class="btn btn-primary card-detail-link" href="projects/jjh-builds-platform.html">阅读平台案例</a>
       <a class="btn btn-secondary" href="projects/jjh-builds-platform.html#algorithms">看算法与算例</a>
       <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
+      <a class="btn btn-ghost" href="projects/platform-folio.html">打开平台书</a>
     </div>
   </div>
   <dl class="platform-capabilities">
@@ -162,16 +185,22 @@
 
   </div>
 
-<div class="card-cover cover-flow" data-flow-demo data-detail-href="projects/personal-learning-agent.html">
-  <div class="flow-badge">流程示意</div>
-  <p class="flow-title">同一例子：列表从 0 开始索引</p>
-  <div class="flow-steps" role="tablist" aria-label="学习流程步骤">
-    <button type="button" class="flow-step is-active" role="tab" id="flow-tab-explain" data-flow-step="explain" aria-selected="true" aria-controls="flow-panel" tabindex="0">讲解</button><span class="flow-arrow" data-flow-arrow="0" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-quiz" data-flow-step="quiz" aria-selected="false" aria-controls="flow-panel" tabindex="-1">出题</button><span class="flow-arrow" data-flow-arrow="1" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-answer" data-flow-step="answer" aria-selected="false" aria-controls="flow-panel" tabindex="-1">答题</button><span class="flow-arrow" data-flow-arrow="2" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-continue" data-flow-step="continue" aria-selected="false" aria-controls="flow-panel" tabindex="-1">继续</button>
+<div class="card-cover-stack">
+  <a class="card-cover product-hero" href="projects/personal-learning-agent.html" aria-label="查看学习搭子 v0.4.0 项目页">
+    <img src="assets/img/screenshots/pla-v040-workspace.png" width="1440" height="960" loading="lazy" decoding="async" alt="学习搭子 v0.4.0 网页界面：包含邀请同学入口、默认课程与会话、五步学习引导及示例资料区">
+    <span class="cover-caption">网页界面 · v0.4.0（内置示例资料）</span>
+  </a>
+  <div class="card-cover cover-flow is-secondary" data-flow-demo data-detail-href="projects/personal-learning-agent.html">
+    <div class="flow-badge">流程示意</div>
+    <p class="flow-title">同一例子：列表从 0 开始索引</p>
+    <div class="flow-steps" role="tablist" aria-label="学习流程步骤">
+      <button type="button" class="flow-step is-active" role="tab" id="flow-tab-explain" data-flow-step="explain" aria-selected="true" aria-controls="flow-panel" tabindex="0">讲解</button><span class="flow-arrow" data-flow-arrow="0" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-quiz" data-flow-step="quiz" aria-selected="false" aria-controls="flow-panel" tabindex="-1">出题</button><span class="flow-arrow" data-flow-arrow="1" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-answer" data-flow-step="answer" aria-selected="false" aria-controls="flow-panel" tabindex="-1">答题</button><span class="flow-arrow" data-flow-arrow="2" aria-hidden="true">→</span><button type="button" class="flow-step" role="tab" id="flow-tab-continue" data-flow-step="continue" aria-selected="false" aria-controls="flow-panel" tabindex="-1">继续</button>
+    </div>
+    <div class="flow-panel" id="flow-panel" role="tabpanel" aria-labelledby="flow-tab-explain" tabindex="-1" data-flow-panel></div>
+    <div class="flow-live visually-hidden" data-flow-live aria-live="polite" aria-atomic="true"></div>
+    <div class="flow-actions" data-flow-actions></div>
+    <p class="flow-hint">可点步骤跳转，也可按「下一步」顺序体验 · 答错可重试 · 方向键移动焦点，Enter/空格激活</p>
   </div>
-  <div class="flow-panel" id="flow-panel" role="tabpanel" aria-labelledby="flow-tab-explain" tabindex="-1" data-flow-panel></div>
-  <div class="flow-live visually-hidden" data-flow-live aria-live="polite" aria-atomic="true"></div>
-  <div class="flow-actions" data-flow-actions></div>
-  <p class="flow-hint">可点步骤跳转，也可按「下一步」顺序体验 · 答错可重试 · 方向键移动焦点，Enter/空格激活</p>
 </div>
 </article>
 <article class="card card-interactive" data-project="star-wars-mini" data-work-number="06" data-tags="Python,Pygame,入门练习" style="--vt-title: vt-title-star-wars-mini; --vt-cover: vt-cover-star-wars-mini;">
@@ -255,7 +284,8 @@
 
     <section class="wrap about" id="about" aria-labelledby="about-title">
       <div class="section-display" aria-hidden="true"><span class="display-inner">KEEP BUILDING.</span></div><h2 id="about-title" class="visually-hidden">简介</h2>
-      <p>我关注 AI 产品的界面与工作流：先理清一个问题怎样被解决，再借助 AI 编程助手实现、检查和迭代。Python 的类与基础仍在巩固，我希望能越来越多地解释和修改关键代码。</p><p>本站用无额外 npm 依赖的自建 Node.js 脚本构建静态页面，保留跳过导航、键盘操作与减少动态效果支持，并通过本地 <code>npm run patrol</code> 与 <a href="https://github.com/jjh-python667/jjh-python667.github.io/blob/main/.github/workflows/site-patrol.yml" rel="noopener noreferrer" target="_blank">GitHub Actions 每日巡检</a>检查站内外链接、首页哈希基线和无障碍审计。接下来继续学习 C、C++、算法和 NumPy。</p>
+      <p>我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流。当前投入最多精力的主项目是 JJH Builds。我关注 AI 产品的界面与工作流：先理清一个问题怎样被解决，再借助 AI 编程助手实现、检查和迭代。</p>
+      <p>本站采用无额外 npm 依赖的自建 Node.js 静态构建，保留跳过导航、键盘操作与减少动态效果支持，并通过本地 <code>npm run patrol</code> 与 <a href="https://github.com/jjh-python667/jjh-python667.github.io/blob/main/.github/workflows/site-patrol.yml" rel="noopener noreferrer" target="_blank">GitHub Actions 每日巡检</a>检查站内外链接、首页哈希基线和无障碍审计。接下来继续学习 C、C++、算法和 NumPy。</p>
       <p><a class="btn btn-secondary" href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">访问 GitHub</a></p>
     </section>
   </main>
