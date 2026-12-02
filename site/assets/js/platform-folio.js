@@ -265,7 +265,8 @@
       CHAPTERS = module.CHAPTERS;
       stageShell.dataset.scene = "rest";
       engine = module.createBook(THREE, replayImg, {
-        stageShell, webglHost, syncUI, goToChapter, enterDeepScene, markInteracted,
+        edition: "platform",
+        stageShell, webglHost, replayVideo: deepVideo, syncUI, goToChapter, enterDeepScene, markInteracted,
         get isTransitioning() { return isTransitioning; },
         set isTransitioning(v) { isTransitioning = v; },
         get lastInteractionAt() { return lastInteractionAt; },
@@ -294,7 +295,8 @@
     var allowed = canUseBookMode();
     if (nextMode === "book" && !allowed) nextMode = "flat";
     mode = nextMode;
-    theatreMode(mode === "book");
+    /* Platform case page never forces fullscreen theatre takeover automatically */
+    if (mode !== "book") theatreMode(false);
     stageShell.hidden = mode !== "book";
     if (companionEl) companionEl.hidden = mode !== "book";
     flatSection.hidden = mode !== "flat";
@@ -302,7 +304,7 @@
     if (btnBook) {
       btnBook.disabled = !allowed;
       btnBook.setAttribute("aria-pressed", String(mode === "book"));
-      btnBook.title = allowed ? "切换到桌面 Three.js 三维书页" : "手机、减少动态或无 WebGL 时默认使用平面章节清单";
+      btnBook.title = allowed ? "切换到本页三维案例书视图" : "手机、减少动态或无 WebGL 时使用平面章节清单";
     }
     if (btnFlat) btnFlat.setAttribute("aria-pressed", String(mode === "flat"));
 
@@ -310,8 +312,8 @@
       pauseDeepVideo();
       if (flatBanner) {
         flatBanner.textContent = !allowed
-          ? "当前已按平面章节清单显示（手机窄屏、减少动态或无 WebGL 自动降级，未加载 Three.js）：以下 5 个章节与三维书页内容完全一致，可全程使用键盘阅读。"
-          : "当前为平面章节清单视图：以下 5 个章节与三维书页内容完全一致，可随时切回上方「三维书页」。";
+          ? "当前为 JJH Builds 平台案例页平面章节清单（手机窄屏、减少动态或无 WebGL 自动保持零三维负载）：以下 5 个章节支持键盘完整阅读。"
+          : "当前为 JJH Builds 平台案例页阅读视图（不是作品集开场）；如需在页内翻阅本案例的三维立体书页，可点击上方「三维书页」。";
       }
     } else {
       initThreeIfNeeded();
@@ -402,8 +404,10 @@
   document.addEventListener("jjh:motionchange", handleEnvChange);
 
   if (companionNote) {
-    companionNote.textContent = "三维书页由本地 vendor Three.js 0.149.0（MIT）渲染，书内不嵌套项目网络或结构树；手机或减少动态自动切至平面章节清单。";
+    companionNote.textContent = "本页三维案例书由本地 vendor Three.js 0.149.0（MIT）按需渲染，不替代官网首页开场；书内不嵌套项目网络或结构树。";
   }
 
-  setMode(canUseBookMode() ? "book" : "flat");
+  /* Open directly as a readable platform case page — NEVER hijack with a forced portfolio opening popup */
+  theatreMode(false);
+  setMode("flat");
 })();

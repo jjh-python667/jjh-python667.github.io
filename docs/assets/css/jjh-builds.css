@@ -808,95 +808,623 @@
   background: var(--accent-soft);
 }
 
-/* Shared 3D Archive Stage & Optical Opening Sequence */
+/* ===== Full-Bleed Darkroom Portfolio Opening Stage & Crisp HTML Reading Sheet ===== */
+body.portfolio-darkroom-top .site-header:not(.is-scrolled) {
+  background: rgba(6, 6, 8, 0.72);
+  border-bottom-color: rgba(229, 188, 111, 0.14);
+  box-shadow: none;
+}
+body.portfolio-darkroom-top .site-header:not(.is-scrolled) .brand,
+body.portfolio-darkroom-top .site-header:not(.is-scrolled) .brand-text,
+body.portfolio-darkroom-top .site-header:not(.is-scrolled) .site-nav a {
+  color: rgba(246, 239, 226, 0.86);
+}
+body.portfolio-darkroom-top .site-header:not(.is-scrolled) .brand-sub {
+  color: rgba(214, 199, 174, 0.62);
+}
+body.portfolio-darkroom-top .site-header:not(.is-scrolled) .site-nav a:hover,
+body.portfolio-darkroom-top .site-header:not(.is-scrolled) .site-nav a:focus-visible {
+  color: #f4d38b;
+}
+body.portfolio-darkroom-top .site-header:not(.is-scrolled) .icon-btn {
+  background: rgba(18, 18, 22, 0.68);
+  border-color: rgba(229, 188, 111, 0.22);
+  color: #f4ead6;
+}
+body.portfolio-darkroom-top .site-header:not(.is-scrolled) .cmdk-kbd {
+  border-color: rgba(229, 188, 111, 0.26);
+  color: rgba(244, 234, 214, 0.72);
+}
+
+/* When desktop WebGL opening book is active, the entire first screen IS the expansive darkroom theatre */
+.portfolio-home .hero-shell.platform-hero.book-ready {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  border-inline: 0;
+  border-top: 0;
+  border-bottom: 1px solid rgba(229, 188, 111, 0.22);
+  background: #060608;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
+}
+.portfolio-home .hero-shell.platform-hero.book-ready .wrap.hero {
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  display: block;
+  position: relative;
+}
+
+/* Quiet floating darkroom placard on outer-left margin while book rests closed (strictly transform: none!) */
+.portfolio-home .platform-hero.book-ready .hero-copy {
+  position: absolute;
+  left: clamp(24px, 3.4vw, 56px);
+  top: clamp(78px, 14vh, 148px);
+  z-index: 6;
+  width: min(308px, 24vw);
+  padding: 18px 20px 18px 22px;
+  border-left: 1.5px solid rgba(229, 188, 111, 0.42);
+  background: linear-gradient(135deg, rgba(8, 8, 11, 0.72) 0%, rgba(8, 8, 11, 0.36) 100%);
+  border-radius: 0 14px 14px 0;
+  transform: none;
+  filter: none;
+  transition: opacity 280ms var(--ease-out), visibility 280ms var(--ease-out);
+}
+.portfolio-home .platform-hero.book-ready .hero-intro > span {
+  color: #f6efe2;
+}
+.portfolio-home .platform-hero.book-ready .hero-intro small {
+  color: rgba(226, 214, 194, 0.68);
+}
+.portfolio-home .platform-hero.book-ready .hero-kicker {
+  margin-top: 12px;
+  font-size: 0.72rem;
+  color: #e5bc6f;
+}
+.portfolio-home .platform-hero.book-ready .hero-copy h1 {
+  margin-block: 8px 12px;
+  font-size: clamp(1.9rem, 2.5vw, 2.55rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #fbf5e9;
+}
+.portfolio-home .platform-hero.book-ready .hero-copy h1 span {
+  display: inline;
+  color: #e8c072;
+}
+.portfolio-home .platform-hero.book-ready .hero-copy .lead {
+  font-size: 0.87rem;
+  line-height: 1.72;
+  color: rgba(235, 227, 214, 0.82);
+  margin-block: 0 16px;
+}
+.portfolio-home .platform-hero.book-ready .hero-actions {
+  gap: 8px;
+}
+.portfolio-home .platform-hero.book-ready .hero-actions .btn {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  border-radius: 999px;
+}
+.portfolio-home .platform-hero.book-ready .hero-actions .btn-primary {
+  background: rgba(229, 188, 111, 0.16);
+  border-color: rgba(229, 188, 111, 0.48);
+  color: #f8eed9;
+  box-shadow: none;
+}
+.portfolio-home .platform-hero.book-ready .hero-actions .btn-primary:hover {
+  background: #d8ac5a;
+  border-color: #f2cf88;
+  color: #140f08;
+}
+.portfolio-home .platform-hero.book-ready .hero-actions .btn-secondary {
+  background: rgba(14, 15, 19, 0.62);
+  border-color: rgba(244, 234, 216, 0.22);
+  color: rgba(240, 232, 218, 0.84);
+}
+.portfolio-home .platform-hero.book-ready .platform-latest {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top-color: rgba(229, 188, 111, 0.16);
+  font-size: 0.76rem;
+  color: rgba(210, 198, 178, 0.68);
+}
+.portfolio-home .platform-hero.book-ready .platform-latest a {
+  color: #f0d496;
+}
+/* Yield completely once the book opens so the 2-page spread & papercraft own 100% of the darkroom */
+.portfolio-home .platform-hero.book-ready[data-book-open="true"] .hero-copy,
+.portfolio-home .platform-hero.book-ready:has(.archive-intro) .hero-copy {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (max-width: 1180px) {
+  .portfolio-home .platform-hero.book-ready .hero-copy {
+    width: 248px;
+    top: 74px;
+    padding: 14px 16px;
+  }
+  .portfolio-home .platform-hero.book-ready .hero-copy .platform-latest {
+    display: none;
+  }
+}
+
 .archive-stage {
   position: relative;
   isolation: isolate;
   min-width: 0;
   overflow: hidden;
   background: var(--gallery-black);
-  border-radius: 16px;
-  border: 1px solid color-mix(in srgb, var(--gold-foil) 28%, rgba(255, 255, 255, 0.08));
-  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(247, 220, 158, 0.14);
+  border-radius: 0;
+  border: 0;
   color: var(--archive-paper);
   transform: none;
   filter: none;
 }
-.archive-canvas {
+.book-ready .archive-stage {
   width: 100%;
-  height: clamp(410px, 38vw, 560px);
+  height: calc(100svh - var(--nav-h));
+  min-height: 640px;
+  max-height: 1040px;
+}
+.archive-canvas {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
 }
 .archive-canvas canvas {
   display: block;
   width: 100%;
   height: 100%;
+  outline: none;
   touch-action: pan-y;
 }
+.stage-ambient-particles {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Native 2x Print-Sharp HTML Reading Sheet aligned strictly inside the lit 3D left paper margins */
+.archive-page-sheet {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(10px, 1.3vw, 18px) clamp(12px, 1.5vw, 22px) clamp(8px, 1vw, 14px);
+  background: transparent;
+  color: #14110d;
+  transform: none !important;
+  filter: none !important;
+  clip-path: none !important;
+  pointer-events: auto;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.archive-page-sheet[hidden] { display: none; }
+.sheet-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(154, 107, 31, 0.34);
+  font-family: var(--mono);
+  font-size: clamp(10px, 0.72vw, 11.5px);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #5b5044;
+}
+.sheet-num {
+  margin-top: clamp(8px, 1.1vh, 14px);
+  font-family: var(--mono);
+  font-size: clamp(11px, 0.85vw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #8a5c14;
+}
+.sheet-title {
+  margin: 4px 0 clamp(8px, 1.1vh, 14px);
+  font-size: clamp(19px, 1.65vw, 27px);
+  font-weight: 800;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  color: #0e0c0a;
+}
+.sheet-lead {
+  margin: 0 0 clamp(8px, 1.05vh, 14px);
+  font-size: clamp(12.5px, 0.94vw, 14.5px);
+  font-weight: 600;
+  line-height: 1.58;
+  color: #16130f;
+}
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 0.9vh, 11px);
+  min-height: 0;
+}
+.sheet-para {
+  margin: 0;
+  font-size: clamp(11.5px, 0.84vw, 13.5px);
+  font-weight: 450;
+  line-height: 1.64;
+  color: #29241e;
+}
+.sheet-row {
+  display: grid;
+  grid-template-columns: 5.8em minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(86, 74, 58, 0.22);
+  font-size: clamp(11px, 0.82vw, 13px);
+  line-height: 1.52;
+}
+.sheet-row strong {
+  color: #845712;
+  font-weight: 700;
+}
+.sheet-row span {
+  color: #1d1915;
+}
+.sheet-foot {
+  margin-top: auto;
+  padding-top: 7px;
+  border-top: 1px solid rgba(154, 107, 31, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: clamp(10px, 0.72vw, 11.5px);
+  font-weight: 600;
+  color: #5b5044;
+}
+
+/* Quiet top darkroom whisper bar */
+.archive-hud-top {
+  position: absolute;
+  top: 16px;
+  left: clamp(20px, 3vw, 44px);
+  right: clamp(20px, 3vw, 44px);
+  z-index: 7;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  pointer-events: none;
+  font-size: 0.78rem;
+  color: rgba(235, 226, 212, 0.70);
+  transition: opacity 240ms var(--ease-out);
+}
+.archive-hud-status strong {
+  color: #f8f1e4;
+  font-weight: 650;
+}
+.archive-hud-keys {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: rgba(226, 216, 198, 0.50);
+}
+
+/* Quiet bottom darkroom interactive dock */
 .archive-actions {
   position: absolute;
   inset: auto 0 0;
-  z-index: 4;
+  z-index: 8;
+  padding: 1rem clamp(20px, 3vw, 44px) 1.15rem;
+  background: linear-gradient(transparent 0%, rgba(6, 6, 8, 0.78) 44%, rgba(6, 6, 8, 0.94) 100%);
+  transition: opacity 260ms var(--ease-out);
+}
+.archive-closed-controls {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 1.05rem 1.25rem 1.15rem;
-  background: linear-gradient(transparent 0%, rgba(8, 8, 10, 0.86) 52%, rgba(6, 6, 8, 0.96) 100%);
-  transition: opacity 280ms var(--ease-out);
+  flex-wrap: wrap;
+  gap: 12px;
 }
-.archive-action-links {
-  display: grid;
-  justify-items: start;
-  gap: 0.2rem;
-  min-width: 0;
+.archive-closed-controls[hidden],
+.archive-open-controls[hidden] { display: none; }
+.archive-closed-primary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
 }
-.archive-actions a {
-  color: var(--archive-paper);
-  text-underline-offset: 0.28em;
-  text-decoration-color: rgba(229, 188, 111, 0.55);
-}
-.archive-actions a:hover {
-  color: var(--gold-bright);
-  text-decoration-color: var(--gold-bright);
-}
-.archive-open {
+.archive-open-book {
+  appearance: none;
+  border: 1px solid rgba(244, 214, 151, 0.72);
+  background: linear-gradient(180deg, #f0cb80 0%, #d4a652 100%);
+  color: #140f08;
+  border-radius: 999px;
+  padding: 0.62rem 1.35rem;
+  font: inherit;
+  font-size: 0.9rem;
   font-weight: 700;
-  font-size: 0.95rem;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(229, 188, 111, 0.28), inset 0 1px 0 rgba(255, 252, 240, 0.62);
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
 }
-.archive-replay {
-  font-size: 0.78rem;
-  color: rgba(246, 238, 222, 0.78);
+.archive-open-book:hover,
+.archive-open-book:focus-visible {
+  background: linear-gradient(180deg, #f7d999 0%, #e4ba67 100%);
+  border-color: #fae3b0;
+  outline: none;
 }
+.archive-scroll-evidence {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: rgba(244, 234, 216, 0.82);
+  text-decoration: none;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 234, 216, 0.16);
+  background: rgba(14, 15, 19, 0.62);
+  transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.archive-scroll-evidence:hover,
+.archive-scroll-evidence:focus-visible {
+  border-color: rgba(229, 188, 111, 0.64);
+  color: #f7dc9e;
+  outline: none;
+}
+
+.archive-open-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+.archive-chapter-rail {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 234, 220, 0.16);
+  background: rgba(10, 11, 15, 0.80);
+  backdrop-filter: blur(8px);
+}
+.archive-rail-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(232, 224, 214, 0.62);
+  border-radius: 999px;
+  padding: 6px 11px;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  cursor: pointer;
+  transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+.archive-rail-btn:hover { color: #fbf4e6; }
+.archive-rail-btn[aria-current="step"] {
+  color: #fbf4e4;
+  background: rgba(201, 155, 68, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(229, 188, 111, 0.52);
+  font-weight: 650;
+}
+.archive-open-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.archive-tool-btn,
 .archive-replay-intro {
   flex: none;
   appearance: none;
   font: inherit;
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  padding: 0.34rem 0.72rem;
+  letter-spacing: 0.03em;
+  padding: 0.38rem 0.78rem;
   border-radius: 999px;
   border: 1px solid rgba(229, 188, 111, 0.36);
-  background: rgba(14, 14, 18, 0.72);
-  color: rgba(245, 234, 212, 0.86);
+  background: rgba(14, 14, 18, 0.78);
+  color: rgba(245, 234, 212, 0.90);
   cursor: pointer;
   backdrop-filter: blur(6px);
   transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
+.archive-tool-btn:hover:not(:disabled),
+.archive-tool-btn:focus-visible,
 .archive-replay-intro:hover,
 .archive-replay-intro:focus-visible {
   border-color: #f3d28e;
-  background: rgba(229, 188, 111, 0.2);
+  background: rgba(229, 188, 111, 0.22);
   color: #fffaf0;
   outline: none;
+}
+.archive-tool-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+.archive-tool-btn[hidden] { display: none; }
+.archive-tool-accent {
+  border-color: rgba(244, 214, 151, 0.68);
+  background: rgba(201, 155, 68, 0.28);
+  color: #fff8ea;
+}
+
+/* Full-Stage Deep Chamber inside the Portfolio Opening Book */
+.archive-deep-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  padding: clamp(20px, 2.8vw, 36px) clamp(22px, 3.2vw, 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  color: #f5efe3;
+  background:
+    radial-gradient(ellipse 75% 60% at 50% 0%, rgba(229, 188, 111, 0.12), transparent 62%),
+    rgba(8, 9, 12, 0.95);
+  opacity: 0;
+  pointer-events: none;
+}
+.archive-deep-scene.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.archive-deep-scene[hidden] { display: none; }
+
+/* Chapter 01 Deep Chamber keeps the upper 3D canvas transparent so the live 「工匠」 particle sculpture shines clearly above */
+.archive-deep-scene[data-deep-mode="signature"] {
+  background: linear-gradient(180deg, rgba(6, 6, 8, 0.56) 0%, rgba(6, 6, 8, 0.04) 24%, rgba(6, 6, 8, 0.04) 56%, rgba(6, 6, 8, 0.88) 74%, rgba(6, 6, 8, 0.96) 100%);
+  pointer-events: none;
+  justify-content: space-between;
+}
+.archive-deep-scene[data-deep-mode="signature"] .archive-deep-head,
+.archive-deep-scene[data-deep-mode="signature"] .archive-deep-sig-card {
+  pointer-events: auto;
+}
+.archive-deep-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(229, 188, 111, 0.22);
+}
+.archive-deep-head h2 {
+  margin: 0;
+  font-size: clamp(1.2rem, 2vw, 1.6rem);
+  color: #fbf4e6;
+}
+.archive-deep-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.archive-deep-body {
+  display: grid;
+  gap: 16px;
+}
+.archive-deep-body[hidden] { display: none; }
+.archive-deep-sig-card {
+  max-width: 780px;
+  margin-inline: auto;
+  width: 100%;
+  padding: 18px 22px;
+  border-radius: 16px;
+  border: 1px solid rgba(229, 188, 111, 0.30);
+  background: rgba(11, 12, 16, 0.84);
+  backdrop-filter: blur(10px);
+}
+.archive-deep-kicker {
+  margin: 0 0 6px;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #e5bc6f;
+}
+.archive-deep-sig-card h3,
+.archive-deep-note h3 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+  color: #fbf4e6;
+}
+.archive-deep-sig-card p,
+.archive-deep-note p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.75;
+  color: rgba(235, 226, 210, 0.86);
+}
+.archive-deep-limit {
+  margin-top: 10px !important;
+  font-size: 0.82rem !important;
+  color: rgba(210, 198, 178, 0.72) !important;
+}
+.archive-deep-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(260px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.archive-deep-video-wrap video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(229, 188, 111, 0.28);
+  background: #0c1412;
+}
+.archive-deep-note {
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(229, 188, 111, 0.22);
+  background: rgba(16, 17, 22, 0.86);
+}
+.archive-deep-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 14px;
+}
+/* Ensure darkroom contrast inside Deep 03 & Deep 04 cards regardless of outer light/dark theme */
+.archive-deep-scene .algo-walkthrough,
+.archive-deep-scene .platform-example-card {
+  background: rgba(16, 17, 22, 0.92);
+  border-color: rgba(229, 188, 111, 0.22);
+  color: #f4ece0;
+}
+.archive-deep-scene .algo-walk-step,
+.archive-deep-scene .algo-walk-kv > div,
+.archive-deep-scene .platform-example-card pre {
+  background: rgba(10, 11, 15, 0.94);
+  border-color: rgba(229, 188, 111, 0.18);
+  color: #f4ece0;
+}
+.archive-deep-scene .algo-walk-tab {
+  background: rgba(18, 19, 24, 0.9);
+  border-color: rgba(229, 188, 111, 0.24);
+  color: #f0e6d6;
+}
+.archive-deep-scene .algo-walk-tab.is-active {
+  background: #e5bc6f;
+  border-color: #e5bc6f;
+  color: #140f08;
+}
+.archive-deep-scene .btn-secondary,
+.archive-deep-scene .btn-ghost {
+  color: #f2eadc;
+  border-color: rgba(229, 188, 111, 0.28);
+  background: rgba(18, 19, 24, 0.64);
+}
+.archive-deep-scene .btn-secondary:hover,
+.archive-deep-scene .btn-ghost:hover {
+  border-color: #f3d28e;
+  background: rgba(229, 188, 111, 0.18);
 }
 
 /* Minimal precision optical calibration reticle — shown ONLY during opening intro */
 .archive-reticle {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 9;
   pointer-events: none;
   opacity: 0;
 }
@@ -986,20 +1514,23 @@
   position: absolute;
   right: clamp(24px, 4.2vw, 56px);
   top: clamp(22px, 4vh, 42px);
-  z-index: 8;
+  z-index: 14;
 }
 
 .book-ready .platform-preview { display: none; }
 .archive-stage.archive-intro {
   position: fixed;
   inset: 0;
+  height: 100dvh;
+  max-height: none;
   z-index: 10000;
   border-radius: 0;
   border: 0;
   box-shadow: none;
 }
 .archive-intro .archive-canvas { height: 100dvh; }
-.archive-intro .archive-actions { opacity: 0; visibility: hidden; pointer-events: none; }
+.archive-intro .archive-actions,
+.archive-intro .archive-hud-top { opacity: 0; visibility: hidden; pointer-events: none; }
 .portfolio-home .platform-hero:has(.archive-intro) {
   isolation: auto;
   z-index: 1000;
@@ -1024,10 +1555,14 @@
   box-shadow: 0 16px 52px color-mix(in srgb, var(--lamp-rim) 20%, transparent), var(--shadow);
 }
 
+/* Instant dark obsidian first-paint curtain ONLY for desktop WebGL visitors before Three.js boots */
 @media (min-width: 860px) and (prefers-reduced-motion: no-preference) {
   html[data-archive-loading] #archive-stage[hidden] {
     display: block !important;
-    background: linear-gradient(0deg, rgba(8, 8, 10, 0.25), rgba(8, 8, 10, 0.42)), url("../img/screenshots/archive-reading-lamp.webp") center/cover;
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: #060608;
   }
   html[data-archive-loading] .platform-preview { display: none; }
 }
