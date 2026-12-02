@@ -1,14 +1,12 @@
 /* R14 presentation refinement: keep the workshop's blue identity and real work. */
 :root {
   --max: 1160px;
-  --on-accent: #fff;
   --stage-paper: #f1f5ff;
   --stage-orbit: rgba(79, 112, 191, .17);
   --stage-ticket: rgba(255, 255, 255, .94);
   --refined-shadow: 0 12px 32px rgba(28, 48, 91, .065);
 }
 [data-theme="dark"] {
-  --on-accent: #14213d;
   --stage-paper: #1b263d;
   --stage-orbit: rgba(159, 185, 245, .18);
   --stage-ticket: rgba(28, 37, 56, .95);

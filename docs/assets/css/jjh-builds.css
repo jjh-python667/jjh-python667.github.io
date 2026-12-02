@@ -756,3 +756,35 @@
     margin: 0;
   }
 }
+
+.portfolio-home .hero-shell.platform-hero {
+  background: radial-gradient(ellipse at 78% 55%,var(--hero-bloom),transparent 66%),var(--bg-elevated);
+  border-color:var(--border);
+}
+.portfolio-home .platform-hero .hero-copy h1, .portfolio-home .platform-hero .hero-intro > span {color:var(--text)}
+.portfolio-home .platform-hero .hero-copy h1 span {color:var(--accent)}
+.portfolio-home .platform-hero .hero-actions .btn-primary {color:var(--on-accent);background:var(--accent);border-color:var(--accent)}
+.portfolio-home .platform-hero .hero-actions .btn-secondary {color:var(--text);border-color:var(--border)}
+.archive-stage {position:relative; isolation:isolate; min-width:0; overflow:hidden; background:var(--gallery-black);border-radius:12px; color:var(--archive-paper);}
+.archive-canvas {width:100%; height:clamp(390px,37vw,560px)}
+.archive-canvas canvas {display:block;width:100%;height:100%;touch-action:pan-y}
+.archive-actions {position:absolute;inset:auto 0 0;display:grid;justify-items:start;gap:.15rem;padding:1rem 1.4rem;background:linear-gradient(transparent,rgba(12,11,10,.94) 82%)}
+.archive-actions a {color:var(--archive-paper);text-underline-offset:.28em}
+.archive-open {font-weight:700}
+.archive-replay {font-size:.8rem}
+.archive-skip, #folio-theatre-toggle {font:inherit;cursor:pointer;border:1px solid currentColor;border-radius:4px;padding:.45rem .8rem;color:var(--archive-paper);background:var(--gallery-black)}
+.archive-skip {position:absolute;right:2rem;top:1.5rem;z-index:2;}
+.book-ready .platform-preview {display:none}
+.archive-stage.archive-intro {position:fixed;inset:0;z-index:10000;border-radius:0;}
+.archive-intro .archive-canvas {height:100dvh;}
+.archive-intro .archive-actions {visibility:hidden}
+.portfolio-home .platform-hero:has(.archive-intro) {isolation:auto;z-index:1000;overflow:visible;transform:none;contain:none;}
+.platform-hero[data-scene="lamp-on"] {box-shadow:0 12px 70px color-mix(in srgb,var(--lamp-key) 45%,transparent)}
+.platform-hero[data-scene="book-open"] {box-shadow:0 10px 42px color-mix(in srgb,var(--lamp-key) 30%,transparent)}
+@media (min-width:860px) and (prefers-reduced-motion:no-preference) {
+  html[data-archive-loading] #archive-stage[hidden] {
+    display:block !important;
+    background:linear-gradient(0deg,rgba(12,10,8,.25),rgba(12,10,8,.4)),url("../img/screenshots/archive-reading-lamp.webp") center/cover;
+  }
+  html[data-archive-loading] .platform-preview {display:none}
+}

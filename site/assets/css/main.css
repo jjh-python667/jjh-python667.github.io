@@ -1,15 +1,15 @@
 /* 工匠的 GitHub 工坊 — 个人开发者工作台 */
 :root {
   color-scheme: light;
-  --bg: #f3f4f6;
-  --bg-elevated: #fafbfc;
-  --bg-header: rgba(243, 244, 246, 0.94);
-  --text: #0a0e17;
-  --text-muted: #5b6472;
-  --border: #d8dde5;
-  --accent: #1d4ed8;
-  --accent-hover: #1e40af;
-  --accent-soft: #e2e8f4;
+  --bg: #f5efe3;
+  --bg-elevated: #fffaf1;
+  --bg-header: rgba(245,239,227,.95);
+  --text: #29231e;
+  --text-muted: #63584d;
+  --border: #d3c5b4;
+  --accent: #805321;
+  --accent-hover: #633b13;
+  --accent-soft: #efe1c8;
   --warn: #92400e;
   --ok: #047857;
   --radius: 16px;
@@ -21,20 +21,20 @@
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --focus: 0 0 0 3px rgba(29, 78, 216, 0.32);
-  --aurora-1: rgba(30, 64, 175, 0.10);
+  --focus: 0 0 0 3px rgba(128, 83, 33, 0.32);
+  --aurora-1: rgba(128, 83, 33, 0.10);
   --aurora-2: rgba(148, 120, 88, 0.055);
   --aurora-3: rgba(90, 120, 115, 0.045);
   --mesh-line: rgba(216, 221, 229, 0.55);
   --noise-opacity: 0.045;
-  --progress: #1d4ed8;
+  --progress: var(--accent);
   --cmdk-backdrop: rgba(10, 14, 23, 0.42);
-  --tag-bg: #eceff3;
-  --tag-fg: #3f4654;
-  --support-bg: #e8eef8;
-  --support-fg: #1e3a6e;
-  --support-border: #c5d0e6;
-  --orange: #9a6b3a;
+  --tag-bg: #eee6d8;
+  --tag-fg: #574838;
+  --support-bg: #eee6d8;
+  --support-fg: #60472c;
+  --support-border: #d3c4ac;
+  --orange: #805321;
   --orange-soft: #f0ebe4;
   --orange-dot: #b07d45;
   --status-done-bg: #e8eef6;
@@ -48,45 +48,53 @@
   --status-ok-border: #b8d9cb;
   --surface-top: inset 0 1px 0 rgba(255, 255, 255, 0.72);
   --surface-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
-  --surface-glow: 0 14px 40px rgba(29, 78, 216, 0.04);
+  --surface-glow: 0 14px 40px rgba(128, 83, 33, 0.04);
   --catch-hilite: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.06) 28%, transparent 52%);
   --catch-stroke: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-  --hero-bloom: rgba(29, 78, 216, 0.09);
+  --hero-bloom: rgba(128, 83, 33, 0.09);
   --hero-bloom-2: rgba(148, 120, 88, 0.05);
   --section-wash-a: color-mix(in srgb, var(--bg) 94%, #e8eaee 6%);
   --section-wash-b: color-mix(in srgb, var(--bg) 94%, #e9eef6 6%);
   --section-wash-c: color-mix(in srgb, var(--bg) 95%, #e9ebef 5%);
   --vignette: radial-gradient(ellipse 78% 68% at 50% 38%, transparent 42%, rgba(15, 23, 42, 0.07) 100%);
+  --on-accent: #fffaf1;
+  --kindle: #ffb362;
+  --lamp-key: #ffd19a;
+  --lamp-rim: #adc5d4;
+  --archive-paper: #fff0d4;
+  --archive-cloth: #393b36;
+  --gallery-black: #161312;
+  --dust: #ffe5be;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0e1014;
-  --bg-elevated: #161a20;
-  --bg-header: rgba(14, 16, 20, 0.94);
-  --text: #e2e6ed;
-  --text-muted: #8b93a1;
-  --border: #252a33;
-  --accent: #7b96b8;
-  --accent-hover: #96acc7;
-  --accent-soft: #1a2230;
+  --bg: #12110f;
+  --bg-elevated: #211e1a;
+  --bg-header: rgba(18,17,15,.95);
+  --text: #f5ead8;
+  --text-muted: #c3b5a2;
+  --border: #4c4135;
+  --accent: #e6b779;
+  --accent-hover: #ffcf90;
+  --accent-soft: #392e21;
   --warn: #d4a574;
   --ok: #5bb894;
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.22), 0 18px 48px rgba(0, 0, 0, 0.28);
-  --focus: 0 0 0 3px rgba(123, 150, 184, 0.40);
-  --aurora-1: rgba(123, 150, 184, 0.10);
+  --focus: 0 0 0 3px rgba(230, 183, 121, 0.40);
+  --aurora-1: rgba(230, 183, 121, 0.10);
   --aurora-2: rgba(180, 140, 100, 0.05);
   --aurora-3: rgba(100, 130, 120, 0.045);
   --mesh-line: rgba(55, 62, 75, 0.45);
   --noise-opacity: 0.06;
-  --progress: #7b96b8;
+  --progress: var(--accent);
   --cmdk-backdrop: rgba(0, 0, 0, 0.55);
-  --tag-bg: #1c2129;
-  --tag-fg: #b8c0cc;
-  --support-bg: #1a2330;
-  --support-fg: #a8bdd4;
-  --support-border: #2a3a50;
-  --orange: #c4a06a;
+  --tag-bg: #302a24;
+  --tag-fg: #d7c5ae;
+  --support-bg: #302a24;
+  --support-fg: #ddc49f;
+  --support-border: #4b4032;
+  --orange: #e6b779;
   --orange-soft: #2a2218;
   --orange-dot: #c4a06a;
   --status-done-bg: #1a2330;
@@ -103,12 +111,20 @@
   --surface-glow: 0 14px 36px rgba(0, 0, 0, 0.28);
   --catch-hilite: linear-gradient(135deg, rgba(148, 163, 184, 0.12) 0%, rgba(180, 140, 100, 0.04) 32%, transparent 55%);
   --catch-stroke: inset 0 0 0 1px rgba(148, 163, 184, 0.12);
-  --hero-bloom: rgba(123, 150, 184, 0.10);
+  --hero-bloom: rgba(230, 183, 121, 0.10);
   --hero-bloom-2: rgba(180, 140, 100, 0.05);
   --section-wash-a: color-mix(in srgb, var(--bg) 92%, #1c1f26 8%);
   --section-wash-b: color-mix(in srgb, var(--bg) 92%, #1a2330 8%);
   --section-wash-c: color-mix(in srgb, var(--bg) 93%, #1a1e24 7%);
   --vignette: radial-gradient(ellipse 78% 68% at 50% 38%, transparent 38%, rgba(0, 0, 0, 0.38) 100%);
+  --on-accent: #241a10;
+  --kindle: #ffac59;
+  --lamp-key: #ffc387;
+  --lamp-rim: #8faac3;
+  --archive-paper: #f6dfb9;
+  --archive-cloth: #333530;
+  --gallery-black: #08090b;
+  --dust: #ffd9a0;
 }
 
 
@@ -1609,7 +1625,7 @@ html, body {
   font-size: 0.72rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #1d4ed8;
+  color: var(--accent);
   margin-right: 0.35rem;
 }
 .card-en {
@@ -1673,9 +1689,9 @@ html {
 
 /* Hero：主 CTA 对比拉满；次 CTA 降权；轻入场 ≤280ms */
 .btn-cta-strong {
-  background: #1d4ed8;
+  background: var(--accent);
   color: #fff;
-  border-color: #1d4ed8;
+  border-color: var(--accent);
   box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 14px 32px rgba(37, 99, 235, 0.20);
   font-weight: 750;
   letter-spacing: 0.01em;
@@ -2225,17 +2241,13 @@ body:not(.cmdk-open) {
 .card[data-project] .card-title-link {
   view-transition-name: var(--vt-title, none);
 }
-.card[data-project] .card-cover,
-.card[data-project] .cover-flow,
-.card[data-project] .cover-shot,
-.card[data-project] .cover-notes {
+.card[data-project] > :is(.card-cover, .card-cover-stack, .cover-flow, .cover-shot, .cover-notes):first-of-type {
   view-transition-name: var(--vt-cover, none);
 }
 .detail-page h1 {
   view-transition-name: vt-detail-title;
 }
-.detail-page .detail-lead,
-.detail-page .detail-media {
+.detail-page .detail-lead:first-of-type {
   view-transition-name: vt-detail-cover;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2523,3 +2535,21 @@ html.theme-animating .algorithm-note pre {
 [data-theme="dark"] .flow-step { color: var(--text); }
 [data-theme="dark"] .flow-step.is-active { background: var(--accent); color: #0e1014; }
 [data-theme="dark"] .support-label { color: var(--support-fg); }
+
+/* Keep reading colours and stage lighting on the same theme. */
+[data-scene] { --scene-key: var(--lamp-key); --key-power: 3.7; --haze: .135; }
+[data-scene="entrance"] { --key-power: .055; --haze: 0; }
+[data-scene="lamp-on"] { --scene-key: var(--kindle); --key-power: 4.5; --haze: .21; }
+[data-scene="book-open"] { --scene-key: var(--archive-paper); --key-power: 4.1; --haze: .105; }
+[data-scene="deep"] { --scene-key: var(--lamp-rim); --key-power: 1.65; --haze: .045; }
+@media (prefers-reduced-motion:no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root) { animation-duration: 240ms; }
+  ::view-transition-new(root) { animation-duration: 300ms; }
+  html[data-motion="running"] :is(body, .site-header, .platform-hero, .hero-copy, .brand, .btn, .site-nav a, .card, .section, .icon-btn) {
+    transition: color 280ms ease-out, background-color 280ms ease-out, border-color 280ms ease-out, box-shadow 280ms ease-out, transform 180ms var(--ease-out);
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  ::view-transition-old(root), ::view-transition-new(root) { animation:none; }
+}

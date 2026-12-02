@@ -599,7 +599,7 @@
       window.clearTimeout(themeTimer);
       themeTimer = window.setTimeout(function () {
         document.documentElement.classList.remove("theme-animating");
-      }, 200);
+      }, 300);
     }
     document.documentElement.setAttribute("data-theme", theme);
     document.documentElement.style.colorScheme = theme;
@@ -1204,3 +1204,17 @@
     });
   });
 })();
+
+// Provide the same short exit on engines without cross-document view transitions.
+if (!("CSSViewTransitionRule" in window)) {
+  document.addEventListener("click", event => {
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const link = event.target.closest("a[href]");
+    if (!link || link.target || link.download || link.origin !== location.origin || link.pathname === location.pathname) return;
+    if (!/\/projects\/(network|platform-tree|jjh-builds-platform|platform-folio)\.html$/.test(link.pathname)) return;
+    if (matchMedia("(prefers-reduced-motion:reduce)").matches || document.documentElement.dataset.motion === "paused") return;
+    event.preventDefault();
+    document.body.animate([{opacity:1},{opacity:.22}], {duration:230,fill:"forwards"}).finished.then(() => location.assign(link.href));
+  });
+  window.addEventListener("pageshow", e => { if (e.persisted) document.body.getAnimations().forEach(a => a.cancel()); });
+}
