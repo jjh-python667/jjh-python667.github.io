@@ -2408,7 +2408,7 @@
       grains[i*3] = x * WINDOW_WIDTH*.98;
       grains[i*3+1] = WINDOW_CENTER + y * WINDOW_WIDTH*.98;
       const depth = randomGrain();
-      grains[i*3+2] = .075 - (edition === "portfolio" ? depth**1.62 : depth)*1.48;
+      grains[i*3+2] = .075 - (edition === "portfolio" ? depth**2.2 : depth)*1.48;
       dustPalette[i%19===0 ? 3 : i%3].toArray(hues,i*3);
     }
     const volume = new THREE.BufferGeometry();
@@ -2418,22 +2418,25 @@
       transparent:true,depthWrite:false,vertexColors:true,blending:THREE.AdditiveBlending,
       uniforms:{time:{value:0},density:{value:0},bloom:{value:0},ratio:{value:renderer.getPixelRatio()},
         spread:{value:edition === "portfolio" ? new THREE.Vector2(.32,.208) : new THREE.Vector2(.18,.105)},
-        scatter:{value:0},windowCenter:{value:WINDOW_CENTER}},
+        scatter:{value:0},apertureBurst:{value:0},windowCenter:{value:WINDOW_CENTER},windowRadius:{value:WINDOW_WIDTH*.5}},
       vertexShader:`
         varying vec3 ink;
         varying float flake;
-        uniform float time,ratio,bloom,scatter,windowCenter;
+        uniform float time,ratio,bloom,scatter,apertureBurst,windowCenter,windowRadius;
         uniform vec2 spread;
         void main(){
           vec3 p=position;
           flake = fract(sin(dot(p,vec3(28.37,47.11,13.21)))*43758.54);
+          vec2 fromCenter = p.xy - vec2(0.,windowCenter);
+          float rim = smoothstep(.36,.93,max(abs(fromCenter.x),abs(fromCenter.y))/windowRadius);
+          float lift = apertureBurst * rim;
           p.x += (.035+spread.x*bloom)*sin(time*.72+p.z*4.+p.y*6.);
           p.y += (.021+spread.y*bloom)*cos(time*.62+p.x*7.+p.z*3.);
-          p.xy += (p.xy - vec2(0.,windowCenter)) * scatter * (.24+.34*flake);
-          p.z += -.16*bloom*flake;
+          p.xy += fromCenter * scatter * (.24+.34*flake);
+          p.z += lift*(.11+.29*flake) - .16*bloom*flake;
           vec4 eye=modelViewMatrix*vec4(p,1.);
           gl_Position=projectionMatrix*eye;
-          gl_PointSize=clamp((2.0+4.4*bloom*flake*flake)/max(.23,-eye.z),1.0,7.0)*ratio;
+          gl_PointSize=clamp((2.0+4.4*bloom*flake*flake+4.5*lift*flake)/max(.23,-eye.z),1.0,7.0)*ratio;
           ink=color;
         }`,
       fragmentShader:`
@@ -2454,11 +2457,37 @@
     popupPivot.add(passage);
     passage.visible=false;
     // The same media surface stays on the optical axis through the full passage.
+    const backingTone = new THREE.Color(0x0d100e).convertSRGBToLinear();
+    const backingUniforms = {
+      eye:{value:new THREE.Vector3()}, depth:{value:0},
+      halfOpening:{value:(WINDOW_WIDTH+.025)*.5}, tone:{value:backingTone}
+    };
+    const backingMaterial = edition === "portfolio" ? new THREE.ShaderMaterial({
+      uniforms:backingUniforms,
+      toneMapped:false,
+      vertexShader:`
+        varying vec2 backingPoint;
+        void main() {
+          backingPoint = position.xy;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.);
+        }`,
+      fragmentShader:`
+        uniform vec3 eye,tone;
+        uniform float depth,halfOpening;
+        varying vec2 backingPoint;
+        void main() {
+          // Outside the window, restrict the backing to rays through the aperture.
+          if (eye.z > 0.) {
+            vec2 crossing = mix(eye.xy,backingPoint,eye.z/(eye.z-depth));
+            if (max(abs(crossing.x),abs(crossing.y)) > halfOpening) discard;
+          }
+          gl_FragColor = vec4(tone,1.);
+          #include <encodings_fragment>
+        }`
+    }) : new THREE.MeshBasicMaterial({color:backingTone,toneMapped:false,fog:false});
     const inside = new THREE.Mesh(
       new THREE.PlaneGeometry(16,16),
-      new THREE.MeshBasicMaterial({
-        color:new THREE.Color(0x0d100e).convertSRGBToLinear(),toneMapped:false,fog:false
-      })
+      backingMaterial
     );
     inside.position.set(0,WINDOW_CENTER,-.181);
     inside.visible = false;
@@ -2504,15 +2533,19 @@
       const ratio = setReplayCrop(travel);
       papercraft.gate.position.z = z;
       inside.position.z = z - .03;
+      backingUniforms.depth.value = inside.position.z;
       const widthPerDepth = 2 * Math.tan(THREE.MathUtils.degToRad(camState.fov * .5)) * Math.min(camera.aspect,ratio);
       const fit = Math.min(1,widthPerDepth * (depth-z) / (WINDOW_WIDTH + .025 + .006 * widthPerDepth));
       papercraft.gate.scale.setScalar(THREE.MathUtils.lerp(1,fit,THREE.MathUtils.smoothstep(t,.22,.48)));
       papercraft.back.visible = t < .87;
-      inside.visible = t > .48;
+      inside.visible = t > (edition === "portfolio" ? .21 : .48);
       const bloom = THREE.MathUtils.smoothstep(t,.21,.53) * (1-THREE.MathUtils.smoothstep(t,.67,.985));
       dustInk.uniforms.bloom.value = bloom;
       dustInk.uniforms.density.value = bloom * (edition === "portfolio" ? 1.14 : .94);
-      dustInk.uniforms.scatter.value = edition === "portfolio" ? bloom * THREE.MathUtils.smoothstep(t,.29,.72) : 0;
+      if (edition === "portfolio") {
+        dustInk.uniforms.scatter.value = bloom * THREE.MathUtils.smoothstep(t,.29,.72);
+        dustInk.uniforms.apertureBurst.value = THREE.MathUtils.smoothstep(t,.17,.42) * (1-THREE.MathUtils.smoothstep(t,.48,.77));
+      }
     }
 
     function pushCameraIntoWindow(onEntered) {
@@ -2576,6 +2609,7 @@
       dustInk.uniforms.density.value = 0;
       dustInk.uniforms.bloom.value = 0;
       dustInk.uniforms.scatter.value = 0;
+      dustInk.uniforms.apertureBurst.value = 0;
     }
 
     function setPullPreview(ratio) {
@@ -3021,6 +3055,12 @@
       camera.up.copy(cameraUp).lerp(portalUp,passageAlign);
       camera.lookAt(camState.tx, camState.ty, camState.tz);
       camera.updateMatrixWorld();
+
+      if (inside.visible && edition === "portfolio") {
+        const eye = backingUniforms.eye.value;
+        popupPivot.worldToLocal(eye.copy(camera.position));
+        eye.y -= WINDOW_CENTER;
+      }
 
       if (!entranceRig.active && !ui.isTransitioning && !ui.inDeepScene && ui.currentChapter > 0 && popupPivot.visible) {
         var desiredRot = WINDOW_TILT + (edition === "platform" ? pullTiltExtra : 0);
