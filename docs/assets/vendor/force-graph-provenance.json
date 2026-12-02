@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-12-02T04:28:46.985Z",
+  "packages": [
+    {
+      "name": "3d-force-graph",
+      "version": "1.80.3",
+      "file": "3d-force-graph-1.80.3.min.js",
+      "license": "MIT",
+      "licenseFile": "3d-force-graph-LICENSE",
+      "sourceUrl": "https://cdn.jsdelivr.net/npm/3d-force-graph@1.80.3/dist/3d-force-graph.min.js",
+      "bytes": 1495076,
+      "sha256": "d41e2a9e96d590d91e1eb5edd4d1650672a9b7233bf43b5b61ea246b65fd52fc"
+    },
+    {
+      "name": "force-graph",
+      "version": "1.52.1",
+      "file": "force-graph-1.52.1.min.js",
+      "license": "MIT",
+      "licenseFile": "force-graph-LICENSE",
+      "sourceUrl": "https://cdn.jsdelivr.net/npm/force-graph@1.52.1/dist/force-graph.min.js",
+      "bytes": 225121,
+      "sha256": "92d77e6c02df950cf9e574a48c3bd2cca55cc36063170af07120ef176d8f42d3"
+    }
+  ]
+}

@@ -198,8 +198,16 @@
     /* keep demo inert until loaded — index always embeds JSON */
   }
 
-  var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reducedMediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var reduceMotion = reducedMediaQuery.matches;
   try { reduceMotion = reduceMotion || localStorage.getItem("jjh-motion") === "off"; } catch (error) {}
+  function isMotionDisabled() {
+    return reducedMediaQuery.matches || reduceMotion || document.documentElement.dataset.motion === "paused";
+  }
+  reducedMediaQuery.addEventListener("change", function () {
+    reduceMotion = reducedMediaQuery.matches;
+    try { reduceMotion = reduceMotion || localStorage.getItem("jjh-motion") === "off"; } catch (error) {}
+  });
   document.addEventListener("jjh:motionchange", function (event) { reduceMotion = event.detail.reduced; });
 
   document.querySelectorAll("[data-flow-demo]").forEach(function (root) {
@@ -712,8 +720,8 @@
       } else {
         filterChips.hidden = false;
         filterChips.removeAttribute("hidden");
-        motionFeedback(filterChips, [{ opacity: 0, transform: "translateY(-8px)" },
-          { opacity: 1, transform: "translateY(0)" }], { duration: 320 });
+        motionFeedback(filterChips, [{ opacity: 0, transform: "translateY(-6px)" },
+          { opacity: 1, transform: "translateY(0)" }], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
       }
     }
     function updateFilterCurrent(tag, label) {
@@ -732,6 +740,9 @@
 
     function applyProjectFilters(withFeedback) {
       grid.classList.toggle("is-filtering", withFeedback);
+      grid.querySelectorAll(".featured-grid").forEach(function (subGrid) {
+        subGrid.classList.toggle("is-filtering", withFeedback);
+      });
       var query = searchInput ? searchInput.value.trim().toLocaleLowerCase() : "";
       var visible = 0;
       grid.querySelectorAll(".card[data-tags]").forEach(function (card) {
@@ -742,6 +753,11 @@
         card.classList.toggle("is-filtered-out", !show);
         card.inert = !show;
         if (show) visible += 1;
+      });
+      /* Hide empty group wrappers cleanly during tag/search filtering */
+      grid.querySelectorAll("[data-works-group]").forEach(function (group) {
+        var anyShown = Boolean(group.querySelector(".card[data-tags]:not(.is-filtered-out)"));
+        group.hidden = !anyShown;
       });
       if (emptyEl) {
         emptyEl.hidden = visible !== 0;
@@ -820,12 +836,6 @@
     backdrop.removeAttribute("hidden");
     document.body.classList.add("cmdk-open");
     setCmdkSelected(0);
-    motionFeedback(dialog, [{ opacity: 0, transform: "translateY(-16px) scale(.98)" },
-      { opacity: 1, transform: "translateY(0) scale(1)" }], { duration: 400 });
-    cmdkItems().forEach(function (item, index) {
-      motionFeedback(item, [{ opacity: 0, transform: "translateY(8px)" },
-        { opacity: 1, transform: "translateY(0)" }], { duration: 300, delay: 50 + index * 30 });
-    });
   }
   function closeCmdk() {
     stopFeedback(dialog);
@@ -950,4 +960,247 @@
       });
     });
   }
+
+  /* ---------- 3.8 Muted 429 preview video in CSS device frame ---------- */
+  document.querySelectorAll("[data-replay-video-frame]").forEach(function (frame) {
+    var video = frame.querySelector("video[data-replay-video]");
+    if (!video) return;
+    var badge = frame.querySelector("[data-video-badge]");
+    var touchOrNarrow = window.matchMedia("(hover: none), (max-width: 739px)");
+    var inViewport = false;
+    var pointerOrFocus = false;
+    var manualPlaying = false;
+
+    function motionAllowed() {
+      return !isMotionDisabled();
+    }
+
+    function setBadge(text) {
+      if (badge) badge.textContent = text;
+    }
+
+    function stopToPoster(resetFrame) {
+      manualPlaying = false;
+      frame.classList.remove("is-video-playing");
+      try { video.pause(); } catch (e) {}
+      if (resetFrame) {
+        try { video.currentTime = 0; } catch (e) {}
+        try { video.load(); } catch (e) {}
+      }
+      if (!motionAllowed()) setBadge("静态封面 · 已暂停动效");
+      else setBadge(touchOrNarrow.matches ? "进入视口播放 · 静音" : "悬停或聚焦播放 · 静音");
+    }
+
+    function startPlayback() {
+      if (!motionAllowed() || document.hidden) {
+        stopToPoster(true);
+        return;
+      }
+      video.muted = true;
+      var p = video.play();
+      if (p && typeof p.then === "function") {
+        p.then(function () {
+          frame.classList.add("is-video-playing");
+          setBadge("回放中 · 静音");
+        }).catch(function () {
+          frame.classList.remove("is-video-playing");
+        });
+      } else {
+        frame.classList.add("is-video-playing");
+        setBadge("回放中 · 静音");
+      }
+    }
+
+    function syncVideoState() {
+      if (!motionAllowed() || document.hidden) {
+        stopToPoster(true);
+        return;
+      }
+      if (touchOrNarrow.matches) {
+        if (inViewport) startPlayback();
+        else stopToPoster(false);
+      } else {
+        if (pointerOrFocus || manualPlaying) startPlayback();
+        else stopToPoster(false);
+      }
+    }
+
+    frame.addEventListener("mouseenter", function () {
+      if (touchOrNarrow.matches) return;
+      pointerOrFocus = true;
+      syncVideoState();
+    });
+    frame.addEventListener("mouseleave", function () {
+      if (touchOrNarrow.matches) return;
+      pointerOrFocus = false;
+      manualPlaying = false;
+      syncVideoState();
+    });
+    frame.addEventListener("focusin", function () {
+      pointerOrFocus = true;
+      syncVideoState();
+    });
+    frame.addEventListener("focusout", function (e) {
+      if (frame.contains(e.relatedTarget)) return;
+      pointerOrFocus = false;
+      manualPlaying = false;
+      syncVideoState();
+    });
+    frame.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      if (e.target !== frame && e.target !== video) return;
+      e.preventDefault();
+      if (!motionAllowed()) return;
+      if (frame.classList.contains("is-video-playing")) stopToPoster(false);
+      else {
+        manualPlaying = true;
+        startPlayback();
+      }
+    });
+
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        inViewport = Boolean(entries[0] && entries[0].isIntersecting);
+        syncVideoState();
+      }, { threshold: 0.45 });
+      io.observe(frame);
+    }
+
+    document.addEventListener("jjh:motionchange", syncVideoState);
+    reducedMediaQuery.addEventListener("change", syncVideoState);
+    document.addEventListener("visibilitychange", syncVideoState);
+    touchOrNarrow.addEventListener("change", syncVideoState);
+    syncVideoState();
+  });
+
+  /* ---------- 3.9 Algorithm #2 step-by-step walkthrough ---------- */
+  document.querySelectorAll("[data-algo-walkthrough]").forEach(function (root) {
+    var tabs = Array.prototype.slice.call(root.querySelectorAll("[data-walk-tab]"));
+    var panels = Array.prototype.slice.call(root.querySelectorAll("[data-walk-panel]"));
+    var prevBtn = root.querySelector("[data-walk-prev]");
+    var nextBtn = root.querySelector("[data-walk-next]");
+    var allBtn = root.querySelector("[data-walk-all]");
+    var statusEl = root.querySelector("[data-walk-status]");
+    if (!tabs.length || !panels.length) return;
+
+    var current = 0;
+    var showAll = false;
+
+    function motionAllowed() {
+      return !isMotionDisabled();
+    }
+
+    function renderWalk(animate) {
+      var forceAll = showAll || !motionAllowed();
+      root.setAttribute("data-walk-mode", forceAll ? "all" : "step");
+      tabs.forEach(function (tab, i) {
+        var active = !forceAll && i === current;
+        tab.classList.toggle("is-active", active || (forceAll && i === current));
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+        tab.setAttribute("aria-current", active ? "step" : "false");
+        tab.setAttribute("tabindex", i === current ? "0" : "-1");
+      });
+      panels.forEach(function (panel, i) {
+        var visible = forceAll || i === current;
+        panel.hidden = !visible;
+        panel.classList.toggle("is-active", visible);
+        if (visible && animate && motionAllowed() && !forceAll) {
+          motionFeedback(panel, [
+            { opacity: 0, transform: "translateY(6px)" },
+            { opacity: 1, transform: "translateY(0)" }
+          ], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+        }
+      });
+      if (prevBtn) prevBtn.disabled = forceAll || current <= 0;
+      if (nextBtn) nextBtn.disabled = forceAll || current >= panels.length - 1;
+      if (allBtn) {
+        allBtn.setAttribute("aria-pressed", String(forceAll));
+        allBtn.textContent = forceAll ? (motionAllowed() ? "回到分步走读" : "已展开完整推导") : "显示完整推导";
+        allBtn.disabled = !motionAllowed();
+      }
+      if (statusEl) {
+        statusEl.textContent = forceAll
+          ? "完整推导（3 / 3 步）· 恢复系数 0.5 · 冷却项贡献 0.075"
+          : "第 " + (current + 1) + " / " + panels.length + " 步：" + (tabs[current].getAttribute("data-walk-label") || "");
+      }
+    }
+
+    tabs.forEach(function (tab, idx) {
+      tab.addEventListener("click", function () {
+        showAll = false;
+        current = idx;
+        renderWalk(true);
+      });
+      tab.addEventListener("keydown", function (e) {
+        var nextIdx = null;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = tabs.length - 1;
+        else if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          showAll = false;
+          current = idx;
+          renderWalk(false);
+          return;
+        }
+        if (nextIdx !== null) {
+          e.preventDefault();
+          showAll = false;
+          current = nextIdx;
+          renderWalk(false);
+          tabs[nextIdx].focus();
+        }
+      });
+    });
+    if (prevBtn) prevBtn.addEventListener("click", function () { if (current > 0) { showAll = false; current -= 1; renderWalk(true); } });
+    if (nextBtn) nextBtn.addEventListener("click", function () { if (current < panels.length - 1) { showAll = false; current += 1; renderWalk(true); } });
+    if (allBtn) allBtn.addEventListener("click", function () { if (!motionAllowed()) return; showAll = !showAll; renderWalk(false); });
+    document.addEventListener("jjh:motionchange", function () { renderWalk(false); });
+    reducedMediaQuery.addEventListener("change", function () { renderWalk(false); });
+    renderWalk(false);
+  });
+
+  /* ---------- 3.7 / 3.9 Measured-height 180ms disclosure for algorithm details ---------- */
+  document.querySelectorAll(".algorithm-note details").forEach(function (details) {
+    var summary = details.querySelector("summary");
+    var body = details.querySelector("pre");
+    if (!summary || !body) return;
+    var anim = null;
+    summary.addEventListener("click", function (e) {
+      if (reduceMotion || document.documentElement.dataset.motion === "paused" || !details.animate) return;
+      e.preventDefault();
+      if (anim) anim.cancel();
+      var startH = details.offsetHeight;
+      if (!details.open) {
+        details.open = true;
+        var endH = details.offsetHeight;
+        details.style.overflow = "hidden";
+        anim = details.animate([
+          { height: startH + "px", opacity: 0.92 },
+          { height: endH + "px", opacity: 1 }
+        ], { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+        anim.onfinish = anim.oncancel = function () {
+          details.style.overflow = "";
+          anim = null;
+        };
+      } else {
+        var closedH = summary.offsetHeight;
+        details.style.overflow = "hidden";
+        anim = details.animate([
+          { height: startH + "px", opacity: 1 },
+          { height: closedH + "px", opacity: 0.92 }
+        ], { duration: 170, easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+        anim.onfinish = function () {
+          details.open = false;
+          details.style.overflow = "";
+          anim = null;
+        };
+        anim.oncancel = function () {
+          details.style.overflow = "";
+          anim = null;
+        };
+      }
+    });
+  });
 })();

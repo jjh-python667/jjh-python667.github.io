@@ -1,0 +1,374 @@
+{
+  "meta": {
+    "title": "JJH Builds 平台结构树",
+    "description": "表达谁从属于谁的层级结构树：默认以 JJH Builds 平台为根，只包含真实子模块、五个平台判断模块与公开入口；另提供按作品集布局分组的兄弟目录视图，绝不把独立作品或入门练习挂在平台名下。",
+    "updatedAt": "2026-12-02"
+  },
+  "trees": {
+    "platform": {
+      "id": "platform",
+      "name": "平台结构树",
+      "subtitle": "真实从属层级 · 根为 JJH Builds 平台（不含独立作品与入门练习）",
+      "root": {
+        "id": "jjh-builds-root",
+        "label": "JJH Builds 平台",
+        "lines": ["JJH Builds 平台"],
+        "badge": "旗舰根系统",
+        "kind": "root",
+        "term": "本地 AI 工作平台 · 端到端留痕闭环",
+        "summary": "人工智能专业大一搭建的本地 AI 工作平台。用同一个全局追踪号 trace_id 把任务发起、独立审批与检查点续跑、模型通道选路、动态能力雷达和构建指纹串成可回查证据链。",
+        "href": "projects/jjh-builds-platform.html",
+        "external": false,
+        "cta": "打开平台案例页 →",
+        "children": [
+          {
+            "id": "studio-trace",
+            "label": "Studio 发起与 trace_id",
+            "lines": ["Studio 发起", "与 trace_id"],
+            "badge": "入口与追踪",
+            "kind": "subsystem",
+            "term": "trace_id（全局追踪号：把一次任务的全链路动作串成一条可对账记录）",
+            "summary": "工作台入口在发起前校验本机身份与项目边界，登记任务号并签发全局追踪号 trace_id，后续审批、选路重试与回执账本均绑定到该编号。",
+            "href": "projects/jjh-builds-platform.html#platform-flow",
+            "external": false,
+            "cta": "查看四阶段流程 →"
+          },
+          {
+            "id": "approval-checkpoint",
+            "label": "独立审批与检查点续跑",
+            "lines": ["独立审批与", "检查点续跑"],
+            "badge": "治理与续跑",
+            "kind": "subsystem",
+            "term": "独立审批（敏感动作须由另一位合格复核人放行）· 检查点续跑（暂停时保存上下文状态，批准后接着往下跑）",
+            "summary": "高风险或越界操作不会静默执行，而是停在待复核状态并写入检查点快照；经独立复核批准后沿原检查点继续完成，不丢失前序步骤证据。",
+            "href": "projects/jjh-builds-platform.html#platform-flow",
+            "external": false,
+            "cta": "查看审批与续跑说明 →"
+          },
+          {
+            "id": "model-routing",
+            "label": "模型通道选路",
+            "lines": ["模型通道选路", "（含 5 个判断模块）"],
+            "badge": "核心调度层",
+            "kind": "branch",
+            "term": "通道健康评分与短冷却恢复窗口（遇 HTTP 429 限流先切健康通道，冷却后再按窗口逐步回权）",
+            "summary": "维护多条模型候选通道的健康状态与重试留痕，出现 429 限流后沿同一 trace_id 切向备用通道，并将两次尝试完整写入 route_attempts。下方展开平台里的 5 个公开判断模块。",
+            "href": "projects/jjh-builds-platform.html#algorithms",
+            "external": false,
+            "cta": "查看五个算法算例 →",
+            "children": [
+              {
+                "id": "algo-route-select",
+                "label": "两条通道都可用，我怎么选",
+                "lines": ["两条通道都可用，", "我怎么选"],
+                "badge": "平台里的判断模块",
+                "kind": "algorithm",
+                "term": "六项通道健康评分（延迟、成功率、空闲度、冷却恢复、队列与凭据加权求和）",
+                "summary": "平台里的判断模块：对应 route_health.py 第 144–145 行，对候选通道的延迟、成功率、空闲度、冷却恢复、队列压力与凭据有效度六项指标分别赋权求和，择优发单。",
+                "sourceRef": "route_health.py#L144-L145",
+                "href": "projects/jjh-builds-platform.html#algo-route-select",
+                "external": false,
+                "cta": "打开第 1 篇算例 →"
+              },
+              {
+                "id": "algo-429-recovery",
+                "label": "429 之后，通道怎样重新参与选路",
+                "lines": ["429 之后，通道怎样", "重新参与选路"],
+                "badge": "平台里的判断模块",
+                "kind": "algorithm",
+                "term": "短冷却与恢复窗口（15 ÷ 30 = 0.5，0.15 × 0.5 = 0.075，状态 recovering，30 秒拿满 0.15）",
+                "summary": "平台里的判断模块：对应 route_health.py 第 106–109 行。短冷却结束 15 秒进入恢复窗口（30 秒），先拿回一半冷却权重 0.075；该时间窗属内部评分口径，实际恢复仍看下一次请求回执。",
+                "sourceRef": "route_health.py#L106-L109",
+                "href": "projects/jjh-builds-platform.html#algo-429-recovery",
+                "external": false,
+                "cta": "打开第 2 篇数据走一遍 →"
+              },
+              {
+                "id": "algo-radar-score",
+                "label": "一张七维快照，怎样算出分数和覆盖率",
+                "lines": ["一张七维快照，怎样", "算出分数和覆盖率"],
+                "badge": "平台里的判断模块",
+                "kind": "algorithm",
+                "term": "七维快照评分与有效覆盖率（仅新鲜期内的观测计入覆盖率，过期数据不虚撑分数）",
+                "summary": "平台里的判断模块：对应 evolution_model.py 第 221–222 行。结合观测值、权重与新鲜度衰减计算各维得分，只有落在有效期内的样本计入覆盖率，供动态能力雷达评估使用。",
+                "sourceRef": "evolution_model.py#L221-L222",
+                "href": "projects/jjh-builds-platform.html#algo-radar-score",
+                "external": false,
+                "cta": "打开第 3 篇算例 →"
+              },
+              {
+                "id": "algo-radar-activation",
+                "label": "桥接、工作流和计量，什么时候能加进雷达",
+                "lines": ["桥接、工作流和计量，", "什么时候能加进雷达"],
+                "badge": "平台里的判断模块",
+                "kind": "algorithm",
+                "term": "雷达升维门槛与 usage_source = official（须同时达标新鲜样本量、通道覆盖与官方用量占比）",
+                "summary": "平台里的判断模块：对应 radar_evolution.py 第 1149–1153 行。动态能力雷达默认保持七维，只有当桥接、工作流与计量三条新增轴的新鲜证据与官方回传用量占比达标后才首次激活至十维。",
+                "sourceRef": "radar_evolution.py#L1149-L1153",
+                "href": "projects/jjh-builds-platform.html#algo-radar-activation",
+                "external": false,
+                "cta": "打开第 4 篇算例 →"
+              },
+              {
+                "id": "algo-evidence-priority",
+                "label": "有了雷达分数，我先补哪条证据",
+                "lines": ["有了雷达分数，", "我先补哪条证据"],
+                "badge": "平台里的判断模块",
+                "kind": "algorithm",
+                "term": "滞后维度优先排序（排查排序键减 10 分，但快照仍忠实保留真实原始得分）",
+                "summary": "平台里的判断模块：对应 evolution_model.py 第 233–234 行。数据过期或滞后的维度在行动排序键上减去 10 分以优先提醒补齐证据，同时不篡改快照里的真实原始分数。",
+                "sourceRef": "evolution_model.py#L233-L234",
+                "href": "projects/jjh-builds-platform.html#algo-evidence-priority",
+                "external": false,
+                "cta": "打开第 5 篇算例 →"
+              }
+            ]
+          },
+          {
+            "id": "dynamic-radar",
+            "label": "动态能力雷达",
+            "lines": ["动态能力雷达"],
+            "badge": "证据评估层",
+            "kind": "subsystem",
+            "term": "动态能力雷达（以新鲜度与官方用量口径 usage_source = official 驱动七维到十维的演进）",
+            "summary": "用统一坐标系追踪平台真实能力边界：默认七维按新鲜度计算分数与覆盖率，新增三维只有证据达标才会点亮，避免用空维度凑高分。",
+            "href": "projects/jjh-builds-platform.html#algo-radar-score",
+            "external": false,
+            "cta": "查看雷达评分与升维 →"
+          },
+          {
+            "id": "build-fingerprint",
+            "label": "构建指纹",
+            "lines": ["构建指纹"],
+            "badge": "发布核验层",
+            "kind": "subsystem",
+            "term": "构建指纹（结合 Git 提交哈希与后端源码原始字节生成指纹，切换版本前核对运行进程身份）",
+            "summary": "在本地发布与进程切换前校验运行中后端与磁盘源码的原始字节指纹，防止旧进程残留或未生效代码混入测试结果。",
+            "href": "projects/jjh-builds-platform.html#module-examples",
+            "external": false,
+            "cta": "查看指纹校验说明 →"
+          },
+          {
+            "id": "public-replay",
+            "label": "公开工作回放",
+            "lines": ["公开工作回放"],
+            "badge": "平台公开入口",
+            "kind": "entry",
+            "term": "合成事件回放（脱敏公开仓 jjh-builds-platform-public 的四条演示路径，非线上生产流量）",
+            "summary": "在不暴露本机私钥与私有配置的前提下，以静态页面逐步回放正常交付、独立审批、429 限流换路（demo-route-01）与雷达升维流程。",
+            "href": "https://jjh-python667.github.io/jjh-builds-platform-public/",
+            "external": true,
+            "cta": "打开公开工作回放 ↗"
+          },
+          {
+            "id": "module-examples",
+            "label": "独立模块示例",
+            "lines": ["独立模块示例"],
+            "badge": "平台公开入口",
+            "kind": "entry",
+            "term": "可本地运行示例仓 platform-module-examples（MIT 许可，合成数据 + 自动化测试）",
+            "summary": "将动态能力雷达升维（Node.js 22.18+）与后端构建指纹（Python 3.11+）抽成零私有依赖的独立代码与单元测试，供读者直接克隆验证。",
+            "href": "projects/jjh-builds-platform.html#module-examples",
+            "external": false,
+            "cta": "查看命令与模块入口 →"
+          }
+        ]
+      }
+    },
+    "portfolio": {
+      "id": "portfolio",
+      "name": "作品集分组树",
+      "subtitle": "按首页布局分组的兄弟目录（各独立作品与练习均不是 JJH Builds 子模块）",
+      "root": {
+        "id": "portfolio-root",
+        "label": "工匠公开作品集",
+        "lines": ["工匠公开作品集", "（兄弟分组目录）"],
+        "badge": "全站分组目录",
+        "kind": "root",
+        "term": "按产品形态划分的四组平行兄弟分支，不混淆技术从属关系",
+        "summary": "本视图仅用于按首页 #works 的真实分组方式浏览全部公开条目：旗舰平台、线上产品、本地工具与练习笔记彼此平行，不存在虚假的上下级从属。",
+        "href": "index.html#works",
+        "external": false,
+        "cta": "返回首页作品分组 →",
+        "children": [
+          {
+            "id": "grp-flagship",
+            "label": "旗舰平台",
+            "lines": ["旗舰平台"],
+            "badge": "分组 01",
+            "kind": "branch",
+            "term": "以 JJH Builds 平台为核心的主证据与可视化展示入口",
+            "summary": "汇聚 JJH Builds 平台案例、公开工作回放、独立模块示例、平台书与项目网络；点左侧「平台结构树」可查看平台内部真实从属。",
+            "href": "projects/jjh-builds-platform.html",
+            "external": false,
+            "cta": "前往 JJH Builds 案例 →",
+            "children": [
+              {
+                "id": "pf-jjh-builds",
+                "label": "JJH Builds 平台",
+                "lines": ["JJH Builds 平台"],
+                "badge": "主项目",
+                "kind": "entry",
+                "term": "本地 AI 工作平台案例页（含五篇算法算例、源码行号与 429 回放）",
+                "summary": "整站主项目证据中心，记录四阶段流程、五篇判断模块算例、同源原理文档与开发记录。",
+                "href": "projects/jjh-builds-platform.html",
+                "external": false,
+                "cta": "打开平台案例页 →"
+              },
+              {
+                "id": "pf-folio",
+                "label": "JJH Builds 平台书",
+                "lines": ["平台书"],
+                "badge": "三维书页",
+                "kind": "entry",
+                "term": "基于本地 Three.js UMD 的五章立体翻页证据册",
+                "summary": "以封面沿书脊翻开、带内容翻页与镜头推入视窗方式串讲平台核心证据，书内不嵌套网络或树。",
+                "href": "projects/platform-folio.html",
+                "external": false,
+                "cta": "打开平台书 →"
+              },
+              {
+                "id": "pf-network",
+                "label": "项目网络",
+                "lines": ["项目网络"],
+                "badge": "关系图",
+                "kind": "entry",
+                "term": "表达「谁和谁有关系」的 14 节点 10 边关系图",
+                "summary": "桌面端采用 3d-force-graph 阻尼慢速公转，清晰区分平台组成、同一产品入口与「主题不是依赖」。",
+                "href": "projects/network.html",
+                "external": false,
+                "cta": "打开项目网络 →"
+              }
+            ]
+          },
+          {
+            "id": "grp-online",
+            "label": "线上产品",
+            "lines": ["线上产品"],
+            "badge": "分组 02",
+            "kind": "branch",
+            "term": "基于 Cloudflare Workers + D1 的边缘 Web 信息产品",
+            "summary": "两个独立运行的 Cloudflare Workers + D1 信息聚合产品，彼此仅在技术主题上相近，没有共用后端或代码调用。",
+            "href": "index.html#works-online",
+            "external": false,
+            "cta": "定位到线上产品组 →",
+            "children": [
+              {
+                "id": "pf-dealhunter",
+                "label": "全球羊毛情报中心",
+                "lines": ["全球羊毛情报中心", "(Deal Hunter)"],
+                "badge": "公开门户",
+                "kind": "subsystem",
+                "term": "Cloudflare Workers + D1 公开优惠门户",
+                "summary": "自动抓取并整理跨站优惠信息，提供中文简介、原文条件对照、分类筛选与收藏功能。",
+                "href": "projects/dealhunter.html",
+                "external": false,
+                "cta": "查看 Deal Hunter 详情 →"
+              },
+              {
+                "id": "pf-newsdesk",
+                "label": "资讯台",
+                "lines": ["资讯台", "(Newsdesk)"],
+                "badge": "开源阅读台",
+                "kind": "subsystem",
+                "term": "Cloudflare Workers + D1 私人 RSS 阅读台",
+                "summary": "定时采集 RSS 订阅、全文搜索、收藏与已读同步，公开完整源码。",
+                "href": "projects/newsdesk.html",
+                "external": false,
+                "cta": "查看 Newsdesk 详情 →"
+              }
+            ]
+          },
+          {
+            "id": "grp-local",
+            "label": "本地工具",
+            "lines": ["本地工具"],
+            "badge": "分组 03",
+            "kind": "branch",
+            "term": "独立运行的本地 Python AI Agent 原型",
+            "summary": "面向本地办公与个人学习场景的两款独立 Python AI Agent 原型，均独立于 JJH Builds 平台。",
+            "href": "index.html#works-local",
+            "external": false,
+            "cta": "定位到本地工具组 →",
+            "children": [
+              {
+                "id": "pf-antou",
+                "label": "案头（ANTOU）",
+                "lines": ["案头", "(ANTOU v3.2)"],
+                "badge": "本地办公原型",
+                "kind": "subsystem",
+                "term": "本地 Python 办公 Agent 原型（流式正文 + 工具调用生成 Excel/Word）",
+                "summary": "支持本机会话管理、流式输出与通过工具调用直接生成 Excel 表格与 Word 文档。",
+                "href": "projects/antou-office-agent.html",
+                "external": false,
+                "cta": "查看案头详情 →"
+              },
+              {
+                "id": "pf-pla",
+                "label": "学习搭子与学习空间",
+                "lines": ["学习搭子 (v0.4.0)", "与学习空间"],
+                "badge": "本地学习原型",
+                "kind": "subsystem",
+                "term": "按「讲解 → 出题 → 答题 → 继续」推进的个人学习 Agent 及站内演示入口",
+                "summary": "v0.4.0 支持邀请登录与用户数据隔离；作品集内通过学习空间（agent.html）提供固定键盘流程演示。",
+                "href": "projects/personal-learning-agent.html",
+                "external": false,
+                "cta": "查看学习搭子详情 →"
+              }
+            ]
+          },
+          {
+            "id": "grp-practice",
+            "label": "练习与笔记",
+            "lines": ["练习与笔记"],
+            "badge": "分组 04",
+            "kind": "branch",
+            "term": "入门编码练习、方法笔记与部署记录（克制收录，非平台模块）",
+            "summary": "记录早期 Python 练习、AI 工作流概念笔记与本地部署文档，与核心平台清晰分层。",
+            "href": "index.html#works-practice",
+            "external": false,
+            "cta": "定位到练习与笔记组 →",
+            "children": [
+              {
+                "id": "pf-starwars",
+                "label": "星球大战 mini",
+                "lines": ["星球大战 mini"],
+                "badge": "入门练习",
+                "kind": "algorithm",
+                "term": "Python / Pygame 入门射击练习（30 项回归测试通过）",
+                "summary": "纯入门游戏编程练习，带 30 项自动化回归测试，与平台及其他项目均无连线。",
+                "href": "projects/star-wars-mini.html",
+                "external": false,
+                "cta": "查看星球大战 mini →"
+              },
+              {
+                "id": "pf-notes",
+                "label": "AI 工具工作流笔记",
+                "lines": ["AI 工具工作流笔记"],
+                "badge": "方法笔记",
+                "kind": "algorithm",
+                "term": "公开整理的工具链使用边界与工作流复盘",
+                "summary": "整理 AI 编码与日常效率工作流中可复用的分工思路与避坑记录。",
+                "href": "projects/grokbot-workflow-notes.html",
+                "external": false,
+                "cta": "查看工作流笔记 →"
+              },
+              {
+                "id": "pf-yujiang",
+                "label": "雨酱",
+                "lines": ["雨酱", "(部署记录)"],
+                "badge": "部署文档",
+                "kind": "algorithm",
+                "term": "DeepSeek 本地接入与桌面环境个人部署记录",
+                "summary": "保留个人部署记录页与 sitemap 入口，定位为历史学习记录而非主力工程。",
+                "href": "projects/yujiang-deepseek.html",
+                "external": false,
+                "cta": "查看雨酱记录 →"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

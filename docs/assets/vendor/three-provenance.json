@@ -1,0 +1,12 @@
+{
+  "generatedAt": "2026-12-02T07:03:19.689Z",
+  "package": "three",
+  "version": "0.149.0",
+  "file": "three-0.149.0.min.js",
+  "license": "MIT",
+  "licenseFile": "three-LICENSE",
+  "sourceUrl": "https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js",
+  "bytes": 608289,
+  "sha256": "c0defce6fa103fb92a53af4ced280cb483b73ffc378c66f39a5b9cbb1988ecca",
+  "usageScope": "Loaded on demand ONLY in site/projects/platform-folio.html (desktop WebGL with motion enabled). Never loaded on homepage or project network."
+}

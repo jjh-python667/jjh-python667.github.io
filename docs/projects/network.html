@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="deployment-mode" content="static-portfolio">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>(function(){try{var k='jjh-theme',t=localStorage.getItem(k);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){}})();</script>
+  <title>项目网络 · 工匠的 GitHub 工坊</title>
+  <meta name="description" content="按真实关系整理工匠的公开项目、入口与 JJH Builds 平台里的判断模块：支持桌面 3D 聚焦、平面 2D / 静止图降级与可键盘阅读的文字关系列表。">
+  <link rel="canonical" href="https://jjh-python667.github.io/projects/network.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="工匠的 GitHub 工坊">
+  <meta property="og:title" content="项目网络 · 工匠的 GitHub 工坊">
+  <meta property="og:description" content="按真实关系整理工匠的公开项目、入口与 JJH Builds 平台里的判断模块，不编造技术依赖。">
+  <meta property="og:url" content="https://jjh-python667.github.io/projects/network.html">
+  <meta property="og:image" content="https://jjh-python667.github.io/assets/img/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="项目网络 · 工匠的 GitHub 工坊">
+  <meta name="twitter:description" content="按真实关系整理工匠的公开项目、入口与 JJH Builds 平台里的判断模块，不编造技术依赖。">
+  <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
+  <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/css/site-d6ad7cda40ed.css">
+
+
+
+
+
+
+
+
+
+
+</head>
+<body>
+  <div class="ambient-field" aria-hidden="true"><i class="ambient-orb orb-one"></i><i class="ambient-orb orb-two"></i><i class="ambient-orb orb-three"></i><span class="ambient-contour"></span></div>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+<header class="site-header">
+  <div class="wrap inner">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark" aria-hidden="true">工</span>
+      <span class="brand-text">工匠</span>
+      <span class="brand-sub">AI 产品与工作流</span>
+    </a>
+    <div class="header-tools"><button class="motion-toggle motion-toggle-header" type="button" data-motion-toggle aria-pressed="false" hidden>播放动效</button>
+      <button type="button" class="icon-btn cmdk-trigger" data-cmdk-open aria-haspopup="dialog" aria-controls="cmdk" aria-label="打开命令板">
+        <span aria-hidden="true">⌘</span>
+        <span class="cmdk-kbd">K</span>
+      </button>
+      <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="切换浅色或深色主题">
+        <span class="theme-icon-light" aria-hidden="true">🌙</span>
+        <span class="theme-icon-dark" aria-hidden="true">☀️</span>
+      </button>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="打开导航">
+        <span aria-hidden="true">☰</span>
+      </button>
+    </div>
+    <nav class="site-nav" id="site-nav" aria-label="主导航">
+      <ul>
+        <li><a href="../index.html#works" data-nav-section="works" aria-current="page">作品</a></li><li><a href="../index.html#updates" data-nav-section="updates">动态</a></li><li><a href="../index.html#growth" data-nav-section="growth">成长记录</a></li><li><a href="../agent.html">学习空间</a></li><li><a class="ext" href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
+<div class="cmdk-backdrop" id="cmdk-backdrop" data-cmdk-backdrop hidden>
+  <div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="命令板" tabindex="-1">
+    <div class="cmdk-head"><strong>快速跳转</strong><span class="hint" style="margin-left:auto;color:var(--text-muted);font-size:0.8rem">Esc 关闭</span></div>
+    <ul class="cmdk-list" role="listbox" aria-label="命令">
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="jjh-builds-platform.html" aria-selected="false">JJH Builds 案例<span class="hint">主项目</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://jjh-python667.github.io/jjh-builds-platform-public/" data-external="1" aria-selected="false">打开工作回放<span class="hint">合成回放</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-tree.html" aria-selected="false">平台结构树<span class="hint">从属层级</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="network.html" aria-selected="false">项目网络<span class="hint">关系图</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-folio.html" aria-selected="false">打开平台书<span class="hint">三维书页</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#works" aria-selected="false">精选作品<span class="hint">#works</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#updates" aria-selected="false">最近动态<span class="hint">#updates</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#growth" aria-selected="false">成长记录<span class="hint">#growth</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../agent.html" aria-selected="false">学习空间<span class="hint">Agent</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="theme" aria-selected="false">切换主题<span class="hint">浅/深</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://github.com/jjh-python667" data-external="1" aria-selected="false">打开 GitHub<span class="hint">外链</span></button></li>
+    </ul>
+    <div class="cmdk-foot">快速前往作品、动态与成长记录</div>
+  </div>
+</div>
+
+  <main id="main" class="wrap network-page">
+    <header class="network-hero">
+      <p class="crumb"><a href="../index.html">首页</a> / <a href="../index.html#works">作品</a> / 项目网络</p>
+      <h1>项目网络</h1>
+      <p class="detail-value">这张关系图按真实关系串起公开项目、入口与 <strong>JJH Builds</strong> 平台里的判断模块：外观看似连线网络，拓扑完全以实际组成或主题关系为准，不编造技术依赖。图只是目录，证据与代码仍在对应案例页。</p>
+    </header>
+
+    <section aria-labelledby="network-stage-title">
+      <h2 id="network-stage-title" class="visually-hidden">交互式项目关系图</h2>
+      <div class="network-toolbar">
+        <div class="network-mode-group" role="group" aria-label="图谱显示模式">
+          <button type="button" class="network-mode-btn" id="net-mode-3d" aria-pressed="false">3D 视图</button>
+          <button type="button" class="network-mode-btn" id="net-mode-2d" aria-pressed="false">2D 平面图</button>
+          <button type="button" class="network-mode-btn" id="net-mode-static" aria-pressed="true">静止关系图</button>
+          <button type="button" class="network-mode-btn" id="net-reset">重置视角</button>
+          <a class="network-mode-btn" href="#network-list">跳到文字关系列表</a>
+        </div>
+        <p class="network-status" id="network-status" role="status">正在准备项目关系数据…</p>
+      </div>
+
+      <div class="network-workspace">
+        <div>
+          <div class="network-stage-wrap">
+            <div class="network-stage-guide">
+              <p class="network-guide-pill"><strong>点节点查看关系与邻居</strong> · 悬停高亮连线 · 再次点击前往页面</p>
+              <p class="network-guide-sub">中心为 JJH Builds · 五个周围节点是平台里的判断模块 · 虚线为「主题不是依赖」</p>
+            </div>
+            <div class="network-halo-layer" id="network-halo-layer" aria-hidden="true"></div>
+            <div class="network-canvas-host" id="network-canvas-host"></div>
+            <div class="network-label-layer" id="network-label-layer" aria-label="节点名称标注"></div>
+            <p class="network-stage-hint" id="network-stage-hint">拖动旋转 · 滚轮缩放 · 点击空白恢复全景</p>
+          </div>
+          <ul class="network-legend" aria-label="图例说明">
+            <li><span class="legend-swatch is-hub"></span>中心枢纽：JJH Builds 平台</li>
+            <li><span class="legend-swatch is-module"></span>平台里的判断模块（5 项）</li>
+            <li><span class="legend-swatch is-entry"></span>公开入口（回放 / 示例 / 学习空间）</li>
+            <li><span class="legend-swatch is-project"></span>其他精选作品</li>
+            <li><span class="legend-swatch is-standalone"></span>独立入门练习（无平台连线）</li>
+            <li><span class="legend-line"></span>组成</li>
+            <li><span class="legend-line is-product"></span>同一产品的两个入口</li>
+            <li><span class="legend-line is-theme"></span>主题不是依赖</li>
+          </ul>
+        </div>
+
+        <aside class="network-inspector" aria-labelledby="insp-title" aria-live="polite">
+          <p class="network-inspector-kicker" id="insp-kicker">主项目</p>
+          <h2 id="insp-title">JJH Builds 平台</h2>
+          <p class="network-inspector-summary" id="insp-summary">本地 AI 工作平台：用同一追踪号串起任务发起、独立审批、模型通道选路、用量回执、能力雷达与发布指纹。</p>
+          <div>
+            <strong style="font-size:.88rem">相邻关系</strong>
+            <ul class="network-inspector-links" id="insp-links"></ul>
+          </div>
+          <p id="insp-focus-info" style="margin:0;font-size:.8rem;color:var(--text-muted)"></p>
+          <div class="network-inspector-actions">
+            <a class="btn btn-primary" id="insp-open" href="jjh-builds-platform.html">前往站内页面 →</a>
+            <a class="btn btn-secondary" href="jjh-builds-platform.html#algorithms">五个算法算例</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="network-list-section" id="network-list" aria-labelledby="network-list-title">
+      <h2 id="network-list-title">文字关系列表（可键盘阅读）</h2>
+      <p class="network-list-intro">画布与本列表共用同一份数据文件 <code>site/data/project-network.json</code>。即使关闭脚本、关闭动效或浏览器不支持 WebGL，也能通过键盘完整读完所有节点与边，并直接跳转到对应站内页或公开回放。</p>
+
+      <div class="network-list-grid">
+        <div class="network-list-block">
+          <h3>全部节点（14）</h3>
+          <ol class="network-semantic-nodes">
+            <li>
+              <a href="jjh-builds-platform.html">JJH Builds 平台</a>（主项目）
+              <button type="button" class="network-focus-trigger" data-network-focus="jjh-builds">在图中聚焦</button>
+              <p>本地 AI 工作平台：统一串起任务发起、独立审批、模型通道选路、用量回执、能力雷达与发布指纹。</p>
+            </li>
+            <li>
+              <a href="jjh-builds-platform.html#algo-route-select">两条通道都可用，我怎么选</a>（平台里的判断模块）
+              <button type="button" class="network-focus-trigger" data-network-focus="algo-route-select">在图中聚焦</button>
+              <p>按延迟、成功率、空闲度、冷却恢复、队列与凭据六项权重为候选通道评分。</p>
+            </li>
+            <li>
+              <a href="jjh-builds-platform.html#algo-429-recovery">429 之后，通道怎样重新参与选路</a>（平台里的判断模块）
+              <button type="button" class="network-focus-trigger" data-network-focus="algo-429-recovery">在图中聚焦</button>
+              <p>冷却结束后按恢复窗口逐步恢复冷却项得分（短冷却 30 秒，第 15 秒恢复系数 0.5、贡献 0.075）。</p>
+            </li>
+            <li>
+              <a href="jjh-builds-platform.html#algo-radar-score">一张七维快照，怎样算出分数和覆盖率</a>（平台里的判断模块）
+              <button type="button" class="network-focus-trigger" data-network-focus="algo-radar-score">在图中聚焦</button>
+              <p>按观测值、权重与新鲜度累加维度总分，仅将有效期内证据计入覆盖率。</p>
+            </li>
+            <li>
+              <a href="jjh-builds-platform.html#algo-radar-activation">桥接、工作流和计量，什么时候能加进雷达</a>（平台里的判断模块）
+              <button type="button" class="network-focus-trigger" data-network-focus="algo-radar-activation">在图中聚焦</button>
+              <p>三条新增轴满足独立新鲜样本数、通道覆盖与官方用量占比门槛后才启用。</p>
+            </li>
+            <li>
+              <a href="jjh-builds-platform.html#algo-evidence-priority">有了雷达分数，我先补哪条证据</a>（平台里的判断模块）
+              <button type="button" class="network-focus-trigger" data-network-focus="algo-evidence-priority">在图中聚焦</button>
+              <p>滞后维度排序键减 10 分以优先检查，快照仍保留原始分数。</p>
+            </li>
+            <li>
+              <a href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">公开工作回放 ↗</a>（平台公开入口）
+              <button type="button" class="network-focus-trigger" data-network-focus="platform-replay">在图中聚焦</button>
+              <p>使用合成事件逐步回放请求交付、独立审批、429 限流换路与雷达升维。</p>
+            </li>
+            <li>
+              <a href="jjh-builds-platform.html#module-examples">独立模块示例</a>（平台公开入口）
+              <button type="button" class="network-focus-trigger" data-network-focus="module-examples">在图中聚焦</button>
+              <p>先进入案例页查看说明与命令，再前往公开模块示例仓本地运行雷达升维与构建指纹测试。</p>
+            </li>
+            <li>
+              <a href="dealhunter.html">全球羊毛情报中心（Deal Hunter）</a>（精选作品）
+              <button type="button" class="network-focus-trigger" data-network-focus="dealhunter">在图中聚焦</button>
+              <p>Cloudflare Workers + D1 公开优惠门户：先看中文简介，再核对原文条件。</p>
+            </li>
+            <li>
+              <a href="newsdesk.html">资讯台（Newsdesk）</a>（精选作品）
+              <button type="button" class="network-focus-trigger" data-network-focus="newsdesk">在图中聚焦</button>
+              <p>Cloudflare Workers + D1 私人 RSS 阅读台，公开源码。</p>
+            </li>
+            <li>
+              <a href="antou-office-agent.html">案头（ANTOU）</a>（精选作品）
+              <button type="button" class="network-focus-trigger" data-network-focus="antou-office-agent">在图中聚焦</button>
+              <p>本地办公 Agent 原型（v3.2），工具调用生成 Excel 与 Word。</p>
+            </li>
+            <li>
+              <a href="personal-learning-agent.html">学习搭子（Personal Learning Agent）</a>（精选作品）
+              <button type="button" class="network-focus-trigger" data-network-focus="personal-learning-agent">在图中聚焦</button>
+              <p>个人学习 Agent（v0.4.0），按「讲解 → 出题 → 答题 → 继续」练习，支持邀请登录与用户隔离。</p>
+            </li>
+            <li>
+              <a href="../agent.html">学习空间（agent.html）</a>（站内入口）
+              <button type="button" class="network-focus-trigger" data-network-focus="learning-space">在图中聚焦</button>
+              <p>学习搭子在作品集内的固定讲解与答题演示入口；公网试用仍在准备。</p>
+            </li>
+            <li>
+              <a href="star-wars-mini.html">星球大战 mini</a>（独立入门练习）
+              <button type="button" class="network-focus-trigger" data-network-focus="star-wars-mini">在图中聚焦</button>
+              <p>Python / Pygame 入门射击练习，30 项回归测试通过；独立节点，与 JJH Builds 平台无连接。</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="network-list-block">
+          <h3>全部关系边（10）</h3>
+          <ol class="network-semantic-edges">
+            <li><span class="network-rel-badge is-comp">组成</span><strong>JJH Builds 平台 ↔ 两条通道都可用，我怎么选</strong><p>平台里的判断模块：候选通道六项权重评分。</p></li>
+            <li><span class="network-rel-badge is-comp">组成</span><strong>JJH Builds 平台 ↔ 429 之后，通道怎样重新参与选路</strong><p>平台里的判断模块：429 冷却后线性恢复权重。</p></li>
+            <li><span class="network-rel-badge is-comp">组成</span><strong>JJH Builds 平台 ↔ 一张七维快照，怎样算出分数和覆盖率</strong><p>平台里的判断模块：七维快照分数与有效期覆盖率。</p></li>
+            <li><span class="network-rel-badge is-comp">组成</span><strong>JJH Builds 平台 ↔ 桥接、工作流和计量，什么时候能加进雷达</strong><p>平台里的判断模块：三条新增轴的独立激活门槛。</p></li>
+            <li><span class="network-rel-badge is-comp">组成</span><strong>JJH Builds 平台 ↔ 有了雷达分数，我先补哪条证据</strong><p>平台里的判断模块：滞后维度减 10 分优先排查排序。</p></li>
+            <li><span class="network-rel-badge is-comp">组成</span><strong>JJH Builds 平台 ↔ 公开工作回放</strong><p>回放是平台过程的公开说明（合成事件）。</p></li>
+            <li><span class="network-rel-badge is-comp">组成</span><strong>JJH Builds 平台 ↔ 独立模块示例</strong><p>从平台抽出的可本地运行并带测试的独立模块示例。</p></li>
+            <li><span class="network-rel-badge is-product">同一产品的两个入口</span><strong>学习搭子 ↔ 学习空间</strong><p>学习搭子项目页与作品集站内学习流程体验页。</p></li>
+            <li><span class="network-rel-badge is-theme">主题不是依赖</span><strong>全球羊毛情报中心 ↔ 资讯台</strong><p>同属 Cloudflare Workers + RSS 信息聚合主题，二者没有代码调用或共用后端。</p></li>
+            <li><span class="network-rel-badge is-theme">主题不是依赖</span><strong>案头 ↔ 学习搭子</strong><p>同属本地 Python AI Agent 原型主题，二者没有代码调用或共用后端。</p></li>
+          </ol>
+          <p style="margin-top:14px;color:var(--text-muted);font-size:.86rem;line-height:1.7">范围说明：为减少噪音，个人部署文档（雨酱）与概念笔记（AI 工具工作流笔记）未收入本图；星球大战 mini 为独立节点，不连向 JJH Builds。3D 视图仅在支持 WebGL 且未开减少动态的桌面端按需加载本地 <code>3d-force-graph@1.80.3</code>（MIT），降级走 <code>force-graph@1.52.1</code>（MIT）或静止关系图。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <div>
+      <p>工匠 · 做 AI 产品与工作流</p>
+      <p class="icp" hidden data-icp-placeholder></p>
+    </div>
+    <p><a href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">@jjh-python667</a></p>
+  </div>
+</footer>
+<script src="/assets/js/vendor-gsap-9d9e0d0b8a88.js" defer></script>
+<script src="/assets/js/portfolio-8a6dbd1be3fd.js" defer></script>
+
+
+
+
+</body>
+</html>
