@@ -3,8 +3,10 @@
   if (!stage) return;
   const host = stage.querySelector(".archive-canvas");
   const hero = stage.closest(".platform-hero");
+  const heroCopy = hero?.querySelector(".hero-copy");
   const skip = stage.querySelector(".archive-skip");
   const open = stage.querySelector(".archive-open");
+  const replayBtn = stage.querySelector(".archive-replay-intro");
   const reticle = stage.querySelector(".archive-reticle");
   const shutterTop = reticle?.querySelector(".s-top");
   const shutterBot = reticle?.querySelector(".s-bot");
@@ -39,6 +41,11 @@
     stage.style.transform = "";
     stage.style.willChange = "";
     stage.style.opacity = "";
+    if (heroCopy) {
+      heroCopy.style.transform = "";
+      heroCopy.style.opacity = "";
+      heroCopy.style.willChange = "";
+    }
     if (reticle) {
       reticle.hidden = true;
       reticle.style.opacity = "";
@@ -107,37 +114,63 @@
       return;
     }
 
+    if (introTimeline) {
+      introTimeline.kill();
+      introTimeline = null;
+    }
+    timers.forEach(clearTimeout);
+    timers = [];
+
+    intro = true;
+    skip.hidden = false;
+    stage.classList.add("archive-intro");
+    stage.style.clipPath = "";
+    scene("entrance");
+    engine.clearViewportFrame();
+    engine.resize();
+
+    const initW = window.innerWidth;
+    const initH = window.innerHeight;
     const rest = engine.getRestPose();
+
+    /* Act 1 start: intimate low macro angle grazing the 4 gilded spine bands & CNC lamp out of pitch darkness */
     const cam = {
-      px: -1.42, py: 2.32, pz: 4.18,
-      tx: -0.64, ty: 0.36, tz: -0.18,
-      fov: 26
+      px: -1.88, py: 1.92, pz: 3.92,
+      tx: -0.78, ty: 0.34, tz: -0.22,
+      fov: 24
     };
     const rig = {
       active: true,
-      spotMultiplier: 0.04,
-      spotOffsetX: -1.55,
-      spotOffsetZ: -0.45,
+      spotMultiplier: 0.0,
+      spotOffsetX: -1.68,
+      spotOffsetZ: -0.78,
       slicePower: 0.0,
       sliceX: -2.5,
-      sliceY: 1.15,
+      sliceY: 0.85,
       sliceZ: 2.1,
-      bookYaw: -0.085,
-      beamBoost: 0.0
+      bookYaw: -0.14,
+      bookLift: 0.072,
+      beamBoost: 0.0,
+      exposure: 0.24,
+      ambientScale: 0.06
     };
     const dock = { p: 0 };
 
     engine.setCameraPose(cam);
     engine.setEntranceRig(rig);
 
+    if (heroCopy) {
+      gsap.set(heroCopy, { opacity: 0, y: 16 });
+    }
+
     if (reticle) {
       reticle.hidden = false;
       gsap.set(reticle, { opacity: 1 });
       if (shutterTop) gsap.set(shutterTop, { yPercent: 0 });
       if (shutterBot) gsap.set(shutterBot, { yPercent: 0 });
-      if (scanLine) gsap.set(scanLine, { opacity: 0, scaleX: 0.08, transformOrigin: "50% 50%" });
-      if (reticleFrame) gsap.set(reticleFrame, { opacity: 0, scale: 1.03 });
-      if (reticleLabel) gsap.set(reticleLabel, { opacity: 0, y: 6 });
+      if (scanLine) gsap.set(scanLine, { y: window.innerHeight * 0.5, scaleX: 0.06, opacity: 0, transformOrigin: "50% 50%" });
+      if (reticleFrame) gsap.set(reticleFrame, { opacity: 0, scale: 1.035 });
+      if (reticleLabel) gsap.set(reticleLabel, { opacity: 0, y: 8 });
     }
 
     function syncCamera() { engine?.setCameraPose(cam); }
@@ -148,117 +181,114 @@
     });
     introTimeline = tl;
 
-    /* Beat 1 (0.00s – 0.72s): Precision optical shutter parts + cool titanium rim slice across beveled spine */
+    /* Act 1 (0.00s – 0.96s): Obsidian silence -> optical shutter parts -> titanium calibration beam scans the gilded spine */
     if (scanLine) {
-      tl.to(scanLine, { opacity: 0.92, scaleX: 1, duration: 0.34, ease: "power2.out" }, 0.04)
-        .to(scanLine, { opacity: 0, duration: 0.36, ease: "power2.in" }, 0.42);
+      tl.to(scanLine, { opacity: 0.95, scaleX: 1, duration: 0.26, ease: "power2.out" }, 0.02)
+        .to(scanLine, { y: window.innerHeight * 0.14, duration: 0.34, ease: "power2.inOut" }, 0.24)
+        .to(scanLine, { y: window.innerHeight * 0.86, opacity: 0.55, duration: 0.52, ease: "power2.inOut" }, 0.58)
+        .to(scanLine, { opacity: 0, duration: 0.24, ease: "power2.in" }, 1.10);
     }
     if (shutterTop && shutterBot) {
-      tl.to(shutterTop, { yPercent: -104, duration: 0.64, ease: "power3.inOut" }, 0.14)
-        .to(shutterBot, { yPercent: 104, duration: 0.64, ease: "power3.inOut" }, 0.14);
+      tl.to(shutterTop, { yPercent: -104, duration: 0.68, ease: "power3.inOut" }, 0.14)
+        .to(shutterBot, { yPercent: 104, duration: 0.68, ease: "power3.inOut" }, 0.14);
     }
     if (reticleFrame) {
-      tl.to(reticleFrame, { opacity: 1, scale: 1, duration: 0.56, ease: "power2.out" }, 0.24);
+      tl.to(reticleFrame, { opacity: 1, scale: 1, duration: 0.60, ease: "power2.out" }, 0.26);
     }
     if (reticleLabel) {
-      tl.to(reticleLabel, { opacity: 1, y: 0, duration: 0.42, ease: "power2.out" }, 0.30);
+      tl.to(reticleLabel, { opacity: 1, y: 0, duration: 0.44, ease: "power2.out" }, 0.34);
     }
 
-    tl.to(rig, { slicePower: 2.5, sliceX: 1.4, sliceY: 1.4, sliceZ: 1.5, duration: 0.72, ease: "power2.inOut", onUpdate: syncRig }, 0.10);
-    tl.to(cam, { px: -1.04, py: 2.72, pz: 4.48, tx: -0.48, ty: 0.38, tz: -0.14, duration: 0.72, ease: "power1.inOut", onUpdate: syncCamera }, 0.08);
-
-    /* Beat 2 (0.72s – 1.62s): Precision optical lamp ignition + metallic gold-foil sweep across cover */
-    tl.call(() => scene("lamp-on"), null, 0.72);
-    tl.to(rig, { spotMultiplier: 0.52, duration: 0.08, ease: "power2.out", onUpdate: syncRig }, 0.72)
-      .to(rig, { spotMultiplier: 0.26, duration: 0.06, ease: "power1.in", onUpdate: syncRig }, 0.80)
-      .to(rig, { spotMultiplier: 1.18, beamBoost: 0.07, duration: 0.46, ease: "power3.out", onUpdate: syncRig }, 0.86)
-      .to(rig, { spotMultiplier: 1.0, beamBoost: 0.0, duration: 0.42, ease: "power2.inOut", onUpdate: syncRig }, 1.32);
-
-    tl.to(rig, { spotOffsetX: 0.22, spotOffsetZ: 0.08, slicePower: 0.0, duration: 0.78, ease: "power2.inOut", onUpdate: syncRig }, 0.76)
-      .to(rig, { spotOffsetX: 0, spotOffsetZ: 0, duration: 0.42, ease: "power2.out", onUpdate: syncRig }, 1.54);
-
-    /* Beat 3 (1.52s – 2.92s): Silky architectural crane-and-orbit to 3/4 reading gallery framing + book alignment */
+    /* Titanium rim light sweeps up the 4 raised spine bands & flashes the CNC lamp collar out of darkness */
+    tl.to(rig, {
+      slicePower: 4.4, sliceX: -1.1, sliceY: 1.55, sliceZ: -1.65,
+      exposure: 0.42, ambientScale: 0.16,
+      duration: 0.84, ease: "power2.inOut", onUpdate: syncRig
+    }, 0.12);
     tl.to(cam, {
-      px: rest.px, py: rest.py, pz: rest.pz,
-      tx: rest.tx, ty: rest.ty, tz: rest.tz,
-      fov: rest.fov,
-      duration: 1.40,
-      ease: "power3.inOut",
-      onUpdate: syncCamera
-    }, 1.52);
-    tl.to(rig, { bookYaw: 0, duration: 1.18, ease: "power3.out", onUpdate: syncRig }, 1.62);
+      px: -1.48, py: 2.38, pz: 4.35, tx: -0.58, ty: 0.42, tz: -0.22,
+      duration: 0.88, ease: "power1.inOut", onUpdate: syncCamera
+    }, 0.08);
+
+    /* Act 2 (0.96s – 1.92s): Precision optical relay ignition -> warm gold volumetric burst -> rolling foil glint across cover */
+    tl.call(() => scene("lamp-on"), null, 0.96);
+    tl.to(rig, { spotMultiplier: 0.72, exposure: 0.78, beamBoost: 0.09, duration: 0.07, ease: "power2.out", onUpdate: syncRig }, 0.96)
+      .to(rig, { spotMultiplier: 0.20, exposure: 0.46, beamBoost: 0.03, duration: 0.06, ease: "power1.in", onUpdate: syncRig }, 1.03)
+      .to(rig, { spotMultiplier: 1.36, exposure: 1.14, ambientScale: 1.0, beamBoost: 0.17, duration: 0.44, ease: "power3.out", onUpdate: syncRig }, 1.09)
+      .to(rig, { spotMultiplier: 1.02, exposure: 1.08, beamBoost: 0.02, duration: 0.48, ease: "power2.inOut", onUpdate: syncRig }, 1.53);
+
+    tl.to(rig, { spotOffsetX: 0.36, spotOffsetZ: 0.32, slicePower: 0.0, duration: 0.86, ease: "power2.inOut", onUpdate: syncRig }, 1.00)
+      .to(rig, { spotOffsetX: 0, spotOffsetZ: 0, duration: 0.48, ease: "power2.out", onUpdate: syncRig }, 1.86);
+
+    /* Act 3 (1.88s – 3.32s): Wide sculptural 3D crane-and-orbit arc + tactile book alignment settle onto blotter */
+    tl.to(cam, {
+      px: 0.56, py: 4.68, pz: 5.72, tx: -0.22, ty: 0.56, tz: -0.34, fov: 31,
+      duration: 0.82, ease: "power2.inOut", onUpdate: syncCamera
+    }, 1.88)
+      .to(cam, {
+        px: rest.px, py: rest.py, pz: rest.pz,
+        tx: rest.tx, ty: rest.ty, tz: rest.tz,
+        fov: rest.fov,
+        duration: 0.66, ease: "power3.out", onUpdate: syncCamera
+      }, 2.68);
+
+    tl.to(rig, { bookYaw: 0, bookLift: 0, duration: 1.24, ease: "power3.out", onUpdate: syncRig }, 1.98);
 
     if (reticleFrame) {
-      tl.to(reticleFrame, { scale: 0.985, opacity: 0, duration: 0.48, ease: "power2.in" }, 2.38);
+      tl.to(reticleFrame, { scale: 0.982, opacity: 0, duration: 0.46, ease: "power2.in" }, 2.66);
     }
     if (reticleLabel) {
-      tl.to(reticleLabel, { opacity: 0, duration: 0.36, ease: "power2.in" }, 2.36);
+      tl.to(reticleLabel, { opacity: 0, duration: 0.36, ease: "power2.in" }, 2.64);
     }
 
-    /* Beat 4 (2.92s – 3.66s): Poised 0.74s breath on the crisp illuminated cover */
-    /* Beat 5 (3.66s – 4.44s): Zero-distortion optical viewport dock into exact hero slot */
+    /* Act 4 (3.32s – 3.98s): Poised 0.66s gallery hold on illuminated monograph, CNC lamp & drifting beam dust */
+    /* Act 5 (3.98s – 4.82s): Zero-distortion viewport dock into hero slot + synchronized left hero-copy arrival */
     tl.call(() => {
       scene("rest");
       skip.hidden = true;
-    }, null, 3.66);
+    }, null, 3.98);
 
     tl.to(dock, {
       p: 1,
-      duration: 0.78,
+      duration: 0.84,
       ease: "power3.inOut",
       onUpdate: () => {
         const vw = window.innerWidth;
         const vh = window.innerHeight;
+        const sx = initW > 0 ? vw / initW : 1;
+        const sy = initH > 0 ? vh / initH : 1;
+        const targetL = slotRect.left * sx;
+        const targetT = slotRect.top * sy;
+        const targetW = slotRect.width * sx;
+        const targetH = slotRect.height * sy;
         const p = dock.p;
-        const fx = slotRect.left * p;
-        const fy = slotRect.top * p;
-        const fw = vw + (slotRect.width - vw) * p;
-        const fh = vh + (slotRect.height - vh) * p;
+        const fx = targetL * p;
+        const fy = targetT * p;
+        const fw = vw + (targetW - vw) * p;
+        const fh = vh + (targetH - vh) * p;
         const right = Math.max(0, vw - fx - fw);
         const bottom = Math.max(0, vh - fy - fh);
         const rad = (16 * p).toFixed(2);
         stage.style.clipPath = `inset(${fy.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${fx.toFixed(1)}px round ${rad}px)`;
         engine?.setViewportFrame(fx, fy, fw, fh, vw, vh);
       }
-    }, 3.66);
-  }
+    }, 3.98);
 
-  function playRevisitSettle() {
-    const gsap = window.gsap;
-    if (!gsap || !engine) {
-      scene("rest");
-      return;
+    if (heroCopy) {
+      tl.to(heroCopy, { opacity: 1, y: 0, duration: 0.62, ease: "power3.out" }, 4.18);
     }
-    const rest = engine.getRestPose();
-    const cam = {
-      px: rest.px, py: rest.py + 0.28, pz: rest.pz + 0.34,
-      tx: rest.tx, ty: rest.ty, tz: rest.tz,
-      fov: rest.fov + 1.5
-    };
-    const rig = { active: true, spotMultiplier: 0.28, spotOffsetX: -0.35, spotOffsetZ: 0, slicePower: 0, bookYaw: -0.025, beamBoost: 0.04 };
-    engine.setCameraPose(cam);
-    engine.setEntranceRig(rig);
-    scene("lamp-on");
-    introTimeline = gsap.timeline({
-      onComplete: () => {
-        introTimeline = null;
-        scene("rest");
-        engine?.snapToRest();
-      }
-    });
-    introTimeline.to(cam, {
-      px: rest.px, py: rest.py, pz: rest.pz, fov: rest.fov,
-      duration: 0.48, ease: "power3.out",
-      onUpdate: () => engine?.setCameraPose(cam)
-    }, 0);
-    introTimeline.to(rig, {
-      spotMultiplier: 1.0, spotOffsetX: 0, bookYaw: 0, beamBoost: 0,
-      duration: 0.48, ease: "power2.out",
-      onUpdate: () => engine?.setEntranceRig(rig)
-    }, 0);
   }
 
-  async function mount() {
+  function triggerReplay() {
+    if (!engine || intro || chapter || !permitted()) return;
+    if (window.scrollY > 12) window.scrollTo({ top: 0, behavior: "instant" });
+    const slotRect = stage.getBoundingClientRect();
+    if (slotRect.width > 160 && slotRect.height > 160) {
+      playFullEntrance(slotRect);
+    }
+  }
+
+  async function mount(isBfCache = false) {
     if (!permitted()) { reset(); return; }
     if (engine || pending) return;
     const token = ++serial;
@@ -270,14 +300,12 @@
       if (module.awaitFonts) await module.awaitFonts();
       if (token !== serial || !permitted()) return;
 
-      let seen = false;
-      try { seen = sessionStorage.getItem("jjh-archive-visit") === "1"; } catch {}
-
       stage.hidden = false;
       hero.classList.add("book-ready");
       /* Measure resting hero slot rect BEFORE switching into full-viewport intro */
       const slotRect = stage.getBoundingClientRect();
-      const canFullIntro = !seen && window.scrollY < 48 && slotRect.width > 160 && slotRect.height > 160;
+      const deepLinked = Boolean(location.hash && location.hash !== "#main");
+      const canFullIntro = !isBfCache && !deepLinked && window.scrollY < 120 && slotRect.width > 160 && slotRect.height > 160;
 
       intro = canFullIntro;
       skip.hidden = !intro;
@@ -299,10 +327,9 @@
       delete document.documentElement.dataset.archiveLoading;
 
       if (intro) {
-        try { sessionStorage.setItem("jjh-archive-visit", "1"); } catch {}
         playFullEntrance(slotRect);
       } else {
-        playRevisitSettle();
+        engine.snapToRest();
       }
     } catch {
       if (serial === token) reset();
@@ -316,6 +343,13 @@
     event.preventDefault();
     enter();
   });
+  if (replayBtn) {
+    replayBtn.addEventListener("click", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      triggerReplay();
+    });
+  }
   skip.addEventListener("click", event => {
     event.preventDefault();
     event.stopPropagation();
@@ -335,9 +369,9 @@
     }
   });
   window.addEventListener("pagehide", reset);
-  window.addEventListener("pageshow", mount);
-  document.addEventListener("jjh:motionchange", mount);
-  desktop.addEventListener("change", mount);
-  reduced.addEventListener("change", mount);
-  mount();
+  window.addEventListener("pageshow", event => mount(Boolean(event.persisted)));
+  document.addEventListener("jjh:motionchange", () => mount(false));
+  desktop.addEventListener("change", () => mount(false));
+  reduced.addEventListener("change", () => mount(false));
+  mount(false);
 })();

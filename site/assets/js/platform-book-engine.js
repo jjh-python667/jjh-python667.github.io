@@ -1698,11 +1698,14 @@
       spotOffsetX: 0,
       spotOffsetZ: 0,
       slicePower: 0,
-      sliceX: -2.6,
-      sliceY: 1.25,
-      sliceZ: 1.8,
+      sliceX: -2.4,
+      sliceY: 1.15,
+      sliceZ: 1.9,
       bookYaw: 0,
-      beamBoost: 0
+      bookLift: 0,
+      beamBoost: 0,
+      exposure: 1.06,
+      ambientScale: 1
     };
 
     function getRestPose() {
@@ -1749,11 +1752,16 @@
       entranceRig.spotOffsetZ = 0;
       entranceRig.slicePower = 0;
       entranceRig.bookYaw = 0;
+      entranceRig.bookLift = 0;
       entranceRig.beamBoost = 0;
+      entranceRig.exposure = 1.06;
+      entranceRig.ambientScale = 1;
       setCameraPose(getRestPose());
       keySpot.target.position.copy(defaultSpotTarget);
       sliceLight.intensity = 0;
       bookGroup.rotation.y = 0;
+      bookGroup.position.y = 0.016;
+      renderer.toneMappingExposure = 1.06;
       readPalette();
       keySpot.intensity = palette.power;
       keySpot.color.copy(palette.key);
@@ -1767,11 +1775,17 @@
     var disposed = false;
     var startT = performance.now();
     var previousFrame = performance.now();
+    var hoverParallaxX = 0;
+    var hoverParallaxY = 0;
 
     function tick(now) {
       if (disposed) return;
       rafId = requestAnimationFrame(tick);
       if (stageShell.hidden || document.hidden) return;
+
+      var dt = Math.min(0.15, Math.max(0, (now - previousFrame) / 1000));
+      var blend = 1 - Math.exp(-dt * (entranceRig.active ? 14 : 5.8));
+      previousFrame = now;
 
       var elapsed = (now - startT) * 0.001;
       var idleSec = (now - ui.lastInteractionAt) * 0.001;
@@ -1779,9 +1793,15 @@
         ? Math.min(1, (idleSec - 1.4) / 1.5)
         : 0;
 
+      /* Subtle damped pointer shimmer parallax at rest so gold foil & brass gleam as cursor moves */
+      var targetPX = (!entranceRig.active && !ui.isTransitioning && !ui.inDeepScene && hoveringCover) ? pointer.x * 0.16 : 0;
+      var targetPY = (!entranceRig.active && !ui.isTransitioning && !ui.inDeepScene && hoveringCover) ? pointer.y * 0.08 : 0;
+      hoverParallaxX += (targetPX - hoverParallaxX) * (1 - Math.exp(-dt * 4.5));
+      hoverParallaxY += (targetPY - hoverParallaxY) * (1 - Math.exp(-dt * 4.5));
+
       var swayX = Math.sin(elapsed * 0.52) * 0.12 * idleWeight;
       var swayY = Math.cos(elapsed * 0.40) * 0.05 * idleWeight;
-      camera.position.set(camState.px + swayX, camState.py + swayY, camState.pz);
+      camera.position.set(camState.px + swayX + hoverParallaxX, camState.py + swayY + hoverParallaxY, camState.pz);
       if (Math.abs(camera.fov - camState.fov) > 0.02) {
         camera.fov = camState.fov;
         camera.updateProjectionMatrix();
@@ -1793,27 +1813,27 @@
         popupPivot.rotation.x += (desiredRot - popupPivot.rotation.x) * 0.14;
       }
 
-      var dt = Math.min(0.15, Math.max(0, (now - previousFrame) / 1000));
-      var blend = 1 - Math.exp(-dt * 5.8);
-      previousFrame = now;
+      var targetExposure = entranceRig.active ? entranceRig.exposure : 1.06;
+      renderer.toneMappingExposure += (targetExposure - renderer.toneMappingExposure) * blend;
 
+      var ambScale = entranceRig.active ? entranceRig.ambientScale : 1;
       var targetKeyPower = palette.power * (entranceRig.active ? entranceRig.spotMultiplier : 1);
       keySpot.intensity += (targetKeyPower - keySpot.intensity) * blend;
       keySpot.color.lerp(palette.key, blend);
 
       keySpot.target.position.set(
-        defaultSpotTarget.x + (entranceRig.active ? entranceRig.spotOffsetX : 0),
+        defaultSpotTarget.x + (entranceRig.active ? entranceRig.spotOffsetX : hoverParallaxX * 0.65),
         defaultSpotTarget.y,
-        defaultSpotTarget.z + (entranceRig.active ? entranceRig.spotOffsetZ : 0)
+        defaultSpotTarget.z + (entranceRig.active ? entranceRig.spotOffsetZ : -hoverParallaxY * 0.55)
       );
       keySpot.target.updateMatrixWorld();
 
       rimLight.color.lerp(palette.rim, blend);
-      var targetRim = palette.rimPower * (entranceRig.active ? 1.15 : 0.72) + keySpot.intensity * 0.05;
+      var targetRim = palette.rimPower * (entranceRig.active ? (0.45 + ambScale * 0.85) : 0.72) + keySpot.intensity * 0.05;
       rimLight.intensity += (targetRim - rimLight.intensity) * blend;
 
-      hemi.intensity = 0.06 + keySpot.intensity * 0.052;
-      keyFill.intensity = 0.035 + keySpot.intensity * 0.036;
+      hemi.intensity = (0.06 + keySpot.intensity * 0.052) * ambScale;
+      keyFill.intensity = (0.035 + keySpot.intensity * 0.036) * ambScale;
 
       sliceLight.intensity = entranceRig.active ? entranceRig.slicePower : 0;
       if (entranceRig.active) {
@@ -1825,11 +1845,14 @@
       pageEdgeMat.color.lerp(palette.paper, blend);
       coverClothMat.color.lerp(palette.cloth, blend);
 
-      var desiredYaw = entranceRig.active ? entranceRig.bookYaw : (hoveringCover ? pointer.x * 0.032 : 0);
+      var desiredYaw = entranceRig.active ? entranceRig.bookYaw : (hoveringCover ? pointer.x * 0.036 : 0);
+      var desiredLift = 0.016 + (entranceRig.active ? entranceRig.bookLift : 0);
       var yawDelta = Math.abs(desiredYaw - bookGroup.rotation.y);
+      var liftDelta = Math.abs(desiredLift - bookGroup.position.y);
       bookGroup.rotation.y += (desiredYaw - bookGroup.rotation.y) * blend;
+      bookGroup.position.y += (desiredLift - bookGroup.position.y) * blend;
 
-      if (ui.isTransitioning || entranceRig.active || yawDelta > 0.0006) {
+      if (ui.isTransitioning || entranceRig.active || yawDelta > 0.0006 || liftDelta > 0.0005) {
         renderer.shadowMap.needsUpdate = true;
       }
 
