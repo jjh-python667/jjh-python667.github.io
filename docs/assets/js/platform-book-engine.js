@@ -1,3 +1,89 @@
+  export const PORTFOLIO_CHAPTERS = [
+    {
+      index: 0,
+      num: "00",
+      title: "工匠 · 个人作品集",
+      pullHint: ""
+    },
+    {
+      index: 1,
+      num: "01",
+      title: "你好，我是工匠",
+      kicker: "01 · ABOUT / 卷首自述",
+      lead: "我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流。",
+      paragraphs: [
+        "我关注 AI 产品的界面与执行过程：先理清一个问题怎样被拆解和核对，再借助 AI 编程助手一步步实现、检查与迭代。",
+        "这一段时间投入最多精力的作品是本地 AI 工作平台 JJH Builds，同时也在做边缘资讯工具与个人学习原型。",
+        "接下来会继续打磨 C、C++、算法与 NumPy。向右看这组展开的立体纸雕，或翻到下一章核对具体作品。"
+      ],
+      bullets: [
+        ["现在在做什么", "人工智能专业大一 · 学习 Python、AI 工作流与工程实践。"],
+        ["代表作品", "本地 AI 工作平台 JJH Builds，以及边缘资讯台与学习原型。"],
+        ["接下来", "继续扎实学习 C、C++、算法与 NumPy。"]
+      ],
+      foot: "工匠 · @jjh-python667",
+      windowTag: "点击立体纸雕 · 走近「工匠」粒子签名",
+      pullHint: "点击立体纸雕或向右拉页 · 走入纸雕深层"
+    },
+    {
+      index: 2,
+      num: "02",
+      title: "JJH Builds · 429 回放",
+      kicker: "02 · SELECTED WORK / 作品证据",
+      lead: "JJH Builds 是我大一搭建的本地 AI 工作平台，也是这本作品集里投入最深的一件作品。",
+      paragraphs: [
+        "右侧多层镂空纸雕的窗洞里，呈现的是脱敏公开仓的合成回放（trace_id = demo-route-01，非生产实况）。",
+        "第 3 步通道 A 第 1 次尝试返回 HTTP 429 并进入短冷却；第 4 步同一请求沿原追踪号切至通道 B 返回 200，最终按官方用量口径写入回执。"
+      ],
+      bullets: [
+        ["第 1 次尝试", "模型路由选中通道 A，返回 HTTP 429，触发短冷却。"],
+        ["第 2 次尝试", "沿同一追踪号切至通道 B，返回 HTTP 200 并留档。"],
+        ["数据口径", "录制自公开合成回放，非线上真实生产流量。"]
+      ],
+      foot: "合成回放 · demo-route-01 · 非生产实况",
+      windowTag: "穿透纸雕窗洞 · 观看 429 合成回放",
+      pullHint: "点击纸雕窗洞或向右拉页 · 完整播放 429 合成回放"
+    },
+    {
+      index: 3,
+      num: "03",
+      title: "冷却恢复 · 算法走读",
+      kicker: "03 · ALGORITHM NOTE / 公开算例",
+      lead: "对应公开仓 route_health.py（第 106–109 行）：通道遇 429 短冷却结束后，按 30 秒恢复窗口逐步回权。",
+      paragraphs: [
+        "代入页面既有假设值：已过时间 15 秒、恢复窗口 30 秒、满额权重 0.15。此时恢复系数为 15 ÷ 30 = 0.5，冷却项贡献 0.075（recovering）。",
+        "到第 30 秒系数达 1.0，拿满 0.15（clear）。这个时间窗用于平台内部评分，实际恢复时刻仍以供应商下一次请求回执为准。"
+      ],
+      bullets: [
+        ["假设输入", "短冷却结束 15 秒 · 恢复窗口 30 秒 · 满额权重 0.15。"],
+        ["逐步代入", "恢复系数 0.5 · 冷却项贡献 0.15 × 0.5 = 0.075。"],
+        ["真实限度", "仅作内部评分参考，实际恢复看下一次请求回执。"]
+      ],
+      foot: "公开源码 · route_health.py#L106-L109",
+      windowTag: "点击立体纸雕 · 交互式数据走一遍",
+      pullHint: "点击纸雕窗洞或向右拉页 · 冷却恢复三步走读"
+    },
+    {
+      index: 4,
+      num: "04",
+      title: "公开模块与作品索引",
+      kicker: "04 · PUBLIC ARCHIVE / 可核对证据",
+      lead: "书内保留可核对的核心切面，下方首页与独立子页保留全部公开仓库、项目网络与成长记录。",
+      paragraphs: [
+        "独立示例仓 platform-module-examples（MIT · 合成数据）收录动态能力雷达（Node.js 22.18+）与后端构建指纹（Python 3.11+），均可本地直接跑通测试。",
+        "项目网络图谱与平台结构树仍在各自独立页面中展开，不在本书内强行嵌套。"
+      ],
+      bullets: [
+        ["动态能力雷达", "Node.js 22.18+ · 320×320 坐标系七维升十维与单测。"],
+        ["后端构建指纹", "Python 3.11+ · Git 提交与源码原始字节指纹校验。"],
+        ["独立图谱页", "项目网络与平台结构树在独立页展开，正文下方见全部作品。"]
+      ],
+      foot: "公开证据 · platform-module-examples · 合成数据",
+      windowTag: "点击立体纸雕 · 查看命令与全站入口",
+      pullHint: "点击纸雕窗洞或向右拉页 · 模块命令与全站入口"
+    }
+  ];
+
   export const CHAPTERS = [
     {
       index: 0,
@@ -96,7 +182,7 @@
     if (!document.fonts || !document.fonts.ready) return Promise.resolve();
     return Promise.race([
       document.fonts.ready.catch(function () {}),
-      new Promise(function (res) { setTimeout(res, 260); })
+      new Promise(function (res) { setTimeout(res, 1500); })
     ]);
   }
 
@@ -221,14 +307,15 @@
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
-  /* Cover PBR Texture Suite: 2048x2640 sharp diffuse + synchronized foil metalness/roughness/bump maps */
-  function createCoverTextures(THREE, maxAniso) {
-    var w = 2048, h = 2640;
+  /* Cover PBR Texture Suite: 2560x3300 print-sharp diffuse + synchronized foil metalness/roughness/bump maps */
+  function createCoverTextures(THREE, maxAniso, edition) {
+    var isPortfolio = edition !== "platform";
+    var w = 2560, h = 3300;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
     var ctx = c.getContext("2d");
 
-    var mw = 1024, mh = 1320;
+    var mw = 1280, mh = 1650;
     var rCan = document.createElement("canvas"); rCan.width = mw; rCan.height = mh;
     var rCtx = rCan.getContext("2d");
     var mCan = document.createElement("canvas"); mCan.width = mw; mCan.height = mh;
@@ -238,9 +325,9 @@
 
     /* Base obsidian fine-linen cloth */
     var bg = ctx.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, "#17181e");
-    bg.addColorStop(0.52, "#111217");
-    bg.addColorStop(1, "#0b0c10");
+    bg.addColorStop(0, "#17181f");
+    bg.addColorStop(0.52, "#101116");
+    bg.addColorStop(1, "#090a0e");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
@@ -250,36 +337,36 @@
     bCtx.fillStyle = "rgb(128,128,128)"; bCtx.fillRect(0, 0, mw, mh);
 
     /* Tactile archival linen cross-weave */
-    ctx.fillStyle = "rgba(255, 246, 228, 0.018)";
+    ctx.fillStyle = "rgba(255, 246, 228, 0.017)";
     bCtx.fillStyle = "rgb(138,138,138)";
-    for (var y = 0; y < h; y += 6) ctx.fillRect(0, y, w, 1);
-    for (var x = 0; x < w; x += 8) ctx.fillRect(x, 0, 1, h);
+    for (var y = 0; y < h; y += 7) ctx.fillRect(0, y, w, 1);
+    for (var x = 0; x < w; x += 9) ctx.fillRect(x, 0, 1, h);
     for (var by = 0; by < mh; by += 4) bCtx.fillRect(0, by, mw, 1);
     for (var bx = 0; bx < mw; bx += 5) bCtx.fillRect(bx, 0, 1, mh);
 
     /* French-groove hinge channel along spine edge */
-    var spine = ctx.createLinearGradient(0, 0, 176, 0);
-    spine.addColorStop(0, "rgba(0,0,0,0.58)");
+    var spine = ctx.createLinearGradient(0, 0, 220, 0);
+    spine.addColorStop(0, "rgba(0,0,0,0.62)");
     spine.addColorStop(0.46, "rgba(255,244,220,0.06)");
-    spine.addColorStop(0.56, "rgba(0,0,0,0.52)");
+    spine.addColorStop(0.56, "rgba(0,0,0,0.54)");
     spine.addColorStop(0.68, "rgba(255,244,220,0.04)");
     spine.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = spine;
-    ctx.fillRect(0, 0, 176, h);
+    ctx.fillRect(0, 0, 220, h);
 
     bCtx.fillStyle = "rgb(82,82,82)";
-    bCtx.fillRect(46, 0, 10, mh);
+    bCtx.fillRect(58, 0, 12, mh);
     rCtx.fillStyle = "rgb(168,168,168)";
-    rCtx.fillRect(42, 0, 18, mh);
+    rCtx.fillRect(52, 0, 22, mh);
 
     /* Helper to stamp metallic gold foil across diffuse + roughness + metalness + bump simultaneously */
     function foilStrokeRect(rx, ry, rw, rh, lw, color) {
       ctx.strokeStyle = color || "#e4be73";
       ctx.lineWidth = lw;
       ctx.strokeRect(Math.round(rx) + 0.5, Math.round(ry) + 0.5, Math.round(rw), Math.round(rh));
-      rCtx.strokeStyle = "rgb(56,56,56)"; rCtx.lineWidth = Math.max(1, lw * 0.55);
+      rCtx.strokeStyle = "rgb(54,54,54)"; rCtx.lineWidth = Math.max(1, lw * 0.55);
       rCtx.strokeRect(rx * 0.5, ry * 0.5, rw * 0.5, rh * 0.5);
-      mCtx.strokeStyle = "rgb(232,232,232)"; mCtx.lineWidth = Math.max(1, lw * 0.55);
+      mCtx.strokeStyle = "rgb(234,234,234)"; mCtx.lineWidth = Math.max(1, lw * 0.55);
       mCtx.strokeRect(rx * 0.5, ry * 0.5, rw * 0.5, rh * 0.5);
       bCtx.strokeStyle = "rgb(94,94,94)"; bCtx.lineWidth = Math.max(1, lw * 0.55);
       bCtx.strokeRect(rx * 0.5, ry * 0.5, rw * 0.5, rh * 0.5);
@@ -287,8 +374,8 @@
     function foilFillRect(rx, ry, rw, rh, color) {
       ctx.fillStyle = color || "#e7c177";
       ctx.fillRect(Math.round(rx), Math.round(ry), Math.round(rw), Math.round(rh));
-      rCtx.fillStyle = "rgb(52,52,52)"; rCtx.fillRect(rx * 0.5, ry * 0.5, rw * 0.5, rh * 0.5);
-      mCtx.fillStyle = "rgb(238,238,238)"; mCtx.fillRect(rx * 0.5, ry * 0.5, rw * 0.5, rh * 0.5);
+      rCtx.fillStyle = "rgb(50,50,50)"; rCtx.fillRect(rx * 0.5, ry * 0.5, rw * 0.5, rh * 0.5);
+      mCtx.fillStyle = "rgb(240,240,240)"; mCtx.fillRect(rx * 0.5, ry * 0.5, rw * 0.5, rh * 0.5);
       bCtx.fillStyle = "rgb(92,92,92)"; bCtx.fillRect(rx * 0.5, ry * 0.5, rw * 0.5, rh * 0.5);
     }
     function foilText(text, x, y, font, color, isFoil) {
@@ -300,98 +387,157 @@
         var halfFont = font.replace(/(\d+)px/, function (_, n) { return Math.round(Number(n) * 0.5) + "px"; });
         rCtx.textAlign = ctx.textAlign;
         mCtx.textAlign = ctx.textAlign;
-        rCtx.font = halfFont; rCtx.fillStyle = "rgb(56,56,56)"; rCtx.fillText(text, ix * 0.5, iy * 0.5);
-        mCtx.font = halfFont; mCtx.fillStyle = "rgb(228,228,228)"; mCtx.fillText(text, ix * 0.5, iy * 0.5);
+        rCtx.font = halfFont; rCtx.fillStyle = "rgb(66,66,66)"; rCtx.fillText(text, ix * 0.5, iy * 0.5);
+        mCtx.font = halfFont; mCtx.fillStyle = "rgb(208,208,208)"; mCtx.fillText(text, ix * 0.5, iy * 0.5);
       }
     }
 
     /* Architectural double debossed gilt frame + corner registration ticks */
-    foilStrokeRect(242, 176, w - 372, h - 352, 3, "rgba(229, 188, 111, 0.56)");
-    ctx.strokeStyle = "rgba(143, 180, 207, 0.22)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(262.5, 196.5, w - 412, h - 392);
+    foilStrokeRect(302, 220, w - 466, h - 440, 4, "rgba(229, 188, 111, 0.58)");
+    ctx.strokeStyle = "rgba(143, 180, 207, 0.24)";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(328.5, 246.5, w - 518, h - 492);
 
     /* Corner L-ticks (precision instrument detailing) */
-    var fl = 242, ft = 176, fr = w - 130, fb = h - 176, tk = 42;
-    foilFillRect(fl - 2, ft - 2, tk, 6, "#f2d28f");
-    foilFillRect(fl - 2, ft - 2, 6, tk, "#f2d28f");
-    foilFillRect(fr - tk + 2, ft - 2, tk, 6, "#f2d28f");
-    foilFillRect(fr - 4, ft - 2, 6, tk, "#f2d28f");
-    foilFillRect(fl - 2, fb - 4, tk, 6, "#f2d28f");
-    foilFillRect(fl - 2, fb - tk + 2, 6, tk, "#f2d28f");
-    foilFillRect(fr - tk + 2, fb - 4, tk, 6, "#f2d28f");
-    foilFillRect(fr - 4, fb - tk + 2, 6, tk, "#f2d28f");
+    var fl = 302, ft = 220, fr = w - 164, fb = h - 220, tk = 54;
+    foilFillRect(fl - 2, ft - 2, tk, 8, "#f2d28f");
+    foilFillRect(fl - 2, ft - 2, 8, tk, "#f2d28f");
+    foilFillRect(fr - tk + 2, ft - 2, tk, 8, "#f2d28f");
+    foilFillRect(fr - 6, ft - 2, 8, tk, "#f2d28f");
+    foilFillRect(fl - 2, fb - 6, tk, 8, "#f2d28f");
+    foilFillRect(fl - 2, fb - tk + 2, 8, tk, "#f2d28f");
+    foilFillRect(fr - tk + 2, fb - 6, tk, 8, "#f2d28f");
+    foilFillRect(fr - 6, fb - tk + 2, 8, tk, "#f2d28f");
 
     /* Top gilded accent bar + restrained titanium micro-rule */
-    foilFillRect(328, 326, 136, 9, "#e8c072");
-    ctx.fillStyle = "rgba(143, 180, 207, 0.72)";
-    ctx.fillRect(484, 329, 52, 3);
+    foilFillRect(410, 408, 170, 11, "#e8c072");
+    ctx.fillStyle = "rgba(143, 180, 207, 0.78)";
+    ctx.fillRect(606, 412, 66, 4);
 
-    foilText("00 / PUBLIC EVIDENCE MONOGRAPH", 328, 428, "700 44px " + MONO_FONT, "#e6be72", true);
+    if (isPortfolio) {
+      foilText("00 / PORTFOLIO OPENING", 410, 540, "700 54px " + MONO_FONT, "#e8c276", true);
 
-    /* Print-sharp hot-stamped titles */
-    foilText("JJH Builds", 324, 688, "800 184px " + SANS_FONT, "#fbf4e6", true);
-    foilText("平台档案", 324, 902, "800 182px " + SANS_FONT, "#f1cf88", true);
+      /* Bold, ultra-sharp letterpress titles that stay razor-clean at 2x DPR */
+      foilText("工匠", 404, 920, "800 310px " + SANS_FONT, "#f7dc9b", true);
+      foilText("个人作品集", 410, 1168, "800 176px " + SANS_FONT, "#fcf7ec", false);
 
-    /* Concise subtitle in crisp high-contrast alabaster */
-    ctx.fillStyle = "rgba(244, 236, 222, 0.86)";
-    ctx.font = "400 60px " + SANS_FONT;
-    var subLines = wrapLines(ctx, "人工智能专业大一主项目公开证据册：记录任务发起、独立审批、429 限流换路、冷却恢复算法与可独立测试模块。", w - 650);
-    subLines.forEach(function (line, i) {
-      fillTextInt(ctx, line, 328, 1084 + i * 94);
-    });
+      /* Brief, honest 2-line self-introduction with generous right archival margin */
+      ctx.fillStyle = "rgba(248, 242, 230, 0.92)";
+      ctx.font = "500 72px " + SANS_FONT;
+      var subLines = wrapLines(ctx, "人工智能专业大一学生，正在学习 Python 与 AI 工作流，关注 AI 产品的界面与执行过程。", w - 900);
+      subLines.forEach(function (line, i) {
+        fillTextInt(ctx, line, 410, 1390 + i * 116);
+      });
 
-    /* Original precision geometric routing emblem (clean optical hairlines, zero copied art) */
-    var emY = 1480;
-    ctx.strokeStyle = "rgba(229, 188, 111, 0.34)";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(328, emY);
-    ctx.lineTo(w - 232, emY);
-    ctx.stroke();
-
-    /* Three micro-nodes representing trace_id -> route -> ledger */
-    [360, 620, 880].forEach(function (nx, idx) {
+      /* Original clean geometric frame emblem */
+      var emY = 1860;
+      ctx.strokeStyle = "rgba(229, 188, 111, 0.40)";
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(nx, emY, idx === 1 ? 12 : 8, 0, Math.PI * 2);
-      ctx.fillStyle = idx === 1 ? "#8fb4cf" : "#e5bc6f";
-      ctx.fill();
-      ctx.strokeStyle = "#111217";
-      ctx.lineWidth = 4;
+      ctx.moveTo(410, emY);
+      ctx.lineTo(w - 290, emY);
       ctx.stroke();
-    });
-    ctx.fillStyle = "rgba(143, 180, 207, 0.72)";
-    ctx.font = "600 32px " + MONO_FONT;
-    fillTextInt(ctx, "TRACE_ID  ·  ROUTE  ·  LEDGER", 940, emY + 11);
 
-    /* Structured edition metadata */
-    var cols = [
-      ["CHAPTERS", "00 封面 · 01 平台 · 02 回放 · 03 走读 · 04 模块"],
-      ["EVIDENCE", "脱敏公开仓 · 合成事件回放 · 固定提交源码行号"]
-    ];
-    cols.forEach(function (row, idx) {
-      var ry = 1668 + idx * 210;
-      foilText(row[0], 328, ry, "700 38px " + MONO_FONT, "#e6be72", true);
-      ctx.fillStyle = "#f2eadc";
-      ctx.font = "500 50px " + SANS_FONT;
-      fillTextInt(ctx, row[1], 328, ry + 78);
-    });
+      [448, 720, 992].forEach(function (nx, idx) {
+        ctx.beginPath();
+        ctx.arc(nx, emY, idx === 1 ? 15 : 10, 0, Math.PI * 2);
+        ctx.fillStyle = idx === 1 ? "#9bc2de" : "#e7c072";
+        ctx.fill();
+        ctx.strokeStyle = "#101116";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      });
+      ctx.fillStyle = "rgba(155, 194, 222, 0.82)";
+      ctx.font = "600 42px " + MONO_FONT;
+      fillTextInt(ctx, "ABOUT  ·  PAPERCRAFT  ·  WORKS", 1072, emY + 14);
 
-    /* Footer colophon rule + seal */
-    ctx.strokeStyle = "rgba(229, 188, 111, 0.24)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(328, h - 344);
-    ctx.lineTo(w - 232, h - 344);
-    ctx.stroke();
+      /* Minimal quiet folio contents */
+      var cols = [
+        ["INSIDE THIS FOLIO", "01 卷首自述 · 立体纸雕   ·   02 429 合成回放"],
+        ["PUBLIC EVIDENCE", "03 算法走读   ·   04 公开模块与全站作品"]
+      ];
+      cols.forEach(function (row, idx) {
+        var ry = 2110 + idx * 250;
+        foilText(row[0], 410, ry, "700 46px " + MONO_FONT, "#e8c276", true);
+        ctx.fillStyle = "#f5efe2";
+        ctx.font = "500 62px " + SANS_FONT;
+        fillTextInt(ctx, row[1], 410, ry + 96);
+      });
 
-    ctx.fillStyle = "rgba(238, 228, 208, 0.76)";
-    ctx.font = "600 42px " + MONO_FONT;
-    fillTextInt(ctx, "工匠 · @jjh-python667", 328, h - 252);
+      ctx.strokeStyle = "rgba(229, 188, 111, 0.28)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(410, h - 420);
+      ctx.lineTo(w - 290, h - 420);
+      ctx.stroke();
 
-    ctx.textAlign = "right";
-    foilText("ARCHIVE FOLIO · 2026", w - 232, h - 252, "700 36px " + MONO_FONT, "#d8b064", true);
-    ctx.textAlign = "left";
+      ctx.fillStyle = "rgba(244, 236, 220, 0.86)";
+      ctx.font = "600 54px " + MONO_FONT;
+      fillTextInt(ctx, "工匠 · @jjh-python667", 410, h - 310);
+
+      ctx.textAlign = "right";
+      foilText("PORTFOLIO · 2026", w - 290, h - 310, "700 46px " + MONO_FONT, "#e0b86c", true);
+      ctx.textAlign = "left";
+    } else {
+      foilText("00 / PLATFORM CASE VOLUME", 410, 540, "700 52px " + MONO_FONT, "#e8c276", true);
+      foilText("JJH Builds", 404, 860, "800 228px " + SANS_FONT, "#fbf4e6", false);
+      foilText("平台案例册", 404, 1126, "800 222px " + SANS_FONT, "#f1cf88", true);
+
+      ctx.fillStyle = "rgba(244, 236, 222, 0.90)";
+      ctx.font = "500 72px " + SANS_FONT;
+      var pLines = wrapLines(ctx, "人工智能专业大一主项目公开证据册：记录任务发起、独立审批、429 限流换路、冷却恢复算法与独立模块示例。", w - 760);
+      pLines.forEach(function (line, i) {
+        fillTextInt(ctx, line, 410, 1360 + i * 114);
+      });
+
+      var pemY = 1860;
+      ctx.strokeStyle = "rgba(229, 188, 111, 0.36)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(410, pemY);
+      ctx.lineTo(w - 290, pemY);
+      ctx.stroke();
+
+      [448, 760, 1072].forEach(function (nx, idx) {
+        ctx.beginPath();
+        ctx.arc(nx, pemY, idx === 1 ? 15 : 10, 0, Math.PI * 2);
+        ctx.fillStyle = idx === 1 ? "#8fb4cf" : "#e5bc6f";
+        ctx.fill();
+        ctx.strokeStyle = "#111217";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      });
+      ctx.fillStyle = "rgba(143, 180, 207, 0.80)";
+      ctx.font = "600 40px " + MONO_FONT;
+      fillTextInt(ctx, "TRACE_ID  ·  ROUTE  ·  LEDGER", 1150, pemY + 14);
+
+      var pCols = [
+        ["CHAPTERS", "00 封面 · 01 平台 · 02 回放 · 03 走读 · 04 模块"],
+        ["EVIDENCE", "脱敏公开仓 · 合成事件回放 · 固定提交源码行号"]
+      ];
+      pCols.forEach(function (row, idx) {
+        var ry = 2100 + idx * 250;
+        foilText(row[0], 410, ry, "700 46px " + MONO_FONT, "#e6be72", true);
+        ctx.fillStyle = "#f2eadc";
+        ctx.font = "500 60px " + SANS_FONT;
+        fillTextInt(ctx, row[1], 410, ry + 94);
+      });
+
+      ctx.strokeStyle = "rgba(229, 188, 111, 0.28)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(410, h - 420);
+      ctx.lineTo(w - 290, h - 420);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(238, 228, 208, 0.84)";
+      ctx.font = "600 52px " + MONO_FONT;
+      fillTextInt(ctx, "工匠 · @jjh-python667", 410, h - 310);
+
+      ctx.textAlign = "right";
+      foilText("CASE FOLIO · 2026", w - 290, h - 310, "700 44px " + MONO_FONT, "#d8b064", true);
+      ctx.textAlign = "left";
+    }
 
     return {
       map: configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true),
@@ -401,7 +547,7 @@
     };
   }
 
-  function createEndpaperTexture(THREE, maxAniso) {
+  function createEndpaperTexture(THREE, maxAniso, edition) {
     var w = 1536, h = 1980;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
@@ -427,7 +573,7 @@
     ctx.fillStyle = "rgba(229, 188, 111, 0.42)";
     ctx.font = "600 28px " + MONO_FONT;
     ctx.textAlign = "center";
-    fillTextInt(ctx, "JJH BUILDS · PUBLIC ARCHIVE ENDPAPER", w / 2, h / 2);
+    fillTextInt(ctx, edition === "platform" ? "JJH BUILDS · CASE ARCHIVE ENDPAPER" : "工匠 · PORTFOLIO ARCHIVE ENDPAPER", w / 2, h / 2);
     ctx.textAlign = "left";
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
@@ -453,160 +599,209 @@
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
-  function createLeftPageTexture(THREE, ch, maxAniso) {
+  /* Clean archival paper sheet with subtle blind-debossed margin frame (sits behind native 2x HTML typography at rest) */
+  function createLeftPaperSheetTexture(THREE, maxAniso) {
     var w = 2048, h = 2652;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
     var ctx = c.getContext("2d");
     paintPaperBase(ctx, w, h, "left");
 
-    var mL = 164, mR = 212, innerW = w - mL - mR;
+    var mL = 136, mR = 186, mT = 132, mB = 136;
+    ctx.strokeStyle = "rgba(154, 107, 31, 0.22)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(mL + 0.5, mT + 0.5, w - mL - mR, h - mT - mB);
+
+    /* Fine architectural corner registration marks */
+    var tk = 28;
+    ctx.fillStyle = "rgba(154, 107, 31, 0.42)";
+    ctx.fillRect(mL, mT, tk, 3); ctx.fillRect(mL, mT, 3, tk);
+    ctx.fillRect(w - mR - tk, mT, tk, 3); ctx.fillRect(w - mR - 3, mT, 3, tk);
+    ctx.fillRect(mL, h - mB - 3, tk, 3); ctx.fillRect(mL, h - mB - tk, 3, tk);
+    ctx.fillRect(w - mR - tk, h - mB - 3, tk, 3); ctx.fillRect(w - mR - 3, h - mB - tk, 3, tk);
+
+    return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
+  }
+
+  function createLeftPageTexture(THREE, ch, maxAniso) {
+    var w = 2560, h = 3300;
+    var c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    var ctx = c.getContext("2d");
+    paintPaperBase(ctx, w, h, "left");
+
+    var mL = 204, mR = 264, innerW = w - mL - mR;
     /* Crisp running editorial header */
-    ctx.fillStyle = "#62584c";
-    ctx.font = "700 40px " + MONO_FONT;
-    fillTextInt(ctx, ch.kicker || ("CHAPTER " + ch.num), mL, 162);
+    ctx.fillStyle = "#5c5246";
+    ctx.font = "700 48px " + MONO_FONT;
+    fillTextInt(ctx, ch.kicker || ("CHAPTER " + ch.num), mL, 206);
     ctx.textAlign = "right";
-    fillTextInt(ctx, "工匠 · 公开证据", w - mR, 162);
+    fillTextInt(ctx, "工匠 · 作品集", w - mR, 206);
     ctx.textAlign = "left";
 
-    ctx.strokeStyle = "rgba(154, 107, 31, 0.36)";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(154, 107, 31, 0.38)";
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.moveTo(mL, 206);
-    ctx.lineTo(w - mR, 206);
+    ctx.moveTo(mL, 260);
+    ctx.lineTo(w - mR, 260);
     ctx.stroke();
 
     /* Burnished gold chapter numeral + crisp print-ink title */
     ctx.fillStyle = "#8a5c14";
-    ctx.font = "800 58px " + MONO_FONT;
-    fillTextInt(ctx, ch.num, mL, 344);
+    ctx.font = "800 72px " + MONO_FONT;
+    fillTextInt(ctx, ch.num, mL, 424);
 
     ctx.fillStyle = "#0e0d0b";
-    ctx.font = "800 144px " + SANS_FONT;
-    fillTextInt(ctx, ch.title, mL, 514);
+    ctx.font = "800 168px " + SANS_FONT;
+    fillTextInt(ctx, ch.title, mL, 628);
 
     /* Lead paragraph */
-    ctx.fillStyle = "#1c1915";
-    ctx.font = "500 58px " + SANS_FONT;
+    ctx.fillStyle = "#181512";
+    ctx.font = "600 72px " + SANS_FONT;
     var leadLines = wrapLines(ctx, ch.lead, innerW);
-    var curY = 668;
+    var curY = 824;
     leadLines.forEach(function (line) {
       fillTextInt(ctx, line, mL, curY);
-      curY += 92;
+      curY += 116;
     });
 
-    /* Structured print callout rows */
-    curY += 54;
-    ch.bullets.forEach(function (pair) {
-      ctx.strokeStyle = "rgba(86, 74, 58, 0.28)";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(mL, curY);
-      ctx.lineTo(w - mR, curY);
-      ctx.stroke();
-      curY += 80;
-
-      ctx.fillStyle = "#845712";
-      ctx.font = "700 50px " + SANS_FONT;
-      fillTextInt(ctx, pair[0], mL, curY);
-
-      ctx.fillStyle = "#14110e";
-      ctx.font = "500 50px " + SANS_FONT;
-      var bLines = wrapLines(ctx, pair[1], innerW - 404);
-      bLines.forEach(function (bl, bi) {
-        fillTextInt(ctx, bl, mL + 404, curY + bi * 78);
+    if (ch.paragraphs && ch.paragraphs.length) {
+      curY += 36;
+      ctx.fillStyle = "#2b2620";
+      ctx.font = "500 64px " + SANS_FONT;
+      ch.paragraphs.forEach(function (para) {
+        var pLines = wrapLines(ctx, para, innerW);
+        pLines.forEach(function (pl) {
+          fillTextInt(ctx, pl, mL, curY);
+          curY += 104;
+        });
+        curY += 44;
       });
-      curY += Math.max(114, bLines.length * 78 + 42);
-    });
+    } else if (ch.bullets && ch.bullets.length) {
+      curY += 64;
+      ch.bullets.forEach(function (pair) {
+        ctx.strokeStyle = "rgba(86, 74, 58, 0.28)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(mL, curY);
+        ctx.lineTo(w - mR, curY);
+        ctx.stroke();
+        curY += 98;
+
+        ctx.fillStyle = "#845712";
+        ctx.font = "700 62px " + SANS_FONT;
+        fillTextInt(ctx, pair[0], mL, curY);
+
+        ctx.fillStyle = "#14110e";
+        ctx.font = "500 62px " + SANS_FONT;
+        var bLines = wrapLines(ctx, pair[1], innerW - 496);
+        bLines.forEach(function (bl, bi) {
+          fillTextInt(ctx, bl, mL + 496, curY + bi * 96);
+        });
+        curY += Math.max(140, bLines.length * 96 + 52);
+      });
+    }
 
     /* Folio footer & page number */
-    ctx.strokeStyle = "rgba(154, 107, 31, 0.30)";
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = "rgba(154, 107, 31, 0.32)";
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(mL, h - 208);
-    ctx.lineTo(w - mR, h - 208);
+    ctx.moveTo(mL, h - 256);
+    ctx.lineTo(w - mR, h - 256);
     ctx.stroke();
-    ctx.fillStyle = "#5c5246";
-    ctx.font = "600 40px " + MONO_FONT;
-    fillTextInt(ctx, ch.foot, mL, h - 126);
+    ctx.fillStyle = "#5a5044";
+    ctx.font = "600 48px " + MONO_FONT;
+    fillTextInt(ctx, ch.foot, mL, h - 156);
     ctx.textAlign = "right";
-    fillTextInt(ctx, "— " + ch.num + " —", w - mR, h - 126);
+    fillTextInt(ctx, "— " + ch.num + " —", w - mR, h - 156);
     ctx.textAlign = "left";
 
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
-  function createRightPageTexture(THREE, ch, maxAniso) {
-    var w = 2048, h = 2652;
+  function createRightPageTexture(THREE, ch, maxAniso, edition) {
+    var w = 2560, h = 3300;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
     var ctx = c.getContext("2d");
     paintPaperBase(ctx, w, h, "right");
 
-    var mL = 224, mR = 176, innerW = w - mL - mR;
-    ctx.fillStyle = "#62584c";
-    ctx.font = "700 40px " + MONO_FONT;
-    fillTextInt(ctx, "INTERACTIVE WINDOW", mL, 162);
+    var mL = 276, mR = 216, innerW = w - mL - mR;
+    ctx.fillStyle = "#5e5448";
+    ctx.font = "700 48px " + MONO_FONT;
+    fillTextInt(ctx, edition === "platform" ? "INTERACTIVE WINDOW" : "POP-UP PAPERCRAFT", mL, 206);
     ctx.textAlign = "right";
-    fillTextInt(ctx, ch.num + " / 04", w - mR, 162);
+    fillTextInt(ctx, ch.num + " / 04", w - mR, 206);
     ctx.textAlign = "left";
 
     ctx.strokeStyle = "rgba(154, 107, 31, 0.34)";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(mL, 206);
-    ctx.lineTo(w - mR, 206);
-    ctx.stroke();
-
-    /* Finely engraved footprint under raised 3D viewing window */
-    ctx.fillStyle = "rgba(154, 107, 31, 0.045)";
-    ctx.fillRect(mL + 44, 460, innerW - 88, 1084);
-    ctx.strokeStyle = "rgba(154, 107, 31, 0.36)";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(mL + 44, 460, innerW - 88, 1084);
-    ctx.strokeStyle = "rgba(104, 133, 157, 0.24)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(mL + 60, 476, innerW - 120, 1052);
-
-    /* Engraved caption & pull-tab guide marks on lower right page */
-    ctx.fillStyle = "#94651c";
-    ctx.font = "700 54px " + SANS_FONT;
-    fillTextInt(ctx, ch.windowTag, mL + 36, 1698);
-
-    ctx.fillStyle = "#352f28";
-    ctx.font = "500 48px " + SANS_FONT;
-    var rightGuideLines = wrapLines(ctx, "点上方立体视窗，或向右拖动下方拉页签，镜头将推入本章深层证据。", innerW - 72);
-    rightGuideLines.forEach(function (gl, gi) {
-      fillTextInt(ctx, gl, mL + 36, 1796 + gi * 74);
-    });
-
-    /* Horizontal engraved millimeter pull-track registration marks */
-    var trackY = 2092;
-    ctx.strokeStyle = "rgba(154, 107, 31, 0.56)";
     ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.moveTo(mL + 36, trackY);
-    ctx.lineTo(w - mR - 36, trackY);
+    ctx.moveTo(mL, 260);
+    ctx.lineTo(w - mR, 260);
     ctx.stroke();
-    for (var tx = mL + 36; tx <= w - mR - 36; tx += 148) {
+
+    /* Finely engraved multi-layer accordion base registration footprint under the standing papercraft */
+    ctx.fillStyle = "rgba(154, 107, 31, 0.045)";
+    ctx.fillRect(mL + 44, 420, innerW - 88, 1520);
+    ctx.strokeStyle = "rgba(154, 107, 31, 0.36)";
+    ctx.lineWidth = 3.5;
+    ctx.strokeRect(mL + 44, 420, innerW - 88, 1520);
+    ctx.strokeStyle = "rgba(104, 133, 157, 0.24)";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(mL + 68, 444, innerW - 136, 1472);
+
+    /* Four horizontal crease-slot registration lines echoing the 4 standing paper planes */
+    [660, 980, 1300, 1620].forEach(function (ly) {
+      ctx.strokeStyle = "rgba(154, 107, 31, 0.22)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([18, 14]);
       ctx.beginPath();
-      ctx.moveTo(tx, trackY - 18);
-      ctx.lineTo(tx, trackY + 18);
+      ctx.moveTo(mL + 110, ly);
+      ctx.lineTo(w - mR - 110, ly);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    /* Engraved caption & interaction cue positioned cleanly BELOW Layer 1's front edge (zero overlap!) */
+    ctx.fillStyle = "#8a5c14";
+    ctx.font = "700 62px " + SANS_FONT;
+    fillTextInt(ctx, ch.windowTag, mL + 44, 2400);
+
+    ctx.fillStyle = "#352f28";
+    ctx.font = "500 54px " + SANS_FONT;
+    var rightGuideLines = wrapLines(ctx, "可拖动旋转视角观察纸雕孔隙光影，点击纸雕窗洞可平滑走入本章深层。", innerW - 88);
+    rightGuideLines.forEach(function (gl, gi) {
+      fillTextInt(ctx, gl, mL + 44, 2514 + gi * 86);
+    });
+
+    /* Engraved millimeter pull-track registration marks */
+    var trackY = 2820;
+    ctx.strokeStyle = "rgba(154, 107, 31, 0.56)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(mL + 44, trackY);
+    ctx.lineTo(w - mR - 44, trackY);
+    ctx.stroke();
+    for (var tx = mL + 44; tx <= w - mR - 44; tx += 184) {
+      ctx.beginPath();
+      ctx.moveTo(tx, trackY - 20);
+      ctx.lineTo(tx, trackY + 20);
       ctx.stroke();
     }
     ctx.fillStyle = "#5a5044";
-    ctx.font = "700 38px " + MONO_FONT;
-    fillTextInt(ctx, "PULL TAB TRACK  →  ENTER SCENE", mL + 36, trackY + 78);
+    ctx.font = "700 44px " + MONO_FONT;
+    fillTextInt(ctx, "PAPERCRAFT APERTURE  →  ENTER DEPTH", mL + 44, trackY + 92);
 
-    ctx.fillStyle = "#62584c";
+    ctx.fillStyle = "#5e5448";
     ctx.textAlign = "right";
-    fillTextInt(ctx, "JJH BUILDS · " + ch.num, w - mR, h - 126);
+    fillTextInt(ctx, (edition === "platform" ? "JJH BUILDS · " : "工匠 · ") + ch.num, w - mR, h - 156);
     ctx.textAlign = "left";
 
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
-  function createWindowArtTexture(THREE, ch, replayImg, maxAniso) {
+  function createWindowArtTexture(THREE, ch, replayImg, maxAniso, edition) {
     var w = 2048, h = 1280;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
@@ -615,21 +810,63 @@
     ctx.imageSmoothingQuality = "high";
 
     var bg = ctx.createLinearGradient(0, 0, w, h);
-    bg.addColorStop(0, "#121318");
-    bg.addColorStop(1, "#090a0d");
+    bg.addColorStop(0, "#121319");
+    bg.addColorStop(1, "#07080c");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    if (ch.index === 2 && replayImg && replayImg.complete && replayImg.naturalWidth > 0) {
-      ctx.drawImage(replayImg, 48, 104, w - 96, Math.round((w - 96) * (401 / 798)));
-      ctx.fillStyle = "rgba(8, 9, 12, 0.90)";
-      ctx.fillRect(0, h - 154, w, 154);
-      ctx.strokeStyle = "rgba(229, 188, 111, 0.42)";
+    if (ch.index === 1 && edition !== "platform") {
+      /* Serene obsidian-gold recessed sanctuary stage behind the 3D tech-particle 「工匠」 convergence */
+      var rg = ctx.createRadialGradient(w * 0.5, h * 0.50, 40, w * 0.5, h * 0.50, w * 0.55);
+      rg.addColorStop(0, "rgba(229, 188, 111, 0.20)");
+      rg.addColorStop(0.45, "rgba(137, 173, 200, 0.08)");
+      rg.addColorStop(1, "rgba(6, 7, 10, 0)");
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 0, w, h);
+
+      /* Precision architectural coordinate crosshairs */
+      ctx.strokeStyle = "rgba(229, 188, 111, 0.22)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(86, 86, w - 172, h - 172);
+      ctx.strokeStyle = "rgba(143, 180, 207, 0.16)";
+      ctx.beginPath();
+      ctx.moveTo(86, h * 0.5); ctx.lineTo(w - 86, h * 0.5);
+      ctx.moveTo(w * 0.5, 86); ctx.lineTo(w * 0.5, h - 86);
+      ctx.stroke();
+
+      /* Subtle horizon ticks along lower chamber floor */
+      for (var sx = 180; sx <= w - 180; sx += 120) {
+        ctx.strokeStyle = sx === Math.round(w / 2) ? "rgba(229, 188, 111, 0.45)" : "rgba(229, 188, 111, 0.16)";
+        ctx.beginPath();
+        ctx.moveTo(sx, h - 104);
+        ctx.lineTo(sx, h - 82);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(232, 198, 132, 0.52)";
+      ctx.font = "700 32px " + MONO_FONT;
+      fillTextInt(ctx, "01 / PAPERCRAFT SANCTUARY", 118, h - 84);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(155, 194, 222, 0.52)";
+      fillTextInt(ctx, "PORTFOLIO · 2026", w - 118, h - 84);
+      ctx.textAlign = "left";
+    } else if (ch.index === 2 && replayImg && replayImg.complete && replayImg.naturalWidth > 0) {
+      ctx.drawImage(replayImg, 48, 92, w - 96, Math.round((w - 96) * (401 / 798)));
+      ctx.fillStyle = "rgba(8, 9, 12, 0.92)";
+      ctx.fillRect(0, h - 160, w, 160);
+      ctx.strokeStyle = "rgba(229, 188, 111, 0.48)";
       ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(0, h - 154); ctx.lineTo(w, h - 154); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, h - 160); ctx.lineTo(w, h - 160); ctx.stroke();
       ctx.fillStyle = "#f2cf88";
-      ctx.font = "700 48px " + MONO_FONT;
-      fillTextInt(ctx, "trace_id = demo-route-01  ·  A: 429  →  B: 200  →  completed", 72, h - 60);
+      ctx.font = "700 46px " + MONO_FONT;
+      fillTextInt(ctx, "demo-route-01  ·  A: 429 → B: 200  ·  合成回放（非生产实况）", 68, h - 62);
+    } else if (ch.index === 2) {
+      /* Crisp fallback if poster image is still decoding */
+      ctx.fillStyle = "#f2cf88";
+      ctx.font = "700 56px " + MONO_FONT;
+      fillTextInt(ctx, "02 / 429 SYNTHETIC REPLAY · demo-route-01", 92, 220);
+      ctx.fillStyle = "#e8e0d0";
+      ctx.font = "500 58px " + SANS_FONT;
+      fillTextInt(ctx, "通道 A 返回 429 → 切至通道 B 返回 200（非生产实况）", 92, 420);
     } else if (ch.index === 1) {
       ctx.fillStyle = "#f4ebd8";
       ctx.font = "700 52px " + MONO_FONT;
@@ -674,7 +911,7 @@
       fillTextInt(ctx, "短冷却结束 15 秒：状态 recovering，可参选但未拿满；30 秒拿满 0.15", 96, 912);
       ctx.fillStyle = "#9aa7b6";
       ctx.font = "400 44px " + SANS_FONT;
-      fillTextInt(ctx, "点击进入交互式「输入 → 步骤 → 结果」三步走读", 96, 1072);
+      fillTextInt(ctx, "点击纸雕进入交互式「输入 → 步骤 → 结果」三步走读", 96, 1072);
     } else if (ch.index === 4) {
       ctx.fillStyle = "#e5bc6f";
       ctx.font = "700 46px " + MONO_FONT;
@@ -864,8 +1101,546 @@
     return geo;
   }
 
+  /* ---------- Original 5-Layer Extruded Cut-Out Architectural Papercraft Pop-Up ---------- */
+  function createCutoutWallGeo(THREE, outerPts, holes, depth, bevel) {
+    var shape = new THREE.Shape();
+    shape.moveTo(outerPts[0][0], outerPts[0][1]);
+    for (var i = 1; i < outerPts.length; i++) {
+      shape.lineTo(outerPts[i][0], outerPts[i][1]);
+    }
+    shape.closePath();
+
+    (holes || []).forEach(function (h) {
+      var p = new THREE.Path();
+      /* Clockwise hole winding inside counter-clockwise outer shape */
+      p.moveTo(h[0], h[1]);
+      p.lineTo(h[0], h[3]);
+      p.lineTo(h[2], h[3]);
+      p.lineTo(h[2], h[1]);
+      p.closePath();
+      shape.holes.push(p);
+    });
+
+    var geo = new THREE.ExtrudeGeometry(shape, {
+      depth: depth,
+      bevelEnabled: Boolean(bevel),
+      bevelThickness: bevel || 0,
+      bevelSize: bevel || 0,
+      bevelSegments: 2,
+      curveSegments: 6
+    });
+    geo.translate(0, 0, -depth * 0.5);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  function buildPapercraftSculpture(THREE, goldFoilMat, artMat) {
+    var pivot = new THREE.Group();
+    var hitTargets = [];
+
+    /* Tactile archival cardstock materials with graduated warmth across depth layers */
+    var cardFrontMat = new THREE.MeshStandardMaterial({ color: 0xf5efe2, roughness: 0.86, metalness: 0.02, envMapIntensity: 0.42 });
+    var cardMidMat = new THREE.MeshStandardMaterial({ color: 0xebe1ce, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.36 });
+    var cardInnerMat = new THREE.MeshStandardMaterial({ color: 0xdfd3bc, roughness: 0.88, metalness: 0.03, envMapIntensity: 0.34 });
+    var cardBackMat = new THREE.MeshStandardMaterial({ color: 0x22201d, roughness: 0.78, metalness: 0.14, envMapIntensity: 0.65 });
+    var bezelMat = new THREE.MeshStandardMaterial({ color: 0x15161b, roughness: 0.42, metalness: 0.36, envMapIntensity: 0.95 });
+
+    /* Layer 1 (Front Stepped Proscenium Frame, z = +0.52): central aperture + twin vertical light-slits + stepped crown slots */
+    var layer1Group = new THREE.Group();
+    layer1Group.position.set(0, 0, 0.52);
+    pivot.add(layer1Group);
+
+    var l1Outer = [
+      [-1.20, 0], [1.20, 0], [1.20, 1.44], [0.76, 1.44],
+      [0.68, 1.62], [-0.68, 1.62], [-0.76, 1.44], [-1.20, 1.44]
+    ];
+    var l1Holes = [
+      [-0.76, 0.24, 0.76, 1.24],
+      [-1.04, 0.18, -0.88, 1.30],
+      [0.88, 0.18, 1.04, 1.30],
+      [-0.56, 1.38, -0.28, 1.48],
+      [-0.14, 1.38, 0.14, 1.48],
+      [0.28, 1.38, 0.56, 1.48]
+    ];
+    var layer1Mesh = new THREE.Mesh(createCutoutWallGeo(THREE, l1Outer, l1Holes, 0.024, 0.0035), cardFrontMat);
+    layer1Mesh.castShadow = true;
+    layer1Mesh.receiveShadow = true;
+    layer1Mesh.name = "popup-window";
+    layer1Group.add(layer1Mesh);
+    hitTargets.push(layer1Mesh);
+
+    /* Delicate brushed champagne-gold inlaid rim accents on Layer 1 aperture & crown */
+    var l1TopBar = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.018, 0.034), goldFoilMat);
+    l1TopBar.position.set(0, 1.248, 0.002);
+    layer1Group.add(l1TopBar);
+    var l1BotBar = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.018, 0.034), goldFoilMat);
+    l1BotBar.position.set(0, 0.232, 0.002);
+    layer1Group.add(l1BotBar);
+    var l1Crest = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.022, 0.034), goldFoilMat);
+    l1Crest.position.set(0, 1.624, 0.002);
+    layer1Group.add(l1Crest);
+
+    /* Layer 2 (Asymmetric V-Folded Horizontal Louver Wings + Crown Tie-Beam, z = +0.28) */
+    var layer2Group = new THREE.Group();
+    layer2Group.position.set(0, 0, 0.28);
+    pivot.add(layer2Group);
+
+    var leftWingPivot = new THREE.Group();
+    leftWingPivot.position.set(-1.14, 0, 0);
+    layer2Group.add(leftWingPivot);
+    var lwGeo = createCutoutWallGeo(
+      THREE,
+      [[0, 0], [0.58, 0], [0.58, 1.38], [0, 1.44]],
+      [[0.11, 0.20, 0.46, 0.44], [0.11, 0.58, 0.46, 0.82], [0.11, 0.96, 0.46, 1.20]],
+      0.019, 0.0028
+    );
+    var leftWing = new THREE.Mesh(lwGeo, cardMidMat);
+    leftWing.castShadow = true;
+    leftWing.receiveShadow = true;
+    leftWing.name = "popup-window";
+    leftWingPivot.add(leftWing);
+    hitTargets.push(leftWing);
+
+    var rightWingPivot = new THREE.Group();
+    rightWingPivot.position.set(1.14, 0, 0);
+    layer2Group.add(rightWingPivot);
+    var rwGeo = createCutoutWallGeo(
+      THREE,
+      [[-0.58, 0], [0, 0], [0, 1.44], [-0.58, 1.38]],
+      [[-0.46, 0.20, -0.11, 0.44], [-0.46, 0.58, -0.11, 0.82], [-0.46, 0.96, -0.11, 1.20]],
+      0.019, 0.0028
+    );
+    var rightWing = new THREE.Mesh(rwGeo, cardMidMat);
+    rightWing.castShadow = true;
+    rightWing.receiveShadow = true;
+    rightWing.name = "popup-window";
+    rightWingPivot.add(rightWing);
+    hitTargets.push(rightWing);
+
+    /* Layer 2 upper stepped lintel bridge connecting the two wings */
+    var l2Bridge = new THREE.Mesh(
+      createCutoutWallGeo(
+        THREE,
+        [[-1.08, 1.26], [1.08, 1.26], [1.08, 1.48], [-1.08, 1.48]],
+        [[-0.64, 1.33, -0.16, 1.42], [0.16, 1.33, 0.64, 1.42]],
+        0.018, 0.0025
+      ),
+      cardMidMat
+    );
+    l2Bridge.castShadow = true;
+    l2Bridge.receiveShadow = true;
+    layer2Group.add(l2Bridge);
+
+    /* Layer 3 (Central Sculpted Chamber Frame + Recessed Interactive Content Pane, z = +0.02) */
+    var layer3Group = new THREE.Group();
+    layer3Group.position.set(0, 0, 0.02);
+    pivot.add(layer3Group);
+
+    var l3Mesh = new THREE.Mesh(
+      createCutoutWallGeo(
+        THREE,
+        [[-1.14, 0], [1.14, 0], [1.14, 1.48], [-1.14, 1.48]],
+        [[-0.80, 0.22, 0.80, 1.24], [-1.03, 0.24, -0.90, 1.24], [0.90, 0.24, 1.03, 1.24]],
+        0.024, 0.003
+      ),
+      cardInnerMat
+    );
+    l3Mesh.castShadow = true;
+    l3Mesh.receiveShadow = true;
+    l3Mesh.name = "popup-window";
+    layer3Group.add(l3Mesh);
+    hitTargets.push(l3Mesh);
+
+    /* Obsidian recessed optical bezel around aperture inside Layer 3 */
+    var l3Bezel = new THREE.Mesh(
+      createCutoutWallGeo(
+        THREE,
+        [[-0.84, 0.19], [0.84, 0.19], [0.84, 1.27], [-0.84, 1.27]],
+        [[-0.79, 0.23, 0.79, 1.23]],
+        0.032, 0.0025
+      ),
+      bezelMat
+    );
+    l3Bezel.position.z = -0.008;
+    l3Bezel.castShadow = true;
+    layer3Group.add(l3Bezel);
+
+    /* High-DPI Aperture Display Pane (Chapter 01 sanctuary / Chapter 02 live 429 VideoTexture / Ch 03-04 art) */
+    var popupArt = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 1.02), artMat);
+    popupArt.position.set(0, 0.73, -0.028);
+    popupArt.name = "popup-window";
+    layer3Group.add(popupArt);
+    hitTargets.push(popupArt);
+
+    /* Layer 4 (Rear Backlit Perforated Silhouette Backdrop, z = -0.26) */
+    var layer4Group = new THREE.Group();
+    layer4Group.position.set(0, 0, -0.26);
+    pivot.add(layer4Group);
+
+    var l4Mesh = new THREE.Mesh(
+      createCutoutWallGeo(
+        THREE,
+        [[-1.08, 0], [1.08, 0], [1.08, 1.38], [-1.08, 1.38]],
+        [
+          [-0.86, 0.18, -0.70, 1.22],
+          [-0.46, 0.18, -0.30, 1.22],
+          [-0.08, 0.18, 0.08, 1.22],
+          [0.30, 0.18, 0.46, 1.22],
+          [0.70, 0.18, 0.86, 1.22]
+        ],
+        0.018, 0.002
+      ),
+      cardBackMat
+    );
+    l4Mesh.castShadow = true;
+    l4Mesh.receiveShadow = true;
+    layer4Group.add(l4Mesh);
+
+    /* Internal chamber backlight shining forward through Layer 4's vertical slits into the layered papercraft */
+    var chamberLight = new THREE.PointLight(0xffcf82, 0, 4.6, 1.6);
+    chamberLight.position.set(0, 0.78, -0.44);
+    pivot.add(chamberLight);
+
+    /* Layer 5 (Folded Paper V-Gusset Side Buttresses & Slotted Accordion Floor Rails) */
+    var gussetGroup = new THREE.Group();
+    pivot.add(gussetGroup);
+    var gussetGeo = createCutoutWallGeo(
+      THREE,
+      [[-0.24, 0], [0.52, 0], [0.36, 0.62], [-0.14, 0.68]],
+      [[0.02, 0.12, 0.24, 0.40]],
+      0.014, 0.002
+    );
+    [-1.08, 1.08].forEach(function (gx) {
+      var strut = new THREE.Mesh(gussetGeo, cardMidMat);
+      strut.rotation.y = Math.PI / 2;
+      strut.position.set(gx, 0, 0.14);
+      strut.castShadow = true;
+      strut.receiveShadow = true;
+      gussetGroup.add(strut);
+    });
+    /* Slotted ivory base footing strip with brass micro-pins */
+    var baseRail = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.016, 0.84), cardInnerMat);
+    baseRail.position.set(0, 0.008, 0.14);
+    baseRail.receiveShadow = true;
+    gussetGroup.add(baseRail);
+
+    var foldState = 0;
+    function setFold(ratio) {
+      var f = Math.max(0, Math.min(1, ratio));
+      foldState = f;
+      /* Real accordion Z-expansion as the pop-up rises off the flat page */
+      var depthScale = 0.06 + 0.94 * f;
+      layer1Group.position.z = 0.52 * depthScale;
+      layer2Group.position.z = 0.28 * depthScale;
+      layer3Group.position.z = 0.02 * depthScale;
+      layer4Group.position.z = -0.26 * depthScale;
+      leftWingPivot.rotation.y = 0.20 * f;
+      rightWingPivot.rotation.y = -0.20 * f;
+      gussetGroup.scale.z = depthScale;
+      gussetGroup.scale.y = Math.max(0.05, f);
+    }
+
+    function updateLight(elapsed, chIdx, active) {
+      if (!active) {
+        chamberLight.intensity = 0;
+        return;
+      }
+      var targetColor = (chIdx === 3 || chIdx === 4) ? 0x9ec7e2 : 0xffd185;
+      chamberLight.color.lerp(new THREE.Color(targetColor), 0.08);
+      var breathe = 1.25 + 0.28 * Math.sin(elapsed * 1.15);
+      chamberLight.intensity = breathe * foldState;
+    }
+
+    setFold(0);
+    return {
+      pivot: pivot,
+      popupArt: popupArt,
+      hitTargets: hitTargets,
+      setFold: setFold,
+      updateLight: updateLight
+    };
+  }
+
+  /* ---------- 3D Tech-Particle Convergence Forming 「工匠」 Inside the Unfolded Papercraft ---------- */
+  function buildCraftsmanParticles(THREE, gsap) {
+    var group = new THREE.Group();
+    group.visible = false;
+
+    /* Sample crisp stroke + edge points of 「工匠」 after fonts are ready */
+    var cw = 640, ch = 300;
+    var scan = document.createElement("canvas");
+    scan.width = cw; scan.height = ch;
+    var sctx = scan.getContext("2d");
+    sctx.clearRect(0, 0, cw, ch);
+    sctx.fillStyle = "#ffffff";
+    sctx.font = "900 228px " + SANS_FONT;
+    sctx.textAlign = "center";
+    sctx.textBaseline = "middle";
+    sctx.fillText("工匠", cw / 2, ch / 2 + 8);
+    var img = sctx.getImageData(0, 0, cw, ch).data;
+
+    var rawPts = [];
+    var step = 3;
+    for (var y = 6; y < ch - 6; y += step) {
+      for (var x = 6; x < cw - 6; x += step) {
+        var a = img[(y * cw + x) * 4 + 3];
+        if (a < 130) continue;
+        var aL = img[(y * cw + (x - step)) * 4 + 3];
+        var aR = img[(y * cw + (x + step)) * 4 + 3];
+        var aU = img[((y - step) * cw + x) * 4 + 3];
+        var aD = img[((y + step) * cw + x) * 4 + 3];
+        var isEdge = (aL < 95 || aR < 95 || aU < 95 || aD < 95);
+        rawPts.push({ x: x, y: y, isEdge: isEdge });
+      }
+    }
+
+    /* Rich, solid-stroke glyph sampling (~2250 crisp gold core + titanium rim particles) */
+    var edgePts = rawPts.filter(function (p) { return p.isEdge; });
+    var fillPts = rawPts.filter(function (p) { return !p.isEdge; });
+    var maxFill = Math.max(1150, 2250 - edgePts.length);
+    var stride = fillPts.length > maxFill ? fillPts.length / maxFill : 1;
+    var glyphPts = edgePts.slice();
+    for (var fi = 0; fi < fillPts.length; fi += stride) {
+      glyphPts.push(fillPts[Math.floor(fi)]);
+    }
+
+    var escortCount = 86;
+    var totalCount = glyphPts.length + escortCount;
+    var targets = new Float32Array(totalCount * 3);
+    var starts = new Float32Array(totalCount * 3);
+    var positions = new Float32Array(totalCount * 3);
+    var colors = new Float32Array(totalCount * 3);
+    var orders = new Float32Array(totalCount);
+    var seeds = new Float32Array(totalCount * 4);
+
+    var seedN = 8821;
+    function rnd() {
+      seedN = (seedN * 1664525 + 1013904223) % 4294967296;
+      return seedN / 4294967296;
+    }
+
+    var goldA = new THREE.Color(0xfce39e);
+    var goldB = new THREE.Color(0xe5b75f);
+    var titaniumA = new THREE.Color(0xbce0f7);
+    var titaniumB = new THREE.Color(0x8bb9d9);
+    var tmpColor = new THREE.Color();
+
+    for (var i = 0; i < totalCount; i++) {
+      var isEscort = i >= glyphPts.length;
+      var tx, ty, tz, ord, edgeFlag = false;
+      if (!isEscort) {
+        var gp = glyphPts[i];
+        edgeFlag = gp.isEdge;
+        tx = ((gp.x - cw * 0.5) / (cw * 0.5)) * 0.68;
+        ty = 0.78 + ((ch * 0.5 - gp.y) / (ch * 0.5)) * 0.31;
+        tz = 0.29 + (edgeFlag ? 0.036 : 0.0) + (rnd() - 0.5) * 0.018;
+        /* Left char 「工」 writes 0.00 -> 0.48, right char 「匠」 writes 0.40 -> 0.94 */
+        if (tx < 0) {
+          ord = ((tx + 0.68) / 0.68) * 0.38 + ((1.09 - ty) / 0.62) * 0.10;
+        } else {
+          ord = 0.42 + (tx / 0.68) * 0.38 + ((1.09 - ty) / 0.62) * 0.14;
+        }
+        ord = Math.max(0, Math.min(0.95, ord));
+      } else {
+        var ang = rnd() * Math.PI * 2;
+        var rad = 0.68 + rnd() * 0.38;
+        tx = Math.cos(ang) * rad * 1.16;
+        ty = 0.76 + Math.sin(ang) * rad * 0.56;
+        tz = 0.18 + (rnd() - 0.5) * 0.38;
+        ord = rnd();
+      }
+      targets[i * 3] = tx;
+      targets[i * 3 + 1] = ty;
+      targets[i * 3 + 2] = tz;
+      orders[i] = ord;
+
+      /* Scattered starting cloud drifting inside the papercraft chamber & lamp volume */
+      var sa = rnd() * Math.PI * 2;
+      var sr = 0.55 + rnd() * 1.15;
+      starts[i * 3] = tx * 0.35 + Math.cos(sa) * sr;
+      starts[i * 3 + 1] = 0.22 + rnd() * 1.38;
+      starts[i * 3 + 2] = 0.12 + (rnd() - 0.35) * 0.95;
+
+      positions[i * 3] = starts[i * 3];
+      positions[i * 3 + 1] = starts[i * 3 + 1];
+      positions[i * 3 + 2] = starts[i * 3 + 2];
+
+      seeds[i * 4] = rnd() * Math.PI * 2;
+      seeds[i * 4 + 1] = 0.65 + rnd() * 0.85;
+      seeds[i * 4 + 2] = (rnd() - 0.5) * 2;
+      seeds[i * 4 + 3] = isEscort ? 1 : (edgeFlag ? 2 : 0);
+
+      if (isEscort) {
+        tmpColor.copy(rnd() < 0.62 ? goldB : titaniumB);
+      } else if (edgeFlag) {
+        tmpColor.copy(rnd() < 0.58 ? titaniumA : goldA);
+      } else {
+        tmpColor.copy(goldA).lerp(goldB, rnd() * 0.65);
+      }
+      colors[i * 3] = tmpColor.r;
+      colors[i * 3 + 1] = tmpColor.g;
+      colors[i * 3 + 2] = tmpColor.b;
+    }
+
+    /* Crisp tight radial pinpoint sprite so 「工匠」 reads razor-clear, never as blurry blobs */
+    var dotC = document.createElement("canvas");
+    dotC.width = dotC.height = 64;
+    var dctx = dotC.getContext("2d");
+    var dgrad = dctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    dgrad.addColorStop(0.0, "rgba(255, 254, 248, 1.0)");
+    dgrad.addColorStop(0.28, "rgba(255, 246, 224, 0.95)");
+    dgrad.addColorStop(0.55, "rgba(255, 232, 185, 0.28)");
+    dgrad.addColorStop(1.0, "rgba(255, 220, 165, 0.0)");
+    dctx.fillStyle = dgrad;
+    dctx.fillRect(0, 0, 64, 64);
+
+    var ptsGeo = new THREE.BufferGeometry();
+    ptsGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    ptsGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    var ptsMat = new THREE.PointsMaterial({
+      size: 0.046,
+      map: new THREE.CanvasTexture(dotC),
+      vertexColors: true,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    var points = new THREE.Points(ptsGeo, ptsMat);
+    points.frustumCulled = false;
+    group.add(points);
+
+    /* Delicate tech filaments tracing glyph contour connections during convergence */
+    var pairIdx = [];
+    var maxPairs = 340;
+    var edgeLimit = Math.min(edgePts.length, glyphPts.length);
+    for (var a = 0; a < edgeLimit && pairIdx.length < maxPairs * 2; a += 2) {
+      var ax = targets[a * 3], ay = targets[a * 3 + 1];
+      var bestB = -1, bestD = 0.095;
+      for (var b = a + 1; b < Math.min(edgeLimit, a + 28); b++) {
+        var d = Math.hypot(targets[b * 3] - ax, targets[b * 3 + 1] - ay);
+        if (d > 0.018 && d < bestD) { bestD = d; bestB = b; }
+      }
+      if (bestB >= 0) { pairIdx.push(a, bestB); }
+    }
+    var linePositions = new Float32Array(pairIdx.length * 3);
+    var lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute("position", new THREE.BufferAttribute(linePositions, 3));
+    var lineMat = new THREE.LineBasicMaterial({
+      color: 0xb7d9f2,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+    var lines = new THREE.LineSegments(lineGeo, lineMat);
+    lines.frustumCulled = false;
+    group.add(lines);
+
+    var sigState = { progress: 0, opacity: 0, phase: "hidden" };
+    var sigTween = null;
+
+    function update(elapsed) {
+      if (!group.visible) return;
+      var prog = sigState.progress;
+      ptsMat.opacity = sigState.opacity;
+
+      /* Filaments peak cleanly during active convergence (0.2..0.85), then settle into quiet architectural outline */
+      var linePeak = Math.sin(Math.min(1, prog) * Math.PI);
+      lineMat.opacity = sigState.opacity * (0.11 + 0.30 * linePeak);
+
+      for (var i = 0; i < totalCount; i++) {
+        var ix = i * 3;
+        var kind = seeds[i * 4 + 3];
+        var ph = seeds[i * 4];
+        var spd = seeds[i * 4 + 1];
+        var swirlSign = seeds[i * 4 + 2];
+
+        if (kind === 1) {
+          /* Sparse orbiting escort motes gently circling formed 「工匠」 */
+          var ang = ph + elapsed * 0.24 * spd;
+          var rx = 0.88 + 0.14 * Math.sin(ph * 2.1);
+          var ry = 0.44 + 0.08 * Math.cos(ph * 1.7);
+          positions[ix] = Math.cos(ang) * rx;
+          positions[ix + 1] = 0.76 + Math.sin(ang) * ry;
+          positions[ix + 2] = 0.24 + Math.sin(ang * 1.6) * 0.18;
+          continue;
+        }
+
+        /* Staggered smooth write-in per stroke order */
+        var ord = orders[i];
+        var localP = Math.max(0, Math.min(1, (prog * 1.48 - ord * 0.50) / 0.56));
+        /* Cubic ease-out with subtle helical convergence swirl */
+        var ease = 1 - Math.pow(1 - localP, 3);
+        var swirl = (1 - ease) * Math.sin(localP * Math.PI) * 0.16 * swirlSign;
+        var breatheX = ease * Math.sin(elapsed * 1.25 * spd + ph) * 0.0028;
+        var breatheY = ease * Math.cos(elapsed * 1.05 * spd + ph) * 0.0028;
+
+        positions[ix] = starts[ix] + (targets[ix] - starts[ix]) * ease + swirl + breatheX;
+        positions[ix + 1] = starts[ix + 1] + (targets[ix + 1] - starts[ix + 1]) * ease + Math.abs(swirl) * 0.42 + breatheY;
+        positions[ix + 2] = starts[ix + 2] + (targets[ix + 2] - starts[ix + 2]) * ease + Math.sin(localP * Math.PI) * 0.09;
+      }
+      ptsGeo.attributes.position.needsUpdate = true;
+
+      for (var k = 0; k < pairIdx.length; k++) {
+        var pid = pairIdx[k] * 3;
+        var lid = k * 3;
+        linePositions[lid] = positions[pid];
+        linePositions[lid + 1] = positions[pid + 1];
+        linePositions[lid + 2] = positions[pid + 2];
+      }
+      lineGeo.attributes.position.needsUpdate = true;
+    }
+
+    function play(instant) {
+      if (sigTween) { sigTween.kill(); sigTween = null; }
+      group.visible = true;
+      if (instant || !gsap) {
+        sigState.progress = 1;
+        sigState.opacity = 0.96;
+        sigState.phase = "formed";
+        update(performance.now() * 0.001);
+        return;
+      }
+      sigState.progress = 0;
+      sigState.opacity = 0;
+      sigState.phase = "assembling";
+      sigTween = gsap.timeline({
+        onComplete: function () {
+          sigState.progress = 1;
+          sigState.opacity = 0.96;
+          sigState.phase = "formed";
+          sigTween = null;
+        }
+      });
+      sigTween.to(sigState, { opacity: 0.98, duration: 0.42, ease: "power2.out" }, 0)
+        .to(sigState, { progress: 1, duration: 2.15, ease: "power2.inOut" }, 0.04);
+    }
+
+    function hide() {
+      if (sigTween) { sigTween.kill(); sigTween = null; }
+      sigState.progress = 0;
+      sigState.opacity = 0;
+      sigState.phase = "hidden";
+      group.visible = false;
+    }
+
+    return {
+      group: group,
+      play: play,
+      hide: hide,
+      update: update,
+      getState: function () { return sigState.phase; },
+      dispose: function () {
+        if (sigTween) { sigTween.kill(); sigTween = null; }
+      }
+    };
+  }
+
   export function createBook(THREE, replayImg, ui) {
     const { webglHost, stageShell, markInteracted, syncUI, goToChapter, enterDeepScene } = ui;
+    const edition = ui.edition === "platform" ? "platform" : "portfolio";
+    const activeChapters = edition === "platform" ? CHAPTERS : PORTFOLIO_CHAPTERS;
     const gsap = window.gsap;
     let activeTween;
     var w = webglHost.clientWidth || 960;
@@ -875,15 +1650,15 @@
     scene.background = new THREE.Color(0x060608);
     scene.fog = new THREE.FogExp2(0x060608, 0.032);
 
-    var camera = new THREE.PerspectiveCamera(33, w / h, 0.1, 60);
-    var camDefaultPos = { x: 0, y: 5.75, z: 6.15 };
-    var camDefaultTarget = { x: 0, y: 0.24, z: -0.05 };
-    var camClosedPos = { x: 0.06, y: 5.65, z: 6.42 };
-    var camClosedTarget = { x: -0.24, y: 0.54, z: -0.32 };
+    var camera = new THREE.PerspectiveCamera(32, w / h, 0.1, 60);
+    var camDefaultPos = edition === "portfolio" ? { x: 0, y: 5.58, z: 5.96 } : { x: 0, y: 5.75, z: 6.15 };
+    var camDefaultTarget = edition === "portfolio" ? { x: 0, y: 0.46, z: -0.20 } : { x: 0, y: 0.24, z: -0.05 };
+    var camClosedPos = edition === "portfolio" ? { x: 0.08, y: 5.56, z: 6.24 } : { x: 0.06, y: 5.65, z: 6.42 };
+    var camClosedTarget = edition === "portfolio" ? { x: -0.24, y: 0.64, z: -0.36 } : { x: -0.24, y: 0.54, z: -0.32 };
     var camState = {
       px: camClosedPos.x, py: camClosedPos.y, pz: camClosedPos.z,
       tx: camClosedTarget.x, ty: camClosedTarget.y, tz: camClosedTarget.z,
-      fov: 33
+      fov: 32
     };
     camera.position.set(camState.px, camState.py, camState.pz);
     camera.lookAt(camState.tx, camState.ty, camState.tz);
@@ -910,8 +1685,9 @@
     var hemi = new THREE.HemisphereLight(0xded2be, 0x0b0a0c, 0.22);
     scene.add(hemi);
 
-    var keySpot = new THREE.SpotLight(0xffda9e, 3.9, 26, Math.PI * 0.26, 0.74, 1.06);
-    keySpot.position.set(-1.60, 2.08, -1.16);
+    var keySpot = new THREE.SpotLight(0xffda9e, 3.9, 26, Math.PI * 0.27, 0.72, 1.04);
+    var defaultSpotPos = new THREE.Vector3(-1.60, 2.08, -1.16);
+    keySpot.position.copy(defaultSpotPos);
     var defaultSpotTarget = new THREE.Vector3(0.18, 0.22, 0.12);
     keySpot.target.position.copy(defaultSpotTarget);
     keySpot.castShadow = true;
@@ -1028,17 +1804,19 @@
     scene.fog.color.copy(scene.background);
 
     /* Pre-generate closed-cover textures immediately; defer interior chapter spreads until needed */
-    var coverMaps = createCoverTextures(THREE, maxAniso);
-    var endpaperTex = createEndpaperTexture(THREE, maxAniso);
+    var coverMaps = createCoverTextures(THREE, maxAniso, edition);
+    var endpaperTex = createEndpaperTexture(THREE, maxAniso, edition);
     var pageEdgeTex = createPageEdgeTexture(THREE, maxAniso);
+    var leftPaperSheetTex = createLeftPaperSheetTexture(THREE, maxAniso);
     var leftTexes = {};
     var rightTexes = {};
     var winTexes = {};
+    var ch2VideoTex = null;
     function prepareChapter(ci) {
       if (leftTexes[ci]) return;
-      leftTexes[ci] = createLeftPageTexture(THREE, CHAPTERS[ci], maxAniso);
-      rightTexes[ci] = createRightPageTexture(THREE, CHAPTERS[ci], maxAniso);
-      winTexes[ci] = createWindowArtTexture(THREE, CHAPTERS[ci], replayImg, maxAniso);
+      leftTexes[ci] = createLeftPageTexture(THREE, activeChapters[ci], maxAniso);
+      rightTexes[ci] = createRightPageTexture(THREE, activeChapters[ci], maxAniso, edition);
+      winTexes[ci] = createWindowArtTexture(THREE, activeChapters[ci], replayImg, maxAniso, edition);
     }
     if (replayImg) prepareChapter(1);
 
@@ -1297,58 +2075,70 @@
     turnShadowMesh.position.set(0, COVER_T + BLOCK_T + 0.038, 0);
     bookGroup.add(turnShadowMesh);
 
-    /* ---------- 3D Beveled Pop-Up Viewing Window Standing on Right Page ---------- */
-    var popupPivot = new THREE.Group();
-    popupPivot.position.set(PAGE_W / 2 + 0.04, COVER_T + BLOCK_T + 0.036, 0.16);
+    /* ---------- Original 5-Layer Extruded Cut-Out Architectural Papercraft Standing on Right Page ---------- */
+    var artMat = new THREE.MeshStandardMaterial({
+      map: winTexes[1] || null,
+      roughness: 0.42,
+      metalness: 0.05,
+      emissive: new THREE.Color(0x141210),
+      emissiveIntensity: 0.22,
+      envMapIntensity: 0.45
+    });
+    var papercraft = buildPapercraftSculpture(THREE, goldFoilMat, artMat);
+    var popupPivot = papercraft.pivot;
+    popupPivot.position.set(PAGE_W / 2 + 0.04, COVER_T + BLOCK_T + 0.028, -0.22);
     popupPivot.visible = false;
+    popupPivot.rotation.x = -Math.PI / 2;
     bookGroup.add(popupPivot);
 
-    var winW = 2.18, winH = 1.40;
-    var paperFrameMat = new THREE.MeshStandardMaterial({ color: 0xf4eee2, roughness: 0.84, metalness: 0.02, envMapIntensity: 0.35 });
-    var innerRimMat = new THREE.MeshStandardMaterial({ color: 0x1c1b1f, roughness: 0.44, metalness: 0.32, envMapIntensity: 0.95 });
-    var artMat = new THREE.MeshStandardMaterial({ map: winTexes[1] || null, roughness: 0.42, metalness: 0.06, envMapIntensity: 0.55 });
+    /* 3D Tech-Particle Convergence Forming 「工匠」 (portfolio opening edition only; triggers after opening!) */
+    var craftsmanSig = edition === "portfolio" ? buildCraftsmanParticles(THREE, gsap) : null;
+    if (craftsmanSig) {
+      popupPivot.add(craftsmanSig.group);
+    }
 
-    /* Beveled stepped ivory card frame */
-    var popupBackGeo = createRoundedRectGeo(THREE, winW + 0.24, winH + 0.22, 0.048, 0.04, 0.008);
-    popupBackGeo.rotateX(Math.PI / 2);
-    var popupBackFrame = new THREE.Mesh(popupBackGeo, paperFrameMat);
-    popupBackFrame.position.set(0, (winH + 0.22) / 2, -0.038);
-    popupBackFrame.castShadow = true;
-    popupBackFrame.receiveShadow = true;
-    popupBackFrame.name = "popup-window";
-    popupPivot.add(popupBackFrame);
+    function ensureChapter2VideoTexture() {
+      if (ch2VideoTex || !ui.replayVideo) return ch2VideoTex;
+      try {
+        var vt = new THREE.VideoTexture(ui.replayVideo);
+        vt.encoding = THREE.sRGBEncoding;
+        vt.minFilter = THREE.LinearFilter;
+        vt.magFilter = THREE.LinearFilter;
+        vt.generateMipmaps = false;
+        ch2VideoTex = vt;
+      } catch (e) {
+        ch2VideoTex = null;
+      }
+      return ch2VideoTex;
+    }
 
-    /* Beveled obsidian inner viewing bezel */
-    var popupRimGeo = createRoundedRectGeo(THREE, winW + 0.09, winH + 0.09, 0.052, 0.025, 0.006);
-    popupRimGeo.rotateX(Math.PI / 2);
-    var popupRim = new THREE.Mesh(popupRimGeo, innerRimMat);
-    popupRim.position.set(0, (winH + 0.22) / 2, 0.004);
-    popupRim.castShadow = true;
-    popupRim.name = "popup-window";
-    popupPivot.add(popupRim);
+    function syncChapter2Media(chIdx) {
+      var vid = ui.replayVideo;
+      if (!vid) return;
+      if (chIdx === 2) {
+        vid.muted = true;
+        vid.loop = true;
+        var p = vid.play();
+        if (p && typeof p.catch === "function") p.catch(function () {});
+        ensureChapter2VideoTexture();
+      } else if (!ui.inDeepScene) {
+        try { vid.pause(); } catch (e) {}
+      }
+    }
 
-    /* High-DPI 2048x1280 aperture screen */
-    var popupArt = new THREE.Mesh(new THREE.PlaneGeometry(winW - 0.02, winH - 0.02), artMat);
-    popupArt.position.set(0, (winH + 0.22) / 2, 0.034);
-    popupArt.name = "popup-window";
-    popupPivot.add(popupArt);
-
-    /* Machined champagne-gold top crest bar (replaces old orange terracotta strip) */
-    var accentStrip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.68, 0.036, 0.058),
-      goldFoilMat
-    );
-    accentStrip.position.set(0, winH + 0.224, 0.006);
-    popupPivot.add(accentStrip);
-
-    popupPivot.rotation.x = -Math.PI / 2;
-
-    /* ---------- Raycaster for Clicking Cover & 3D Viewing Window ---------- */
+    /* ---------- Raycaster + Smooth Interactive 3D Drag-Orbit ---------- */
     var raycaster = new THREE.Raycaster();
     var pointer = new THREE.Vector2(-9, -9);
     var hoveringWindow = false;
     var hoveringCover = false;
     var pullTiltExtra = 0;
+    var orbitYaw = 0, targetOrbitYaw = 0;
+    var orbitPitch = 0, targetOrbitPitch = 0;
+    var orbitDragging = false;
+    var dragMoved = false;
+    var dragStartX = 0, dragStartY = 0;
+    var dragOriginYaw = 0, dragOriginPitch = 0;
+    var suppressNextClick = false;
 
     function updatePointer(ev) {
       var rect = renderer.domElement.getBoundingClientRect();
@@ -1356,40 +2146,68 @@
       pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
     }
 
+    renderer.domElement.addEventListener("pointerdown", function (ev) {
+      if (ev.button !== 0 || ui.isTransitioning || ui.inDeepScene || entranceRig.active) return;
+      markInteracted();
+      orbitDragging = true;
+      dragMoved = false;
+      dragStartX = ev.clientX;
+      dragStartY = ev.clientY;
+      dragOriginYaw = targetOrbitYaw;
+      dragOriginPitch = targetOrbitPitch;
+      try { renderer.domElement.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+
     renderer.domElement.addEventListener("pointermove", function (ev) {
       markInteracted();
-      if (ui.isTransitioning || ui.inDeepScene) return;
+      if (ui.isTransitioning || ui.inDeepScene || entranceRig.active) return;
+      if (orbitDragging) {
+        var dx = ev.clientX - dragStartX;
+        var dy = ev.clientY - dragStartY;
+        if (Math.hypot(dx, dy) > 7) dragMoved = true;
+        if (dragMoved) {
+          targetOrbitYaw = Math.max(-0.56, Math.min(0.56, dragOriginYaw - dx * 0.0036));
+          targetOrbitPitch = Math.max(-0.18, Math.min(0.22, dragOriginPitch + dy * 0.0024));
+          webglHost.style.cursor = "grabbing";
+          return;
+        }
+      }
       updatePointer(ev);
       raycaster.setFromCamera(pointer, camera);
       if (ui.currentChapter === 0) {
         var hitsC = raycaster.intersectObjects(coverHitTargets, false);
         hoveringCover = hitsC.length > 0;
         hoveringWindow = false;
-        webglHost.style.cursor = hoveringCover ? "pointer" : "default";
+        webglHost.style.cursor = hoveringCover ? "pointer" : "grab";
       } else {
-        var hitsW = raycaster.intersectObjects([popupBackFrame, popupRim, popupArt], false);
+        var hitsW = raycaster.intersectObjects(papercraft.hitTargets, false);
         hoveringWindow = hitsW.length > 0;
         hoveringCover = false;
-        webglHost.style.cursor = hoveringWindow ? "pointer" : "default";
+        webglHost.style.cursor = hoveringWindow ? "pointer" : "grab";
       }
     });
 
-    let grabbed = null;
-    renderer.domElement.addEventListener("pointerdown", function (ev) {
-      if (ui.currentChapter || ui.isTransitioning) return;
-      updatePointer(ev);
-      raycaster.setFromCamera(pointer, camera);
-      if (raycaster.intersectObjects(coverHitTargets, false).length) grabbed = ev.clientX;
+    function finishDrag() {
+      if (!orbitDragging) return;
+      orbitDragging = false;
+      if (dragMoved) suppressNextClick = true;
+      webglHost.style.cursor = (hoveringCover || hoveringWindow) ? "pointer" : "grab";
+    }
+    renderer.domElement.addEventListener("pointerup", finishDrag);
+    renderer.domElement.addEventListener("pointercancel", finishDrag);
+    renderer.domElement.addEventListener("pointerleave", function () {
+      hoveringCover = false;
+      hoveringWindow = false;
+      if (!orbitDragging) webglHost.style.cursor = "default";
     });
-    renderer.domElement.addEventListener("pointerup", function (ev) {
-      if (grabbed !== null && Math.abs(ev.clientX - grabbed) > 20 && !ui.isTransitioning) goToChapter(1);
-      grabbed = null;
+    renderer.domElement.addEventListener("dblclick", function () {
+      targetOrbitYaw = 0;
+      targetOrbitPitch = 0;
     });
-    renderer.domElement.addEventListener("pointercancel", function () { grabbed = null; });
-    renderer.domElement.addEventListener("pointerleave", function () { hoveringCover = false; grabbed = null; });
     renderer.domElement.addEventListener("click", function (ev) {
       markInteracted();
-      if (ui.isTransitioning || ui.inDeepScene) return;
+      if (suppressNextClick) { suppressNextClick = false; return; }
+      if (ui.isTransitioning || ui.inDeepScene || entranceRig.active) return;
       updatePointer(ev);
       raycaster.setFromCamera(pointer, camera);
       if (ui.currentChapter === 0) {
@@ -1397,40 +2215,63 @@
           goToChapter(1);
         }
       } else {
-        if (raycaster.intersectObjects([popupBackFrame, popupRim, popupArt], false).length > 0) {
+        if (raycaster.intersectObjects(papercraft.hitTargets, false).length > 0) {
           enterDeepScene();
         }
       }
     });
 
+    var currentLeftIsBlank = false;
+    function setLeftSurfaceMode(useBlankPaper, chIdx) {
+      var idx = chIdx || ui.currentChapter || 1;
+      prepareChapter(idx);
+      var desired = useBlankPaper ? leftPaperSheetTex : leftTexes[idx];
+      if (leftBlockTopMat.map !== desired) {
+        leftBlockTopMat.map = desired;
+        leftBlockTopMat.needsUpdate = true;
+      }
+      currentLeftIsBlank = Boolean(useBlankPaper);
+    }
+
     function setSpreadChapterTextures(chIdx) {
       prepareChapter(chIdx);
       leftBlockTopMat.map = leftTexes[chIdx];
       leftBlockTopMat.needsUpdate = true;
+      currentLeftIsBlank = false;
       rightBlockTopMat.map = rightTexes[chIdx];
       rightBlockTopMat.needsUpdate = true;
-      artMat.map = winTexes[chIdx];
+      if (chIdx === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2 && ensureChapter2VideoTexture()) {
+        artMat.map = ch2VideoTex;
+      } else {
+        artMat.map = winTexes[chIdx];
+      }
       artMat.needsUpdate = true;
     }
 
     function openCoverToChapter(targetIdx, onDone, instant) {
       ui.isTransitioning = true;
+      targetOrbitYaw = 0;
+      targetOrbitPitch = 0;
+      if (ui.onPageOverlayRect) ui.onPageOverlayRect({ visible: false });
+      if (craftsmanSig) craftsmanSig.hide();
       syncUI();
       setSpreadChapterTextures(targetIdx);
+      syncChapter2Media(targetIdx);
       leftBlock.visible = false;
       leftBlock.scale.y = 0.05;
       popupPivot.visible = true;
       popupPivot.rotation.x = -Math.PI / 2;
+      papercraft.setFold(0);
 
       var openSpineScale = COVER_T / fullSpineH;
       var state = { t: 0 };
       activeTween = gsap.to(state, {
         t: 1,
-        duration: instant ? 0 : 0.90,
+        duration: instant ? 0 : 0.94,
         ease: "power2.inOut",
         onUpdate: function () {
           var t = state.t;
-          var covT = Math.min(1, t / 0.78);
+          var covT = Math.min(1, t / 0.76);
           var covEase = covT < 0.5 ? 2 * covT * covT : 1 - Math.pow(-2 * covT + 2, 2) / 2;
           coverPivot.rotation.z = covEase * Math.PI;
           coverPivot.position.y = COVER_Y_CLOSED + (COVER_Y_OPEN - COVER_Y_CLOSED) * covEase;
@@ -1455,17 +2296,18 @@
 
           if (covEase >= 0.76) {
             leftBlock.visible = true;
-            var lbProg = Math.min(1, (t - 0.56) / 0.34);
+            var lbProg = Math.min(1, (t - 0.54) / 0.34);
             var lbEase = 1 - Math.pow(1 - Math.max(0, lbProg), 3);
             leftBlock.scale.y = 0.08 + 0.92 * lbEase;
           } else {
             leftBlock.visible = false;
           }
 
-          if (t > 0.54) {
-            var rise = Math.min(1, (t - 0.54) / 0.46);
+          if (t > 0.50) {
+            var rise = Math.min(1, (t - 0.50) / 0.50);
             var easedRise = 1 - Math.pow(1 - rise, 3);
-            popupPivot.rotation.x = -Math.PI / 2 + easedRise * (Math.PI / 2 - 0.22);
+            popupPivot.rotation.x = -Math.PI / 2 + easedRise * (Math.PI / 2 - 0.16);
+            papercraft.setFold(easedRise);
           }
         },
         onComplete: function () {
@@ -1479,27 +2321,38 @@
           turnShadowMesh.material.opacity = 0;
           leftBlock.visible = true;
           leftBlock.scale.y = 1;
-          popupPivot.rotation.x = -0.22;
+          popupPivot.rotation.x = -0.16;
+          papercraft.setFold(1);
           ui.isTransitioning = false;
+          if (craftsmanSig && targetIdx === 1) {
+            craftsmanSig.play(Boolean(instant));
+          }
           if (onDone) onDone();
           syncUI();
         }
       });
     }
 
-    function closeBookToCover(onDone) {
+    function closeBookToCover(onDone, instant) {
       ui.isTransitioning = true;
+      targetOrbitYaw = 0;
+      targetOrbitPitch = 0;
+      if (ui.onPageOverlayRect) ui.onPageOverlayRect({ visible: false });
+      if (craftsmanSig) craftsmanSig.hide();
+      syncChapter2Media(0);
+      setLeftSurfaceMode(false, ui.currentChapter || 1);
       syncUI();
       var openSpineScale = COVER_T / fullSpineH;
       var state = { t: 0 };
       activeTween = gsap.to(state, {
         t: 1,
-        duration: 0.84,
+        duration: instant ? 0 : 0.84,
         ease: "power2.inOut",
         onUpdate: function () {
           var t = state.t;
           var fold = Math.min(1, t / 0.32);
-          popupPivot.rotation.x = -0.22 - fold * (Math.PI / 2 - 0.22);
+          popupPivot.rotation.x = -0.16 - fold * (Math.PI / 2 - 0.16);
+          papercraft.setFold(1 - fold);
 
           if (t < 0.30) {
             var sy = Math.max(0.05, 1 - (t / 0.30));
@@ -1541,6 +2394,7 @@
           bookAO.position.x = 0.05;
           turnShadowMesh.material.opacity = 0;
           popupPivot.visible = false;
+          papercraft.setFold(0);
           leftBlock.visible = false;
           leftBlock.scale.y = 1;
           ui.isTransitioning = false;
@@ -1551,8 +2405,14 @@
     }
 
     function turnSpreadPage(fromIdx, toIdx, onDone) {
+      prepareChapter(fromIdx);
       prepareChapter(toIdx);
       ui.isTransitioning = true;
+      targetOrbitYaw = 0;
+      targetOrbitPitch = 0;
+      if (ui.onPageOverlayRect) ui.onPageOverlayRect({ visible: false });
+      if (craftsmanSig) craftsmanSig.hide();
+      syncChapter2Media(toIdx);
       syncUI();
       var forward = toIdx > fromIdx;
 
@@ -1571,6 +2431,7 @@
         rightBlockTopMat.map = rightTexes[fromIdx];
         rightBlockTopMat.needsUpdate = true;
       }
+      currentLeftIsBlank = false;
       leafFrontMat.needsUpdate = true;
       leafBackMat.needsUpdate = true;
 
@@ -1582,25 +2443,30 @@
 
       activeTween = gsap.to(state, {
         t: 1,
-        duration: 0.82,
+        duration: 0.84,
         ease: "power2.inOut",
         onUpdate: function () {
           var t = state.t;
-          if (t < 0.22) {
-            var f = t / 0.22;
-            popupPivot.rotation.x = -0.22 - f * (Math.PI / 2 - 0.22);
-          } else if (t < 0.66) {
+          if (t < 0.24) {
+            var f = t / 0.24;
+            popupPivot.rotation.x = -0.16 - f * (Math.PI / 2 - 0.16);
+            papercraft.setFold(1 - f);
+          } else if (t < 0.64) {
             popupPivot.rotation.x = -Math.PI / 2;
+            papercraft.setFold(0);
             popupPivot.visible = false;
           } else {
             if (!popupPivot.visible) {
-              artMat.map = winTexes[toIdx];
+              artMat.map = (toIdx === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2 && ensureChapter2VideoTexture())
+                ? ch2VideoTex
+                : winTexes[toIdx];
               artMat.needsUpdate = true;
               popupPivot.visible = true;
             }
-            var r = (t - 0.66) / 0.34;
+            var r = (t - 0.64) / 0.36;
             var er = 1 - Math.pow(1 - r, 3);
-            popupPivot.rotation.x = -Math.PI / 2 + er * (Math.PI / 2 - 0.22);
+            popupPivot.rotation.x = -Math.PI / 2 + er * (Math.PI / 2 - 0.16);
+            papercraft.setFold(er);
           }
 
           if (t >= 0.04 && !liftedSwitched) {
@@ -1638,8 +2504,12 @@
           turnShadowMesh.material.opacity = 0;
           setSpreadChapterTextures(toIdx);
           popupPivot.visible = true;
-          popupPivot.rotation.x = -0.22;
+          popupPivot.rotation.x = -0.16;
+          papercraft.setFold(1);
           ui.isTransitioning = false;
+          if (craftsmanSig && toIdx === 1) {
+            craftsmanSig.play(false);
+          }
           if (onDone) onDone();
           syncUI();
         }
@@ -1648,19 +2518,26 @@
 
     function pushCameraIntoWindow(onEntered) {
       ui.isTransitioning = true;
+      targetOrbitYaw = 0;
+      targetOrbitPitch = 0;
+      if (ui.onPageOverlayRect) ui.onPageOverlayRect({ visible: false });
       syncUI();
+      var isSigChapter = edition === "portfolio" && ui.currentChapter === 1;
       activeTween = gsap.to(camState, {
         px: PAGE_W / 2 + 0.04,
-        py: 1.32,
-        pz: 1.34,
+        py: isSigChapter ? 1.48 : 1.24,
+        pz: isSigChapter ? 1.88 : 1.08,
         tx: PAGE_W / 2 + 0.04,
-        ty: 1.08,
-        tz: 0.14,
-        fov: 24,
-        duration: 0.68,
+        ty: isSigChapter ? 0.90 : 1.04,
+        tz: -0.18,
+        fov: isSigChapter ? 27 : 24,
+        duration: 0.72,
         ease: "power3.inOut",
         onComplete: function () {
           ui.isTransitioning = false;
+          if (craftsmanSig && isSigChapter && craftsmanSig.getState() === "hidden") {
+            craftsmanSig.play(false);
+          }
           if (onEntered) onEntered();
         }
       });
@@ -1676,8 +2553,8 @@
         tx: camDefaultTarget.x,
         ty: camDefaultTarget.y,
         tz: camDefaultTarget.z,
-        fov: 33,
-        duration: 0.62,
+        fov: 32,
+        duration: 0.64,
         ease: "power3.out",
         onComplete: function () {
           ui.isTransitioning = false;
@@ -1688,7 +2565,7 @@
     }
 
     function setPullPreview(ratio) {
-      pullTiltExtra = Math.max(0, Math.min(1, ratio)) * 0.16;
+      pullTiltExtra = Math.max(0, Math.min(1, ratio)) * 0.14;
     }
 
     /* ---------- Entrance Choreography Rig Controls (used by archive-entrance.js) ---------- */
@@ -1712,7 +2589,7 @@
       return {
         px: camClosedPos.x, py: camClosedPos.y, pz: camClosedPos.z,
         tx: camClosedTarget.x, ty: camClosedTarget.y, tz: camClosedTarget.z,
-        fov: 33
+        fov: 32
       };
     }
 
@@ -1756,7 +2633,12 @@
       entranceRig.beamBoost = 0;
       entranceRig.exposure = 1.06;
       entranceRig.ambientScale = 1;
+      targetOrbitYaw = 0;
+      targetOrbitPitch = 0;
+      orbitYaw = 0;
+      orbitPitch = 0;
       setCameraPose(getRestPose());
+      keySpot.position.copy(defaultSpotPos);
       keySpot.target.position.copy(defaultSpotTarget);
       sliceLight.intensity = 0;
       bookGroup.rotation.y = 0;
@@ -1770,6 +2652,72 @@
       resize();
     }
 
+    /* Project left-page corners into exact integer screen coordinates for zero-transform crisp HTML text overlay */
+    var projCorners = [
+      new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()
+    ];
+    var lastOverlayKey = "";
+    function updatePageOverlayProjection() {
+      if (!ui.onPageOverlayRect) return;
+      var canShow = ui.currentChapter > 0 && !ui.isTransitioning && !ui.inDeepScene && !entranceRig.active &&
+        Math.abs(orbitYaw) < 0.14 && Math.abs(orbitPitch) < 0.12 && leftBlock.visible;
+      if (!canShow) {
+        if (currentLeftIsBlank && ui.currentChapter > 0) setLeftSurfaceMode(false, ui.currentChapter);
+        if (lastOverlayKey !== "off") {
+          lastOverlayKey = "off";
+          ui.onPageOverlayRect({ visible: false });
+        }
+        return;
+      }
+
+      var cw = webglHost.clientWidth || 1;
+      var ch = webglHost.clientHeight || 1;
+      var yTop = bookGroup.position.y + COVER_T + BLOCK_T + 0.036;
+      var xOuter = -PAGE_W + 0.18;
+      var xSpine = -0.24;
+      var zTop = -PAGE_H / 2 + 0.19;
+      var zBot = PAGE_H / 2 - 0.19;
+
+      projCorners[0].set(xOuter, yTop, zTop).project(camera);
+      projCorners[1].set(xSpine, yTop, zTop).project(camera);
+      projCorners[2].set(xOuter, yTop, zBot).project(camera);
+      projCorners[3].set(xSpine, yTop, zBot).project(camera);
+
+      var sx = projCorners.map(function (v) { return (v.x * 0.5 + 0.5) * cw; });
+      var sy = projCorners.map(function (v) { return (-v.y * 0.5 + 0.5) * ch; });
+
+      /* Inscribed flat safe rectangle strictly inside the 3D perspective page borders */
+      var leftPx = Math.round(Math.max(sx[0], sx[2]) + 10);
+      var rightPx = Math.round(Math.min(sx[1], sx[3]) - 10);
+      var topPx = Math.round(Math.max(sy[0], sy[1]) + 8);
+      var botPx = Math.round(Math.min(sy[2], sy[3]) - 8);
+      var widthPx = rightPx - leftPx;
+      var heightPx = botPx - topPx;
+
+      if (widthPx < 200 || heightPx < 240) {
+        if (currentLeftIsBlank) setLeftSurfaceMode(false, ui.currentChapter);
+        if (lastOverlayKey !== "off") {
+          lastOverlayKey = "off";
+          ui.onPageOverlayRect({ visible: false });
+        }
+        return;
+      }
+
+      if (!currentLeftIsBlank) setLeftSurfaceMode(true, ui.currentChapter);
+      var key = ui.currentChapter + ":" + leftPx + ":" + topPx + ":" + widthPx + ":" + heightPx;
+      if (key !== lastOverlayKey) {
+        lastOverlayKey = key;
+        ui.onPageOverlayRect({
+          visible: true,
+          chapter: ui.currentChapter,
+          left: leftPx,
+          top: topPx,
+          width: widthPx,
+          height: heightPx
+        });
+      }
+    }
+
     /* ---------- Render Loop ---------- */
     var rafId = 0;
     var disposed = false;
@@ -1777,6 +2725,7 @@
     var previousFrame = performance.now();
     var hoverParallaxX = 0;
     var hoverParallaxY = 0;
+    var orbitOffsetVec = new THREE.Vector3();
 
     function tick(now) {
       if (disposed) return;
@@ -1793,24 +2742,55 @@
         ? Math.min(1, (idleSec - 1.4) / 1.5)
         : 0;
 
+      /* Smooth damped drag-orbit around target */
+      var orbitBlend = 1 - Math.exp(-dt * 8.5);
+      orbitYaw += (targetOrbitYaw - orbitYaw) * orbitBlend;
+      orbitPitch += (targetOrbitPitch - orbitPitch) * orbitBlend;
+
       /* Subtle damped pointer shimmer parallax at rest so gold foil & brass gleam as cursor moves */
-      var targetPX = (!entranceRig.active && !ui.isTransitioning && !ui.inDeepScene && hoveringCover) ? pointer.x * 0.16 : 0;
-      var targetPY = (!entranceRig.active && !ui.isTransitioning && !ui.inDeepScene && hoveringCover) ? pointer.y * 0.08 : 0;
+      var canHover = !entranceRig.active && !ui.isTransitioning && !ui.inDeepScene && !orbitDragging && hoveringCover;
+      var targetPX = canHover ? pointer.x * 0.14 : 0;
+      var targetPY = canHover ? pointer.y * 0.07 : 0;
       hoverParallaxX += (targetPX - hoverParallaxX) * (1 - Math.exp(-dt * 4.5));
       hoverParallaxY += (targetPY - hoverParallaxY) * (1 - Math.exp(-dt * 4.5));
 
-      var swayX = Math.sin(elapsed * 0.52) * 0.12 * idleWeight;
-      var swayY = Math.cos(elapsed * 0.40) * 0.05 * idleWeight;
-      camera.position.set(camState.px + swayX + hoverParallaxX, camState.py + swayY + hoverParallaxY, camState.pz);
+      var swayX = Math.sin(elapsed * 0.48) * 0.08 * idleWeight;
+      var swayY = Math.cos(elapsed * 0.36) * 0.04 * idleWeight;
+
+      /* Apply smooth orbital rotation around camState target */
+      orbitOffsetVec.set(camState.px - camState.tx, camState.py - camState.ty, camState.pz - camState.tz);
+      if (Math.abs(orbitYaw) > 0.0004 || Math.abs(orbitPitch) > 0.0004) {
+        var rXZ = Math.hypot(orbitOffsetVec.x, orbitOffsetVec.z);
+        var baseAng = Math.atan2(orbitOffsetVec.x, orbitOffsetVec.z) + orbitYaw;
+        orbitOffsetVec.x = Math.sin(baseAng) * rXZ;
+        orbitOffsetVec.z = Math.cos(baseAng) * rXZ;
+        orbitOffsetVec.y = Math.max(1.2, orbitOffsetVec.y + orbitPitch * 4.2);
+      }
+
+      camera.position.set(
+        camState.tx + orbitOffsetVec.x + swayX + hoverParallaxX,
+        camState.ty + orbitOffsetVec.y + swayY + hoverParallaxY,
+        camState.tz + orbitOffsetVec.z
+      );
       if (Math.abs(camera.fov - camState.fov) > 0.02) {
         camera.fov = camState.fov;
         camera.updateProjectionMatrix();
       }
       camera.lookAt(camState.tx, camState.ty, camState.tz);
+      camera.updateMatrixWorld();
 
       if (!ui.isTransitioning && !ui.inDeepScene && ui.currentChapter > 0 && popupPivot.visible) {
-        var desiredRot = -0.22 + (hoveringWindow ? 0.08 : 0) + pullTiltExtra;
+        var desiredRot = -0.16 + (hoveringWindow ? 0.07 : 0) + pullTiltExtra;
         popupPivot.rotation.x += (desiredRot - popupPivot.rotation.x) * 0.14;
+      }
+
+      /* Live Chapter 02 429 VideoTexture binding inside the multi-layer cut-out papercraft window */
+      if (ui.currentChapter === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2) {
+        var vt = ensureChapter2VideoTexture();
+        if (vt && artMat.map !== vt) {
+          artMat.map = vt;
+          artMat.needsUpdate = true;
+        }
       }
 
       var targetExposure = entranceRig.active ? entranceRig.exposure : 1.06;
@@ -1821,10 +2801,22 @@
       keySpot.intensity += (targetKeyPower - keySpot.intensity) * blend;
       keySpot.color.lerp(palette.key, blend);
 
+      /* Living light walk across paper & papercraft cutouts when book is open */
+      var lightWalkActive = !entranceRig.active && ui.currentChapter > 0 && !ui.inDeepScene;
+      var walkX = lightWalkActive ? Math.sin(elapsed * 0.42) * 0.48 : 0;
+      var walkZ = lightWalkActive ? Math.cos(elapsed * 0.31) * 0.32 : 0;
+      var headSwayX = lightWalkActive ? Math.sin(elapsed * 0.42) * 0.08 : 0;
+      var headSwayZ = lightWalkActive ? Math.cos(elapsed * 0.31) * 0.06 : 0;
+
+      keySpot.position.set(
+        defaultSpotPos.x + headSwayX,
+        defaultSpotPos.y,
+        defaultSpotPos.z + headSwayZ
+      );
       keySpot.target.position.set(
-        defaultSpotTarget.x + (entranceRig.active ? entranceRig.spotOffsetX : hoverParallaxX * 0.65),
-        defaultSpotTarget.y,
-        defaultSpotTarget.z + (entranceRig.active ? entranceRig.spotOffsetZ : -hoverParallaxY * 0.55)
+        defaultSpotTarget.x + (entranceRig.active ? entranceRig.spotOffsetX : (lightWalkActive ? 0.56 + walkX : hoverParallaxX * 0.65)),
+        defaultSpotTarget.y + (lightWalkActive ? 0.24 : 0),
+        defaultSpotTarget.z + (entranceRig.active ? entranceRig.spotOffsetZ : (lightWalkActive ? walkZ : -hoverParallaxY * 0.55))
       );
       keySpot.target.updateMatrixWorld();
 
@@ -1845,18 +2837,21 @@
       pageEdgeMat.color.lerp(palette.paper, blend);
       coverClothMat.color.lerp(palette.cloth, blend);
 
-      var desiredYaw = entranceRig.active ? entranceRig.bookYaw : (hoveringCover ? pointer.x * 0.036 : 0);
+      var desiredYaw = entranceRig.active ? entranceRig.bookYaw : (canHover ? pointer.x * 0.032 : 0);
       var desiredLift = 0.016 + (entranceRig.active ? entranceRig.bookLift : 0);
       var yawDelta = Math.abs(desiredYaw - bookGroup.rotation.y);
       var liftDelta = Math.abs(desiredLift - bookGroup.position.y);
       bookGroup.rotation.y += (desiredYaw - bookGroup.rotation.y) * blend;
       bookGroup.position.y += (desiredLift - bookGroup.position.y) * blend;
 
-      if (ui.isTransitioning || entranceRig.active || yawDelta > 0.0006 || liftDelta > 0.0005) {
+      if (ui.isTransitioning || entranceRig.active || lightWalkActive || yawDelta > 0.0006 || liftDelta > 0.0005) {
         renderer.shadowMap.needsUpdate = true;
       }
 
+      papercraft.updateLight(elapsed, ui.currentChapter, popupPivot.visible && ui.currentChapter > 0);
+      if (craftsmanSig) craftsmanSig.update(elapsed);
       lamp.update(elapsed, keySpot.intensity, palette, blend, entranceRig.active ? entranceRig.beamBoost : 0);
+      updatePageOverlayProjection();
       renderer.render(scene, camera);
     }
     rafId = requestAnimationFrame(tick);
@@ -1871,6 +2866,7 @@
         camera.updateProjectionMatrix();
       }
       renderer.setSize(nw, nh);
+      updatePageOverlayProjection();
       renderer.render(scene, camera);
     }
     const sizeObserver = new ResizeObserver(resize);
@@ -1889,12 +2885,29 @@
       setViewportFrame: setViewportFrame,
       clearViewportFrame: clearViewportFrame,
       snapToRest: snapToRest,
+      triggerSignature: function (instant) {
+        if (craftsmanSig && ui.currentChapter === 1) craftsmanSig.play(Boolean(instant));
+      },
+      hideSignature: function () {
+        if (craftsmanSig) craftsmanSig.hide();
+      },
+      getSignatureState: function () {
+        return craftsmanSig ? craftsmanSig.getState() : "unsupported";
+      },
+      resetOrbit: function () {
+        targetOrbitYaw = 0;
+        targetOrbitPitch = 0;
+      },
+      getOrbitState: function () {
+        return { yaw: orbitYaw, pitch: orbitPitch };
+      },
       resize: resize,
       dispose: function () {
         disposed = true;
         cancelAnimationFrame(rafId);
         sizeObserver.disconnect();
         activeTween?.kill();
+        if (craftsmanSig) craftsmanSig.dispose();
         watcher.disconnect();
         const materials = new Set(), textures = new Set();
         scene.traverse(function (object) {
@@ -1905,6 +2918,8 @@
           Object.values(mat).forEach(function (v) { if (v && v.isTexture) textures.add(v); });
           mat.dispose();
         }
+        textures.add(leftPaperSheetTex);
+        if (ch2VideoTex) textures.add(ch2VideoTex);
         [...Object.values(leftTexes), ...Object.values(rightTexes), ...Object.values(winTexes)].forEach(function (t) { textures.add(t); });
         textures.forEach(function (t) { t.dispose(); });
         if (studioEnvRT) studioEnvRT.dispose();
