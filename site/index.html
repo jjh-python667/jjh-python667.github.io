@@ -375,11 +375,27 @@
 
 <dialog id="archive-stage" class="archive-stage" aria-label="工匠的作品集" data-scene="loading" hidden>
   <div class="archive-canvas" aria-hidden="true"></div>
-  <div class="archive-cover-sheet" id="archive-cover-sheet" aria-hidden="true" hidden><span>工匠</span></div>
+  <div class="archive-cover-sheet" id="archive-cover-sheet" aria-hidden="true" hidden>
+    <div class="archive-cover-label">
+      <span class="archive-cover-seal">工</span>
+      <span class="archive-cover-title">工匠</span>
+      <span class="archive-cover-imprint">作品集</span>
+    </div>
+  </div>
+  <svg class="archive-depth-mask" width="0" height="0" aria-hidden="true">
+    <defs>
+      <mask id="archive-leaf-mask" x="0" y="0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
+        <rect fill="white"></rect>
+        <polygon fill="black"></polygon>
+      </mask>
+    </defs>
+  </svg>
   <div class="archive-page-ink">
     <article class="archive-page-sheet" id="archive-page-sheet" hidden></article>
+    <div class="archive-plate-sheet" id="archive-plate-sheet" hidden></div>
   </div>
   <div class="archive-turn-sheet" id="archive-turn-sheet" aria-hidden="true" hidden></div>
+  <div class="archive-turn-sheet" id="archive-turn-plate" aria-hidden="true" hidden></div>
 
   <button type="button" class="archive-skip" autofocus>跳过</button>
   <div class="archive-book-controls" hidden>

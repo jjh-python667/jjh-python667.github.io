@@ -107,6 +107,7 @@
   ];
 
   const SANS_FONT = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+  const BOOK_SERIF = '"Noto Serif SC", "Songti SC", SimSun, serif';
   const PORTFOLIO_IMAGES = {
     3: [
       ["Deal Hunter", "screenshots/dealhunter-desktop.webp"],
@@ -147,9 +148,10 @@
     return threePromise;
   }
 
-  export function awaitFonts() {
-    if (!document.fonts || !document.fonts.ready) return Promise.resolve();
-    return document.fonts.ready;
+  export async function awaitFonts(edition) {
+    if (!document.fonts) return;
+    if (edition === "portfolio") await document.fonts.load('650 32px "Noto Serif SC"', "工匠卷首自述");
+    await document.fonts.ready;
   }
 
   /* ---------- Crisp 2x+ Print-Grade Procedural Textures ---------- */
@@ -515,11 +517,12 @@
     ctx.lineWidth = 2;
     ctx.strokeRect(128.5, 128.5, w - 256, h - 256);
 
-    ctx.fillStyle = "rgba(229, 188, 111, 0.42)";
-    ctx.font = "600 28px " + MONO_FONT;
-    ctx.textAlign = "center";
-    fillTextInt(ctx, edition === "platform" ? "JJH BUILDS · CASE ARCHIVE ENDPAPER" : "工匠 · PORTFOLIO ARCHIVE ENDPAPER", w / 2, h / 2);
-    ctx.textAlign = "left";
+    if (edition === "platform") {
+      ctx.fillStyle = "rgba(229, 188, 111, 0.42)";
+      ctx.font = "600 28px " + MONO_FONT;
+      ctx.textAlign = "center";
+      fillTextInt(ctx, "JJH BUILDS · CASE ARCHIVE ENDPAPER", w / 2, h / 2);
+    }
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
@@ -664,21 +667,16 @@
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
-  function paintPortfolioRight(ctx, ch, growth, images, older) {
+  function paintPortfolioRight(ctx, ch, images) {
     const w = ctx.canvas.width, h = ctx.canvas.height;
     const left = Math.round(w * .13), right = Math.round(w * .88);
     paintPaperBase(ctx, w, h, "right");
-    const text = (value, x, y, font, color = "#342722") => {
-      ctx.font = font + " " + SANS_FONT;
-      ctx.fillStyle = color;
-      fillTextInt(ctx, value, x, y);
-    };
     if (ch.index <= 2) {
       // The printed outline uses the same coordinates as the flat-cut stock.
       const map = ([x,y]) => [w * (.5 + x / PAGE_WIDTH), h * (.5 + (WINDOW_BASE_Z - y) / PAGE_HEIGHT)];
       const plate = windowStock();
-      ctx.strokeStyle = "#775d4782";
-      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#846449bf";
+      ctx.lineWidth = 4.1;
       const trace = points => {
         ctx.beginPath();
         points.forEach((point, i) => {
@@ -694,32 +692,6 @@
         const ring = Array.isArray(cut[0]) ? cut : [[cut[0],cut[1]],[cut[0],cut[3]],[cut[2],cut[3]],[cut[2],cut[1]]];
         trace(ring);
       }
-      // A strip of uninterrupted paper keeps the plate caption outside the cut.
-      text(ch.index === 1 ? "步步锦窗格" : "429 限流换路", left, h * .10, "600 66px");
-      if (ch.index === 2) {
-        text("合成回放，非生产实况", left, h * .84, "600 57px");
-        text("trace_id = demo-route-01", left, h * .87, "500 46px");
-      }
-      return;
-    }
-
-    if (ch.index === 5) {
-      text(older ? "更早记录" : "最近记录", left, h*.12, "650 86px");
-      const records = (older ? growth?.older : growth?.recent) || [];
-      let y = h * .215;
-      for (const record of records) {
-        text(record.date, left, y, "500 47px", "#6c5949");
-        text(record.title, left + 310, y, "650 59px");
-        if (record.detail) {
-          ctx.font = "500 51px " + SANS_FONT;
-          wrapLines(ctx, record.detail, right-left-310).slice(0,2).forEach((line,i) => {
-            text(line, left+310, y+88+i*72, "500 51px");
-          });
-        }
-        ctx.fillStyle = "#684f3a38";
-        ctx.fillRect(left, y+193, right-left, 2);
-        y += Math.min(450, h*.67 / Math.max(5, records.length));
-      }
       return;
     }
 
@@ -730,31 +702,27 @@
         const width = right - left;
         ctx.drawImage(preview, left, h*.17, width, width * preview.naturalHeight / preview.naturalWidth);
       }
-      text(plates[0][0], left, h*.61, "600 66px");
-      text("AI 工具工作流笔记", left, h*.70, "600 60px");
-      text("雨酱 DeepSeek 本地部署记录", left, h*.77, "600 60px");
       return;
     }
 
     const thumbWidth = (right-left) * .64;
-    plates.forEach(([title,src],i) => {
+    plates.forEach(([,src],i) => {
       const y = h * (.095 + i*.278);
       const preview = images[src];
       if (preview?.naturalWidth) {
         const fit = Math.min(thumbWidth / preview.naturalWidth, h*.205 / preview.naturalHeight);
         ctx.drawImage(preview, left, y, preview.naturalWidth * fit, preview.naturalHeight * fit);
       }
-      text(title, left, y + h*.233, "600 60px");
     });
   }
 
-  function createPortfolioRightTexture(THREE, ch, maxAniso, growth, images) {
+  function createPortfolioRightTexture(THREE, ch, maxAniso, images) {
     const canvas = document.createElement("canvas");
     canvas.width = 2048;
     canvas.height = 2652;
     const tex = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true);
-    const draw = (older = false) => {
-      paintPortfolioRight(canvas.getContext("2d"), ch, growth, images, older);
+    const draw = () => {
+      paintPortfolioRight(canvas.getContext("2d"), ch, images);
       tex.needsUpdate = true;
     };
     draw();
@@ -843,7 +811,7 @@
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
-  function createWindowArtTexture(THREE, ch, replayImg, maxAniso, edition) {
+  function createWindowArtTexture(THREE, ch, replayImg, maxAniso) {
     var w = 2048, h = 1280;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
@@ -857,41 +825,7 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    if (ch.index === 1 && edition !== "platform") {
-      /* Serene obsidian-gold recessed sanctuary stage behind the 3D tech-particle 「工匠」 convergence */
-      var rg = ctx.createRadialGradient(w * 0.5, h * 0.50, 40, w * 0.5, h * 0.50, w * 0.55);
-      rg.addColorStop(0, "rgba(229, 188, 111, 0.20)");
-      rg.addColorStop(0.45, "rgba(137, 173, 200, 0.08)");
-      rg.addColorStop(1, "rgba(6, 7, 10, 0)");
-      ctx.fillStyle = rg;
-      ctx.fillRect(0, 0, w, h);
-
-      /* Precision architectural coordinate crosshairs */
-      ctx.strokeStyle = "rgba(229, 188, 111, 0.22)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(86, 86, w - 172, h - 172);
-      ctx.strokeStyle = "rgba(143, 180, 207, 0.16)";
-      ctx.beginPath();
-      ctx.moveTo(86, h * 0.5); ctx.lineTo(w - 86, h * 0.5);
-      ctx.moveTo(w * 0.5, 86); ctx.lineTo(w * 0.5, h - 86);
-      ctx.stroke();
-
-      /* Subtle horizon ticks along lower chamber floor */
-      for (var sx = 180; sx <= w - 180; sx += 120) {
-        ctx.strokeStyle = sx === Math.round(w / 2) ? "rgba(229, 188, 111, 0.45)" : "rgba(229, 188, 111, 0.16)";
-        ctx.beginPath();
-        ctx.moveTo(sx, h - 104);
-        ctx.lineTo(sx, h - 82);
-        ctx.stroke();
-      }
-      ctx.fillStyle = "rgba(232, 198, 132, 0.52)";
-      ctx.font = "700 32px " + MONO_FONT;
-      fillTextInt(ctx, "01 / PAPERCRAFT SANCTUARY", 118, h - 84);
-      ctx.textAlign = "right";
-      ctx.fillStyle = "rgba(155, 194, 222, 0.52)";
-      fillTextInt(ctx, "PORTFOLIO · 2026", w - 118, h - 84);
-      ctx.textAlign = "left";
-    } else if (ch.index === 2 && replayImg && replayImg.complete && replayImg.naturalWidth > 0) {
+    if (ch.index === 2 && replayImg && replayImg.complete && replayImg.naturalWidth > 0) {
       ctx.drawImage(replayImg, 48, 92, w - 96, Math.round((w - 96) * (401 / 798)));
       ctx.fillStyle = "rgba(8, 9, 12, 0.92)";
       ctx.fillRect(0, h - 160, w, 160);
@@ -1175,7 +1109,7 @@
       bevelEnabled: Boolean(bevel),
       bevelThickness: bevel || 0,
       bevelSize: bevel || 0,
-      bevelSegments: 2,
+      bevelSegments: 1,
       curveSegments: 6
     });
     geo.translate(0, 0, -depth * 0.5);
@@ -1200,24 +1134,36 @@
     }
   }
 
-  function windowStock() {
+  function windowStock(dense = true) {
     const x = FRAME_WIDTH / 2, h = FRAME_HEIGHT;
     const half = WINDOW_WIDTH / 2, bottom = WINDOW_CENTER - half, top = WINDOW_CENTER + half;
     const outline = [[-x,0],[x,0],[x,h-.10],[x-.10,h-.10],[x-.10,h],[-x+.10,h],[-x+.10,h-.10],[-x,h-.10]];
     const cuts = [[-half,bottom,half,top]];
-    bindingCuts(cuts,-x+.049,.055,x-half-.09,h-.205,3,11,true);
-    bindingCuts(cuts,half+.042,.055,x-half-.092,h-.205,3,11,true);
-    bindingCuts(cuts,-half+.025,.042,WINDOW_WIDTH-.05,bottom-.076,10,2);
-    bindingCuts(cuts,-half+.025,top+.037,WINDOW_WIDTH-.05,h-top-.083,10,2);
+    const sideRows = dense ? 15 : 11;
+    const sideWidth = x - half - (dense ? .125 : .09);
+    bindingCuts(cuts,-x+.049,.055,sideWidth,h-.205,3,sideRows,true);
+    bindingCuts(cuts,x-.049-sideWidth,.055,sideWidth,h-.205,3,sideRows,true);
+    bindingCuts(cuts,-half+.025,.042,WINDOW_WIDTH-.05,bottom-.076,dense ? 13 : 10,dense ? 3 : 2);
+    bindingCuts(cuts,-half+.025,top+.037,WINDOW_WIDTH-.05,h-top-.083,dense ? 13 : 10,dense ? 3 : 2);
+    if (dense) {
+      // Square needle holes stitch a second register just outside the opening.
+      for (let row = 0; row < 34; row++) {
+        const y = .085 + row * .061;
+        for (const side of [-1,1]) {
+          const pin = side * (half + .027);
+          cuts.push([pin-.011,y-.011,pin+.011,y+.011]);
+        }
+      }
+    }
     return {outline,cuts};
   }
 
-  function buildPapercraftSculpture(THREE, artMat) {
+  function buildPapercraftSculpture(THREE, artMat, dense) {
     const pivot = new THREE.Group();
     const layers = [];
-    const {outline,cuts} = windowStock();
-    const geometry = createCutoutWallGeo(THREE, outline, cuts, .025, .004);
-    const edge = new THREE.MeshStandardMaterial({color:0xad8865,roughness:.87});
+    const {outline,cuts} = windowStock(dense);
+    const geometry = createCutoutWallGeo(THREE, outline, cuts, dense ? .029 : .025, dense ? .003 : .004);
+    const edge = new THREE.MeshStandardMaterial({color:0xb59568,roughness:.82,metalness:dense ? .055 : 0});
     const colors = [0xe9d9ba, 0xcbb793, 0xdcc5a2];
     colors.forEach(color => {
       const face = new THREE.MeshStandardMaterial({color,roughness:.91});
@@ -1258,8 +1204,9 @@
     function setFold(ratio) {
       const r = Math.min(1, Math.max(0, ratio));
       layers.forEach((layer,i) => {
-        const u = Math.min(1,Math.max(0,(r-i*.13)/.72));
-        const fold = u*u*(3-2*u) + .035*Math.sin(Math.PI*u)**6;
+        const u = THREE.MathUtils.clamp((r-i*.14)/.70,0,1);
+        const rebound = Math.sin(Math.PI * THREE.MathUtils.clamp((u-.76)/.24,0,1));
+        const fold = u*u*(3-2*u) + .038*rebound;
         layer.rotation.x = (FOLDED_ANGLE-pivot.rotation.x)*(1-fold);
         layer.position.set(0, .003*i*(1-fold), -.074*i*fold);
       });
@@ -1267,33 +1214,42 @@
       seal.visible = r > .88 && !back.visible;
     }
     setFold(0);
-    return {pivot,gate,back,popupArt,seal,hitTargets:[entry],layerCount:layers.length+1,setFold};
+    const pinCenters = cuts.slice(1).map(cut => {
+      if (Array.isArray(cut[0])) {
+        const center = cut.reduce(([x,y],[u,v]) => [x+u,y+v],[0,0]);
+        return [center[0]/cut.length,center[1]/cut.length,.028];
+      }
+      return [(cut[0]+cut[2])/2,(cut[1]+cut[3])/2,.028];
+    });
+    return {pivot,gate,back,popupArt,seal,pinCenters,hitTargets:[entry],layerCount:layers.length+1,setFold};
   }
 
   function buildCraftsmanParticles(THREE, gsap) {
     const group = new THREE.Group();
     group.visible = false;
     const mask = document.createElement("canvas");
-    mask.width = 540;
-    mask.height = 240;
+    mask.width = 1080;
+    mask.height = 480;
     const ctx = mask.getContext("2d", {willReadFrequently:true});
-    ctx.font = "800 202px " + SANS_FONT;
+    ctx.font = "670 394px " + BOOK_SERIF;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("工匠", 270, 126);
-    const rgba = ctx.getImageData(0,0,540,240).data;
+    ctx.fillText("工匠", 540, 252);
+    const rgba = ctx.getImageData(0,0,1080,480).data;
     const start = [], end = [], color = [];
-    const tones = [0xe5bd76,0xf1d49b,0xc3a073,0xcbc2ad].map(c => new THREE.Color(c));
+    const tones = [0xc59e63,0xe5c994,0x9b7548,0xcfc7b5].map(c => new THREE.Color(c).convertSRGBToLinear());
     let seed = 33;
     const random = () => {
       seed = (1664525*seed+1013904223) >>> 0;
       return seed / 4294967296;
     };
-    for (let y=2; y<238; y+=4) {
-      for (let x=2; x<538; x+=4) {
-        if (rgba[(540*y+x)*4+3] < 165) continue;
-        end.push((x-270)*.00275, WINDOW_CENTER+(126-y)*.00275, .043+random()*.006);
-        start.push((random()-.5)*WINDOW_WIDTH*.97, WINDOW_CENTER+(random()-.5)*WINDOW_WIDTH*.94, .04+random()*.34);
+    const pixel = .001375;
+    for (let row=2; row<474; row+=5) {
+      for (let col=2; col<1074; col+=5) {
+        const x = col + Math.floor(random()*5), y = row + Math.floor(random()*5);
+        if (rgba[(1080*y+x)*4+3] < 96) continue;
+        end.push((x-540)*pixel, WINDOW_CENTER+(252-y)*pixel, .042+random()*.006);
+        start.push((random()-.5)*WINDOW_WIDTH*.97, WINDOW_CENTER+(random()-.5)*WINDOW_WIDTH*.94, .04+random()*.26);
         const tone = tones[Math.floor(random()*tones.length)];
         color.push(tone.r,tone.g,tone.b);
       }
@@ -1310,17 +1266,19 @@
         attribute vec3 drift;
         varying vec3 ink;
         void main() {
-          float beat = smoothstep(0.,.92,gather-.13*fract(drift.x*32.));
-          vec4 eye = modelViewMatrix*vec4(mix(drift,position,beat),1.);
+          float beat = smoothstep(0.,.88,gather-.15*fract(position.x*13.+.5));
+          vec3 p = mix(drift,position,beat);
+          p.y += sin(beat*3.14159)*(.12+.08*cos(drift.x*17.));
+          vec4 eye = modelViewMatrix*vec4(p,1.);
           gl_Position = projectionMatrix*eye;
-          gl_PointSize = clamp(29./max(.2,-eye.z),2.,6.);
+          gl_PointSize = clamp((10.+5.*fract(drift.y*29.))/max(.2,-eye.z),1.,4.);
           ink=color;
         }`,
       fragmentShader:`
         uniform float gather;
         varying vec3 ink;
         void main() {
-          float alpha=(1.-smoothstep(.28,.51,length(gl_PointCoord-.5)))*smoothstep(0.,.16,gather);
+          float alpha=(1.-smoothstep(.16,.51,length(gl_PointCoord-.5)))*smoothstep(0.,.16,gather)*.72;
           gl_FragColor=vec4(ink,alpha);
           #include <encodings_fragment>
         }`
@@ -1328,6 +1286,20 @@
     const points = new THREE.Points(geometry,material);
     points.frustumCulled = false;
     group.add(points);
+    ctx.globalCompositeOperation = "source-in";
+    const foil = ctx.createLinearGradient(80,32,960,450);
+    foil.addColorStop(0,"#ead2a1");
+    foil.addColorStop(.47,"#b99156");
+    foil.addColorStop(1,"#8f704a");
+    ctx.fillStyle = foil;
+    ctx.fillRect(0,0,mask.width,mask.height);
+    const signature = new THREE.Mesh(
+      new THREE.PlaneGeometry(mask.width*pixel,mask.height*pixel),
+      new THREE.MeshBasicMaterial({map:configureTex(THREE,new THREE.CanvasTexture(mask),4,true),
+        transparent:true,opacity:0,depthWrite:false,toneMapped:false})
+    );
+    signature.position.set(0,WINDOW_CENTER+12*pixel,.040);
+    group.add(signature);
     let tween, phase = "hidden";
     function hide() {
       tween?.kill();
@@ -1338,14 +1310,66 @@
       tween?.kill();
       group.visible = true;
       material.uniforms.gather.value = instant ? 1.05 : 0;
+      signature.material.opacity = instant ? .43 : 0;
       phase = instant ? "formed" : "forming";
       if (!instant) {
         tween = gsap.to(material.uniforms.gather,{
-          value:1.05,duration:1.62,ease:"power2.inOut",onComplete:() => { phase = "formed"; }
+          value:1.05,duration:1.62,ease:"power2.inOut",
+          onUpdate:() => {
+            signature.material.opacity = .43*THREE.MathUtils.smoothstep(material.uniforms.gather.value,.63,1.05);
+          },
+          onComplete:() => { phase = "formed"; }
         });
       }
     }
     return {group,play,hide,getState:() => phase,dispose:hide};
+  }
+
+  function makePaperDust(THREE, origins, drift, pixelRatio) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(origins.flat(),3));
+    const uniforms = {
+      travel:{value:0}, amount:{value:0}, pixelRatio:{value:pixelRatio},
+      drift:{value:new THREE.Vector3(...drift)}
+    };
+    const material = new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,uniforms,
+      vertexShader:`
+        uniform float travel, amount, pixelRatio;
+        uniform vec3 drift;
+        varying float opacity, tint;
+        void main() {
+          float seed = fract(sin(dot(position,vec3(13.84,41.73,91.91)))*43758.54);
+          float life = clamp(travel*(.85+seed*.3) - seed*.15,0.,1.);
+          vec3 p = position + drift * vec3(life, sin(3.14159*life), life) * (.35+.65*seed);
+          p += vec3(sin(seed*70.),.4,cos(seed*112.)) * life * .055;
+          vec4 eye = modelViewMatrix * vec4(p,1.);
+          gl_Position = projectionMatrix * eye;
+          gl_PointSize = clamp((5.+5.*seed)/max(.2,-eye.z),.8,4.4)*pixelRatio;
+          opacity = amount * smoothstep(.015,.28,life) * (1.-smoothstep(.6,1.,life));
+          tint = seed;
+        }`,
+      fragmentShader:`
+        varying float opacity, tint;
+        void main() {
+          vec2 p = gl_PointCoord-.5;
+          float edge = length(vec2(p.x,p.y*(1.1+tint*.8)));
+          vec3 color = mix(vec3(.54,.31,.12),vec3(.92,.84,.68),smoothstep(.3,.8,tint));
+          color = mix(color,vec3(.52,.58,.56),smoothstep(.92,1.,tint));
+          gl_FragColor = vec4(color,opacity*(1.-smoothstep(.03,.49,edge)));
+          #include <encodings_fragment>
+        }`
+    });
+    const cloud = new THREE.Points(geometry,material);
+    cloud.frustumCulled = false;
+    cloud.renderOrder = 4;
+    function sample(travel, amount) {
+      uniforms.travel.value = travel;
+      uniforms.amount.value = amount;
+      cloud.visible = amount > .001;
+    }
+    sample(0,0);
+    return {cloud,sample,resize(ratio) { uniforms.pixelRatio.value = ratio; }};
   }
 
   export function createBook(THREE, replayImg, ui) {
@@ -1407,10 +1431,22 @@
     keySpot.shadow.camera.near = 0.5;
     keySpot.shadow.camera.far = 10.5;
     keySpot.shadow.bias = -0.00018;
-    keySpot.shadow.normalBias = edition === "portfolio" ? .0032 : .008;
-    keySpot.shadow.radius = edition === "portfolio" ? .65 : 1.15;
+    keySpot.shadow.normalBias = edition === "portfolio" ? .0019 : .008;
+    keySpot.shadow.radius = edition === "portfolio" ? .5 : 1.15;
     scene.add(keySpot);
     scene.add(keySpot.target);
+    const windowSpot = edition === "portfolio" ? new THREE.SpotLight(0xffdfb0,0,8,.36,.47,1.15) : null;
+    if (windowSpot) {
+      windowSpot.position.set(.48,4.8,-.72);
+      windowSpot.target.position.set(1.61,.32,.48);
+      windowSpot.castShadow = true;
+      windowSpot.shadow.mapSize.set(1024,1024);
+      windowSpot.shadow.camera.near = 1.1;
+      windowSpot.shadow.camera.far = 6;
+      windowSpot.shadow.bias = -.00028;
+      windowSpot.shadow.normalBias = .0016;
+      scene.add(windowSpot,windowSpot.target);
+    }
 
     var keyFill = new THREE.DirectionalLight(0xffeed4, 0.24);
     keyFill.position.set(2.4, 5.2, 4.4);
@@ -1536,18 +1572,13 @@
     let replayCanvasTexture = null;
     let paintedReplayFrame = -1;
     const images = {};
-    const portfolioPages = {};
-    function setOlderGrowth(visible) {
-      portfolioPages[5]?.draw(visible);
-    }
     function prepareChapter(ci) {
       if (rightTexes[ci]) return;
       const ch = activeChapters[ci];
       if (!ui.onSurfaceMatrices) leftTexes[ci] = createLeftPageTexture(THREE, ch, maxAniso);
       if (edition === "portfolio") {
-        const page = createPortfolioRightTexture(THREE, ch, maxAniso, ui.growth, images);
+        const page = createPortfolioRightTexture(THREE, ch, maxAniso, images);
         rightTexes[ci] = page.tex;
-        portfolioPages[ci] = page;
         for (const [,src] of PORTFOLIO_IMAGES[ci] || []) {
           const img = new Image();
           images[src] = img;
@@ -1559,7 +1590,7 @@
         }
       } else {
         rightTexes[ci] = createRightPageTexture(THREE, ch, maxAniso, edition);
-        winTexes[ci] = createWindowArtTexture(THREE, ch, replayImg, maxAniso, edition);
+        winTexes[ci] = createWindowArtTexture(THREE, ch, replayImg, maxAniso);
       }
     }
     if (replayImg) prepareChapter(1);
@@ -1774,6 +1805,7 @@
     var leafFrontMat = new THREE.MeshStandardMaterial({ map: rightTexes[1] || null, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.24 });
     var leafBackMat = new THREE.MeshStandardMaterial({ map: leftTexes[1] || null, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.24 });
     const leafLight = { value: new THREE.Vector2(0, 0) };
+    const sweepWorld = new THREE.Vector3();
     if (edition === "portfolio") {
       for (const material of [leafFrontMat, leafBackMat]) {
         material.onBeforeCompile = shader => {
@@ -1785,8 +1817,8 @@
           );
           shader.fragmentShader = "varying vec2 leafPosition;\nuniform vec2 leafLight;\n" + shader.fragmentShader.replace(
             "#include <output_fragment>",
-            "float glintDistance = (leafPosition.x + leafPosition.y * .32 - leafLight.x) / .19;\n" +
-            "float glint = exp(-glintDistance * glintDistance) * leafLight.y;\n" +
+            "float glintDistance = (leafPosition.x + leafPosition.y * .39 - leafLight.x) / .16;\n" +
+            "float glint = (.73 * exp(-glintDistance * glintDistance) + .27 * exp(-glintDistance * glintDistance * .23)) * leafLight.y;\n" +
             "outgoingLight += diffuseColor.rgb * vec3(1., .78, .51) * glint;\n" +
             "#include <output_fragment>"
           );
@@ -1872,7 +1904,7 @@
 
     /* ---------- Layered cut-paper window on the right page ---------- */
     var artMat = new THREE.MeshBasicMaterial({map:winTexes[1] || null,toneMapped:false,fog:false});
-    var papercraft = buildPapercraftSculpture(THREE, artMat);
+    var papercraft = buildPapercraftSculpture(THREE, artMat, edition === "portfolio");
     var popupPivot = papercraft.pivot;
     if (edition === "platform") papercraft.popupArt.scale.y = 1/REPLAY_ASPECT;
     popupPivot.position.set(PAGE_W / 2, COVER_T + BLOCK_T + .045, WINDOW_BASE_Z);
@@ -1885,12 +1917,26 @@
     if (craftsmanSig) {
       popupPivot.add(craftsmanSig.group);
     }
+    const lockDust = edition === "portfolio"
+      ? makePaperDust(THREE,papercraft.pinCenters,[.14,.22,.35],renderer.getPixelRatio())
+      : null;
+    if (lockDust) popupPivot.add(lockDust.cloud);
+    const turnDust = edition === "portfolio"
+      ? makePaperDust(THREE,Array.from({length:330},(_,i) => [
+        .33 + 2.3*((113*i)%331)/330,
+        .37 + .14*((67*i)%331)/330,
+        -1.24 + 2.48*((101*i)%331)/330
+      ]),[-.5,.62,.22],renderer.getPixelRatio())
+      : null;
+    if (turnDust) bookGroup.add(turnDust.cloud);
 
     var useHtmlSurfaces = Boolean(ui.onSurfaceMatrices);
     var staticLeftChapter = 1;
+    var turnFrontChapter = 1;
     var turnBackChapter = 1;
     var currentTurnBend = 0;
     let turnWash = 0, turnDirection = 1;
+    let windowLift = 0;
 
     function syncHollowPortal(chIdx) {
       const hasPreview = edition === "platform" || chIdx === 2;
@@ -1903,11 +1949,19 @@
     function chapterCanEnter(index) {
       return edition === "platform" || index === 2;
     }
-    function setPaperRise(ratio, index) {
+    function sampleLockDust(progress) {
+      const rise = THREE.MathUtils.smoothstep(progress,.46,.95);
+      const fall = 1 - THREE.MathUtils.smoothstep(progress,1.02,1.42);
+      const drift = THREE.MathUtils.smoothstep(progress,.46,1.42);
+      lockDust?.sample(.13 + drift*.79,rise*fall);
+    }
+    function setPaperRise(ratio, index, rising = false) {
       const value = Math.max(0, Math.min(1,ratio));
+      windowLift = value;
       popupPivot.visible = value > .001 && chapterHasWindow(index);
       popupPivot.rotation.x = FOLDED_ANGLE + value * (WINDOW_TILT-FOLDED_ANGLE);
       papercraft.setFold(value);
+      sampleLockDust(rising ? ratio : 0);
       renderer.shadowMap.needsUpdate = true;
     }
 
@@ -2256,13 +2310,15 @@
 
       const forward = toIdx > fromIdx;
       turnBackChapter = toIdx;
-      leafFrontMat.map = rightTexes[forward ? fromIdx : toIdx];
+      turnFrontChapter = edition === "portfolio" ? toIdx : (forward ? fromIdx : toIdx);
+      leafFrontMat.map = rightTexes[turnFrontChapter];
       leafBackMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[turnBackChapter];
       leafFrontMat.needsUpdate = leafBackMat.needsUpdate = true;
       turnPivot.rotation.z = forward ? 0 : Math.PI;
       const fold = {value:1};
       const leaf = {value:0};
       const rise = {value:0};
+      const dustSettle = {value:0};
       const finish = () => {
         ui.isTransitioning = false;
         if (craftsmanSig && toIdx === 1) craftsmanSig.play(false);
@@ -2277,6 +2333,7 @@
       }
       timeline.call(() => {
         turnPivot.visible = true;
+        if (turnDust) turnDust.cloud.scale.x = forward ? 1 : -1;
         setPaperRise(0,toIdx);
         staticLeftChapter = toIdx;
         leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[toIdx];
@@ -2295,7 +2352,8 @@
           applyLeafBend(currentTurnBend);
           turnWash = lift*lift;
           turnDirection = forward ? 1 : -1;
-          leafLight.value.set(forward ? 1.12 - angle * 1.24 : angle * 1.24 - .12, turnWash * .95);
+          leafLight.value.set(forward ? 1.03 - angle * 1.08 : angle * 1.08 - .05, turnWash * .74);
+          turnDust?.sample(.15+angle*.48,.83*THREE.MathUtils.smoothstep(angle,.10,.65));
           turnShadowMesh.position.x = turnDirection*(.5-weight)*2.4;
           turnShadowMesh.material.opacity = lift*.56;
         },
@@ -2308,29 +2366,48 @@
           setSpreadChapterTextures(toIdx);
         }
       });
+      if (edition === "portfolio") {
+        timeline.to(dustSettle,{
+          value:1,duration:1.03,ease:"none",
+          onUpdate:() => turnDust.sample(.63+dustSettle.value*.37,.83*(1-dustSettle.value)**2)
+        });
+      }
       if (chapterHasWindow(toIdx)) {
         timeline.to(rise,{
-          value:1,duration:.83,delay:1.03,ease:"none",
-          onUpdate:() => setPaperRise(rise.value,toIdx)
+          value:1,duration:.83,delay:edition === "platform" ? 1.03 : 0,ease:"none",
+          onUpdate:() => setPaperRise(rise.value,toIdx,true)
         });
+        if (lockDust) {
+          timeline.to(rise,{
+            value:1.42,duration:.35,ease:"none",onUpdate:() => sampleLockDust(rise.value)
+          });
+        }
       }
     }
 
     // Dust lives inside the aperture in world space. Perspective carries the
     // reader between the flecks; a shared timeline reverses the same passage.
-    const grainCount = 2100;
+    const grainCount = edition === "portfolio" ? 3600 : 2100;
     const grains = new Float32Array(grainCount*3);
     const hues = new Float32Array(grainCount*3);
-    const dustPalette = [0xeac787,0xf9edd5,0xc79c63,0x9aaeb0].map(c => new THREE.Color(c));
+    const dustPalette = [0xeac787,0xf1e1bd,0xc79c63,0xa0aca5].map(c => new THREE.Color(c).convertSRGBToLinear());
     let seed = 729;
     function randomGrain() {
       seed = (1664525*seed+1013904223) >>> 0;
       return seed / 4294967296;
     }
     for (let i=0;i<grainCount;i++) {
-      grains[i*3]=(randomGrain()-.5)*WINDOW_WIDTH*.98;
-      grains[i*3+1]=WINDOW_CENTER+(randomGrain()-.5)*WINDOW_WIDTH*.98;
-      grains[i*3+2]=.09-randomGrain()*1.49;
+      let x=randomGrain()-.5, y=randomGrain()-.5;
+      if (edition === "portfolio" && i%5<3) {
+        const rail = randomGrain() < .5 ? -.5 : .5;
+        const inset = .22 * randomGrain()**2;
+        if (i%2) x = rail * (1-inset);
+        else y = rail * (1-inset);
+      }
+      grains[i*3] = x * WINDOW_WIDTH*.98;
+      grains[i*3+1] = WINDOW_CENTER + y * WINDOW_WIDTH*.98;
+      const depth = randomGrain();
+      grains[i*3+2] = .075 - (edition === "portfolio" ? depth**1.62 : depth)*1.48;
       dustPalette[i%19===0 ? 3 : i%3].toArray(hues,i*3);
     }
     const volume = new THREE.BufferGeometry();
@@ -2338,23 +2415,32 @@
     volume.setAttribute("color",new THREE.BufferAttribute(hues,3));
     const dustInk = new THREE.ShaderMaterial({
       transparent:true,depthWrite:false,vertexColors:true,blending:THREE.AdditiveBlending,
-      uniforms:{time:{value:0},density:{value:0},ratio:{value:renderer.getPixelRatio()}},
+      uniforms:{time:{value:0},density:{value:0},bloom:{value:0},ratio:{value:renderer.getPixelRatio()}},
       vertexShader:`
-        varying vec3 ink; uniform float time,ratio;
+        varying vec3 ink;
+        varying float flake;
+        uniform float time,ratio,bloom;
         void main(){
           vec3 p=position;
-          p.x+=.059*sin(time*.85+p.z*5.+p.y*6.);
-          p.y+=.044*cos(time*.63+p.x*7.+p.z*3.);
+          flake = fract(sin(dot(p,vec3(28.37,47.11,13.21)))*43758.54);
+          p.x += (.035+.18*bloom)*sin(time*.72+p.z*4.+p.y*6.);
+          p.y += (.021+.105*bloom)*cos(time*.62+p.x*7.+p.z*3.);
+          p.z += -.16*bloom*flake;
           vec4 eye=modelViewMatrix*vec4(p,1.);
           gl_Position=projectionMatrix*eye;
-          gl_PointSize=clamp(2.05/max(.18,-eye.z),1.0,5.5)*ratio;
+          gl_PointSize=clamp((2.0+4.4*bloom*flake*flake)/max(.23,-eye.z),1.0,7.0)*ratio;
           ink=color;
         }`,
       fragmentShader:`
-        varying vec3 ink; uniform float density;
+        varying vec3 ink;
+        varying float flake;
+        uniform float density,bloom;
         void main(){
-          float r=length(gl_PointCoord-.5);
-          gl_FragColor=vec4(ink,density*(1.-smoothstep(.09,.5,r)));
+          vec2 q = gl_PointCoord-.5;
+          float r = length(vec2(q.x + q.y*(flake-.5),q.y*(1.05+flake)));
+          float opacity = density*(.42+.68*flake)*(1.-smoothstep(.12,.5,r));
+          gl_FragColor=vec4(ink,opacity);
+          #include <encodings_fragment>
         }`
     });
     const passage = new THREE.Points(volume,dustInk);
@@ -2418,8 +2504,9 @@
       papercraft.gate.scale.setScalar(THREE.MathUtils.lerp(1,fit,THREE.MathUtils.smoothstep(t,.22,.48)));
       papercraft.back.visible = t < .87;
       inside.visible = t > .48;
-      dustInk.uniforms.density.value =
-        .95 * THREE.MathUtils.smoothstep(t,.26,.64) * (1-THREE.MathUtils.smoothstep(t,.72,.985));
+      const bloom = THREE.MathUtils.smoothstep(t,.21,.53) * (1-THREE.MathUtils.smoothstep(t,.67,.985));
+      dustInk.uniforms.bloom.value = bloom;
+      dustInk.uniforms.density.value = bloom*.94;
     }
 
     function pushCameraIntoWindow(onEntered) {
@@ -2481,6 +2568,7 @@
       papercraft.gate.scale.setScalar(1);
       setReplayCrop(0);
       dustInk.uniforms.density.value = 0;
+      dustInk.uniforms.bloom.value = 0;
     }
 
     function setPullPreview(ratio) {
@@ -2608,7 +2696,7 @@
     }
 
     function setIntroPapercraftPop(rawPop) {
-      setPaperRise(rawPop,1);
+      setPaperRise(rawPop,1,true);
     }
 
     function snapToRest() {
@@ -2682,6 +2770,8 @@
       leftBlock.scale.y = 1;
       turnPivot.visible = false;
       turnShadowMesh.material.opacity = 0;
+      turnDust?.sample(0,0);
+      lockDust?.sample(0,0);
       setPaperRise(1,ci);
 
       setCameraPose(getOpenPose());
@@ -2772,11 +2862,33 @@
       new THREE.Vector3(lpX1, 0.036, lpZ1)
     ];
     var leftLocalNormal = new THREE.Vector3(0, 1, 0);
+    const rightLocalCorners = [
+      new THREE.Vector3(-PAGE_W/2,.026,-PAGE_H/2),
+      new THREE.Vector3(PAGE_W/2,.026,-PAGE_H/2),
+      new THREE.Vector3(-PAGE_W/2,.026,PAGE_H/2),
+      new THREE.Vector3(PAGE_W/2,.026,PAGE_H/2)
+    ];
 
     var turnLocalCorners = [
       new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()
     ];
     var turnLocalNormal = new THREE.Vector3(0, -1, 0);
+
+    function projectTurnInk(geometry, chapter, width, height) {
+      const vertices = geometry.attributes.position;
+      const bands = [];
+      const bottom = leafSegsZ * (leafSegsX + 1);
+      for (let first = 0; first < leafSegsX; first += 4) {
+        const last = first + 4;
+        [first,last,bottom+first,bottom+last].forEach((vertex,index) => {
+          turnLocalCorners[index].fromBufferAttribute(vertices,vertex);
+        });
+        turnLocalNormal.subVectors(turnLocalCorners[2],turnLocalCorners[0])
+          .cross(worldNormal.subVectors(turnLocalCorners[1],turnLocalCorners[0])).normalize();
+        bands.push(projectQuadSurface(turnPivot,turnLocalCorners,turnLocalNormal,width,height));
+      }
+      return {chapter,bands};
+    }
 
     function emitSurfaceMatrices() {
       if (!ui.onSurfaceMatrices) return;
@@ -2802,29 +2914,18 @@
         }
       }
 
-      var turnSurf = null;
-      if (!ui.inDeepScene && turnPivot.visible) {
-        // Sample the actual deformed back grid (nine boundaries across 32 columns).
-        // Each column follows both the bend and the foreshortening of the leaf.
-        const vertices = leafBackGeo.attributes.position;
-        const bands = [];
-        for (let band=0; band<8; band++) {
-          const first = band*4, last = first+4, bottom = leafSegsZ*(leafSegsX+1);
-          const indices = [first,last,bottom+first,bottom+last];
-          indices.forEach((vertex,i) => turnLocalCorners[i].fromBufferAttribute(vertices,vertex));
-          turnLocalNormal.subVectors(turnLocalCorners[2],turnLocalCorners[0])
-            .cross(worldNormal.subVectors(turnLocalCorners[1],turnLocalCorners[0])).normalize();
-          const surface = projectQuadSurface(turnPivot,turnLocalCorners,turnLocalNormal,cw,ch);
-          bands.push(surface);
-        }
-        turnSurf = {chapter:turnBackChapter,bands};
-      }
+      const rightSurf = !ui.inDeepScene && leftBlock.visible
+        ? projectQuadSurface(rightPageTop,rightLocalCorners,leftLocalNormal,cw,ch)
+        : null;
+      const leafVisible = !ui.inDeepScene && turnPivot.visible;
 
       ui.onSurfaceMatrices({
         cover: coverSurf,
         leftPage: leftSurf,
-        turnBack: turnSurf,
-        leafSilhouette: leftSurf && turnPivot.visible ? projectLeafSilhouette(cw,ch) : null,
+        rightPage: rightSurf,
+        turnBack: leafVisible ? projectTurnInk(leafBackGeo,turnBackChapter,cw,ch) : null,
+        turnFront: leafVisible ? projectTurnInk(leafFrontGeo,turnFrontChapter,cw,ch) : null,
+        leafSilhouette: leafVisible ? projectLeafSilhouette(cw,ch) : null,
         width: cw,
         height: ch
       });
@@ -2842,10 +2943,10 @@
           if (projV.w <= .18) return null;
           const x = (.5 + projV.x / (2 * projV.w)) * width;
           const y = (.5 - projV.y / (2 * projV.w)) * height;
-          points.push(x.toFixed(1) + "px " + y.toFixed(1) + "px");
+          points.push(x.toFixed(1) + "," + y.toFixed(1));
         }
       }
-      return [...points,points[0]].join(", ");
+      return points.join(" ");
     }
 
     /* ---------- Render Loop ---------- */
@@ -2937,6 +3038,11 @@
       var targetKeyPower = palette.power * (entranceRig.active ? entranceRig.spotMultiplier : 1);
       keySpot.intensity += (targetKeyPower - keySpot.intensity) * blend;
       keySpot.color.lerp(palette.key, blend);
+      if (windowSpot) {
+        const windowPower = popupPivot.visible && !journey ? THREE.MathUtils.smoothstep(windowLift,.18,.84) : 0;
+        windowSpot.intensity = windowPower * keySpot.intensity * .38;
+        windowSpot.color.set(0xffecd3).lerp(palette.key,.43);
+      }
 
       /* The key light drifts across the cutouts while the spread is open. */
       var lightWalkActive = !entranceRig.active && ui.currentChapter > 0 && !ui.inDeepScene;
@@ -2964,9 +3070,14 @@
       hemi.intensity = (0.06 + keySpot.intensity * 0.052) * ambScale;
       keyFill.intensity = (0.035 + keySpot.intensity * 0.036) * ambScale;
 
-      sliceLight.intensity = entranceRig.active ? entranceRig.slicePower : (edition === "platform" ? turnWash*2.1 : 0);
+      sliceLight.intensity = entranceRig.active ? entranceRig.slicePower : turnWash*(edition === "portfolio" ? 1.05 : 2.1);
       if (entranceRig.active) {
         sliceLight.position.set(entranceRig.sliceX, entranceRig.sliceY, entranceRig.sliceZ);
+      } else if (turnWash > 0 && edition === "portfolio") {
+        const foldX = THREE.MathUtils.clamp(leafLight.value.x,.05,.95);
+        sweepWorld.set(PAGE_W*foldX,Math.sin(foldX*Math.PI)*currentTurnBend,-.28+turnDirection*.19);
+        turnPivot.localToWorld(sweepWorld);
+        sliceLight.position.set(sweepWorld.x-.78,sweepWorld.y+.98,sweepWorld.z+.46);
       } else if (turnWash > 0) {
         sliceLight.position.set(-1.48*turnDirection,2.28,.45);
       }
@@ -3004,6 +3115,8 @@
       }
       renderer.setSize(nw, nh);
       dustInk.uniforms.ratio.value = renderer.getPixelRatio();
+      turnDust?.resize(renderer.getPixelRatio());
+      lockDust?.resize(renderer.getPixelRatio());
       emitSurfaceMatrices();
       renderer.render(scene, camera);
     }
@@ -3048,7 +3161,6 @@
       setIntroPapercraftPop: setIntroPapercraftPop,
       snapToRest: snapToRest,
       snapToOpen: snapToOpen,
-      setOlderGrowth,
       getPapercraftLayerCount: function () { return papercraft.layerCount; },
       triggerSignature: function (instant) {
         if (craftsmanSig && ui.currentChapter === 1) craftsmanSig.play(Boolean(instant));
@@ -3090,6 +3202,7 @@
         textures.forEach(function (t) { t.dispose(); });
         if (studioEnvRT) studioEnvRT.dispose();
         keySpot.shadow.dispose();
+        windowSpot?.shadow.dispose();
         renderer.dispose();
         renderer.forceContextLoss();
         webglHost.innerHTML = "";
@@ -3103,7 +3216,7 @@
     const shade = new T.Group();
     camera.add(shade);
     scene.add(camera);
-    const copper = new T.MeshStandardMaterial({color:0x73503a,metalness:.67,roughness:.36});
+    const copper = new T.MeshStandardMaterial({color:0x432c23,metalness:.42,roughness:.58,envMapIntensity:.21});
     const shadeMesh = new T.Mesh(new T.CylinderGeometry(.20,.33,.115,40,1,true),copper);
     shadeMesh.position.y = .07;
     shade.add(shadeMesh);
@@ -3121,13 +3234,13 @@
     stem.position.set(-.31,.33,0);
     shade.add(stem);
     shade.rotation.set(.79,0,-.21);
-    shade.scale.setScalar(.70);
+    shade.scale.setScalar(.52);
 
     const start = spec.clone();
     const axis = new T.Vector3(-.44,.23,.11).sub(start).normalize();
     const across = new T.Vector3().crossVectors(axis, new T.Vector3(0,1,0)).normalize();
     const across2 = new T.Vector3().crossVectors(axis,across);
-    const count = 86;
+    const count = 118;
     const positions = new Float32Array(count*3);
     const seeds = [];
     for (let i=0;i<count;i++) {
@@ -3160,10 +3273,10 @@
       update(time,power,palette,blend,boost,show) {
         const depth = 1.72;
         const vertical = Math.tan(T.MathUtils.degToRad(camera.fov*.5))*depth;
-        shade.position.set(-vertical*camera.aspect+.20,vertical+.09,-depth);
+        shade.position.set(-vertical*camera.aspect+.053,vertical+.087,-depth);
         shade.visible = show && power > .075;
-        warm.color.copy(light.color).multiplyScalar(Math.min(.56,power*.15));
-        material.uniforms.power.value = Math.min(.51,power*.15);
+        warm.color.copy(light.color).multiplyScalar(Math.min(.21,power*.068));
+        material.uniforms.power.value = Math.min(.57,power*.16);
         material.uniforms.tone.value.copy(palette.dust);
         for (let i=0;i<count;i++) {
           const [height,radius,phase] = seeds[i];

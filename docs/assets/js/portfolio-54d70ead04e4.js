@@ -1719,7 +1719,12 @@ if (!("CSSViewTransitionRule" in window)) {
   const coverSheet = stage.querySelector("#archive-cover-sheet");
   const pageSheet = stage.querySelector("#archive-page-sheet");
   const pageInk = pageSheet.parentElement;
+  const plateSheet = stage.querySelector("#archive-plate-sheet");
   const turnSheet = stage.querySelector("#archive-turn-sheet");
+  const turnPlate = stage.querySelector("#archive-turn-plate");
+  const depthMask = stage.querySelector("#archive-leaf-mask");
+  const maskBackground = depthMask.querySelector("rect");
+  const maskLeaf = depthMask.querySelector("polygon");
   const skip = stage.querySelector(".archive-skip");
   const bookControls = stage.querySelector(".archive-book-controls");
   const rail = [...stage.querySelectorAll("[data-home-chapter]")];
@@ -1754,7 +1759,6 @@ if (!("CSSViewTransitionRule" in window)) {
   let isTransitioning = false;
   let growthExpanded = false;
   let renderedChapter = -1;
-  let renderedTurnChapter = -1;
   let coverSheetVisible = false;
   let pageOverlayVisible = false;
   let turnSheetVisible = false;
@@ -1819,7 +1823,8 @@ if (!("CSSViewTransitionRule" in window)) {
     if (!entry) return "";
     const lead = index === 5 ? "进行中" : entry.lead;
     const rows = index === 5 ? growth.inProgress.map(item => [item.title, item.detail]) : (entry.bullets ?? []);
-    return "<h2 class=\"sheet-title\">" + escapeHtml(entry.title) + "</h2>" +
+    return "<span class=\"sheet-folio\" aria-hidden=\"true\">" + entry.num + "</span>" +
+      "<h2 class=\"sheet-title\">" + escapeHtml(entry.title) + "</h2>" +
       (lead ? "<p class=\"sheet-lead\">" + escapeHtml(lead) + "</p>" : "") +
       (entry.paragraphs ?? []).map(p => "<p class=\"sheet-para\">" + escapeHtml(p) + "</p>").join("") +
       (rows.length ? "<dl class=\"sheet-body\">" + rows.map(([title, detail]) =>
@@ -1828,19 +1833,46 @@ if (!("CSSViewTransitionRule" in window)) {
       (entry.foot ? "<footer class=\"sheet-foot\">" + escapeHtml(entry.foot) + "</footer>" : "");
   }
 
-  function renderTurnBands(surface) {
-    turnSheet.hidden = !surface?.bands.length;
-    if (turnSheet.hidden) return false;
+  function renderPlate(index) {
+    const caption = (title, top) => `<p class="plate-caption" style="top:${top}%">${escapeHtml(title)}</p>`;
+    switch (index) {
+      case 1:
+        return '<p class="plate-caption plate-heading">步步锦窗格</p>';
+      case 2:
+        return '<p class="plate-caption plate-heading">429 限流换路</p>' +
+          '<p class="plate-caption plate-foot">合成回放，非生产实况<small>trace_id = demo-route-01</small></p>';
+      case 3:
+        return chapters[3].bullets.map(([title], index) => caption(title, 32.8 + index * 27.8)).join("");
+      case 4:
+        return chapters[4].bullets.map(([title], index) => caption(title, 59 + index * 8)).join("");
+      case 5: {
+        const records = growthExpanded ? growth.older : growth.recent;
+        const items = records.map(({date,title,detail}) => "<li><time>" + escapeHtml(date) +
+          "</time><strong>" + escapeHtml(title) + "</strong>" +
+          (detail && !growthExpanded ? "<p>" + escapeHtml(detail) + "</p>" : "") + "</li>").join("");
+        return "<div class=\"plate-growth" + (growthExpanded ? " plate-growth-earlier" : "") +
+          "\"><h3>" + (growthExpanded ? "更早记录" : "最近记录") +
+          "</h3><ol>" + items + "</ol></div>";
+      }
+      default:
+        return "";
+    }
+  }
+
+  function renderTurnBands(container, surface, side) {
+    container.hidden = !surface?.bands.length;
+    if (container.hidden) return false;
     const width = sheetWidth / surface.bands.length;
-    if (renderedTurnChapter !== surface.chapter || turnSheet.children.length !== surface.bands.length) {
-      renderedTurnChapter = surface.chapter;
-      const markup = renderPage(surface.chapter);
-      turnSheet.replaceChildren(...surface.bands.map((_, index) => {
+    const key = surface.chapter + ":" + growthExpanded;
+    if (container.dataset.inkChapter !== key || container.children.length !== surface.bands.length) {
+      container.dataset.inkChapter = key;
+      const markup = side === "left" ? renderPage(surface.chapter) : renderPlate(surface.chapter);
+      container.replaceChildren(...surface.bands.map((_, index) => {
         const band = document.createElement("div");
         band.className = "archive-ink-band";
         band.style.width = width + "px";
         const ink = document.createElement("div");
-        ink.className = "archive-page-sheet archive-leaf-ink";
+        ink.className = side === "left" ? "archive-page-sheet archive-leaf-ink" : "archive-plate-sheet";
         ink.style.left = -index * width + "px";
         ink.innerHTML = markup;
         band.append(ink);
@@ -1849,7 +1881,7 @@ if (!("CSSViewTransitionRule" in window)) {
     }
     let visible = false;
     surface.bands.forEach((quad, index) => {
-      if (projectInk(turnSheet.children[index], quad, width)) visible = true;
+      if (projectInk(container.children[index], quad, width)) visible = true;
     });
     return visible;
   }
@@ -1860,13 +1892,22 @@ if (!("CSSViewTransitionRule" in window)) {
     if (paper?.chapter && renderedChapter !== paper.chapter) {
       renderedChapter = paper.chapter;
       pageSheet.innerHTML = renderPage(paper.chapter);
+      plateSheet.innerHTML = renderPlate(paper.chapter);
     }
     pageOverlayVisible = projectInk(pageSheet, paper?.chapter ? paper : null);
+    projectInk(plateSheet, payload.rightPage);
     const { leafSilhouette } = payload;
-    pageInk.style.clipPath = leafSilhouette
-      ? "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, " + leafSilhouette + ")"
-      : "";
-    turnSheetVisible = renderTurnBands(payload.turnBack);
+    pageInk.toggleAttribute("data-leaf-occludes", Boolean(leafSilhouette));
+    if (leafSilhouette) {
+      depthMask.setAttribute("width", payload.width);
+      depthMask.setAttribute("height", payload.height);
+      maskBackground.setAttribute("width", payload.width);
+      maskBackground.setAttribute("height", payload.height);
+      maskLeaf.setAttribute("points", leafSilhouette);
+    }
+    const backVisible = renderTurnBands(turnSheet, payload.turnBack, "left");
+    const frontVisible = renderTurnBands(turnPlate, payload.turnFront, "right");
+    turnSheetVisible = backVisible || frontVisible;
   }
 
   function createTraceReplay(canvas) {
@@ -1886,9 +1927,9 @@ if (!("CSSViewTransitionRule" in window)) {
     let raf = 0;
     let frame = 0;
 
-    function text(value, y, size, color, font = "sans-serif", weight = 500) {
+    function text(value, y, size, color, weight = 500) {
       ctx.fillStyle = color;
-      ctx.font = weight + " " + size + "px " + font;
+      ctx.font = weight + ' ' + size + 'px "Noto Serif SC", "Songti SC", SimSun, serif';
       ctx.fillText(value, center, y);
     }
 
@@ -1914,12 +1955,12 @@ if (!("CSSViewTransitionRule" in window)) {
       ctx.moveTo(center - 350, 643);
       ctx.lineTo(center + 350, 643);
       ctx.stroke();
-      text("429 限流换路", 105, 37, "#e5dbc4", "serif", 600);
-      text(item.label, 210, 37, detail, "serif", 600);
-      text(item.status, 386, 245, number, "system-ui, sans-serif", 620);
-      text(item.detail, 555, 40, "#eee9dc", "system-ui, sans-serif");
-      text("trace_id = demo-route-01", 696, 29, "#d4c6ab", "monospace");
-      text("合成回放，非生产实况", 748, 28, "#c9c6b4", "sans-serif");
+      text("429 限流换路", 105, 37, "#e5dbc4", 650);
+      text(item.label, 210, 37, detail, 630);
+      text(item.status, 386, 245, number, 660);
+      text(item.detail, 555, 40, "#eee9dc");
+      text("trace_id = demo-route-01", 696, 29, "#d4c6ab");
+      text("合成回放，非生产实况", 748, 28, "#c9c6b4");
 
       if (canvas.dataset.traceStage !== item.key) {
         canvas.dataset.traceStage = item.key;
@@ -2050,9 +2091,10 @@ if (!("CSSViewTransitionRule" in window)) {
       .call(() => setScene("cover-turn"), null, 1)
       .to(book, { cover: 1, duration: 0.58, ease: "none", onUpdate: () => engine.setIntroCoverProgress(book.cover) }, 1)
       .to(pose, { ...engine.getOpenPose(), duration: 0.77, ease: "sine.inOut", onUpdate: camera }, 0.92)
+      .to(rig, { spotOffsetX: -0.38, spotOffsetZ: 0.07, spotMultiplier: 1.15, duration: 0.6, ease: "sine.inOut", onUpdate: light }, 1.04)
       .call(() => setScene("printed"), null, 1.58)
       .call(() => setScene("pop-up"), null, 2.64)
-      .to(book, { pop: 1, duration: 0.82, ease: "none", onUpdate: () => engine.setIntroPapercraftPop(book.pop) }, 2.64)
+      .to(book, { pop: 1.42, duration: 1.17, ease: "none", onUpdate: () => engine.setIntroPapercraftPop(book.pop) }, 2.64)
       .call(() => {
         chapter = 1;
         setScene("signature");
@@ -2163,7 +2205,7 @@ if (!("CSSViewTransitionRule" in window)) {
       poster.src = document.querySelector(".platform-preview-video").poster;
       const [module] = await Promise.all([import(library.href), poster.decode().catch(() => {})]);
       if (serial !== token) return;
-      const [THREE] = await Promise.all([module.loadThree(), module.awaitFonts()]);
+      const [THREE] = await Promise.all([module.loadThree(), module.awaitFonts("portfolio")]);
       if (serial !== token) return;
 
       chapters = module.PORTFOLIO_CHAPTERS;
@@ -2177,7 +2219,6 @@ if (!("CSSViewTransitionRule" in window)) {
         replayCanvas: traceCanvas,
         setReplayPlaying: trace.setPlaying,
         get replayFrame() { return trace.frame; },
-        growth,
         syncUI,
         goToChapter,
         enterDeepScene,
@@ -2226,7 +2267,7 @@ if (!("CSSViewTransitionRule" in window)) {
   deepClose.addEventListener("click", exitDeepScene);
   olderGrowth.addEventListener("click", () => {
     growthExpanded = !growthExpanded;
-    engine.setOlderGrowth(growthExpanded);
+    plateSheet.innerHTML = renderPlate(5);
     olderGrowth.setAttribute("aria-pressed", String(growthExpanded));
     olderGrowth.textContent = growthExpanded ? "收起更早记录" : "展开更早记录";
   });
