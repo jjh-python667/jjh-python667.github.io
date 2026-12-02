@@ -100,8 +100,9 @@
     </header>
 
     <!-- Real Three.js 3D Book Stage (Desktop + WebGL + Motion Enabled) -->
-    <section class="folio-stage-shell" id="folio-stage-shell" aria-label="JJH Builds 三维平台书" hidden>
+    <section class="folio-stage-shell" id="folio-stage-shell" data-scene="rest" aria-label="JJH Builds 三维平台书" hidden>
       <div class="folio-hud-top">
+        <button type="button" id="folio-theatre-toggle" aria-pressed="true">退出剧场</button>
         <span class="folio-hud-status" id="folio-status-text" role="status" aria-live="polite">正在初始化三维书页…</span>
         <span class="folio-hud-keys">← / → 翻页 · Enter 进入视窗 · Esc 退回对开</span>
       </div>

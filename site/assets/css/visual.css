@@ -1,35 +1,17 @@
 /* Shared surfaces and spacing for the portfolio and project pages. */
 :root {
-  --bg: #f7f8fc;
-  --bg-elevated: #ffffff;
-  --bg-header: rgba(247, 248, 252, .9);
-  --text: #202b40;
-  --text-muted: #637087;
-  --border: #e5e9f1;
-  --accent: #315cce;
-  --accent-hover: #2349b3;
-  --accent-soft: #edf2ff;
   --radius: 24px;
   --shadow: 0 4px 10px rgba(29, 45, 78, .015), 0 14px 40px rgba(29, 45, 78, .045);
   --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 [data-theme="dark"] {
-  --bg: #11151e;
-  --bg-elevated: #1a202c;
-  --bg-header: rgba(17, 21, 30, .9);
-  --text: #e6ebf5;
-  --text-muted: #a1adc2;
-  --border: #2b3547;
-  --accent: #9eb8ff;
-  --accent-hover: #bdd0ff;
-  --accent-soft: #25324e;
   --shadow: 0 12px 36px rgba(0, 0, 0, .14);
 }
 body { line-height: 1.75; -webkit-font-smoothing: antialiased; }
 body::before {
   background-image:
-    radial-gradient(ellipse at 10% 2%, rgba(100, 139, 235, .08), transparent 48%),
-    radial-gradient(ellipse at 95% 35%, rgba(174, 155, 217, .05), transparent 52%);
+    radial-gradient(ellipse at 10% 2%, var(--aurora-1), transparent 48%),
+    radial-gradient(ellipse at 95% 35%, var(--aurora-2), transparent 52%);
   background-size: 100% 100%;
   background-position: 0 0;
   background-repeat: no-repeat;

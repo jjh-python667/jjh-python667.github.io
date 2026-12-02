@@ -5,6 +5,21 @@
   <meta name="deployment-mode" content="static-portfolio">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>(function(){try{var k='jjh-theme',t=localStorage.getItem(k);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){}})();</script>
+  <script>
+    // Reserve the book's first paint only when this visitor can use the stage.
+    try {
+      if (matchMedia("(min-width:860px) and (prefers-reduced-motion:no-preference)").matches &&
+          localStorage.getItem("jjh-motion") !== "off") {
+        const probe = document.createElement("canvas");
+        const gl = probe.getContext("webgl2") || probe.getContext("webgl");
+        if (gl) {
+          document.documentElement.dataset.archiveLoading = "true";
+          gl.getExtension("WEBGL_lose_context")?.loseContext();
+          setTimeout(() => { delete document.documentElement.dataset.archiveLoading; }, 7500);
+        }
+      }
+    } catch {}
+  </script>
   <title>工匠的 GitHub 工坊</title>
   <meta name="description" content="工匠的个人作品集。主项目 JJH Builds 是我搭建的本地 AI 工作平台，串起模型调用、任务审批、执行回执和运行证据。">
   <link rel="canonical" href="https://jjh-python667.github.io/">
@@ -97,6 +112,14 @@
             <a class="btn btn-secondary" href="projects/jjh-builds-platform.html">阅读平台案例</a>
           </div>
           <p class="platform-latest" data-latest-delivery></p>
+        </div>
+        <div id="archive-stage" class="archive-stage" data-scene="rest" hidden>
+          <div class="archive-canvas" aria-hidden="true"></div>
+          <button type="button" class="archive-skip" hidden>跳过进场</button>
+          <div class="archive-actions">
+            <a class="archive-open" href="projects/platform-folio.html#chapter=1">打开这本平台书 <span aria-hidden="true">↗</span></a>
+            <a class="archive-replay" href="projects/platform-folio.html#chapter=2">第 02 章 · 429 合成回放，非生产实况</a>
+          </div>
         </div>
         <figure class="platform-preview">
           <div class="platform-device-frame" data-replay-video-frame tabindex="0" role="group" aria-label="JJH Builds 限流换路静音预览框，悬停或聚焦播放">
@@ -359,5 +382,6 @@
 <script src="assets/vendor/gsap/gsap.min.js" defer></script>
 <script src="assets/js/refinement.js" defer></script>
 <script src="assets/js/cinematic.js" defer></script>
+<script src="assets/js/archive-entrance.js" defer></script>
 </body>
 </html>
