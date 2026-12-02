@@ -3,6 +3,8 @@
   var host = document.getElementById("network-canvas-host");
   if (!host) return;
 
+  var haloLayer = document.getElementById("network-halo-layer");
+  var labelLayer = document.getElementById("network-label-layer");
   var statusEl = document.getElementById("network-status");
   var hintEl = document.getElementById("network-stage-hint");
   var btn3d = document.getElementById("net-mode-3d");
@@ -24,6 +26,21 @@
   var selectedNodeId = "jjh-builds";
   var userFocusedId = null;
   var hoveredNodeId = null;
+  var overlayRaf = 0;
+  var overlayNodes = [];
+  var layoutFrozen = false;
+  var orbitSettleTimer = 0;
+  var orbitResumeTimer = 0;
+  var cleanup3DListeners = null;
+
+  /* Elevated 3/4 camera framing centered on JJH Builds hub */
+  var DEFAULT_CAM_POS = { x: 0, y: 152, z: 412 };
+  var DEFAULT_CAM_LOOK = { x: 0, y: 0, z: 0 };
+  var ORBIT_DAMPING = 0.065;
+  var ORBIT_SPEED = 0.48;
+  var ORBIT_MIN_POLAR = Math.PI * 0.28;
+  var ORBIT_MAX_POLAR = Math.PI * 0.45;
+  var ORBIT_RESUME_MS = 1750;
 
   var reducedMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
   var desktopMQ = window.matchMedia("(min-width: 860px)");
@@ -53,60 +70,65 @@
     return "../" + href.replace(/^\/+/, "");
   }
 
-  function palette() {
-    var dark = document.documentElement.getAttribute("data-theme") === "dark";
-    var cs = getComputedStyle(document.documentElement);
-    var accent = (cs.getPropertyValue("--accent") || "").trim() || (dark ? "#e07a5f" : "#b63a24");
-    var bgElev = (cs.getPropertyValue("--bg-elevated") || "").trim() || (dark ? "#161a20" : "#faf7f2");
-    var text = (cs.getPropertyValue("--text") || "").trim() || (dark ? "#e2e6ed" : "#18181b");
-    var muted = (cs.getPropertyValue("--text-muted") || "").trim() || (dark ? "#959eab" : "#5b6472");
-    return dark
-      ? {
-          bg: bgElev,
-          text: text,
-          muted: muted,
-          lead: accent,
-          module: "#e09f7d",
-          entry: "#5bb894",
-          project: "#6ca6cd",
-          standalone: "#959eab",
-          comp: "rgba(224, 145, 114, 0.78)",
-          product: "rgba(91, 184, 148, 0.85)",
-          theme: "rgba(108, 166, 205, 0.72)",
-          dim: "rgba(139, 147, 161, 0.2)"
-        }
-      : {
-          bg: bgElev,
-          text: text,
-          muted: muted,
-          lead: accent,
-          module: "#d16648",
-          entry: "#0f766e",
-          project: "#2563eb",
-          standalone: "#64748b",
-          comp: "rgba(182, 58, 36, 0.65)",
-          product: "rgba(15, 118, 110, 0.78)",
-          theme: "rgba(37, 99, 235, 0.58)",
-          dim: "rgba(100, 116, 139, 0.22)"
-        };
+  /* Deep-stage luminous node & edge palette (no purple-blue gradient) */
+  var COLORS = {
+    lead: "#ff8a5b",
+    leadBright: "#ffb08a",
+    module: "#56ccf2",
+    moduleBright: "#9ae7ff",
+    entry: "#4fd1a5",
+    entryBright: "#8cf0cc",
+    project: "#eab66c",
+    projectBright: "#ffd89b",
+    standalone: "#9fb1c4",
+    standaloneBright: "#d2e0ee",
+    comp: "rgba(116, 214, 247, 0.68)",
+    compBright: "rgba(176, 236, 255, 0.96)",
+    product: "rgba(79, 209, 165, 0.78)",
+    productBright: "rgba(140, 240, 204, 0.98)",
+    theme: "rgba(234, 182, 108, 0.64)",
+    themeBright: "rgba(255, 214, 148, 0.96)",
+    dimNode: "rgba(118, 142, 168, 0.24)",
+    dimLink: "rgba(116, 138, 162, 0.11)",
+    pulseComp: "#fff2d8",
+    pulseProduct: "#c8ffe9",
+    pulseTheme: "#ffe3b3"
+  };
+
+  function nodeColor(node, bright) {
+    if (node.group === "lead") return bright ? COLORS.leadBright : COLORS.lead;
+    if (node.group === "module") return bright ? COLORS.moduleBright : COLORS.module;
+    if (node.group === "platform-entry" || node.group === "entry") return bright ? COLORS.entryBright : COLORS.entry;
+    if (node.group === "standalone") return bright ? COLORS.standaloneBright : COLORS.standalone;
+    return bright ? COLORS.projectBright : COLORS.project;
   }
 
-  function nodeColor(node, colors) {
-    if (node.group === "lead") return colors.lead;
-    if (node.group === "module") return colors.module;
-    if (node.group === "platform-entry" || node.group === "entry") return colors.entry;
-    if (node.group === "standalone") return colors.standalone;
-    return colors.project;
+  function haloClass(node) {
+    if (node.group === "lead") return "is-hub";
+    if (node.group === "module") return "is-module";
+    if (node.group === "platform-entry" || node.group === "entry") return "is-entry";
+    if (node.group === "standalone") return "is-standalone";
+    return "is-project";
   }
 
-  function linkColor(link, colors) {
-    if (link.type === "same-product") return colors.product;
-    if (link.type === "theme") return colors.theme;
-    return colors.comp;
+  function linkColor(link, bright) {
+    if (link.type === "same-product") return bright ? COLORS.productBright : COLORS.product;
+    if (link.type === "theme") return bright ? COLORS.themeBright : COLORS.theme;
+    return bright ? COLORS.compBright : COLORS.comp;
+  }
+
+  function pulseColor(link) {
+    if (link.type === "same-product") return COLORS.pulseProduct;
+    if (link.type === "theme") return COLORS.pulseTheme;
+    return COLORS.pulseComp;
   }
 
   function endpointId(val) {
     return typeof val === "object" && val !== null ? val.id : val;
+  }
+
+  function activeFocusId() {
+    return hoveredNodeId || userFocusedId;
   }
 
   function neighborSet(nodeId) {
@@ -120,6 +142,15 @@
       if (t === nodeId) set.add(s);
     });
     return set;
+  }
+
+  function relationBetween(idA, idB) {
+    if (!idA || !idB || idA === idB || !graphData) return null;
+    return graphData.links.find(function (l) {
+      var s = endpointId(l.source);
+      var t = endpointId(l.target);
+      return (s === idA && t === idB) || (s === idB && t === idA);
+    }) || null;
   }
 
   function loadVendorScript(src, globalName) {
@@ -141,11 +172,71 @@
     return loadedScripts[src];
   }
 
-  function cloneGraphData() {
+  function cloneSeededGraphData(is2D) {
     return {
-      nodes: graphData.nodes.map(function (n) { return Object.assign({}, n); }),
+      nodes: graphData.nodes.map(function (n) {
+        var copy = Object.assign({}, n);
+        if (is2D) {
+          var p2 = n.pos2d || [0, 0];
+          copy.x = p2[0];
+          copy.y = p2[1];
+          copy.fx = p2[0];
+          copy.fy = p2[1];
+        } else {
+          var p3 = n.pos || [0, 0, 0];
+          copy.x = p3[0];
+          copy.y = p3[1];
+          copy.z = p3[2];
+          copy._seed = [p3[0], p3[1], p3[2]];
+          /* Anchor ONLY JJH Builds at center hub; let the remaining 13 nodes run one-shot force layout then freeze on onEngineStop */
+          if (n.id === "jjh-builds") {
+            copy.fx = 0;
+            copy.fy = 0;
+            copy.fz = 0;
+          }
+        }
+        return copy;
+      }),
       links: graphData.links.map(function (l) { return Object.assign({}, l); })
     };
+  }
+
+  function clearOrbitTimers() {
+    if (orbitSettleTimer) { clearTimeout(orbitSettleTimer); orbitSettleTimer = 0; }
+    if (orbitResumeTimer) { clearTimeout(orbitResumeTimer); orbitResumeTimer = 0; }
+  }
+
+  function setAutoOrbit(enabled) {
+    if (activeMode !== "3d" || !activeInstance || typeof activeInstance.controls !== "function") return;
+    var controls = activeInstance.controls();
+    if (!controls) return;
+    controls.autoRotate = Boolean(enabled && !isReducedMotion() && !userFocusedId && layoutFrozen);
+  }
+
+  function pauseAutoOrbitTemporarily() {
+    clearOrbitTimers();
+    if (activeMode !== "3d" || !activeInstance || typeof activeInstance.controls !== "function") return;
+    var controls = activeInstance.controls();
+    if (controls) controls.autoRotate = false;
+  }
+
+  function scheduleOrbitResume() {
+    if (orbitResumeTimer) { clearTimeout(orbitResumeTimer); orbitResumeTimer = 0; }
+    if (activeMode !== "3d" || userFocusedId || isReducedMotion() || !layoutFrozen) return;
+    orbitResumeTimer = setTimeout(function () {
+      orbitResumeTimer = 0;
+      setAutoOrbit(true);
+    }, ORBIT_RESUME_MS);
+  }
+
+  function clearOverlay() {
+    if (overlayRaf) {
+      cancelAnimationFrame(overlayRaf);
+      overlayRaf = 0;
+    }
+    overlayNodes = [];
+    if (haloLayer) haloLayer.innerHTML = "";
+    if (labelLayer) labelLayer.innerHTML = "";
   }
 
   function updateInspector(nodeId) {
@@ -203,11 +294,20 @@
       });
     }
     if (inspFocusInfo) {
-      inspFocusInfo.textContent = "当前聚焦：" + node.label + "（再次点击画布上的该节点或点击下方按钮可直接跳转）";
+      inspFocusInfo.textContent = userFocusedId
+        ? "已锁定聚焦：" + node.label + "（再次点击该节点或点击下方按钮即可跳转，点空白处恢复全景）"
+        : "当前查看：" + node.label + "（悬停或点击图上任意节点点亮其邻居与连线）";
     }
   }
 
   function destroyActive() {
+    clearOrbitTimers();
+    layoutFrozen = false;
+    if (cleanup3DListeners) {
+      cleanup3DListeners();
+      cleanup3DListeners = null;
+    }
+    clearOverlay();
     if (activeInstance) {
       try {
         if (typeof activeInstance._destructor === "function") activeInstance._destructor();
@@ -224,13 +324,100 @@
       btn3d.disabled = !allow3d;
       btn3d.setAttribute("aria-pressed", String(activeMode === "3d"));
       if (!allow3d) {
-        btn3d.title = !webglSupported ? "当前浏览器不支持 WebGL" : isReducedMotion() ? "已开启减少动态效果，自动使用平面图" : "窄屏默认使用平面关系图";
+        btn3d.title = !webglSupported ? "当前浏览器不支持 WebGL" : isReducedMotion() ? "已开启减少动态效果，自动使用平面图并关闭光点" : "窄屏默认使用平面关系图";
       } else {
         btn3d.title = "切换到可旋转的 3D 项目关系图";
       }
     }
     if (btn2d) btn2d.setAttribute("aria-pressed", String(activeMode === "2d"));
     if (btnStatic) btnStatic.setAttribute("aria-pressed", String(activeMode === "static"));
+  }
+
+  function navigateToNode(node) {
+    var url = resolveHref(node.href);
+    if (node.external) window.open(url, "_blank", "noopener,noreferrer");
+    else window.location.href = url;
+  }
+
+  function updateOverlayStates() {
+    var focusId = activeFocusId();
+    var neighbors = neighborSet(focusId);
+    overlayNodes.forEach(function (item) {
+      var n = item.node;
+      var isSelf = focusId === n.id;
+      var isNeighbor = !focusId || neighbors.has(n.id);
+      item.halo.classList.toggle("is-active", Boolean(focusId && isNeighbor));
+      item.halo.classList.toggle("is-dimmed", Boolean(focusId && !isNeighbor));
+      item.label.classList.toggle("is-active", Boolean(focusId && isNeighbor));
+      item.label.classList.toggle("is-dimmed", Boolean(focusId && !isNeighbor));
+
+      /* Contextual micro-tag: show hub caption or relation tag when highlighting neighbors */
+      var subText = "";
+      var subCls = "net-label-sub";
+      if (n.group === "lead") {
+        subText = "主项目 · 中心枢纽";
+      } else if (focusId && isNeighbor && !isSelf) {
+        var rel = relationBetween(focusId, n.id);
+        if (rel) {
+          if (rel.type === "theme") {
+            subText = "主题不是依赖";
+            subCls += " is-theme-tag";
+          } else if (rel.type === "same-product") {
+            subText = "同一产品的两个入口";
+            subCls += " is-product-tag";
+          } else if (n.group === "module") {
+            subText = "平台里的判断模块";
+          } else {
+            subText = rel.label;
+          }
+        }
+      } else if (isSelf && n.group === "module") {
+        subText = "平台里的判断模块";
+      }
+      if (item.sub) {
+        item.sub.textContent = subText;
+        item.sub.className = subCls;
+        item.sub.hidden = !subText;
+      }
+    });
+  }
+
+  function refreshHighlight() {
+    if (activeMode === "3d") updateOverlayStates();
+    if (!activeInstance) return;
+    var focusId = activeFocusId();
+    var neighbors = neighborSet(focusId);
+
+    if (activeMode === "3d") {
+      activeInstance
+        .nodeColor(function (n) {
+          if (!focusId) return nodeColor(n, false);
+          return neighbors.has(n.id) ? nodeColor(n, true) : COLORS.dimNode;
+        })
+        .linkColor(function (l) {
+          if (!focusId) return linkColor(l, false);
+          var hit = endpointId(l.source) === focusId || endpointId(l.target) === focusId;
+          return hit ? linkColor(l, true) : COLORS.dimLink;
+        })
+        .linkWidth(function (l) {
+          if (!focusId) return l.type === "theme" ? 1.2 : 1.8;
+          var hit = endpointId(l.source) === focusId || endpointId(l.target) === focusId;
+          return hit ? 2.8 : 0.7;
+        })
+        .linkDirectionalParticles(function (l) {
+          if (isReducedMotion()) return 0;
+          if (!focusId) return l.type === "theme" ? 1 : 2;
+          var hit = endpointId(l.source) === focusId || endpointId(l.target) === focusId;
+          return hit ? 2 : 0;
+        });
+    } else if (activeMode === "2d") {
+      activeInstance.linkDirectionalParticles(function (l) {
+        if (isReducedMotion()) return 0;
+        if (!focusId) return l.type === "theme" ? 1 : 2;
+        var hit = endpointId(l.source) === focusId || endpointId(l.target) === focusId;
+        return hit ? 2 : 0;
+      });
+    }
   }
 
   function focusNodeById(id) {
@@ -244,51 +431,147 @@
     var node = data && data.nodes ? data.nodes.find(function (n) { return n.id === id; }) : null;
     if (!node) return;
     if (activeMode === "3d" && typeof activeInstance.cameraPosition === "function") {
+      /* Pause slow auto-orbit while focused on a selected node */
+      pauseAutoOrbitTemporarily();
       var x = node.x || 0, y = node.y || 0, z = node.z || 0;
-      var dist = 140;
-      var hypot = Math.hypot(x, y, z) || 1;
-      var ratio = 1 + dist / hypot;
-      activeInstance.cameraPosition(
-        { x: x * ratio, y: y * ratio + 25, z: z * ratio },
-        { x: x, y: y, z: z },
-        650
-      );
+      var dist = 240;
+      var hypot = Math.hypot(x, z) || 1;
+      if (Math.hypot(x, y, z) < 12) {
+        activeInstance.cameraPosition({ x: 0, y: 124, z: 328 }, { x: 0, y: 0, z: 0 }, 620);
+      } else {
+        /* Keep elevated 3/4 side framing even when focusing outer nodes */
+        var dirX = x / hypot;
+        var dirZ = z / hypot;
+        activeInstance.cameraPosition(
+          { x: x + dirX * dist * 0.72, y: Math.max(82, y + 115), z: z + dirZ * dist * 0.72 + 70 },
+          { x: x * 0.65, y: y * 0.55, z: z * 0.65 },
+          620
+        );
+      }
       refreshHighlight();
     } else if (activeMode === "2d" && typeof activeInstance.centerAt === "function") {
-      activeInstance.centerAt(node.x || 0, node.y || 0, isReducedMotion() ? 0 : 220);
-      activeInstance.zoom(2.1, isReducedMotion() ? 0 : 220);
+      activeInstance.centerAt(node.x || 0, node.y || 0, isReducedMotion() ? 0 : 200);
+      activeInstance.zoom(1.35, isReducedMotion() ? 0 : 200);
       refreshHighlight();
     }
   }
 
-  function refreshHighlight() {
-    if (!activeInstance) return;
-    var colors = palette();
-    var focusId = hoveredNodeId || userFocusedId;
-    var neighbors = neighborSet(focusId);
-    if (typeof activeInstance.nodeColor === "function") {
-      activeInstance.nodeColor(function (n) {
-        return !focusId || neighbors.has(n.id) ? nodeColor(n, colors) : colors.dim;
-      });
-    }
-    if (typeof activeInstance.linkColor === "function") {
-      activeInstance.linkColor(function (l) {
-        var hit = !focusId || endpointId(l.source) === focusId || endpointId(l.target) === focusId;
-        return hit ? linkColor(l, colors) : colors.dim;
-      });
-    }
-    if (typeof activeInstance.linkWidth === "function") {
-      activeInstance.linkWidth(function (l) {
-        var hit = focusId && (endpointId(l.source) === focusId || endpointId(l.target) === focusId);
-        return hit ? (activeMode === "3d" ? 2.6 : 2.6) : (activeMode === "3d" ? 1.5 : 1.5);
-      });
+  function clearFocus() {
+    userFocusedId = null;
+    hoveredNodeId = null;
+    updateInspector("jjh-builds");
+    if (activeMode === "3d" && activeInstance) {
+      pauseAutoOrbitTemporarily();
+      activeInstance.cameraPosition(DEFAULT_CAM_POS, DEFAULT_CAM_LOOK, 680);
+      refreshHighlight();
+      if (layoutFrozen && !isReducedMotion()) {
+        orbitSettleTimer = setTimeout(function () {
+          orbitSettleTimer = 0;
+          setAutoOrbit(true);
+        }, 720);
+      }
+    } else if (activeMode === "2d" && activeInstance) {
+      activeInstance.zoomToFit(isReducedMotion() ? 0 : 220, 48);
+      refreshHighlight();
+    } else if (activeMode === "static") {
+      renderStaticSvg();
     }
   }
 
-  function navigateToNode(node) {
-    var url = resolveHref(node.href);
-    if (node.external) window.open(url, "_blank", "noopener,noreferrer");
-    else window.location.href = url;
+  function build3DOverlay(fg, nodes) {
+    clearOverlay();
+    if (!haloLayer || !labelLayer) return;
+    nodes.forEach(function (n) {
+      var halo = document.createElement("span");
+      halo.className = "net-halo " + haloClass(n);
+      haloLayer.appendChild(halo);
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "net-label-btn" + (n.group === "lead" ? " is-hub" : "");
+      btn.setAttribute("aria-label", n.label + "（" + n.groupLabel + "）");
+      var lines = Array.isArray(n.displayLines) && n.displayLines.length ? n.displayLines : [n.label];
+      var textSpan = document.createElement("span");
+      textSpan.innerHTML = lines.map(function (line) {
+        return line.replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }).join("<br>");
+      btn.appendChild(textSpan);
+
+      var sub = document.createElement("span");
+      sub.className = "net-label-sub";
+      sub.hidden = true;
+      btn.appendChild(sub);
+
+      btn.addEventListener("mouseenter", function () {
+        hoveredNodeId = n.id;
+        updateInspector(n.id);
+        refreshHighlight();
+      });
+      btn.addEventListener("mouseleave", function () {
+        hoveredNodeId = null;
+        if (userFocusedId) updateInspector(userFocusedId);
+        refreshHighlight();
+      });
+      btn.addEventListener("click", function () {
+        if (userFocusedId === n.id) {
+          navigateToNode(n);
+          return;
+        }
+        focusNodeById(n.id);
+      });
+      labelLayer.appendChild(btn);
+      overlayNodes.push({ node: n, halo: halo, label: btn, sub: sub });
+    });
+
+    updateOverlayStates();
+
+    function syncPositions() {
+      if (activeMode !== "3d" || !activeInstance) return;
+      var w = host.clientWidth || 720;
+      var h = host.clientHeight || 580;
+      var cam = typeof fg.camera === "function" ? fg.camera() : null;
+      var focusId = activeFocusId();
+      for (var i = 0; i < overlayNodes.length; i++) {
+        var item = overlayNodes[i];
+        var n = item.node;
+        var nx = n.x || 0, ny = n.y || 0, nz = n.z || 0;
+        var coords = fg.graph2ScreenCoords(nx, ny, nz);
+        var visible = coords && Number.isFinite(coords.x) && Number.isFinite(coords.y) &&
+          coords.x > -72 && coords.x < w + 72 && coords.y > -54 && coords.y < h + 54;
+        if (!visible) {
+          item.halo.style.visibility = "hidden";
+          item.label.style.visibility = "hidden";
+          continue;
+        }
+        item.halo.style.visibility = "visible";
+        item.label.style.visibility = "visible";
+        var rx = Math.round(coords.x);
+        var ry = Math.round(coords.y);
+        item.halo.style.left = rx + "px";
+        item.halo.style.top = ry + "px";
+        /* Keep labels cleanly framed inside stage margins during 360-degree slow orbit */
+        var lx = Math.max(88, Math.min(w - 88, rx));
+        var ly = Math.max(60, Math.min(h - 76, ry));
+        item.label.style.left = lx + "px";
+        item.label.style.top = ly + "px";
+        /* Depth-aware stacking & gentle atmospheric depth cue during 3D orbit */
+        if (cam && cam.position) {
+          var dist = Math.hypot(cam.position.x - nx, cam.position.y - ny, cam.position.z - nz);
+          var zLayer = Math.max(1, Math.min(40, Math.round(600 - dist)));
+          item.label.style.zIndex = String(n.group === "lead" ? zLayer + 20 : zLayer);
+          if (!focusId) {
+            var depthAlpha = Math.max(0.78, Math.min(1, 1.32 - dist / 760));
+            item.label.style.opacity = depthAlpha.toFixed(2);
+          } else {
+            item.label.style.opacity = "";
+          }
+        }
+      }
+      overlayRaf = requestAnimationFrame(syncPositions);
+    }
+    overlayRaf = requestAnimationFrame(syncPositions);
   }
 
   function render3D() {
@@ -304,31 +587,70 @@
     loadVendorScript("../assets/vendor/3d-force-graph-1.80.3.min.js", "ForceGraph3D")
       .then(function (ForceGraph3D) {
         if (activeMode !== "3d") return;
-        var colors = palette();
-        var data = cloneGraphData();
+        var data = cloneSeededGraphData(false);
         var w = host.clientWidth || 720;
-        var h = host.clientHeight || 520;
-        var fg = ForceGraph3D({ controlType: "orbit" })(host)
+        var h = host.clientHeight || 580;
+        var stoppedOnce = false;
+
+        var fg = ForceGraph3D({ controlType: "orbit", rendererConfig: { antialias: true, alpha: true } })(host)
           .width(w)
           .height(h)
-          .backgroundColor(colors.bg)
+          .backgroundColor("rgba(0,0,0,0)")
+          .showNavInfo(false)
+          .enableNodeDrag(false)
           .graphData(data)
           .nodeId("id")
           .nodeVal("val")
-          .nodeRelSize(5.4)
+          .nodeRelSize(4.5)
+          .nodeResolution(24)
+          .nodeOpacity(0.95)
           .nodeLabel(function (n) { return n.label + " · " + n.groupLabel; })
-          .nodeColor(function (n) { return nodeColor(n, colors); })
-          .linkColor(function (l) { return linkColor(l, colors); })
-          .linkWidth(1.5)
-          .linkOpacity(0.82)
+          .nodeColor(function (n) { return nodeColor(n, false); })
+          .linkColor(function (l) { return linkColor(l, false); })
+          .linkWidth(function (l) { return l.type === "theme" ? 1.2 : 1.85; })
+          .linkOpacity(0.84)
+          .linkDirectionalParticles(function (l) { return l.type === "theme" ? 1 : 2; })
+          .linkDirectionalParticleWidth(1.9)
+          .linkDirectionalParticleSpeed(0.0028)
+          .linkDirectionalParticleResolution(8)
+          .linkDirectionalParticleColor(function (l) { return pulseColor(l); })
           .linkLabel(function (l) { return l.label + "：" + l.detail; })
-          .cooldownTicks(90)
+          .d3AlphaDecay(0.045)
+          .d3VelocityDecay(0.38)
+          .cooldownTicks(68)
           .onEngineStop(function () {
-            if (!userFocusedId && typeof fg.zoomToFit === "function") fg.zoomToFit(320, 52);
+            if (stoppedOnce || activeInstance !== fg) return;
+            stoppedOnce = true;
+            /* Freeze ALL 14 nodes permanently after one-shot force layout so nodes never jitter during orbit */
+            var cur = fg.graphData();
+            if (cur && cur.nodes) {
+              cur.nodes.forEach(function (n) {
+                n.fx = n.x;
+                n.fy = n.y;
+                n.fz = n.z;
+                n.vx = 0;
+                n.vy = 0;
+                n.vz = 0;
+              });
+            }
+            fg.cooldownTicks(0);
+            layoutFrozen = true;
+
+            /* 750ms smooth settle to elevated 3/4 view centered on JJH Builds, then begin damped slow orbit */
+            if (!userFocusedId) {
+              fg.cameraPosition(DEFAULT_CAM_POS, DEFAULT_CAM_LOOK, 750);
+              orbitSettleTimer = setTimeout(function () {
+                orbitSettleTimer = 0;
+                setAutoOrbit(true);
+              }, 780);
+            }
+            if (statusEl) statusEl.textContent = "当前模式：3D 项目关系图（布局已定格无抖动 · 阻尼慢速公转 · 悬停或点击点亮邻居）";
           })
           .onNodeHover(function (node) {
             hoveredNodeId = node ? node.id : null;
             host.style.cursor = node ? "pointer" : "grab";
+            if (node) updateInspector(node.id);
+            else if (userFocusedId) updateInspector(userFocusedId);
             refreshHighlight();
           })
           .onNodeClick(function (node) {
@@ -338,12 +660,94 @@
               return;
             }
             focusNodeById(node.id);
+          })
+          .onBackgroundClick(function () {
+            if (userFocusedId) clearFocus();
           });
-        fg.cameraPosition({ x: 0, y: 20, z: 185 });
+
+        /* Gentle sector-keeping force during one-shot layout so disconnected clusters frame cleanly without fake links */
+        if (typeof fg.d3Force === "function") {
+          var charge = fg.d3Force("charge");
+          if (charge && typeof charge.strength === "function") charge.strength(-95);
+          var linkF = fg.d3Force("link");
+          if (linkF && typeof linkF.distance === "function") {
+            linkF.distance(function (l) { return l.type === "composition" ? 96 : 74; });
+          }
+          fg.d3Force("sector", function (alpha) {
+            var cur = fg.graphData();
+            if (!cur || !cur.nodes) return;
+            var k = 0.24 * alpha;
+            for (var i = 0; i < cur.nodes.length; i++) {
+              var n = cur.nodes[i];
+              if (n.id === "jjh-builds" || !n._seed) continue;
+              n.vx += (n._seed[0] - (n.x || 0)) * k;
+              n.vy += (n._seed[1] - (n.y || 0)) * k;
+              n.vz += (n._seed[2] - (n.z || 0)) * k;
+            }
+          });
+        }
+
+        if (typeof fg.renderer === "function" && fg.renderer()) {
+          fg.renderer().setClearColor(0x000000, 0);
+        }
+
+        /* Configure big-tech damped OrbitControls with clamped elevated 3/4 polar angle and zero pan */
+        var controls = typeof fg.controls === "function" ? fg.controls() : null;
+        if (controls) {
+          controls.enableDamping = true;
+          controls.dampingFactor = ORBIT_DAMPING;
+          controls.autoRotate = false;
+          controls.autoRotateSpeed = ORBIT_SPEED;
+          controls.minPolarAngle = ORBIT_MIN_POLAR;
+          controls.maxPolarAngle = ORBIT_MAX_POLAR;
+          controls.enablePan = false;
+          controls.minDistance = 210;
+          controls.maxDistance = 640;
+        }
+
+        var onPointerDown = function () { pauseAutoOrbitTemporarily(); };
+        var onPointerUp = function () { scheduleOrbitResume(); };
+        var onWheel = function () {
+          pauseAutoOrbitTemporarily();
+          scheduleOrbitResume();
+        };
+        host.addEventListener("pointerdown", onPointerDown, { passive: true });
+        window.addEventListener("pointerup", onPointerUp, { passive: true });
+        host.addEventListener("wheel", onWheel, { passive: true });
+        cleanup3DListeners = function () {
+          host.removeEventListener("pointerdown", onPointerDown);
+          window.removeEventListener("pointerup", onPointerUp);
+          host.removeEventListener("wheel", onWheel);
+        };
+
+        /* Start slightly wider during one-shot layout so the 750ms smooth settle gently brings the constellation into framing */
+        fg.cameraPosition({ x: 0, y: 175, z: 465 }, DEFAULT_CAM_LOOK, 0);
         activeInstance = fg;
-        if (statusEl) statusEl.textContent = "当前模式：3D 项目关系图（可拖动旋转，点节点聚焦，再点一次或用右侧按钮跳转）";
-        if (hintEl) hintEl.textContent = "拖动旋转 · 滚轮缩放 · 点节点聚焦并亮邻居 · 再次点击跳转";
+        build3DOverlay(fg, data.nodes);
         refreshHighlight();
+
+        /* Read-only diagnostics for automated verification */
+        window.__jjhNetworkState = {
+          get mode() { return activeMode; },
+          get frozen() { return layoutFrozen; },
+          get autoRotate() { return Boolean(controls && controls.autoRotate); },
+          get dampingFactor() { return controls ? controls.dampingFactor : 0; },
+          get autoRotateSpeed() { return controls ? controls.autoRotateSpeed : 0; },
+          get enablePan() { return controls ? controls.enablePan : true; },
+          get minPolarAngle() { return controls ? controls.minPolarAngle : 0; },
+          get maxPolarAngle() { return controls ? controls.maxPolarAngle : 0; },
+          cameraPos: function () {
+            var c = typeof fg.camera === "function" ? fg.camera() : null;
+            return c ? { x: c.position.x, y: c.position.y, z: c.position.z } : null;
+          },
+          nodePositions: function () {
+            var cur = fg.graphData();
+            return cur ? cur.nodes.map(function (n) { return { id: n.id, x: n.x, y: n.y, z: n.z }; }) : [];
+          }
+        };
+
+        if (statusEl) statusEl.textContent = "正在排布一次 3D 节点位置并平滑收束…";
+        if (hintEl) hintEl.textContent = "左键拖动旋转 · 滚轮缩放 · 交互暂停慢转并在 1.75 秒后恢复 · 点空白恢复全景";
       })
       .catch(function () {
         render2D();
@@ -359,51 +763,141 @@
     loadVendorScript("../assets/vendor/force-graph-1.52.1.min.js", "ForceGraph")
       .then(function (ForceGraph) {
         if (activeMode !== "2d") return;
-        var colors = palette();
-        var data = cloneGraphData();
+        var data = cloneSeededGraphData(true);
         var w = host.clientWidth || 720;
-        var h = host.clientHeight || 420;
+        var h = host.clientHeight || 520;
+        var reduced = isReducedMotion();
+
         var fg = ForceGraph()(host)
           .width(w)
           .height(h)
-          .backgroundColor(colors.bg)
+          .backgroundColor("rgba(0,0,0,0)")
           .graphData(data)
           .nodeId("id")
-          .nodeRelSize(5)
           .nodeLabel(function (n) { return n.label + " · " + n.groupLabel; })
+          .linkCanvasObject(function (link, ctx, globalScale) {
+            var focusId = activeFocusId();
+            var hit = !focusId || endpointId(link.source) === focusId || endpointId(link.target) === focusId;
+            var s = link.source, t = link.target;
+            if (!s || !t || !Number.isFinite(s.x) || !Number.isFinite(t.x)) return;
+            ctx.save();
+            ctx.beginPath();
+            if (link.type === "theme") ctx.setLineDash([5 / globalScale, 4 / globalScale]);
+            ctx.moveTo(s.x, s.y);
+            ctx.lineTo(t.x, t.y);
+            ctx.strokeStyle = hit ? linkColor(link, Boolean(focusId)) : COLORS.dimLink;
+            ctx.lineWidth = (hit ? (focusId ? 2.4 : 1.7) : 0.8) / globalScale;
+            if (hit) {
+              ctx.shadowColor = linkColor(link, true);
+              ctx.shadowBlur = focusId ? 10 : 6;
+            }
+            ctx.stroke();
+
+            /* Mark theme edges directly on the canvas so they are never mistaken for code dependencies */
+            if (link.type === "theme" && hit) {
+              ctx.setLineDash([]);
+              ctx.shadowBlur = 0;
+              var mx = (s.x + t.x) / 2;
+              var my = (s.y + t.y) / 2;
+              var fz = Math.max(8, 9.5 / globalScale);
+              ctx.font = "600 " + fz + "px system-ui, sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              var tag = "主题不是依赖";
+              var tw = ctx.measureText(tag).width + 8 / globalScale;
+              var th = fz + 5 / globalScale;
+              ctx.fillStyle = "rgba(18, 22, 30, 0.88)";
+              ctx.fillRect(mx - tw / 2, my - th / 2, tw, th);
+              ctx.fillStyle = "#f3c885";
+              ctx.fillText(tag, mx, my);
+            }
+            ctx.restore();
+          })
+          .linkDirectionalParticles(function (l) {
+            if (reduced) return 0;
+            var focusId = activeFocusId();
+            if (!focusId) return l.type === "theme" ? 1 : 2;
+            var hit = endpointId(l.source) === focusId || endpointId(l.target) === focusId;
+            return hit ? 2 : 0;
+          })
+          .linkDirectionalParticleWidth(2.6)
+          .linkDirectionalParticleSpeed(0.0028)
+          .linkDirectionalParticleColor(function (l) { return pulseColor(l); })
           .nodeCanvasObject(function (node, ctx, globalScale) {
-            var focusId = hoveredNodeId || userFocusedId;
+            var focusId = activeFocusId();
             var neighbors = neighborSet(focusId);
             var hit = !focusId || neighbors.has(node.id);
-            var r = Math.sqrt(node.val || 8) * 2.5;
+            var isHub = node.group === "lead";
+            var r = isHub ? 15 : (node.group === "module" ? 7.5 : 9);
+            var col = hit ? nodeColor(node, Boolean(focusId)) : COLORS.dimNode;
+
+            ctx.save();
+            /* Soft radial outer glow (strongest on JJH Builds central hub) */
+            if (hit) {
+              var glowR = isHub ? r * 3.1 : r * 2.3;
+              var grad = ctx.createRadialGradient(node.x, node.y, r * 0.4, node.x, node.y, glowR);
+              grad.addColorStop(0, isHub ? "rgba(255, 146, 98, 0.52)" : "rgba(86, 204, 242, 0.28)");
+              grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(node.x, node.y, glowR, 0, 2 * Math.PI, false);
+              ctx.fill();
+            }
+
+            /* Core node circle */
             ctx.beginPath();
             ctx.arc(node.x, node.y, r, 0, 2 * Math.PI, false);
-            ctx.fillStyle = hit ? nodeColor(node, colors) : colors.dim;
+            ctx.fillStyle = col;
             ctx.fill();
-            if (node.id === selectedNodeId) {
-              ctx.lineWidth = 2 / globalScale;
-              ctx.strokeStyle = colors.text;
+            if (node.id === focusId || isHub) {
+              ctx.lineWidth = (isHub ? 2 : 1.5) / globalScale;
+              ctx.strokeStyle = isHub ? "#ffd6be" : "#ffffff";
               ctx.stroke();
             }
-            var fontSize = Math.max(10, 12 / globalScale);
-            ctx.font = (node.group === "lead" ? "700 " : "500 ") + fontSize + "px system-ui, sans-serif";
+
+            /* Crisp readable Chinese label pill below every node */
+            var lines = Array.isArray(node.displayLines) && node.displayLines.length ? node.displayLines : [node.label];
+            var fontSize = (isHub ? 12 : 10.5) / globalScale;
+            ctx.font = (isHub ? "700 " : "500 ") + fontSize + "px system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+            var lineH = fontSize * 1.32;
+            var maxW = 0;
+            for (var i = 0; i < lines.length; i++) {
+              maxW = Math.max(maxW, ctx.measureText(lines[i]).width);
+            }
+            var padX = 6 / globalScale;
+            var padY = 3.5 / globalScale;
+            var boxW = maxW + padX * 2;
+            var boxH = lines.length * lineH + padY * 2;
+            var boxX = node.x - boxW / 2;
+            var boxY = node.y + r + 5 / globalScale;
+
+            ctx.fillStyle = hit ? "rgba(9, 16, 24, 0.84)" : "rgba(9, 16, 24, 0.34)";
+            ctx.strokeStyle = hit ? (isHub ? "rgba(255, 146, 98, 0.72)" : "rgba(156, 194, 224, 0.34)") : "rgba(156, 194, 224, 0.1)";
+            ctx.lineWidth = 1 / globalScale;
+            ctx.beginPath();
+            ctx.roundRect(boxX, boxY, boxW, boxH, 5 / globalScale);
+            ctx.fill();
+            ctx.stroke();
+
             ctx.textAlign = "center";
             ctx.textBaseline = "top";
-            ctx.fillStyle = hit ? colors.text : colors.muted;
-            ctx.fillText(node.shortLabel || node.label, node.x, node.y + r + 3);
+            ctx.fillStyle = hit ? "#eef5fc" : "rgba(176, 194, 212, 0.36)";
+            for (var j = 0; j < lines.length; j++) {
+              ctx.fillText(lines[j], node.x, boxY + padY + j * lineH);
+            }
+            ctx.restore();
           })
-          .linkColor(function (l) { return linkColor(l, colors); })
-          .linkLineDash(function (l) { return l.type === "theme" ? [4, 4] : null; })
-          .linkDirectionalParticles(0)
           .enableNodeDrag(false)
-          .cooldownTicks(65)
-          .cooldownTime(700)
+          .cooldownTicks(1)
+          .cooldownTime(0)
           .onEngineStop(function () {
-            fg.zoomToFit(0, 36);
+            fg.zoomToFit(0, 48);
           })
           .onNodeHover(function (node) {
             hoveredNodeId = node ? node.id : null;
             host.style.cursor = node ? "pointer" : "default";
+            if (node) updateInspector(node.id);
+            else if (userFocusedId) updateInspector(userFocusedId);
             refreshHighlight();
           })
           .onNodeClick(function (node) {
@@ -413,15 +907,25 @@
               return;
             }
             focusNodeById(node.id);
+          })
+          .onBackgroundClick(function () {
+            if (userFocusedId) clearFocus();
           });
+
         activeInstance = fg;
+        setTimeout(function () {
+          if (activeInstance === fg) fg.zoomToFit(0, 48);
+        }, 60);
         if (statusEl) {
-          statusEl.textContent = isReducedMotion()
-            ? "当前模式：2D 静止关系图（已关闭持续仿真与链上粒子，尊重减少动态设置）"
-            : "当前模式：2D 平面关系图（未加载 3D 脚本，已关闭持续仿真与链上粒子）";
+          statusEl.textContent = reduced
+            ? "当前模式：2D 静止关系图（已关闭光点与动效，所有节点名称与关系仍完整可读）"
+            : "当前模式：2D 平面关系图（未加载 3D 脚本，悬停或点击节点点亮邻居）";
         }
-        if (hintEl) hintEl.textContent = "点击节点聚焦并高亮邻居 · 再次点击或使用右侧面板跳转";
-        refreshHighlight();
+        if (hintEl) {
+          hintEl.textContent = reduced
+            ? "点击节点高亮邻居与关系 · 再次点击跳转 · 已按减少动态关闭光点"
+            : "拖动平移 · 滚轮缩放 · 点击节点点亮邻居与关系";
+        }
       })
       .catch(function () {
         renderStaticSvg();
@@ -432,88 +936,150 @@
     destroyActive();
     activeMode = "static";
     syncModeButtons();
-    var colors = palette();
-    var coords = {
-      "jjh-builds": [275, 225],
-      "algo-route-select": [140, 105],
-      "algo-429-recovery": [265, 82],
-      "algo-radar-score": [395, 110],
-      "algo-radar-activation": [140, 345],
-      "algo-evidence-priority": [275, 372],
-      "platform-replay": [108, 225],
-      "module-examples": [415, 330],
-      "dealhunter": [590, 115],
-      "newsdesk": [715, 165],
-      "antou-office-agent": [585, 265],
-      "personal-learning-agent": [680, 340],
-      "learning-space": [770, 265],
-      "star-wars-mini": [545, 390]
-    };
+    var focusId = activeFocusId();
+    var neighbors = neighborSet(focusId);
+
     var ns = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 860 450");
+    svg.setAttribute("viewBox", "-410 -220 820 440");
     svg.setAttribute("class", "network-static-svg");
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", "项目关系静态图：JJH Builds 周围为五个判断模块、公开回放与独立模块示例，其余项目按真实关系连接");
+    svg.setAttribute("aria-label", "项目关系静止图：JJH Builds 为中心枢纽，周围五个节点为平台里的判断模块，其余按真实关系连接");
 
-    var neighbors = neighborSet(selectedNodeId);
+    /* Soft SVG glow filters */
+    var defs = document.createElementNS(ns, "defs");
+    defs.innerHTML =
+      '<filter id="hub-glow" x="-60%" y="-60%" width="220%" height="220%">' +
+      '<feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+      '</filter>' +
+      '<filter id="edge-glow" x="-30%" y="-30%" width="160%" height="160%">' +
+      '<feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
+      '</filter>';
+    svg.appendChild(defs);
+
+    /* Background click clears focus */
+    var bgRect = document.createElementNS(ns, "rect");
+    bgRect.setAttribute("x", "-410");
+    bgRect.setAttribute("y", "-220");
+    bgRect.setAttribute("width", "820");
+    bgRect.setAttribute("height", "440");
+    bgRect.setAttribute("fill", "transparent");
+    bgRect.addEventListener("click", function () {
+      if (userFocusedId) clearFocus();
+    });
+    svg.appendChild(bgRect);
+
+    var byId = {};
+    graphData.nodes.forEach(function (n) { byId[n.id] = n; });
+
     graphData.links.forEach(function (l) {
-      var p1 = coords[endpointId(l.source)] || [100, 100];
-      var p2 = coords[endpointId(l.target)] || [200, 200];
+      var n1 = byId[endpointId(l.source)];
+      var n2 = byId[endpointId(l.target)];
+      if (!n1 || !n2) return;
+      var p1 = n1.pos2d || [0, 0];
+      var p2 = n2.pos2d || [0, 0];
+      var hit = !focusId || endpointId(l.source) === focusId || endpointId(l.target) === focusId;
       var line = document.createElementNS(ns, "line");
-      line.setAttribute("x1", p1[0]);
-      line.setAttribute("y1", p1[1]);
-      line.setAttribute("x2", p2[0]);
-      line.setAttribute("y2", p2[1]);
-      var hit = !selectedNodeId || endpointId(l.source) === selectedNodeId || endpointId(l.target) === selectedNodeId;
-      line.setAttribute("stroke", hit ? linkColor(l, colors) : colors.dim);
-      line.setAttribute("stroke-width", hit ? "2.2" : "1.2");
+      line.setAttribute("x1", String(p1[0]));
+      line.setAttribute("y1", String(p1[1]));
+      line.setAttribute("x2", String(p2[0]));
+      line.setAttribute("y2", String(p2[1]));
+      line.setAttribute("stroke", hit ? linkColor(l, Boolean(focusId)) : COLORS.dimLink);
+      line.setAttribute("stroke-width", hit ? (focusId ? "2.4" : "1.8") : "1");
       if (l.type === "theme") line.setAttribute("stroke-dasharray", "5 4");
+      if (hit) line.setAttribute("filter", "url(#edge-glow)");
       svg.appendChild(line);
+
+      if (l.type === "theme" && hit) {
+        var mx = (p1[0] + p2[0]) / 2;
+        var my = (p1[1] + p2[1]) / 2;
+        var pill = document.createElementNS(ns, "rect");
+        pill.setAttribute("x", String(mx - 36));
+        pill.setAttribute("y", String(my - 9));
+        pill.setAttribute("width", "72");
+        pill.setAttribute("height", "18");
+        pill.setAttribute("rx", "4");
+        pill.setAttribute("fill", "rgba(12, 19, 27, 0.88)");
+        pill.setAttribute("stroke", "rgba(234, 182, 108, 0.45)");
+        var t = document.createElementNS(ns, "text");
+        t.setAttribute("x", String(mx));
+        t.setAttribute("y", String(my + 3.5));
+        t.setAttribute("text-anchor", "middle");
+        t.setAttribute("font-size", "9.5");
+        t.setAttribute("font-weight", "600");
+        t.setAttribute("fill", "#f3c885");
+        t.textContent = "主题不是依赖";
+        svg.appendChild(pill);
+        svg.appendChild(t);
+      }
     });
 
     graphData.nodes.forEach(function (n) {
-      var p = coords[n.id] || [400, 220];
-      var hit = !selectedNodeId || neighbors.has(n.id);
+      var p = n.pos2d || [0, 0];
+      var hit = !focusId || neighbors.has(n.id);
+      var isHub = n.group === "lead";
       var g = document.createElementNS(ns, "g");
       g.setAttribute("class", "net-node");
       g.setAttribute("tabindex", "0");
       g.setAttribute("role", "button");
       g.setAttribute("aria-label", n.label + "（" + n.groupLabel + "）");
-      var r = n.group === "lead" ? 20 : n.group === "module" ? 10 : 12;
-      var circle = document.createElementNS(ns, "circle");
-      circle.setAttribute("cx", p[0]);
-      circle.setAttribute("cy", p[1]);
-      circle.setAttribute("r", r);
-      circle.setAttribute("fill", hit ? nodeColor(n, colors) : colors.dim);
-      if (n.id === selectedNodeId) {
-        circle.setAttribute("stroke", colors.text);
-        circle.setAttribute("stroke-width", "2.5");
+      var r = isHub ? 17 : (n.group === "module" ? 8.5 : 10);
+
+      if (hit && isHub) {
+        var ring = document.createElementNS(ns, "circle");
+        ring.setAttribute("cx", String(p[0]));
+        ring.setAttribute("cy", String(p[1]));
+        ring.setAttribute("r", String(r + 12));
+        ring.setAttribute("fill", "rgba(255, 138, 91, 0.24)");
+        ring.setAttribute("filter", "url(#hub-glow)");
+        g.appendChild(ring);
       }
-      var text = document.createElementNS(ns, "text");
-      text.setAttribute("x", p[0]);
-      text.setAttribute("y", p[1] + r + 15);
-      text.setAttribute("text-anchor", "middle");
-      text.setAttribute("font-size", n.group === "lead" ? "13" : "11");
-      text.setAttribute("font-weight", n.group === "lead" ? "700" : "500");
-      text.setAttribute("fill", hit ? colors.text : colors.muted);
-      text.textContent = n.shortLabel || n.label;
+
+      var circle = document.createElementNS(ns, "circle");
+      circle.setAttribute("cx", String(p[0]));
+      circle.setAttribute("cy", String(p[1]));
+      circle.setAttribute("r", String(r));
+      circle.setAttribute("fill", hit ? nodeColor(n, Boolean(focusId)) : COLORS.dimNode);
+      if (hit) circle.setAttribute("filter", isHub ? "url(#hub-glow)" : "url(#edge-glow)");
+      if (n.id === focusId || isHub) {
+        circle.setAttribute("stroke", isHub ? "#ffd6be" : "#ffffff");
+        circle.setAttribute("stroke-width", isHub ? "2" : "1.5");
+      }
       g.appendChild(circle);
+
+      var lines = Array.isArray(n.displayLines) && n.displayLines.length ? n.displayLines : [n.label];
+      var text = document.createElementNS(ns, "text");
+      text.setAttribute("x", String(p[0]));
+      text.setAttribute("y", String(p[1] + r + 15));
+      text.setAttribute("text-anchor", "middle");
+      text.setAttribute("font-size", isHub ? "12.5" : "10.5");
+      text.setAttribute("font-weight", isHub ? "700" : "500");
+      text.setAttribute("fill", hit ? "#eef5fc" : "rgba(176, 194, 212, 0.34)");
+      lines.forEach(function (line, idx) {
+        var tspan = document.createElementNS(ns, "tspan");
+        tspan.setAttribute("x", String(p[0]));
+        tspan.setAttribute("dy", idx === 0 ? "0" : "13.5");
+        tspan.textContent = line;
+        text.appendChild(tspan);
+      });
       g.appendChild(text);
-      function select() {
-        if (selectedNodeId === n.id) { navigateToNode(n); return; }
+
+      function activate() {
+        if (userFocusedId === n.id) { navigateToNode(n); return; }
+        userFocusedId = n.id;
         updateInspector(n.id);
         renderStaticSvg();
       }
-      g.addEventListener("click", select);
+      g.addEventListener("click", activate);
       g.addEventListener("keydown", function (e) {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(); }
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); activate(); }
       });
       svg.appendChild(g);
     });
+
     host.appendChild(svg);
-    if (statusEl) statusEl.textContent = "当前模式：静止关系图（零动画、零 WebGL，键盘可逐个聚焦）";
-    if (hintEl) hintEl.textContent = "点击或按回车聚焦节点 · 下方列表包含全部节点与边";
+    if (statusEl) statusEl.textContent = "当前模式：静止关系图（零动效、零光点，所有节点名称与邻居关系完整可读）";
+    if (hintEl) hintEl.textContent = "点击或按回车聚焦节点点亮邻居 · 下方列表含全部节点与边";
   }
 
   function hydrateSemanticFocusButtons() {
@@ -536,56 +1102,25 @@
   if (btn3d) btn3d.addEventListener("click", function () { if (canUse3D()) render3D(); });
   if (btn2d) btn2d.addEventListener("click", render2D);
   if (btnStatic) btnStatic.addEventListener("click", renderStaticSvg);
-  if (btnReset) {
-    btnReset.addEventListener("click", function () {
-      hoveredNodeId = null;
-      userFocusedId = null;
-      updateInspector("jjh-builds");
-      if (activeMode === "3d" && activeInstance) {
-        if (typeof activeInstance.zoomToFit === "function") activeInstance.zoomToFit(360, 52);
-        else activeInstance.cameraPosition({ x: 0, y: 20, z: 185 }, { x: 0, y: 0, z: 0 }, 420);
-        refreshHighlight();
-      } else if (activeMode === "2d" && activeInstance) {
-        activeInstance.zoomToFit(isReducedMotion() ? 0 : 200, 36);
-        refreshHighlight();
-      } else {
-        renderStaticSvg();
-      }
-    });
-  }
+  if (btnReset) btnReset.addEventListener("click", clearFocus);
 
-  document.addEventListener("jjh:motionchange", function () {
+  function handleMotionOrViewportChange() {
     syncModeButtons();
-    if (isReducedMotion() && activeMode === "3d") render2D();
-  });
-  reducedMQ.addEventListener("change", function () {
-    syncModeButtons();
-    if (isReducedMotion() && activeMode === "3d") render2D();
-  });
-  desktopMQ.addEventListener("change", function () {
-    syncModeButtons();
-    if (!desktopMQ.matches && activeMode === "3d") render2D();
-  });
-
-  var themeObserver = new MutationObserver(function () {
-    if (!graphData) return;
-    var colors = palette();
-    if (activeMode === "3d" && activeInstance) {
-      activeInstance.backgroundColor(colors.bg);
-      refreshHighlight();
-    } else if (activeMode === "2d" && activeInstance) {
-      activeInstance.backgroundColor(colors.bg);
-      refreshHighlight();
-    } else if (activeMode === "static") {
-      renderStaticSvg();
+    if (isReducedMotion()) {
+      if (activeMode === "3d") render2D();
+      else if (activeMode === "2d") render2D();
+    } else if (!desktopMQ.matches && activeMode === "3d") {
+      render2D();
     }
-  });
-  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
+  document.addEventListener("jjh:motionchange", handleMotionOrViewportChange);
+  reducedMQ.addEventListener("change", handleMotionOrViewportChange);
+  desktopMQ.addEventListener("change", handleMotionOrViewportChange);
 
   window.addEventListener("resize", function () {
     if (!activeInstance) return;
     if (typeof activeInstance.width === "function") activeInstance.width(host.clientWidth || 720);
-    if (typeof activeInstance.height === "function") activeInstance.height(host.clientHeight || 420);
+    if (typeof activeInstance.height === "function") activeInstance.height(host.clientHeight || 520);
   }, { passive: true });
 
   fetch("../data/project-network.json")

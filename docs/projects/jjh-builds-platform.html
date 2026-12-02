@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-f8d4c5629b01.css">
+  <link rel="stylesheet" href="/assets/css/site-db4fd2653341.css">
 
 
 
@@ -70,8 +70,9 @@
     <ul class="cmdk-list" role="listbox" aria-label="命令">
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://jjh-python667.github.io/jjh-builds-platform-public/" data-external="1" aria-selected="false">打开工作回放<span class="hint">合成回放</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="#algorithms" aria-selected="false">算法与算例<span class="hint">#algorithms</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-tree.html" aria-selected="false">平台结构树<span class="hint">从属层级</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="network.html" aria-selected="false">项目网络<span class="hint">关系图</span></button></li>
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-folio.html" aria-selected="false">打开平台书<span class="hint">书页实验</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-folio.html" aria-selected="false">打开平台书<span class="hint">三维书页</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#works" aria-selected="false">精选作品<span class="hint">#works</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#updates" aria-selected="false">最近动态<span class="hint">#updates</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#growth" aria-selected="false">成长记录<span class="hint">#growth</span></button></li>
@@ -87,11 +88,16 @@
     <header class="detail-hero">
       <p class="crumb"><a href="../index.html">首页</a> / <a href="../index.html#works">作品</a> / JJH Builds</p>
       <h1>JJH Builds 平台</h1>
-      <p class="detail-value">我给自己搭了一套本地 AI 工作平台。一次任务什么时候能执行、模型换过几次通道、结果从哪里来，都能在 Studio 和账本里接着查。</p>
+      <p class="detail-value">我给自己搭了一套本地 AI 工作平台。用同一个全局追踪号 <code>trace_id</code> 把 Studio 发起、独立审批与检查点续跑、模型通道选路（含 429 短冷却恢复）、官方用量回执（<code>usage_source = official</code>）、动态能力雷达和构建指纹串成可回查闭环。</p>
       <div class="card-actions">
         <a class="btn btn-primary platform-replay-cta" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>
-        <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public">项目源码</a>
+        <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public">脱敏公开仓</a>
       </div>
+      <nav class="case-views-bar" aria-label="多视角探索 JJH Builds">
+        <a class="case-view-card" href="platform-tree.html"><strong>平台结构树</strong><span>回答「谁从属于谁」：从根向下展开 7 个真实子级与 5 个判断模块</span></a>
+        <a class="case-view-card" href="network.html"><strong>项目网络</strong><span>回答「谁和谁有关系」：14 节点 10 边 3D 慢转关系图</span></a>
+        <a class="case-view-card" href="platform-folio.html"><strong>平台书</strong><span>Three.js 三维翻页：封面沿书脊翻开、镜头推入 429 与算法场景</span></a>
+      </nav>
     </header>
 
     <nav class="platform-toc" aria-labelledby="platform-toc-title">
@@ -117,6 +123,7 @@
       </section>
 
       <section aria-labelledby="platform-flow">
+        <span class="case-section-eyebrow">01 / 任务流程</span>
         <h2 id="platform-flow" tabindex="-1">我怎样把一次任务串起来</h2>
         <p>我希望过几天再回来看，仍能回答三个问题：谁批准了这次操作、执行停在哪一步、最后的结果有什么证据。我把这些状态集中到 Studio，并在后端分开记录任务、审批、路由和回执。</p>
         <ol class="platform-flow">
@@ -128,6 +135,7 @@
       </section>
 
       <section aria-labelledby="platform-429">
+        <span class="case-section-eyebrow">02 / 合成工作回放与 429 换路</span>
         <h2 id="platform-429" tabindex="-1">通道 A 返回 429，这次请求到底成没成？</h2>
         <p>我打开「限流换路」的合成回放，记下 <code>trace_id = demo-route-01</code>。这是我在请求入口、尝试明细和最终回执之间对照的线索。</p>
         <figure class="platform-case-image">
@@ -153,6 +161,7 @@
       </section>
 
       <section id="algorithms" aria-labelledby="algorithm-title" tabindex="-1">
+        <span class="case-section-eyebrow">03 / 算法算例（平台里的判断模块）</span>
         <h2 id="algorithm-title">JJH Builds 里的算法怎样做决定</h2>
         <p>下面挑了五处我在平台里用到的计算和判断。权重、阈值和代码取自同一版公开源码；算例使用假设输入，方便你自己复算。</p>
         <article class="algorithm-note" id="algo-route-select">
@@ -240,6 +249,7 @@ and explicit_fresh</code></pre></details><a class="algo-source" href="https://gi
       </section>
 
       <section aria-labelledby="platform-decisions">
+        <span class="case-section-eyebrow">04 / 证据门槛与构建指纹</span>
         <h2 id="platform-decisions">我怎样判断证据已经够了</h2>
         <ul class="platform-routing-decisions">
           <li><strong>先判断候选资格，再比较分数。</strong> 冷却中的通道退出候选，剩余通道再比较六项贡献。用上面的 0.77 算例复算权重，再对照<a href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/route_health.py#L144-L145">公开评分源码</a>。</li>
@@ -260,6 +270,7 @@ and explicit_fresh</code></pre></details><a class="algo-source" href="https://gi
       </section>
 
       <section id="platform-docs" aria-labelledby="platform-docs-title" tabindex="-1">
+        <span class="case-section-eyebrow">05 / 工作原理与数据架构</span>
         <h2 id="platform-docs-title">工作原理与数据架构</h2>
         <p>用工作原理看一次任务怎样发起和结束，再用数据架构核对任务、尝试和回执如何关联。</p>
         <div class="card-actions platform-section-actions">
@@ -275,6 +286,7 @@ and explicit_fresh</code></pre></details><a class="algo-source" href="https://gi
       </section>
 
       <section id="module-examples" aria-labelledby="module-examples-title" tabindex="-1">
+        <span class="case-section-eyebrow">06 / 可本地运行的独立模块</span>
         <h2 id="module-examples-title">可本地运行的独立模块示例</h2>
         <p>我把雷达升维和构建指纹抽成独立的中文示例仓库 <a href="https://github.com/jjh-python667/platform-module-examples">platform-module-examples</a>。两项示例使用合成数据，可单独在本地运行，并附带自动化测试。</p>
         <div class="platform-examples">
@@ -298,22 +310,24 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
       </section>
 
       <section id="platform-source" aria-labelledby="platform-source-title" tabindex="-1">
+        <span class="case-section-eyebrow">07 / 脱敏公开源码</span>
         <h2 id="platform-source-title">公开源码</h2>
         <p>平台公开仓提供脱敏源码快照、中文文档与合成回放。要核对算例所用的版本，可从<a href="#algorithms">算法与算例</a>进入固定提交的源码行号。</p>
         <p><a href="https://github.com/jjh-python667/jjh-builds-platform-public">打开 JJH Builds 脱敏公开仓</a></p>
       </section>
 
       <section id="dev-log" aria-labelledby="dev-log-title" tabindex="-1">
+        <span class="case-section-eyebrow">08 / 开发与交付记录</span>
         <h2 id="dev-log-title">公开开发与交付记录</h2>
         <p>以下记录按日期汇总已公开的脱敏快照、合成回放、文档与作品集改动；本机私有运行环境与未脱敏数据不进入公开仓库。</p>
         <ol class="platform-log">
           <li class="platform-log-item">
             <time datetime="2026-12-02">2026-12-02</time>
             <div>
-              <strong>补充 429 换路静音预览、冷却恢复走读、项目网络与独立平台书</strong>
-              <p>从公开合成回放录制 429 限流换路静音短片并放进 CSS 设备框，为第 2 个算法补上「输入 → 步骤 → 结果」三步走读，并新增独立的项目关系图页与平台书页。</p>
-              <p class="platform-limit">短片与走读全部使用合成回放和假设输入，不代表线上生产流量；减少动态时视频停在封面图，项目网络与平台书均自动降级为平面版本。</p>
-              <div class="platform-log-links"><a href="#platform-429">429 换路预览</a><a href="#algo-429-recovery">429 冷却走读</a><a href="network.html">项目网络</a><a href="platform-folio.html">平台书</a></div>
+              <strong>上线 Three.js 平台书、3D 慢转项目网络、动态平台结构树与 429 换路走读</strong>
+              <p>从公开合成回放录制 429 限流换路静音短片并放进 CSS 设备框，为第 2 篇算例补上「输入 → 步骤 → 结果」三步数据走读；在独立页分别落地 Three.js 三维平台书、带常驻中文名与阻尼慢转的项目网络，以及只表达真实从属关系的动态平台结构树。</p>
+              <p class="platform-limit">短片与走读全部使用合成回放和假设输入，不代表线上生产流量；减少动态时视频停在封面图，书页、网络与结构树均保留完整平面或文字层级版本。</p>
+              <div class="platform-log-links"><a href="#platform-429">429 换路预览</a><a href="#algo-429-recovery">429 冷却走读</a><a href="platform-folio.html">平台书</a><a href="network.html">项目网络</a><a href="platform-tree.html">平台结构树</a></div>
             </div>
           </li>
           <li class="platform-log-item">
@@ -386,7 +400,7 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
   </div>
 </footer>
 <script src="/assets/js/vendor-gsap-9d9e0d0b8a88.js" defer></script>
-<script src="/assets/js/portfolio-fb775e5c22d6.js" defer></script>
+<script src="/assets/js/portfolio-55449563bb8f.js" defer></script>
 
 
 

@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="deployment-mode" content="static-portfolio">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>(function(){try{var k='jjh-theme',t=localStorage.getItem(k);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){}})();</script>
+  <title>JJH Builds 平台结构树 · 工匠的 GitHub 工坊</title>
+  <meta name="description" content="以 JJH Builds 平台为根的动态层级结构树：只表达真实从属关系（Studio 发起与 trace_id、独立审批与检查点续跑、模型通道选路及五个判断模块、动态能力雷达、构建指纹、公开工作回放与独立模块示例），并提供完整文字层级列表。">
+  <link rel="canonical" href="https://jjh-python667.github.io/projects/platform-tree.html">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="工匠的 GitHub 工坊">
+  <meta property="og:title" content="JJH Builds 平台结构树 · 工匠的 GitHub 工坊">
+  <meta property="og:description" content="以 JJH Builds 为根的真实从属结构树与作品集兄弟分组目录，支持根到节点路径点亮与键盘文字层级列表。">
+  <meta property="og:url" content="https://jjh-python667.github.io/projects/platform-tree.html">
+  <meta property="og:image" content="https://jjh-python667.github.io/assets/img/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="JJH Builds 平台结构树 · 工匠的 GitHub 工坊">
+  <meta name="twitter:description" content="以 JJH Builds 为根的真实从属结构树与作品集兄弟分组目录。">
+  <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
+  <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/css/site-f4d608eb06fd.css">
+
+
+
+
+
+
+
+
+
+
+</head>
+<body>
+  <div class="ambient-field" aria-hidden="true"><i class="ambient-orb orb-one"></i><i class="ambient-orb orb-two"></i><i class="ambient-orb orb-three"></i><span class="ambient-contour"></span></div>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+<header class="site-header">
+  <div class="wrap inner">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark" aria-hidden="true">工</span>
+      <span class="brand-text">工匠</span>
+      <span class="brand-sub">AI 产品与工作流</span>
+    </a>
+    <div class="header-tools"><button class="motion-toggle motion-toggle-header" type="button" data-motion-toggle aria-pressed="false" hidden>播放动效</button>
+      <button type="button" class="icon-btn cmdk-trigger" data-cmdk-open aria-haspopup="dialog" aria-controls="cmdk" aria-label="打开命令板">
+        <span aria-hidden="true">⌘</span>
+        <span class="cmdk-kbd">K</span>
+      </button>
+      <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="切换浅色或深色主题">
+        <span class="theme-icon-light" aria-hidden="true">🌙</span>
+        <span class="theme-icon-dark" aria-hidden="true">☀️</span>
+      </button>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="打开导航">
+        <span aria-hidden="true">☰</span>
+      </button>
+    </div>
+    <nav class="site-nav" id="site-nav" aria-label="主导航">
+      <ul>
+        <li><a href="../index.html#works" data-nav-section="works" aria-current="page">作品</a></li><li><a href="../index.html#updates" data-nav-section="updates">动态</a></li><li><a href="../index.html#growth" data-nav-section="growth">成长记录</a></li><li><a href="../agent.html">学习空间</a></li><li><a class="ext" href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">GitHub</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+<div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
+<div class="cmdk-backdrop" id="cmdk-backdrop" data-cmdk-backdrop hidden>
+  <div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="命令板" tabindex="-1">
+    <div class="cmdk-head"><strong>快速跳转</strong><span class="hint" style="margin-left:auto;color:var(--text-muted);font-size:0.8rem">Esc 关闭</span></div>
+    <ul class="cmdk-list" role="listbox" aria-label="命令">
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="jjh-builds-platform.html" aria-selected="false">JJH Builds 案例<span class="hint">主项目</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://jjh-python667.github.io/jjh-builds-platform-public/" data-external="1" aria-selected="false">打开工作回放<span class="hint">合成回放</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-tree.html" aria-selected="false">平台结构树<span class="hint">从属层级</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="network.html" aria-selected="false">项目网络<span class="hint">关系图</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-folio.html" aria-selected="false">打开平台书<span class="hint">三维书页</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#works" aria-selected="false">精选作品<span class="hint">#works</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#updates" aria-selected="false">最近动态<span class="hint">#updates</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#growth" aria-selected="false">成长记录<span class="hint">#growth</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../agent.html" aria-selected="false">学习空间<span class="hint">Agent</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="theme" aria-selected="false">切换主题<span class="hint">浅/深</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://github.com/jjh-python667" data-external="1" aria-selected="false">打开 GitHub<span class="hint">外链</span></button></li>
+    </ul>
+    <div class="cmdk-foot">快速前往作品、动态与成长记录</div>
+  </div>
+</div>
+
+  <main id="main" class="wrap tree-page">
+    <header class="tree-hero">
+      <p class="crumb"><a href="../index.html">首页</a> / <a href="jjh-builds-platform.html">JJH Builds</a> / 平台结构树</p>
+      <h1>JJH Builds 平台结构树</h1>
+      <p class="detail-value">这张层级树只回答<strong>「谁从属于谁」</strong>：默认以 <strong>JJH Builds 平台</strong>为根，向下展开真实的入口、审批、模型通道选路（含五个平台里的判断模块）、动态能力雷达、构建指纹与公开入口，不把独立作品或入门练习挂在平台名下。</p>
+      <div class="tree-distinction">
+        <span>与 <a href="network.html">项目网络</a>（谁和谁有关系）分工明确</span>
+        <span>·</span>
+        <a href="jjh-builds-platform.html">返回平台案例页</a>
+        <span>·</span>
+        <a href="platform-folio.html">打开平台书</a>
+      </div>
+    </header>
+
+    <section aria-labelledby="tree-stage-heading">
+      <h2 id="tree-stage-heading" class="visually-hidden">交互式层级结构树</h2>
+      <div class="tree-toolbar">
+        <div class="tree-controls" role="group" aria-label="结构树视图与操作">
+          <button type="button" class="tree-btn" id="tree-tab-platform" aria-pressed="true">平台结构树（真实从属）</button>
+          <button type="button" class="tree-btn" id="tree-tab-portfolio" aria-pressed="false">作品集分组树（兄弟分组）</button>
+          <button type="button" class="tree-btn" id="tree-toggle-all">收起二级子级</button>
+          <button type="button" class="tree-btn" id="tree-replay">重播生长</button>
+          <a class="tree-btn" href="#tree-semantic-list">跳到文字层级列表</a>
+        </div>
+        <p class="tree-status" id="tree-status" role="status">正在加载平台结构树…</p>
+      </div>
+
+      <div class="tree-workspace">
+        <div>
+          <div class="tree-stage-wrap">
+            <div class="tree-stage-guide">
+              <p class="tree-guide-pill"><strong>悬停或点击节点</strong> · 点亮从根到当前节点的完整路径</p>
+              <p class="tree-guide-sub" id="tree-guide-sub">真实从属层级 · 根为 JJH Builds 平台（不含独立作品与入门练习）</p>
+            </div>
+            <div class="tree-svg-host" id="tree-svg-host"></div>
+            <p class="tree-stage-hint" id="tree-stage-hint">悬停点亮根到当前路径与光点 · 点击分支节点展开/收起子级 · 点空白回到根节点</p>
+          </div>
+          <ul class="tree-legend" aria-label="层级图例">
+            <li><span class="tree-swatch is-root"></span>根节点（JJH Builds 平台 / 作品集分组）</li>
+            <li><span class="tree-swatch is-sub"></span>真实子系统与调度层</li>
+            <li><span class="tree-swatch is-algo"></span>平台里的判断模块（5 项公开算例）</li>
+            <li><span class="tree-swatch is-entry"></span>公开证据入口（回放 / 模块示例）</li>
+          </ul>
+        </div>
+
+        <aside class="tree-inspector" aria-labelledby="tree-insp-title" aria-live="polite">
+          <p class="tree-insp-path" id="tree-insp-path">JJH Builds 平台</p>
+          <span class="tree-insp-badge" id="tree-insp-badge">旗舰根系统</span>
+          <h2 id="tree-insp-title">JJH Builds 平台</h2>
+          <p class="tree-insp-term" id="tree-insp-term">本地 AI 工作平台 · 端到端留痕闭环</p>
+          <p class="tree-insp-summary" id="tree-insp-summary">人工智能专业大一搭建的本地 AI 工作平台。用同一个全局追踪号 trace_id 把任务发起、独立审批与检查点续跑、模型通道选路、动态能力雷达和构建指纹串成可回查证据链。</p>
+          <div class="tree-insp-children-wrap" id="tree-insp-children-wrap">
+            <strong style="font-size:.86rem">直属下级节点</strong>
+            <ul class="tree-insp-children" id="tree-insp-children"></ul>
+          </div>
+          <div class="tree-insp-actions">
+            <a class="btn btn-primary" id="tree-insp-open" href="jjh-builds-platform.html">打开平台案例页 →</a>
+            <a class="btn btn-secondary" href="jjh-builds-platform.html#algorithms">五个算法算例</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="tree-semantic-section" id="tree-semantic-list" aria-labelledby="tree-semantic-heading">
+      <h2 id="tree-semantic-heading">完整文字层级列表（减少动态 / 窄屏 / 键盘友好）</h2>
+      <p class="tree-semantic-intro">下方文字层级与画布共用同一份 <code>site/data/platform-tree.json</code>，在关闭脚本、开启减少动态或窄屏浏览时依然完整保留全部节点名称、从属关系、专业术语中文解释与直达链接。</p>
+
+      <div class="tree-semantic-grid">
+        <article class="tree-semantic-card">
+          <h3>一、JJH Builds 平台结构树（真实从属）</h3>
+          <p class="tree-card-sub">仅收录平台自身能力与公开入口；独立作品与入门练习绝不挂在本树下。</p>
+          <ul class="tree-nested-list">
+            <li>
+              <a href="jjh-builds-platform.html">JJH Builds 平台</a><span class="tree-nested-tag">旗舰根系统</span>
+              <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="jjh-builds-root">在图中定位</button>
+              <p class="tree-nested-desc">本地 AI 工作平台：用全局追踪号 <code>trace_id</code> 串联发起、独立审批与检查点续跑、模型通道选路、动态能力雷达与构建指纹。</p>
+              <ul>
+                <li>
+                  <a href="jjh-builds-platform.html#platform-flow">Studio 发起与 trace_id</a><span class="tree-nested-tag">入口与追踪</span>
+                  <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="studio-trace">定位</button>
+                  <p class="tree-nested-desc">校验本机身份与项目边界，登记任务号并签发全局追踪号 <code>trace_id</code>。</p>
+                </li>
+                <li>
+                  <a href="jjh-builds-platform.html#platform-flow">独立审批与检查点续跑</a><span class="tree-nested-tag">治理与续跑</span>
+                  <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="approval-checkpoint">定位</button>
+                  <p class="tree-nested-desc">敏感动作由另一位合格复核人批准；暂停时写入检查点快照，批准后接着续跑。</p>
+                </li>
+                <li>
+                  <a href="jjh-builds-platform.html#algorithms">模型通道选路</a><span class="tree-nested-tag">核心调度层</span>
+                  <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="model-routing">定位</button>
+                  <p class="tree-nested-desc">维护通道健康评分与 429 短冷却恢复窗口，自动换路并留存 <code>route_attempts</code>；下含 5 个公开判断模块：</p>
+                  <ul>
+                    <li>
+                      <a href="jjh-builds-platform.html#algo-route-select">两条通道都可用，我怎么选</a><span class="tree-nested-tag is-algo">平台里的判断模块</span>
+                      <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="algo-route-select">定位</button>
+                      <p class="tree-nested-desc">六项健康权重评分（<code>route_health.py#L144-L145</code>）。</p>
+                    </li>
+                    <li>
+                      <a href="jjh-builds-platform.html#algo-429-recovery">429 之后，通道怎样重新参与选路</a><span class="tree-nested-tag is-algo">平台里的判断模块</span>
+                      <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="algo-429-recovery">定位</button>
+                      <p class="tree-nested-desc">短冷却恢复窗口走读：15÷30=0.5，0.15×0.5=0.075（recovering），30 秒拿满 0.15（<code>route_health.py#L106-L109</code>）。</p>
+                    </li>
+                    <li>
+                      <a href="jjh-builds-platform.html#algo-radar-score">一张七维快照，怎样算出分数和覆盖率</a><span class="tree-nested-tag is-algo">平台里的判断模块</span>
+                      <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="algo-radar-score">定位</button>
+                      <p class="tree-nested-desc">七维分数加权与有效期内证据覆盖率（<code>evolution_model.py#L221-L222</code>）。</p>
+                    </li>
+                    <li>
+                      <a href="jjh-builds-platform.html#algo-radar-activation">桥接、工作流和计量，什么时候能加进雷达</a><span class="tree-nested-tag is-algo">平台里的判断模块</span>
+                      <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="algo-radar-activation">定位</button>
+                      <p class="tree-nested-desc">三条新增轴按新鲜样本量、通道覆盖与 <code>usage_source = official</code> 占比门槛激活（<code>radar_evolution.py#L1149-L1153</code>）。</p>
+                    </li>
+                    <li>
+                      <a href="jjh-builds-platform.html#algo-evidence-priority">有了雷达分数，我先补哪条证据</a><span class="tree-nested-tag is-algo">平台里的判断模块</span>
+                      <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="algo-evidence-priority">定位</button>
+                      <p class="tree-nested-desc">滞后维度排序键减 10 分优先排查，快照保留原始分（<code>evolution_model.py#L233-L234</code>）。</p>
+                    </li>
+                  </ul>
+                </li>
+                <li>
+                  <a href="jjh-builds-platform.html#algo-radar-score">动态能力雷达</a><span class="tree-nested-tag">证据评估层</span>
+                  <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="dynamic-radar">定位</button>
+                  <p class="tree-nested-desc">用新鲜证据与官方用量口径驱动七维到十维的真实能力演进。</p>
+                </li>
+                <li>
+                  <a href="jjh-builds-platform.html#module-examples">构建指纹</a><span class="tree-nested-tag">发布核验层</span>
+                  <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="build-fingerprint">定位</button>
+                  <p class="tree-nested-desc">结合 Git 提交与后端源码原始字节计算指纹，发布切换前核验运行进程。</p>
+                </li>
+                <li>
+                  <a href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">公开工作回放 ↗</a><span class="tree-nested-tag">平台公开入口</span>
+                  <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="public-replay">定位</button>
+                  <p class="tree-nested-desc">脱敏公开仓的交互式合成事件回放（含 <code>demo-route-01</code> 429 换路路径，非线上生产流量）。</p>
+                </li>
+                <li>
+                  <a href="jjh-builds-platform.html#module-examples">独立模块示例</a><span class="tree-nested-tag">平台公开入口</span>
+                  <button type="button" class="tree-focus-link" data-tree-key="platform" data-tree-focus="module-examples">定位</button>
+                  <p class="tree-nested-desc"><code>platform-module-examples</code> 独立仓，可本地运行雷达升维（Node.js 22.18+）与构建指纹（Python 3.11+）测试。</p>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </article>
+
+        <article class="tree-semantic-card">
+          <h3>二、作品集分组树（平行兄弟分组）</h3>
+          <p class="tree-card-sub">与首页 <code>#works</code> 布局分组一致；下列独立作品与练习彼此平行，不从属于 JJH Builds 平台。</p>
+          <ul class="tree-nested-list">
+            <li>
+              <strong>旗舰平台</strong><span class="tree-nested-tag">分组 01</span>
+              <ul>
+                <li><a href="jjh-builds-platform.html">JJH Builds 平台</a> · <a href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">公开工作回放 ↗</a> · <a href="jjh-builds-platform.html#module-examples">独立模块示例</a> · <a href="platform-folio.html">平台书</a> · <a href="network.html">项目网络</a></li>
+              </ul>
+            </li>
+            <li>
+              <strong>线上产品</strong><span class="tree-nested-tag">分组 02</span>
+              <ul>
+                <li><a href="dealhunter.html">全球羊毛情报中心（Deal Hunter）</a> — Cloudflare Workers + D1 公开优惠门户</li>
+                <li><a href="newsdesk.html">资讯台（Newsdesk）</a> — Cloudflare Workers + D1 私人 RSS 阅读台（开源）</li>
+              </ul>
+            </li>
+            <li>
+              <strong>本地工具</strong><span class="tree-nested-tag">分组 03</span>
+              <ul>
+                <li><a href="antou-office-agent.html">案头（ANTOU v3.2）</a> — 本地办公 Agent 原型，生成 Excel / Word</li>
+                <li><a href="personal-learning-agent.html">学习搭子（v0.4.0）</a> 与 <a href="../agent.html">学习空间（agent.html）</a> — 个人学习 Agent 与站内演示入口</li>
+              </ul>
+            </li>
+            <li>
+              <strong>练习与笔记</strong><span class="tree-nested-tag">分组 04</span>
+              <ul>
+                <li><a href="star-wars-mini.html">星球大战 mini</a> — Python / Pygame 入门射击练习（30 项回归测试）</li>
+                <li><a href="grokbot-workflow-notes.html">AI 工具工作流笔记</a> — 公开工具链方法与工作流笔记</li>
+                <li><a href="yujiang-deepseek.html">雨酱</a> — DeepSeek 本地部署个人记录</li>
+              </ul>
+            </li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+<footer class="site-footer">
+  <div class="wrap row">
+    <div>
+      <p>工匠 · 做 AI 产品与工作流</p>
+      <p class="icp" hidden data-icp-placeholder></p>
+    </div>
+    <p><a href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">@jjh-python667</a></p>
+  </div>
+</footer>
+<script src="/assets/js/vendor-gsap-9d9e0d0b8a88.js" defer></script>
+<script src="/assets/js/portfolio-b879f74f3b1e.js" defer></script>
+
+
+
+
+</body>
+</html>

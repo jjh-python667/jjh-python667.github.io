@@ -6,18 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>(function(){try{var k='jjh-theme',t=localStorage.getItem(k);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){}})();</script>
   <title>JJH Builds 平台书 · 工匠的 GitHub 工坊</title>
-  <meta name="description" content="以可翻页的立体书页呈现 JJH Builds 平台公开证据：封面、平台是什么、429 回放、算法走读与公开模块示例；手机、减少动态或无 WebGL 自动降级为平面章节清单。">
+  <meta name="description" content="以三维立体书页呈现 JJH Builds 平台公开证据：封面、平台是什么、429 回放、算法走读与公开模块示例；手机、减少动态或无 WebGL 自动降级为平面章节清单。">
   <link rel="canonical" href="https://jjh-python667.github.io/projects/platform-folio.html">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="工匠的 GitHub 工坊">
   <meta property="og:title" content="JJH Builds 平台书 · 工匠的 GitHub 工坊">
-  <meta property="og:description" content="工匠的 JJH Builds 平台公开证据书页：翻页进入 429 合成回放、冷却恢复算法走读与公开模块示例。">
+  <meta property="og:description" content="工匠的 JJH Builds 平台公开证据立体书：翻开封面、实体翻页、推进视窗观看 429 合成回放与冷却恢复算法走读。">
   <meta property="og:url" content="https://jjh-python667.github.io/projects/platform-folio.html">
   <meta property="og:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="JJH Builds 平台书 · 工匠的 GitHub 工坊">
-  <meta name="twitter:description" content="工匠的 JJH Builds 平台公开证据书页：翻页进入 429 合成回放、冷却恢复算法走读与公开模块示例。">
+  <meta name="twitter:description" content="工匠的 JJH Builds 平台公开证据立体书：翻开封面、实体翻页、推进视窗观看 429 合成回放与冷却恢复算法走读。">
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
@@ -72,7 +72,8 @@
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="jjh-builds-platform.html" aria-selected="false">JJH Builds 案例<span class="hint">主项目</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://jjh-python667.github.io/jjh-builds-platform-public/" data-external="1" aria-selected="false">打开工作回放<span class="hint">合成回放</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="network.html" aria-selected="false">项目网络<span class="hint">关系图</span></button></li>
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-folio.html" aria-selected="false">打开平台书<span class="hint">书页实验</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-folio.html" aria-selected="false">打开平台书<span class="hint">三维书页</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-tree.html" aria-selected="false">平台结构树<span class="hint">从属层级</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#works" aria-selected="false">精选作品<span class="hint">#works</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#updates" aria-selected="false">最近动态<span class="hint">#updates</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#growth" aria-selected="false">成长记录<span class="hint">#growth</span></button></li>
@@ -89,235 +90,198 @@
       <div>
         <p class="crumb"><a href="../index.html">首页</a> / <a href="jjh-builds-platform.html">JJH Builds</a> / 平台书</p>
         <h1>JJH Builds 平台书</h1>
-        <p>用五章可翻开的公开证据页串起 JJH Builds：从封面翻到平台机制、429 合成回放、冷却恢复算法走读与独立模块示例。本页为独立实验入口，正式档案仍在<a href="jjh-builds-platform.html">平台案例页</a>。</p>
+        <p>用五章三维书页呈现工匠的公开证据：从封面沿书脊翻开、带内容与扫影的对开翻页，到镜头推入右页视窗查看 429 合成回放与冷却恢复算法走读。正式档案仍在<a href="jjh-builds-platform.html">平台案例页</a>。</p>
       </div>
       <div class="folio-mode-controls" role="group" aria-label="阅读模式切换">
-        <button type="button" class="folio-mode-btn" id="folio-mode-book" aria-pressed="false">立体书页</button>
+        <button type="button" class="folio-mode-btn" id="folio-mode-book" aria-pressed="false">三维书页</button>
         <button type="button" class="folio-mode-btn" id="folio-mode-flat" aria-pressed="true">平面章节清单</button>
         <a class="btn btn-ghost" href="jjh-builds-platform.html">返回案例页</a>
       </div>
     </header>
 
-    <!-- 3D Book Mode (Desktop + Motion Allowed + WebGL/CSS3D) -->
-    <section class="folio-stage-shell" id="folio-stage-shell" aria-label="JJH Builds 立体书页" hidden>
-      <div class="folio-status-bar">
-        <span id="folio-status-text" role="status" aria-live="polite">当前章节：<strong>00 封面 JJH Builds</strong></span>
-        <span>方向键 ← / → 翻页 · Esc 退出场景</span>
+    <!-- Real Three.js 3D Book Stage (Desktop + WebGL + Motion Enabled) -->
+    <section class="folio-stage-shell" id="folio-stage-shell" aria-label="JJH Builds 三维平台书" hidden>
+      <div class="folio-hud-top">
+        <span class="folio-hud-status" id="folio-status-text" role="status" aria-live="polite">正在初始化三维书页…</span>
+        <span class="folio-hud-keys">← / → 翻页 · Enter 进入视窗 · Esc 退回对开</span>
       </div>
 
-      <div class="folio-viewport">
-        <div class="folio-book is-closed" id="folio-book">
-          <!-- Chapter 00: Closed Cover -->
-          <div class="folio-cover-view" id="folio-cover-view" role="region" aria-label="封面 JJH Builds">
-            <div>
-              <span class="folio-cover-eyebrow">00 / PUBLIC EVIDENCE FOLIO · 工匠</span>
-              <h2 class="folio-cover-title">JJH Builds<br>平台档案</h2>
-              <p class="folio-cover-sub">人工智能专业大一主项目的公开证据册：记录一次 AI 请求怎样获批、遇到 429 怎样换路、冷却后怎样重新参与选路，以及如何独立验证模块。</p>
-            </div>
-            <div>
-              <div class="folio-cover-meta">
-                <div><strong>5 个固定章节</strong>封面 · 平台 · 429 回放 · 走读 · 模块</div>
-                <div><strong>数据口径</strong>脱敏公开仓 · 合成事件与假设输入</div>
-              </div>
-              <div class="folio-cover-cta">
-                <button type="button" class="btn btn-primary" id="folio-open-cover">翻开平台书 →</button>
-                <span style="font-size:.82rem;color:var(--text-muted)">或直接点击底部章节轨</span>
-              </div>
-            </div>
-          </div>
+      <div class="folio-webgl-host" id="folio-webgl-host"></div>
 
-          <!-- Chapters 01-04: Two-Page Spread -->
-          <div class="folio-spread" id="folio-spread" hidden>
-            <div class="folio-spine" aria-hidden="true"></div>
-            <div class="folio-bookmark" aria-hidden="true"></div>
+      <!-- Cover open trigger (Chapter 00) -->
+      <div class="folio-cover-dock" id="folio-cover-dock">
+        <button type="button" class="folio-open-btn" id="folio-open-cover">沿书脊翻开平台书 →</button>
+      </div>
 
-            <article class="folio-leaf folio-leaf-left" aria-live="polite">
-              <div class="folio-page-head">
-                <span id="spread-left-num">CHAPTER 01 · JJH BUILDS</span>
-                <span>工匠 · 公开证据</span>
-              </div>
-              <h2 class="folio-chapter-title" id="spread-title">平台是什么</h2>
-              <p class="folio-chapter-lead" id="spread-lead"></p>
-              <ul class="folio-facts" id="spread-facts"></ul>
-              <div class="folio-leaf-foot" id="spread-links"></div>
-            </article>
-
-            <div class="folio-leaf folio-leaf-right">
-              <div class="folio-page-head" style="width:100%">
-                <span>INTERACTIVE WINDOW</span>
-                <span id="spread-right-num">01 / 04</span>
-              </div>
-              <div class="folio-popup-stage">
-                <button type="button" class="folio-popup-window" id="folio-popup-window">
-                  <div class="folio-popup-aperture" id="folio-popup-aperture"></div>
-                  <div class="folio-popup-enter-tag" id="folio-popup-tag">点击视窗进入 →</div>
-                </button>
-                <div class="folio-pull-bar">
-                  <span class="folio-pull-hint">点上方视窗或右侧拉页进入更深场景</span>
-                  <button type="button" class="folio-pull-btn" id="folio-pull-btn">拉页进入 →</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="folio-turn-leaf" id="folio-turn-leaf" aria-hidden="true">
-              <div class="folio-turn-face"></div>
-              <div class="folio-turn-face is-back"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Deep Scene View (Entered by clicking right-page window or pull tab) -->
-        <div class="folio-deep-scene" id="folio-deep-scene" role="dialog" aria-modal="false" aria-labelledby="folio-deep-title" hidden>
-          <div class="folio-deep-head">
-            <h2 id="folio-deep-title">深层场景</h2>
-            <button type="button" class="btn btn-secondary" id="folio-deep-close">← 返回书页 (Esc)</button>
-          </div>
-
-          <!-- Deep 01: 平台是什么 -->
-          <div class="folio-deep-body" data-deep-chapter="1" hidden>
-            <p style="margin:0;color:var(--text-muted)">点选四个阶段，查看一次任务怎样沿同一个 <code>trace_id</code> 从发起走到回执：</p>
-            <div class="folio-stage-tabs" role="tablist" aria-label="平台四阶段">
-              <button type="button" class="folio-stage-tab" role="tab" data-folio-stage-tab="0" aria-selected="true">1. 在 Studio 发起</button>
-              <button type="button" class="folio-stage-tab" role="tab" data-folio-stage-tab="1" aria-selected="false">2. 审批后领取与续跑</button>
-              <button type="button" class="folio-stage-tab" role="tab" data-folio-stage-tab="2" aria-selected="false">3. 模型通道选路与留痕</button>
-              <button type="button" class="folio-stage-tab" role="tab" data-folio-stage-tab="3" aria-selected="false">4. 账本回执与能力雷达</button>
-            </div>
-            <div class="folio-stage-detail" data-folio-stage-panel="0">
-              <h3>在 Studio 发起任务</h3>
-              <p>控制面先校验本机身份与项目范围，生成任务号和追踪号 <code>trace_id</code>。后续无论遇到审批、暂停还是换路，都能凭同一追踪号找回完整上下文。</p>
-            </div>
-            <div class="folio-stage-detail" data-folio-stage-panel="1" hidden>
-              <h3>独立复核与检查点续跑</h3>
-              <p>涉及授权边界的任务交由另一位合格复核人决定；批准后 Worker 才可领取。执行中断或触发暂停时写入检查点，恢复后从已有进度继续，不必从头重跑。</p>
-            </div>
-            <div class="folio-stage-detail" data-folio-stage-panel="2" hidden>
-              <h3>模型通道选路与 429 切换</h3>
-              <p>按延迟、成功率、空闲度、冷却恢复、队列和凭据六项权重评估候选通道。每次尝试都记录通道、状态与用量来源，遇到限流可立刻切至可用通道。</p>
-            </div>
-            <div class="folio-stage-detail" data-folio-stage-panel="3" hidden>
-              <h3>账本回执与动态能力雷达</h3>
-              <p>任务状态、审批决定和路由尝试各自入账；满足新鲜度、覆盖率与样本门槛的证据才会汇入能力雷达和历史快照。</p>
-            </div>
-            <div class="folio-flat-actions">
-              <a class="btn btn-primary" href="jjh-builds-platform.html#platform-flow">前往案例页查看全文</a>
-              <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio" target="_blank" rel="noopener noreferrer">工作原理（同源主题）↗</a>
-              <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio" target="_blank" rel="noopener noreferrer">数据架构（同源主题）↗</a>
-            </div>
-          </div>
-
-          <!-- Deep 02: 429 回放 -->
-          <div class="folio-deep-body" data-deep-chapter="2" hidden>
-            <div class="folio-deep-grid">
-              <div class="folio-deep-video-wrap">
-                <video data-folio-video muted loop playsinline preload="metadata" poster="../assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" aria-label="429 限流换路静音回放短片：通道 A 第 1 次尝试返回 429，随后切换到通道 B 返回 200">
-                  <source src="../assets/video/jjh-builds-replay-429.webm" type="video/webm">
-                  <source src="../assets/video/jjh-builds-replay-429.mp4" type="video/mp4">
-                </video>
-                <div class="folio-deep-controls">
-                  <button type="button" class="btn btn-secondary" id="folio-video-toggle">暂停回放</button>
-                  <button type="button" class="btn btn-ghost" id="folio-video-restart">从头重播</button>
-                  <a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">打开完整公开回放 ↗</a>
-                </div>
-              </div>
-              <div class="folio-stage-detail">
-                <h3>追踪号对账：<code>demo-route-01</code></h3>
-                <p>第 3 步：通道 A 第 1 次尝试返回 <code>429</code>（限流进入短冷却）。<br>第 4 步：同一节点切到通道 B，第 2 次尝试返回 <code>200</code>。<br>第 6 步：最终回执记为 <code>completed</code>，<code>usage_source = official</code> 表示采用供应商回传口径。</p>
-                <p style="margin-top:10px;font-size:.84rem">限度说明：视频录制自公开合成回放，不代表线上真实流量或真实供应商配额。</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Deep 03: 算法走读 -->
-          <div class="folio-deep-body" data-deep-chapter="3" hidden>
-            <div class="algo-walkthrough" data-algo-walkthrough aria-label="平台书内 429 冷却恢复数据走一遍">
-              <div class="algo-walk-head">
-                <span class="algo-walk-kicker">429 之后，通道怎样重新参与选路 · 数据走一遍</span>
-                <p class="algo-walk-status" data-walk-status role="status" aria-live="polite">第 1 / 3 步：输入</p>
-              </div>
-              <div class="algo-walk-tabs" role="tablist" aria-label="走读步骤">
-                <button type="button" class="algo-walk-tab is-active" role="tab" id="fwalk-tab-0" data-walk-tab="0" data-walk-label="输入" aria-selected="true" aria-current="step" aria-controls="fwalk-panel-0" tabindex="0">1. 输入</button>
-                <button type="button" class="algo-walk-tab" role="tab" id="fwalk-tab-1" data-walk-tab="1" data-walk-label="步骤" aria-selected="false" aria-current="false" aria-controls="fwalk-panel-1" tabindex="-1">2. 步骤</button>
-                <button type="button" class="algo-walk-tab" role="tab" id="fwalk-tab-2" data-walk-tab="2" data-walk-label="结果" aria-selected="false" aria-current="false" aria-controls="fwalk-panel-2" tabindex="-1">3. 结果</button>
-              </div>
-              <div class="algo-walk-steps">
-                <div class="algo-walk-step is-active" id="fwalk-panel-0" role="tabpanel" aria-labelledby="fwalk-tab-0" data-walk-panel="0">
-                  <span class="algo-walk-step-label">步骤 1 · 输入（页面既有假设值）</span>
-                  <dl class="algo-walk-kv">
-                    <div><dt>冷却种类</dt><dd>短冷却</dd></div>
-                    <div><dt>已过时间</dt><dd>15 秒</dd></div>
-                    <div><dt>恢复窗口</dt><dd>30 秒</dd></div>
-                    <div><dt>满额权重</dt><dd>0.15</dd></div>
-                  </dl>
-                </div>
-                <div class="algo-walk-step" id="fwalk-panel-1" role="tabpanel" aria-labelledby="fwalk-tab-1" data-walk-panel="1" hidden>
-                  <span class="algo-walk-step-label">步骤 2 · 逐步代入</span>
-                  <p class="algo-walk-formula">恢复系数 = min(1.0, max(0.0, 15 ÷ 30)) = <strong>0.5</strong><br>冷却项贡献 = 0.15 × 0.5 = <strong>0.075</strong></p>
-                  <div class="algo-walk-meter" aria-hidden="true"><span style="width:50%"></span></div>
-                </div>
-                <div class="algo-walk-step" id="fwalk-panel-2" role="tabpanel" aria-labelledby="fwalk-tab-2" data-walk-panel="2" hidden>
-                  <span class="algo-walk-step-label">步骤 3 · 结果与满额时刻</span>
-                  <p class="algo-walk-formula">15 秒时：系数 <strong>0.5</strong>，贡献 <strong>0.075</strong>，通道已可参选（<code>recovering</code>）；到第 30 秒系数达 <strong>1.0</strong>，拿满 <strong>0.15</strong>（<code>clear</code>）。</p>
-                  <div class="algo-walk-meter" aria-hidden="true"><span style="width:100%"></span></div>
-                </div>
-              </div>
-              <div class="algo-walk-controls">
-                <button type="button" class="btn btn-ghost" data-walk-prev disabled>上一步</button>
-                <button type="button" class="btn btn-secondary" data-walk-next>下一步</button>
-                <button type="button" class="btn btn-ghost" data-walk-all aria-pressed="false">显示完整推导</button>
-              </div>
-              <p class="platform-limit">这个时间窗用于平台内部评分，供应商实际恢复时刻还要看下一次请求回执。</p>
-            </div>
-            <div class="folio-flat-actions">
-              <a class="btn btn-primary" href="jjh-builds-platform.html#algorithms">查看全部五个算法算例</a>
-              <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/route_health.py#L106-L109" target="_blank" rel="noopener noreferrer">对照 route_health.py 源码 ↗</a>
-            </div>
-          </div>
-
-          <!-- Deep 04: 公开模块 / 示例 -->
-          <div class="folio-deep-body" data-deep-chapter="4" hidden>
-            <div class="platform-examples" style="margin-top:0">
-              <article class="platform-example-card">
-                <h3>动态能力雷达（Node.js 22.18+）</h3>
-                <p>使用合成样本在固定 <code>320 × 320</code> 坐标系下依次演示七维升到十维，附本地自动化测试。</p>
-                <pre><code>node radar/demo.mjs
-node --test radar/*.test.mjs</code></pre>
-              </article>
-              <article class="platform-example-card">
-                <h3>后端构建指纹（Python 3.11+）</h3>
-                <p>根据 Git 提交前缀与源码相对路径原始字节生成构建标识，覆盖未跟踪文件与换行符测试。</p>
-                <pre><code>python fingerprint/backend_fingerprint.py /path/to/checkout
-python -B -m unittest discover -s fingerprint -v</code></pre>
-              </article>
-            </div>
-            <div class="folio-flat-actions">
-              <a class="btn btn-primary" href="network.html">前往项目网络页</a>
-              <a class="btn btn-secondary" href="https://github.com/jjh-python667/platform-module-examples" target="_blank" rel="noopener noreferrer">打开模块示例仓 ↗</a>
-              <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public" target="_blank" rel="noopener noreferrer">打开脱敏公开仓 ↗</a>
-              <a class="btn btn-ghost" href="jjh-builds-platform.html#module-examples">案例页模块章节</a>
-            </div>
-          </div>
+      <!-- Tactile Horizontal Pull-Tab (Chapters 01-04; drag right or click to push camera into right-page viewing window) -->
+      <div class="folio-pull-dock" id="folio-pull-dock" hidden>
+        <div class="folio-pull-track" id="folio-pull-track" role="group" aria-label="水平拉页进入深层场景">
+          <button type="button" class="folio-pull-thumb" id="folio-pull-thumb" aria-label="向右拖动或按回车进入本章深层场景">→</button>
+          <span class="folio-pull-label" id="folio-pull-label">向右拉动拉页或点右页视窗进入</span>
         </div>
       </div>
 
-      <!-- Bottom Chapter Rail ("底部章节轨") -->
-      <div class="folio-rail-wrap">
-        <nav class="folio-rail" aria-label="底部章节轨">
+      <!-- Quiet Bottom Chapter Tick Scale -->
+      <div class="folio-scale-bar" id="folio-scale-bar">
+        <nav class="folio-scale-rail" aria-label="章节刻度轨">
           <button type="button" class="folio-rail-btn" data-folio-chapter="0" aria-current="step">00 封面 JJH Builds</button>
           <button type="button" class="folio-rail-btn" data-folio-chapter="1" aria-current="false">01 平台是什么</button>
           <button type="button" class="folio-rail-btn" data-folio-chapter="2" aria-current="false">02 429 回放</button>
           <button type="button" class="folio-rail-btn" data-folio-chapter="3" aria-current="false">03 算法走读</button>
           <button type="button" class="folio-rail-btn" data-folio-chapter="4" aria-current="false">04 公开模块 / 示例</button>
         </nav>
-        <div class="folio-rail-nav">
-          <button type="button" class="btn btn-ghost" id="folio-prev" disabled>← 上一章</button>
-          <button type="button" class="btn btn-secondary" id="folio-next">下一章 →</button>
+        <div class="folio-scale-arrows">
+          <button type="button" class="folio-arrow-btn" id="folio-prev" disabled>← 上一章</button>
+          <button type="button" class="folio-arrow-btn" id="folio-next">下一章 →</button>
+        </div>
+      </div>
+
+      <!-- Full-Stage Deep Scene (Revealed after Three.js camera pushes smoothly into the right-page aperture) -->
+      <div class="folio-deep-scene" id="folio-deep-scene" role="region" aria-labelledby="folio-deep-title" hidden>
+        <div class="folio-deep-head">
+          <h2 id="folio-deep-title">深层场景</h2>
+          <button type="button" class="btn btn-secondary" id="folio-deep-close">← 退出场景，返回书页 (Esc)</button>
+        </div>
+
+        <!-- Deep 01: 平台是什么 -->
+        <div class="folio-deep-body" data-deep-chapter="1" hidden>
+          <p style="margin:0;color:var(--text-muted)">一次 AI 请求如何凭同一个追踪号 <code>trace_id</code> 贯穿发起、独立审批、模型通道选路与账本留痕：</p>
+          <div class="folio-stage-tabs" role="tablist" aria-label="平台四阶段">
+            <button type="button" class="folio-stage-tab" role="tab" data-folio-stage-tab="0" aria-selected="true">1. 在 Studio 发起</button>
+            <button type="button" class="folio-stage-tab" role="tab" data-folio-stage-tab="1" aria-selected="false">2. 独立审批与检查点续跑</button>
+            <button type="button" class="folio-stage-tab" role="tab" data-folio-stage-tab="2" aria-selected="false">3. 模型通道选路与 429 换路</button>
+            <button type="button" class="folio-stage-tab" role="tab" data-folio-stage-tab="3" aria-selected="false">4. 账本回执与能力雷达</button>
+          </div>
+          <div class="folio-stage-detail" data-folio-stage-panel="0">
+            <h3>在 Studio 发起任务（<code>trace_id</code> 串联证据）</h3>
+            <p>控制面先校验本机身份与项目范围，登记任务号并签发追踪号 <code>trace_id</code>。事后排障或复盘时，只需沿同一追踪号即可串联审批、通道尝试与最终回执。</p>
+          </div>
+          <div class="folio-stage-detail" data-folio-stage-panel="1" hidden>
+            <h3>独立审批与检查点续跑</h3>
+            <p>涉及授权边界的动作交由另一位合格复核人批准，Worker 才可领取；执行中遇到暂停时将状态写入检查点，恢复后从既有进度继续，无需整段重跑。</p>
+          </div>
+          <div class="folio-stage-detail" data-folio-stage-panel="2" hidden>
+            <h3>通道六项健康评分与 429 限流换路</h3>
+            <p>按延迟、近期成功率、空闲程度、冷却恢复、队列与凭据六项权重评估候选通道。每次尝试在 <code>route_attempts</code> 留档，遇 429 立即切至健康通道。</p>
+          </div>
+          <div class="folio-stage-detail" data-folio-stage-panel="3" hidden>
+            <h3>账本回执、动态能力雷达与构建指纹</h3>
+            <p>供应商回传的用量按来源（如 <code>usage_source = official</code>）入账；满足新鲜度、覆盖率与样本门槛的证据才汇入雷达；发布切换前先核对新进程的源码构建指纹。</p>
+          </div>
+          <div class="folio-flat-actions">
+            <a class="btn btn-primary" href="jjh-builds-platform.html#platform-flow">前往案例页查看全文</a>
+            <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio" target="_blank" rel="noopener noreferrer">工作原理（同源主题）↗</a>
+            <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio" target="_blank" rel="noopener noreferrer">数据架构（同源主题）↗</a>
+          </div>
+        </div>
+
+        <!-- Deep 02: 429 回放 -->
+        <div class="folio-deep-body" data-deep-chapter="2" hidden>
+          <div class="folio-deep-grid">
+            <div class="folio-deep-video-wrap">
+              <video data-folio-video muted loop playsinline preload="metadata" poster="../assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" aria-label="429 限流换路静音回放短片：通道 A 第 1 次尝试返回 429，随后切换到通道 B 返回 200">
+                <source src="../assets/video/jjh-builds-replay-429.webm" type="video/webm">
+                <source src="../assets/video/jjh-builds-replay-429.mp4" type="video/mp4">
+              </video>
+              <div class="folio-deep-controls">
+                <button type="button" class="btn btn-secondary" id="folio-video-toggle">暂停回放</button>
+                <button type="button" class="btn btn-ghost" id="folio-video-restart">从头重播</button>
+                <a class="btn btn-primary" href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">打开完整公开回放 ↗</a>
+              </div>
+            </div>
+            <div class="folio-stage-detail">
+              <h3>追踪号对账：<code>trace_id = demo-route-01</code></h3>
+              <p>第 3 步：模型路由节点选择通道 A，第 1 次尝试返回 <code>429</code>，触发短冷却。<br>第 4 步：同一请求沿原追踪号切到通道 B，第 2 次尝试返回 <code>200</code>。<br>第 6 步：回执账本落盘 <code>completed</code>，<code>usage_source = official</code> 表示采用供应商官方回传用量口径。</p>
+              <p style="margin-top:10px;font-size:.84rem">限度说明：视频录制自脱敏公开仓的合成回放，用于演示换路与留痕流程，非线上生产流量。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Deep 03: 算法走读 -->
+        <div class="folio-deep-body" data-deep-chapter="3" hidden>
+          <div class="algo-walkthrough" data-algo-walkthrough aria-label="平台书内 429 冷却恢复数据走一遍">
+            <div class="algo-walk-head">
+              <span class="algo-walk-kicker">429 之后，通道怎样重新参与选路 · 数据走一遍</span>
+              <p class="algo-walk-status" data-walk-status role="status" aria-live="polite">第 1 / 3 步：输入</p>
+            </div>
+            <div class="algo-walk-tabs" role="tablist" aria-label="走读步骤">
+              <button type="button" class="algo-walk-tab is-active" role="tab" id="fwalk-tab-0" data-walk-tab="0" data-walk-label="输入" aria-selected="true" aria-current="step" aria-controls="fwalk-panel-0" tabindex="0">1. 输入</button>
+              <button type="button" class="algo-walk-tab" role="tab" id="fwalk-tab-1" data-walk-tab="1" data-walk-label="步骤" aria-selected="false" aria-current="false" aria-controls="fwalk-panel-1" tabindex="-1">2. 步骤</button>
+              <button type="button" class="algo-walk-tab" role="tab" id="fwalk-tab-2" data-walk-tab="2" data-walk-label="结果" aria-selected="false" aria-current="false" aria-controls="fwalk-panel-2" tabindex="-1">3. 结果</button>
+            </div>
+            <div class="algo-walk-steps">
+              <div class="algo-walk-step is-active" id="fwalk-panel-0" role="tabpanel" aria-labelledby="fwalk-tab-0" data-walk-panel="0">
+                <span class="algo-walk-step-label">步骤 1 · 输入（页面既有假设值）</span>
+                <dl class="algo-walk-kv">
+                  <div><dt>冷却种类</dt><dd>短冷却</dd></div>
+                  <div><dt>已过时间</dt><dd>15 秒</dd></div>
+                  <div><dt>恢复窗口</dt><dd>30 秒</dd></div>
+                  <div><dt>满额权重</dt><dd>0.15</dd></div>
+                </dl>
+              </div>
+              <div class="algo-walk-step" id="fwalk-panel-1" role="tabpanel" aria-labelledby="fwalk-tab-1" data-walk-panel="1" hidden>
+                <span class="algo-walk-step-label">步骤 2 · 逐步代入公开公式</span>
+                <p class="algo-walk-formula">恢复系数 = min(1.0, max(0.0, 15 ÷ 30)) = <strong>0.5</strong><br>冷却项贡献 = 0.15 × 0.5 = <strong>0.075</strong></p>
+                <div class="algo-walk-meter" aria-hidden="true"><span style="width:50%"></span></div>
+              </div>
+              <div class="algo-walk-step" id="fwalk-panel-2" role="tabpanel" aria-labelledby="fwalk-tab-2" data-walk-panel="2" hidden>
+                <span class="algo-walk-step-label">步骤 3 · 结果与满额时刻</span>
+                <p class="algo-walk-formula">15 秒时：系数 <strong>0.5</strong>，贡献 <strong>0.075</strong>，通道已可参选（<code>recovering</code>）；到第 30 秒系数达 <strong>1.0</strong>，拿满 <strong>0.15</strong>（<code>clear</code>）。</p>
+                <div class="algo-walk-meter" aria-hidden="true"><span style="width:100%"></span></div>
+              </div>
+            </div>
+            <div class="algo-walk-controls">
+              <button type="button" class="btn btn-ghost" data-walk-prev disabled>上一步</button>
+              <button type="button" class="btn btn-secondary" data-walk-next>下一步</button>
+              <button type="button" class="btn btn-ghost" data-walk-all aria-pressed="false">显示完整推导</button>
+            </div>
+            <p class="platform-limit">这个时间窗用于平台内部评分，供应商实际恢复时刻还要看下一次请求回执。</p>
+          </div>
+          <div class="folio-flat-actions">
+            <a class="btn btn-primary" href="jjh-builds-platform.html#algorithms">查看全部五个算法算例</a>
+            <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public/blob/a2e1aacce2099d6b4be4e87e4442a40b345ebd6a/platform/core/route_health.py#L106-L109" target="_blank" rel="noopener noreferrer">对照 route_health.py 源码 ↗</a>
+          </div>
+        </div>
+
+        <!-- Deep 04: 公开模块 / 示例 -->
+        <div class="folio-deep-body" data-deep-chapter="4" hidden>
+          <div class="platform-examples" style="margin-top:0">
+            <article class="platform-example-card">
+              <h3>动态能力雷达（Node.js 22.18+）</h3>
+              <p>使用合成样本在固定 <code>320 × 320</code> 坐标系下依次演示七维升到十维，待激活维度单独列出，附本地测试。</p>
+              <pre><code>node radar/demo.mjs
+node --test radar/*.test.mjs</code></pre>
+            </article>
+            <article class="platform-example-card">
+              <h3>后端构建指纹（Python 3.11+）</h3>
+              <p>结合 Git 提交前缀与源码相对路径原始字节生成可重复的构建标识，测试覆盖未跟踪源码与换行符变化。</p>
+              <pre><code>python fingerprint/backend_fingerprint.py /path/to/checkout
+python -B -m unittest discover -s fingerprint -v</code></pre>
+            </article>
+          </div>
+          <div class="folio-flat-actions">
+            <a class="btn btn-primary" href="network.html">前往项目网络页</a>
+            <a class="btn btn-secondary" href="platform-tree.html">查看平台结构树</a>
+            <a class="btn btn-secondary" href="https://github.com/jjh-python667/platform-module-examples" target="_blank" rel="noopener noreferrer">打开模块示例仓 ↗</a>
+            <a class="btn btn-ghost" href="https://github.com/jjh-python667/jjh-builds-platform-public" target="_blank" rel="noopener noreferrer">打开脱敏公开仓 ↗</a>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Flat Chapter List (Default on mobile, reduced motion, no WebGL, or manual fallback; same 5 chapters!) -->
+    <div class="folio-print-companion" id="folio-print-companion" hidden>
+      <span id="folio-companion-note">三维书页由本地 Three.js（MIT）驱动；本书内不嵌套项目网络或结构树，所有证据均直链对应页面。</span>
+      <div class="folio-print-companion-links" id="folio-companion-links">
+        <a href="jjh-builds-platform.html">平台案例页</a>
+        <a href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">工作回放 ↗</a>
+        <a href="network.html">项目网络</a>
+        <a href="platform-tree.html">平台结构树</a>
+      </div>
+    </div>
+
+    <!-- Flat Chapter List Fallback (Mobile, reduced motion, no WebGL, or manual toggle; identical 5 chapters!) -->
     <section class="folio-flat-section" id="folio-flat" aria-label="平台书平面章节清单">
-      <p class="folio-flat-banner" id="folio-flat-banner">以下为完整的五章平面章节清单：与桌面立体书页使用同一套工匠公开证据，支持键盘完整阅读与主题切换。</p>
+      <p class="folio-flat-banner" id="folio-flat-banner">以下为完整的五章平面章节清单：与桌面三维书页使用同一套工匠公开证据，支持键盘完整阅读与主题切换。</p>
       <ul class="folio-flat-toc" aria-label="章节跳转">
         <li><a href="#flat-ch-00">00 封面 JJH Builds</a></li>
         <li><a href="#flat-ch-01">01 平台是什么</a></li>
@@ -340,12 +304,12 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
         <li class="folio-flat-chapter" id="flat-ch-01" tabindex="-1">
           <span class="folio-flat-chapter-num">01 / 机制概览</span>
           <h2>平台是什么</h2>
-          <p>把一次 AI 请求拆成可以回查的四段闭环，全过程由同一个 <code>trace_id</code> 串联：</p>
+          <p>把一次 AI 请求拆成可以回查的四段闭环，全过程由同一个追踪号 <code>trace_id</code> 串联：</p>
           <ul>
-            <li><strong>Studio 发起：</strong>校验本机身份与项目范围，登记任务号与追踪号。</li>
-            <li><strong>审批后领取与续跑：</strong>敏感动作经另一位合格复核人批准后领取；暂停写入检查点，恢复后续跑。</li>
-            <li><strong>模型通道选路：</strong>按延迟、成功率、空闲度、冷却恢复、队列和凭据六项权重选路并记录每次尝试。</li>
-            <li><strong>账本与能力雷达：</strong>回执按来源入账，达到新鲜度与覆盖率门槛的证据才汇入雷达。</li>
+            <li><strong>Studio 发起：</strong>校验本机身份与项目范围，登记任务号与追踪号 <code>trace_id</code>。</li>
+            <li><strong>独立审批与检查点续跑：</strong>敏感动作经另一位合格复核人批准后领取；暂停写入检查点，恢复后续跑。</li>
+            <li><strong>模型通道选路：</strong>按延迟、成功率、空闲度、冷却恢复、队列和凭据六项健康指标打分，记录每次尝试。</li>
+            <li><strong>账本与能力雷达：</strong>回执按来源（如 <code>usage_source = official</code>）入账，达标证据汇入动态雷达；发布前核对源码构建指纹。</li>
           </ul>
           <div class="folio-flat-actions">
             <a class="btn btn-secondary" href="jjh-builds-platform.html#platform-flow">案例页任务流程</a>
@@ -397,9 +361,9 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
         </li>
 
         <li class="folio-flat-chapter" id="flat-ch-04" tabindex="-1">
-          <span class="folio-flat-chapter-num">04 / 独立验证与全站关系</span>
+          <span class="folio-flat-chapter-num">04 / 独立验证与全站入口</span>
           <h2>公开模块 / 示例</h2>
-          <p>雷达升维与后端构建指纹已抽成可本地运行、带自动化测试的独立示例仓 <code>platform-module-examples</code>（全部使用合成数据）：</p>
+          <p>动态能力雷达升维与后端构建指纹已抽成可本地运行、带自动化测试的独立示例仓 <code>platform-module-examples</code>（全部使用合成数据）：</p>
           <pre><code># 动态能力雷达（Node.js 22.18+）
 node radar/demo.mjs
 node --test radar/*.test.mjs
@@ -409,6 +373,7 @@ python fingerprint/backend_fingerprint.py /path/to/checkout
 python -B -m unittest discover -s fingerprint -v</code></pre>
           <div class="folio-flat-actions">
             <a class="btn btn-primary" href="network.html">打开项目网络页</a>
+            <a class="btn btn-secondary" href="platform-tree.html">查看平台结构树</a>
             <a class="btn btn-secondary" href="https://github.com/jjh-python667/platform-module-examples" target="_blank" rel="noopener noreferrer">模块示例仓 ↗</a>
             <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public" target="_blank" rel="noopener noreferrer">脱敏公开仓 ↗</a>
           </div>

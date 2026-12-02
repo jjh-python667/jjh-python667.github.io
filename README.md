@@ -5,7 +5,7 @@
 - **公开作品集：** [https://jjh-python667.github.io/](https://jjh-python667.github.io/)
 - **主项目案例页：** [projects/jjh-builds-platform.html](https://jjh-python667.github.io/projects/jjh-builds-platform.html)（含[五个算法算例](https://jjh-python667.github.io/projects/jjh-builds-platform.html#algorithms)、429 冷却恢复走读与开发记录）
 - **合成工作回放：** [https://jjh-python667.github.io/jjh-builds-platform-public/](https://jjh-python667.github.io/jjh-builds-platform-public/)
-- **独立交互页：** [项目网络](https://jjh-python667.github.io/projects/network.html)（关系图，桌面 3D 按需加载 / 2D 与文字列表降级） · [JJH Builds 平台书](https://jjh-python667.github.io/projects/platform-folio.html)（CSS 3D 翻页实验 / 平面章节清单降级）
+- **独立交互页：** [JJH Builds 平台书](https://jjh-python667.github.io/projects/platform-folio.html)（本地 MIT Three.js 0.149.0 UMD 三维书页 / 平面章节清单降级） · [项目网络](https://jjh-python667.github.io/projects/network.html)（3d-force-graph 阻尼慢转关系图 / 2D 与文字列表降级） · [平台结构树](https://jjh-python667.github.io/projects/platform-tree.html)（SVG + GSAP 3.15.1 真实从属层级树 / 完整文字层级列表降级）
 - **主项目脱敏公开仓：** [jjh-builds-platform-public](https://github.com/jjh-python667/jjh-builds-platform-public)（配套独立证据仓：[platform-module-examples](https://github.com/jjh-python667/platform-module-examples)）
 - **作者 GitHub 主页：** [@jjh-python667](https://github.com/jjh-python667) · **本仓库：** [jjh-python667.github.io](https://github.com/jjh-python667/jjh-python667.github.io)
 
@@ -20,13 +20,14 @@ Public static portfolio for a first-year AI undergraduate. The lead project is *
 | 位置 | 内容 |
 | --- | --- |
 | 首屏 | 主项目 **JJH Builds 平台**、带克制流光的一键回放按钮与案例页入口、最新公开交付提示、CSS 设备框内的 429 限流换路静音短视频（减少动态时停在封面图） |
-| `#works` 精选作品 | 搜索、按技术筛选，以及指向[项目网络](https://jjh-python667.github.io/projects/network.html)和[平台书](https://jjh-python667.github.io/projects/platform-folio.html)的入口；JJH Builds 居首，手机端其余项目按紧凑列表陈列，学习搭子同时保留 `v0.4.0` 网页界面截图与可键盘操作的流程示意 |
+| `#works` 精选作品 | 搜索、按技术筛选，按真实关系分为**旗舰平台**（JJH Builds 旗舰卡 + 回放、模块示例、平台书、项目网络、平台结构树入口）、**线上产品**（Deal Hunter、Newsdesk）、**本地工具**（案头、学习搭子含 `v0.4.0` 截图与键盘流程示意）与**练习与笔记**（星球大战 mini、工作流笔记、克制收录的雨酱部署记录）四组 |
 | `#updates` 近期交付 | 由 `site/data/milestones.json` 在构建时写入，汇总平台回放与各项目公开进展 |
 | `#growth` 成长记录 | 「我正在做」和「已完成」，由 `site/data/growth.json` 在构建时写入并链向站内项目页 |
 | `#about` 简介与工程说明 | 人工智能专业大一与 JJH Builds 主项目自我介绍，以及无额外 npm 依赖静态构建、每日链接与无障碍巡检说明 |
-| `projects/jjh-builds-platform.html` | 页内目录直达 429 合成回放设备框视频、五段算法算例（含第 2 篇 429 冷却恢复三步「数据走一遍」）、沿用作品集主题的[工作原理](https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio)与[数据架构](https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio)、独立模块示例、公开源码和开发记录 |
-| `projects/network.html` | 独立「项目网络」关系图页：数据与渲染分离（`site/data/project-network.json`），支持桌面按需加载 3D 力导向图、2D / 静止图降级与可键盘阅读的文字关系列表 |
-| `projects/platform-folio.html` | 独立 JJH Builds 平台书页：用 CSS 3D 与本地 GSAP 3.15.1 实现封面翻开、两页对开翻页、底部章节轨与点视窗/拉页进入 429 短视频和算法走读；手机、减少动态或无 WebGL 自动降级为平面章节清单 |
+| `projects/jjh-builds-platform.html` | 页内目录与编号节眉直达 429 合成回放设备框视频、五段算法算例（含第 2 篇 429 冷却恢复三步「数据走一遍」）、沿用作品集主题的[工作原理](https://jjh-python667.github.io/jjh-builds-platform-public/platform-principles.html?from=portfolio)与[数据架构](https://jjh-python667.github.io/jjh-builds-platform-public/data-architecture.html?from=portfolio)、独立模块示例、公开源码和开发记录 |
+| `projects/platform-folio.html` | 独立 JJH Builds 平台书页：仅在本页按需加载本地 MIT UMD `three@0.149.0`，实现沿书脊翻开硬壳封面、带内容弯曲翻页与接触阴影、可拖动水平拉页签与镜头推入 429 短视频/算法走读深层场景；手机、减少动态或无 WebGL 自动降级为五章平面清单（不加载 Three.js） |
+| `projects/network.html` | 独立「项目网络」关系图页：数据与渲染分离（`site/data/project-network.json`），默认 14 节点 10 边；桌面 3D 按需加载 `3d-force-graph@1.80.3`，一次力导向排布后定格节点并开启阻尼慢速公转，常驻显示中文名称与枢纽发光，悬停/点击点亮邻居；降级走 `force-graph@1.52.1` 或静止图与键盘文字列表 |
+| `projects/platform-tree.html` | 独立「JJH Builds 平台结构树」页：由 `site/data/platform-tree.json` 驱动，使用 SVG + GSAP 3.15.1 实现自根向下生长、悬停/聚焦点亮根到节点完整路径与沿 lit 路径慢速光点；默认树仅含平台真实从属（不含练习项目），另提供作品集兄弟分组树与完整嵌套文字层级列表 |
 | `agent.html` | 学习空间：固定讲解 / 答题示例；邀请试用写明准备中 |
 | `404.html` | 未找到页面 |
 
@@ -42,11 +43,11 @@ Public static portfolio for a first-year AI undergraduate. The lead project is *
 | 6 | 星球大战 mini | [介绍](https://jjh-python667.github.io/projects/star-wars-mini.html) | [star-wars-mini](https://github.com/jjh-python667/star-wars-mini) |
 | 7 | AI 工具工作流笔记 | [介绍](https://jjh-python667.github.io/projects/grokbot-workflow-notes.html) | [grokbot-workflow-notes](https://github.com/jjh-python667/grokbot-workflow-notes) |
 
-此外，`site/projects/yujiang-deepseek.html` 是个人部署文档说明页：不在首页 `#works` 精选卡片中展示，但从首页「成长记录」链入，并已收录进 `sitemap.xml`。
+此外，`site/projects/yujiang-deepseek.html` 作为个人部署文档说明页，克制收录在首页 `#works` 的「练习与笔记」分组末位，并保留成长记录链入与 `sitemap.xml` 收录。
 
-站点地图包含首页、学习空间、上表 7 个精选项目页、`projects/network.html`、`projects/platform-folio.html` 及 `yujiang-deepseek.html`。全站保留跳到主要内容、浅色/深色主题切换、无动画即时响应的命令板（`⌘K` / `Ctrl+K`）、系统「减少动态效果」适配及本地打包的 GSAP 3.15.1（许可见 `site/assets/vendor/gsap/`）。
+站点地图包含首页、学习空间、上表 7 个精选项目页、`projects/platform-folio.html`、`projects/network.html`、`projects/platform-tree.html` 及 `yujiang-deepseek.html`。全站保留跳到主要内容、浅色/深色主题切换、无动画即时响应的命令板（`⌘K` / `Ctrl+K`）、系统「减少动态效果」适配及本地打包的 GSAP 3.15.1（许可见 `site/assets/vendor/gsap/`）。
 
-Featured work on `#works` lists the seven items above in order, led by **JJH Builds**, alongside standalone links to `/projects/network.html` and `/projects/platform-folio.html`. `#updates` and `#growth` are rendered at build time from `site/data/milestones.json` and `site/data/growth.json`. `yujiang-deepseek.html` remains a personal deployment note linked from the growth log and included in `sitemap.xml`, rather than a homepage featured card.
+Featured work on `#works` groups the portfolio cleanly into **Flagship Platform**, **Online Products**, **Local Tools**, and **Practice & Notes** — led by **JJH Builds**, alongside standalone links to `/projects/platform-folio.html`, `/projects/network.html`, and `/projects/platform-tree.html`. `#updates` and `#growth` are rendered at build time from `site/data/milestones.json` and `site/data/growth.json`. `yujiang-deepseek.html` sits restrainedly at the end of Practice & Notes and remains in the growth log and `sitemap.xml`.
 
 ## 本地构建和预览
 
@@ -98,7 +99,7 @@ GitHub Actions 工作流 `.github/workflows/site-patrol.yml`：
 
 - GSAP 3.15.1 与 ScrollTrigger 的来源和许可见 `site/assets/vendor/gsap/`。
 - 项目网络页按需加载的官方 UMD 单文件 `3d-force-graph@1.80.3` 与 `force-graph@1.52.1`（均为 MIT 许可）位于 `site/assets/vendor/`，来源 URL、版本号、SHA-256 与许可全文见 `site/assets/vendor/force-graph-provenance.json`、`3d-force-graph-LICENSE` 与 `force-graph-LICENSE`。二者仅在 `projects/network.html` 按需加载，不在首页预加载，也没有新增 `package.json` 运行时依赖。
-- 平台书页（`projects/platform-folio.html`）仅使用手写 CSS 3D 与已内置的 GSAP 3.15.1，未引入 Three.js。
+- 平台书页（`projects/platform-folio.html`）仅在桌面端且非减少动态时按需加载本地官方 MIT UMD 单文件 `three@0.149.0`（`site/assets/vendor/three-0.149.0.min.js`，来源与 SHA-256 见 `site/assets/vendor/three-provenance.json`，MIT 许可全文见 `site/assets/vendor/three-LICENSE`）。首页、项目网络页、平台结构树页及移动端/减少动态模式均不加载 Three.js，也未新增 `package.json` 依赖。
 - 星球大战 mini 的素材说明见对应项目页。
 
 本仓库使用 [MIT License](LICENSE)。

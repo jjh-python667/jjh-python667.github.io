@@ -16,9 +16,9 @@
   "done": [
     {
       "date": "2026-12-02",
-      "title": "上线独立「项目网络」关系图与 JJH Builds 平台书页",
-      "description": "按真实组成与入口关系构建项目关系图（桌面 3D 按需加载、降级 2D 与键盘文字列表），并新增可翻页进入 429 合成回放与冷却恢复走读的独立平台书页（窄屏与减少动态自动切换平面章节清单）。",
-      "href": "projects/platform-folio.html"
+      "title": "上线 Three.js 平台书、3D 慢转项目网络与动态平台结构树",
+      "description": "平台书升级为本地 MIT Three.js UMD 三维翻页与镜头推入视窗；项目网络补齐常驻中文名、枢纽发光与阻尼慢速公转；新增只表达真实从属关系的动态平台结构树，并按真实关系重组首页作品分组。",
+      "href": "projects/platform-tree.html"
     },
     {
       "date": "2026-12-02",

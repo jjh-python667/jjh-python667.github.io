@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-febca73e72b4.css">
+  <link rel="stylesheet" href="/assets/css/site-d6ad7cda40ed.css">
 
 
 
@@ -71,8 +71,9 @@
     <ul class="cmdk-list" role="listbox" aria-label="命令">
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="jjh-builds-platform.html" aria-selected="false">JJH Builds 案例<span class="hint">主项目</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://jjh-python667.github.io/jjh-builds-platform-public/" data-external="1" aria-selected="false">打开工作回放<span class="hint">合成回放</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-tree.html" aria-selected="false">平台结构树<span class="hint">从属层级</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="network.html" aria-selected="false">项目网络<span class="hint">关系图</span></button></li>
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-folio.html" aria-selected="false">打开平台书<span class="hint">书页实验</span></button></li>
+      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-folio.html" aria-selected="false">打开平台书<span class="hint">三维书页</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#works" aria-selected="false">精选作品<span class="hint">#works</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#updates" aria-selected="false">最近动态<span class="hint">#updates</span></button></li>
       <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#growth" aria-selected="false">成长记录<span class="hint">#growth</span></button></li>
@@ -107,14 +108,21 @@
       <div class="network-workspace">
         <div>
           <div class="network-stage-wrap">
+            <div class="network-stage-guide">
+              <p class="network-guide-pill"><strong>点节点查看关系与邻居</strong> · 悬停高亮连线 · 再次点击前往页面</p>
+              <p class="network-guide-sub">中心为 JJH Builds · 五个周围节点是平台里的判断模块 · 虚线为「主题不是依赖」</p>
+            </div>
+            <div class="network-halo-layer" id="network-halo-layer" aria-hidden="true"></div>
             <div class="network-canvas-host" id="network-canvas-host"></div>
-            <p class="network-stage-hint" id="network-stage-hint">点击节点聚焦并查看关系 · 无 WebGL 或减少动态时自动降级</p>
+            <div class="network-label-layer" id="network-label-layer" aria-label="节点名称标注"></div>
+            <p class="network-stage-hint" id="network-stage-hint">拖动旋转 · 滚轮缩放 · 点击空白恢复全景</p>
           </div>
           <ul class="network-legend" aria-label="图例说明">
-            <li><span class="legend-swatch" style="background:var(--accent)"></span>主项目 / 平台里的判断模块</li>
-            <li><span class="legend-swatch" style="background:var(--ok)"></span>公开入口（回放 / 示例 / 学习空间）</li>
-            <li><span class="legend-swatch" style="background:var(--orange)"></span>其他精选作品</li>
-            <li><span class="legend-swatch" style="background:var(--text-muted)"></span>独立入门练习（无平台连线）</li>
+            <li><span class="legend-swatch is-hub"></span>中心枢纽：JJH Builds 平台</li>
+            <li><span class="legend-swatch is-module"></span>平台里的判断模块（5 项）</li>
+            <li><span class="legend-swatch is-entry"></span>公开入口（回放 / 示例 / 学习空间）</li>
+            <li><span class="legend-swatch is-project"></span>其他精选作品</li>
+            <li><span class="legend-swatch is-standalone"></span>独立入门练习（无平台连线）</li>
             <li><span class="legend-line"></span>组成</li>
             <li><span class="legend-line is-product"></span>同一产品的两个入口</li>
             <li><span class="legend-line is-theme"></span>主题不是依赖</li>
@@ -249,7 +257,7 @@
   </div>
 </footer>
 <script src="/assets/js/vendor-gsap-9d9e0d0b8a88.js" defer></script>
-<script src="/assets/js/portfolio-467c6e3ea28f.js" defer></script>
+<script src="/assets/js/portfolio-8a6dbd1be3fd.js" defer></script>
 
 
 

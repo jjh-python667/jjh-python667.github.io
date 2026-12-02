@@ -1,25 +1,35 @@
 /* The portfolio's lead project and its case study share the same spacing. */
 .portfolio-home .platform-hero .hero {
   align-items: center;
-  gap: clamp(32px, 5vw, 72px);
-  padding-block: clamp(32px, 5vw, 72px);
+  gap: clamp(32px, 5vw, 76px);
+  padding-block: clamp(36px, 5.5vw, 80px);
+}
+.portfolio-home .platform-hero .hero-kicker {
+  margin: 18px 0 0;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--accent);
 }
 .portfolio-home .platform-hero .hero-copy h1 {
-  margin-block: 22px 18px;
-  font-size: clamp(2.6rem, 5.5vw, 5.5rem);
-  line-height: 1.02;
+  margin-block: 10px 18px;
+  font-size: clamp(2.75rem, 5.8vw, 5.6rem);
+  line-height: 1.01;
+  letter-spacing: -0.03em;
 }
 .platform-hero h1 span { color: var(--accent); }
 .portfolio-home .platform-hero .hero-copy h1 > span { display: inline-block; }
 @media (min-width: 740px) {
   .portfolio-home .platform-hero .hero {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   }
 }
 .portfolio-home .platform-hero .hero-copy .lead {
-  font-size: clamp(1rem, 1.4vw, 1.125rem);
-  line-height: 1.8;
-  margin-block: 0 25px;
+  font-size: clamp(1.02rem, 1.42vw, 1.16rem);
+  line-height: 1.82;
+  max-width: 34em;
+  margin-block: 0 28px;
 }
 .platform-preview, .platform-case-image { margin: 0; }
 .platform-preview img, .platform-case-image img { display: block; width: 100%; height: auto; border-radius: 16px; }
@@ -120,28 +130,183 @@
   }
 }
 
-/* Compact entry bar near #works for Project Network & Platform Folio (outside .platform-hero) */
-.works-explore-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  margin: 0 0 18px;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg-elevated);
+/* Editorial #works grouping: Flagship Platform > Online Products / Local Tools > Practice & Notes */
+.works-groups {
+  display: grid;
+  gap: clamp(34px, 5vw, 58px);
 }
-.works-explore-bar p {
+.works-group[hidden] { display: none; }
+.works-group-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding-top: 18px;
+  margin-bottom: 18px;
+  border-top: 1px solid var(--border);
+}
+.works-group-flagship .works-group-head {
+  border-top: 2px solid var(--accent);
+}
+.works-group-index {
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  flex: none;
+}
+.works-group-head h3 {
   margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.works-group-head p {
+  margin: 5px 0 0;
   font-size: 0.9rem;
   color: var(--text-muted);
+  line-height: 1.6;
 }
-.works-explore-actions {
+.platform-feature-eyebrow {
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+.flagship-views-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.flagship-view-link {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  text-decoration: none;
+  transition: border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.flagship-view-link:hover,
+.flagship-view-link:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.flagship-view-link strong {
+  font-size: 0.9rem;
+  color: var(--text);
+}
+.flagship-view-link span {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+/* Practice & Notes group stays visibly more compact & restrained than flagship/products */
+.works-group-practice .works-practice-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.works-group-practice .card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.works-group-practice .card .card-cover {
+  min-height: 148px;
+  max-height: 170px;
+  order: -1;
+}
+.works-group-practice .works-practice-compact {
+  justify-content: space-between;
+  background: var(--bg-elevated);
+}
+.works-group-practice .card h3 {
+  font-size: 1.15rem;
+}
+.works-group-practice .card .summary {
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+
+/* Editorial print cadence for #about & footer */
+.portfolio-home .about {
+  padding-block: clamp(36px, 6vw, 72px);
+  border-top: 1px solid var(--border);
+}
+.portfolio-home .about p {
+  max-width: 46rem;
+  line-height: 1.88;
+}
+
+/* Case Study print eyebrows & three-view evidence bar */
+.case-section-eyebrow {
+  display: inline-block;
+  margin: 0 0 8px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+.case-views-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 22px;
+  max-width: 52rem;
+}
+.case-view-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 15px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  text-decoration: none;
+  transition: border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.case-view-card:hover,
+.case-view-card:focus-visible {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.case-view-card strong {
+  font-size: 0.94rem;
+  color: var(--text);
+}
+.case-view-card span {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+@media (max-width: 960px) {
+  .works-group-practice .works-practice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .flagship-views-strip,
+  .case-views-bar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .works-group-practice .works-practice-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flagship-view-link,
+  .case-view-card {
+    transition: none;
+  }
 }
 .platform-latest {
   display: flex;

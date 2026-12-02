@@ -740,6 +740,9 @@
 
     function applyProjectFilters(withFeedback) {
       grid.classList.toggle("is-filtering", withFeedback);
+      grid.querySelectorAll(".featured-grid").forEach(function (subGrid) {
+        subGrid.classList.toggle("is-filtering", withFeedback);
+      });
       var query = searchInput ? searchInput.value.trim().toLocaleLowerCase() : "";
       var visible = 0;
       grid.querySelectorAll(".card[data-tags]").forEach(function (card) {
@@ -750,6 +753,11 @@
         card.classList.toggle("is-filtered-out", !show);
         card.inert = !show;
         if (show) visible += 1;
+      });
+      /* Hide empty group wrappers cleanly during tag/search filtering */
+      grid.querySelectorAll("[data-works-group]").forEach(function (group) {
+        var anyShown = Boolean(group.querySelector(".card[data-tags]:not(.is-filtered-out)"));
+        group.hidden = !anyShown;
       });
       if (emptyEl) {
         emptyEl.hidden = visible !== 0;
