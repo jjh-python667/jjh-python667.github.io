@@ -247,7 +247,11 @@
     replayImg.src = "../assets/img/screenshots/jjh-builds-replay.webp";
 
     Promise.all([
-      import(library.href).then(async module => ({module, THREE: await module.loadThree()})),
+      import(library.href).then(async module => {
+        const THREE = await module.loadThree();
+        if (module.awaitFonts) await module.awaitFonts();
+        return { module, THREE };
+      }),
       new Promise(function (res) {
         if (replayImg.complete) return res();
         replayImg.onload = res;
