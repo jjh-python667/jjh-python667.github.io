@@ -415,23 +415,11 @@
     ctx.fillRect(606, 412, 66, 4);
 
     if (isPortfolio) {
-      foilText("00 / PORTFOLIO OPENING", 410, 540, "700 54px " + MONO_FONT, "#e8c276", true);
-
-      /* Bold, ultra-sharp letterpress titles that stay razor-clean at 2x DPR */
-      foilText("工匠", 404, 920, "800 310px " + SANS_FONT, "#f7dc9b", true);
-      foilText("个人作品集", 410, 1168, "800 176px " + SANS_FONT, "#fcf7ec", false);
-
-      /* Brief, honest 2-line self-introduction with generous right archival margin */
-      ctx.fillStyle = "rgba(248, 242, 230, 0.92)";
-      ctx.font = "500 72px " + SANS_FONT;
-      var subLines = wrapLines(ctx, "人工智能专业大一学生，正在学习 Python 与 AI 工作流，关注 AI 产品的界面与执行过程。", w - 900);
-      subLines.forEach(function (line, i) {
-        fillTextInt(ctx, line, 410, 1390 + i * 116);
-      });
-
-      /* Original clean geometric frame emblem */
+      /* Portfolio opening edition renders razor-sharp live matrix3d browser vector typography via #archive-cover-sheet;
+         the 3D linen cover carries only the tactile weave, French groove, debossed gold frame & subtle geometric rules
+         so moving/rotating/lifting cover text NEVER blurs or ghosts! */
       var emY = 1860;
-      ctx.strokeStyle = "rgba(229, 188, 111, 0.40)";
+      ctx.strokeStyle = "rgba(229, 188, 111, 0.34)";
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(410, emY);
@@ -447,37 +435,9 @@
         ctx.lineWidth = 5;
         ctx.stroke();
       });
-      ctx.fillStyle = "rgba(155, 194, 222, 0.82)";
-      ctx.font = "600 42px " + MONO_FONT;
-      fillTextInt(ctx, "ABOUT  ·  PAPERCRAFT  ·  WORKS", 1072, emY + 14);
 
-      /* Minimal quiet folio contents */
-      var cols = [
-        ["INSIDE THIS FOLIO", "01 卷首自述 · 立体纸雕   ·   02 429 合成回放"],
-        ["PUBLIC EVIDENCE", "03 算法走读   ·   04 公开模块与全站作品"]
-      ];
-      cols.forEach(function (row, idx) {
-        var ry = 2110 + idx * 250;
-        foilText(row[0], 410, ry, "700 46px " + MONO_FONT, "#e8c276", true);
-        ctx.fillStyle = "#f5efe2";
-        ctx.font = "500 62px " + SANS_FONT;
-        fillTextInt(ctx, row[1], 410, ry + 96);
-      });
-
-      ctx.strokeStyle = "rgba(229, 188, 111, 0.28)";
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(410, h - 420);
-      ctx.lineTo(w - 290, h - 420);
-      ctx.stroke();
-
-      ctx.fillStyle = "rgba(244, 236, 220, 0.86)";
-      ctx.font = "600 54px " + MONO_FONT;
-      fillTextInt(ctx, "工匠 · @jjh-python667", 410, h - 310);
-
-      ctx.textAlign = "right";
-      foilText("PORTFOLIO · 2026", w - 290, h - 310, "700 46px " + MONO_FONT, "#e0b86c", true);
-      ctx.textAlign = "left";
+      /* Subtle blind-debossed draftsman's diamond registration ornament along lower edge */
+      foilStrokeRect(410, h - 422, w - 700, 2, 2, "rgba(229, 188, 111, 0.28)");
     } else {
       foilText("00 / PLATFORM CASE VOLUME", 410, 540, "700 52px " + MONO_FONT, "#e8c276", true);
       foilText("JJH Builds", 404, 860, "800 228px " + SANS_FONT, "#fbf4e6", false);
@@ -1101,7 +1061,7 @@
     return geo;
   }
 
-  /* ---------- Original 5-Layer Extruded Cut-Out Architectural Papercraft Pop-Up ---------- */
+  /* ---------- Original 6-Layer Ultra-Intricate Laser-Cut Filigree Papercraft Pop-Up ---------- */
   function createCutoutWallGeo(THREE, outerPts, holes, depth, bevel) {
     var shape = new THREE.Shape();
     shape.moveTo(outerPts[0][0], outerPts[0][1]);
@@ -1112,12 +1072,19 @@
 
     (holes || []).forEach(function (h) {
       var p = new THREE.Path();
-      /* Clockwise hole winding inside counter-clockwise outer shape */
-      p.moveTo(h[0], h[1]);
-      p.lineTo(h[0], h[3]);
-      p.lineTo(h[2], h[3]);
-      p.lineTo(h[2], h[1]);
-      p.closePath();
+      if (Array.isArray(h[0])) {
+        /* Explicit polygon hole (clockwise winding inside CCW outer shape) */
+        p.moveTo(h[0][0], h[0][1]);
+        for (var k = 1; k < h.length; k++) p.lineTo(h[k][0], h[k][1]);
+        p.closePath();
+      } else {
+        /* Axis-aligned rectangle hole [x0, y0, x1, y1] */
+        p.moveTo(h[0], h[1]);
+        p.lineTo(h[0], h[3]);
+        p.lineTo(h[2], h[3]);
+        p.lineTo(h[2], h[1]);
+        p.closePath();
+      }
       shape.holes.push(p);
     });
 
@@ -1134,228 +1101,632 @@
     return geo;
   }
 
-  function buildPapercraftSculpture(THREE, goldFoilMat, artMat) {
+  /* Helper to build a chamfered octagonal hole polygon [cw] strictly inside a wall */
+  function chamferHolePoly(x0, y0, x1, y1, ch) {
+    var c = Math.min(ch, (x1 - x0) * 0.25, (y1 - y0) * 0.25);
+    return [
+      [x0 + c, y0], [x0, y0 + c], [x0, y1 - c], [x0 + c, y1],
+      [x1 - c, y1], [x1, y1 - c], [x1, y0 + c], [x1 - c, y0]
+    ];
+  }
+
+  /* Procedural laser-cut filigree alpha mask + thickened twin-face cardstock assembly with customDepthMaterial shadow casting! */
+  function createFiligreeSheetGroup(THREE, w, h, thickness, baseColor, edgeColor, drawMaskFn, maxAniso) {
+    var cw = 1280, ch = Math.max(512, Math.round(1280 * (h / w)));
+    var can = document.createElement("canvas");
+    can.width = cw; can.height = ch;
+    var ctx = can.getContext("2d");
+    /* White = solid matte cardstock, Black = laser-cut perforation hole */
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, cw, ch);
+
+    /* Helper primitives for intricate original workshop filigree carving (ZERO arches, ZERO concentric circular tunnels!) */
+    var carve = {
+      w: cw,
+      h: ch,
+      diamond: function (cx, cy, rx, ry) {
+        if (rx < 1.5 || ry < 1.5) return;
+        ctx.fillStyle = "#000000";
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - ry);
+        ctx.lineTo(cx + rx, cy);
+        ctx.lineTo(cx, cy + ry);
+        ctx.lineTo(cx - rx, cy);
+        ctx.closePath();
+        ctx.fill();
+      },
+      rect: function (x, y, rw, rh) {
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(x, y, rw, rh);
+      },
+      chamferRect: function (x, y, rw, rh, c) {
+        ctx.fillStyle = "#000000";
+        ctx.beginPath();
+        ctx.moveTo(x + c, y);
+        ctx.lineTo(x + rw - c, y);
+        ctx.lineTo(x + rw, y + c);
+        ctx.lineTo(x + rw, y + rh - c);
+        ctx.lineTo(x + rw - c, y + rh);
+        ctx.lineTo(x + c, y + rh);
+        ctx.lineTo(x, y + rh - c);
+        ctx.lineTo(x, y + c);
+        ctx.closePath();
+        ctx.fill();
+      },
+      /* Graduated halftone diamond grid: hole size smoothly modulates with spatial density fn(u, v) in [0..1] */
+      diamondField: function (x0, y0, fw, fh, cols, rows, weightFn) {
+        var stepX = fw / cols;
+        var stepY = fh / rows;
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < cols; c++) {
+            var u = (c + 0.5) / cols;
+            var v = (r + 0.5) / rows;
+            var wt = weightFn ? weightFn(u, v, c, r) : 0.65;
+            if (wt <= 0.14) continue;
+            var cx = x0 + (c + 0.5 + (r % 2 === 1 ? 0.25 : -0.25) * 0.45) * stepX;
+            var cy = y0 + (r + 0.5) * stepY;
+            if (cx < x0 + 6 || cx > x0 + fw - 6) continue;
+            var rx = stepX * 0.43 * Math.min(0.92, wt);
+            var ry = stepY * 0.43 * Math.min(0.92, wt);
+            this.diamond(cx, cy, rx, ry);
+          }
+        }
+      },
+      /* Original stepped workshop joinery fretwork cell (modernized orthogonal mitered lattice) */
+      joineryBlock: function (x, y, bw, bh) {
+        var pad = Math.max(4, Math.min(bw, bh) * 0.12);
+        var innerW = bw - pad * 2;
+        var innerH = bh - pad * 2;
+        if (innerW < 10 || innerH < 10) return;
+        this.rect(x + pad, y + pad, innerW, innerH);
+        /* Leave crisp cross-linked solid paper fret bridge inside */
+        ctx.fillStyle = "#ffffff";
+        var bar = Math.max(3.5, Math.min(bw, bh) * 0.10);
+        ctx.fillRect(x + bw * 0.5 - bar * 0.5, y + pad, bar, innerH);
+        ctx.fillRect(x + pad, y + bh * 0.5 - bar * 0.5, innerW, bar);
+        /* Punch crisp center diamond eyelet right in the joinery cross */
+        this.diamond(x + bw * 0.5, y + bh * 0.5, bar * 1.15, bar * 1.15);
+      },
+      /* Slanted draftsman herringbone chevron slot */
+      chevronSlot: function (cx, cy, len, thick, angle) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(-len * 0.5, -thick * 0.5, len, thick);
+        ctx.restore();
+      }
+    };
+
+    drawMaskFn(ctx, carve);
+
+    /* Subtle tactile matte cotton-paper diffuse texture so card surface has real paper grain (no flat plastic!) */
+    var difC = document.createElement("canvas");
+    difC.width = 512; difC.height = 512;
+    var dctx = difC.getContext("2d");
+    dctx.fillStyle = baseColor;
+    dctx.fillRect(0, 0, 512, 512);
+    for (var fi = 0; fi < 2400; fi++) {
+      var fx = Math.abs(Math.sin(fi * 73.1) * 43758.5) % 1;
+      var fy = Math.abs(Math.sin(fi * 197.7) * 43758.5) % 1;
+      dctx.fillStyle = fi % 3 === 0 ? "rgba(255,252,244,0.08)" : "rgba(58,46,32,0.045)";
+      dctx.fillRect(Math.round(fx * 512), Math.round(fy * 512), (fi % 2) + 1, 2);
+    }
+
+    var maskTex = new THREE.CanvasTexture(can);
+    maskTex.generateMipmaps = true;
+    maskTex.minFilter = THREE.LinearMipmapLinearFilter;
+    maskTex.magFilter = THREE.LinearFilter;
+    maskTex.anisotropy = Math.min(16, maxAniso || 8);
+    maskTex.needsUpdate = true;
+
+    var difTex = configureTex(THREE, new THREE.CanvasTexture(difC), maxAniso, true);
+
+    var faceMat = new THREE.MeshStandardMaterial({
+      map: difTex,
+      alphaMap: maskTex,
+      alphaTest: 0.48,
+      roughness: 0.90,
+      metalness: 0.02,
+      envMapIntensity: 0.34,
+      side: THREE.DoubleSide
+    });
+    var coreEdgeMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(edgeColor),
+      alphaMap: maskTex,
+      alphaTest: 0.34,
+      roughness: 0.58,
+      metalness: 0.06,
+      envMapIntensity: 0.55,
+      side: THREE.DoubleSide
+    });
+    var depthMat = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+      alphaMap: maskTex,
+      alphaTest: 0.48
+    });
+
+    var g = new THREE.Group();
+    var planeGeo = new THREE.PlaneGeometry(w, h);
+    /* Front heavy cardstock skin — casts razor-sharp filigree shadows through every single micro-cutout! */
+    var frontSkin = new THREE.Mesh(planeGeo, faceMat);
+    frontSkin.position.set(0, h * 0.5, thickness * 0.5);
+    frontSkin.castShadow = true;
+    frontSkin.receiveShadow = true;
+    frontSkin.customDepthMaterial = depthMat;
+    frontSkin.name = "popup-window";
+    g.add(frontSkin);
+
+    /* Center light-catching cut-edge core slightly lower alphaTest so every hole reveals a bright sharp cardstock rim! */
+    var midRim = new THREE.Mesh(planeGeo, coreEdgeMat);
+    midRim.position.set(0, h * 0.5, 0);
+    midRim.receiveShadow = true;
+    g.add(midRim);
+
+    /* Rear heavy cardstock skin for real physical double-sided thickness when orbiting! */
+    var backSkin = new THREE.Mesh(planeGeo, faceMat);
+    backSkin.position.set(0, h * 0.5, -thickness * 0.5);
+    backSkin.receiveShadow = true;
+    g.add(backSkin);
+
+    return { group: g, hitMesh: frontSkin };
+  }
+
+  function buildPapercraftSculpture(THREE, goldFoilMat, artMat, maxAniso) {
     var pivot = new THREE.Group();
     var hitTargets = [];
 
-    /* Tactile archival cardstock materials with graduated warmth across depth layers */
-    var cardFrontMat = new THREE.MeshStandardMaterial({ color: 0xf5efe2, roughness: 0.86, metalness: 0.02, envMapIntensity: 0.42 });
-    var cardMidMat = new THREE.MeshStandardMaterial({ color: 0xebe1ce, roughness: 0.88, metalness: 0.02, envMapIntensity: 0.36 });
-    var cardInnerMat = new THREE.MeshStandardMaterial({ color: 0xdfd3bc, roughness: 0.88, metalness: 0.03, envMapIntensity: 0.34 });
-    var cardBackMat = new THREE.MeshStandardMaterial({ color: 0x22201d, roughness: 0.78, metalness: 0.14, envMapIntensity: 0.65 });
+    /* Heavy matte archival cardstock faces + narrow light-catching cut-edge bevels [faceMat, cutEdgeMat] */
+    var cutEdgeLightMat = new THREE.MeshStandardMaterial({ color: 0xfffbf2, roughness: 0.54, metalness: 0.08, envMapIntensity: 0.65 });
+    var cutEdgeDarkMat = new THREE.MeshStandardMaterial({ color: 0xd9c6a3, roughness: 0.60, metalness: 0.14, envMapIntensity: 0.72 });
+
+    var cardL1Mat = [
+      new THREE.MeshStandardMaterial({ color: 0xf7f1e5, roughness: 0.89, metalness: 0.02, envMapIntensity: 0.36 }),
+      cutEdgeLightMat
+    ];
+    var cardL2Mat = [
+      new THREE.MeshStandardMaterial({ color: 0xefe4d0, roughness: 0.90, metalness: 0.02, envMapIntensity: 0.34 }),
+      cutEdgeLightMat
+    ];
+    var cardL3Mat = [
+      new THREE.MeshStandardMaterial({ color: 0xe4d5ba, roughness: 0.90, metalness: 0.02, envMapIntensity: 0.32 }),
+      cutEdgeLightMat
+    ];
+    var cardL4Mat = [
+      new THREE.MeshStandardMaterial({ color: 0xd7c3a1, roughness: 0.90, metalness: 0.03, envMapIntensity: 0.32 }),
+      cutEdgeLightMat
+    ];
+    var cardL5Mat = [
+      new THREE.MeshStandardMaterial({ color: 0xc7ae87, roughness: 0.86, metalness: 0.05, envMapIntensity: 0.44 }),
+      cutEdgeDarkMat
+    ];
     var bezelMat = new THREE.MeshStandardMaterial({ color: 0x15161b, roughness: 0.42, metalness: 0.36, envMapIntensity: 0.95 });
 
-    /* Layer 1 (Front Stepped Proscenium Frame, z = +0.52): central aperture + twin vertical light-slits + stepped crown slots */
+    /* =========================================================================
+       LAYER 1 (z = +0.86): Front Draftsman's Stepped Octagonal Proscenium
+       Slim architectural outer rails opening expansive laser-cut diamond-lace wings, vernier crown & sill!
+       ========================================================================= */
     var layer1Group = new THREE.Group();
-    layer1Group.position.set(0, 0, 0.52);
+    layer1Group.position.set(0, 0, 0.86);
     pivot.add(layer1Group);
 
     var l1Outer = [
-      [-1.20, 0], [1.20, 0], [1.20, 1.44], [0.76, 1.44],
-      [0.68, 1.62], [-0.68, 1.62], [-0.76, 1.44], [-1.20, 1.44]
+      [-1.26, 0], [1.26, 0], [1.26, 1.48], [0.80, 1.48],
+      [0.70, 1.70], [-0.70, 1.70], [-0.80, 1.48], [-1.26, 1.48]
     ];
     var l1Holes = [
-      [-0.76, 0.24, 0.76, 1.24],
-      [-1.04, 0.18, -0.88, 1.30],
-      [0.88, 0.18, 1.04, 1.30],
-      [-0.56, 1.38, -0.28, 1.48],
-      [-0.14, 1.38, 0.14, 1.48],
-      [0.28, 1.38, 0.56, 1.48]
+      chamferHolePoly(-0.69, 0.24, 0.69, 1.24, 0.14),
+      [-1.20, 0.08, -0.74, 1.42],
+      [0.74, 0.08, 1.20, 1.42],
+      [-0.65, 1.29, 0.65, 1.64],
+      [-0.65, 0.05, 0.65, 0.20]
     ];
-    var layer1Mesh = new THREE.Mesh(createCutoutWallGeo(THREE, l1Outer, l1Holes, 0.024, 0.0035), cardFrontMat);
-    layer1Mesh.castShadow = true;
-    layer1Mesh.receiveShadow = true;
-    layer1Mesh.name = "popup-window";
-    layer1Group.add(layer1Mesh);
-    hitTargets.push(layer1Mesh);
+    var l1Chassis = new THREE.Mesh(createCutoutWallGeo(THREE, l1Outer, l1Holes, 0.028, 0.0044), cardL1Mat);
+    l1Chassis.castShadow = true;
+    l1Chassis.receiveShadow = true;
+    l1Chassis.name = "popup-window";
+    layer1Group.add(l1Chassis);
+    hitTargets.push(l1Chassis);
 
-    /* Delicate brushed champagne-gold inlaid rim accents on Layer 1 aperture & crown */
-    var l1TopBar = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.018, 0.034), goldFoilMat);
-    l1TopBar.position.set(0, 1.248, 0.002);
+    /* Intricate Laser-Cut Filigree Overlay seated cleanly inside Layer 1's expansive bays (casts ultra-crisp diamond lace!) */
+    var l1Filigree = createFiligreeSheetGroup(THREE, 2.48, 1.68, 0.022, "#f7f1e5", "#fffcf4", function (ctx, cv) {
+      /* Trim outside stepped silhouette + keep central chamfered octagonal portal 100% open */
+      cv.rect(0, 0, cv.w * 0.175, cv.h * 0.125);
+      cv.rect(cv.w * 0.825, 0, cv.w * 0.175, cv.h * 0.125);
+      cv.chamferRect(cv.w * 0.215, cv.h * 0.248, cv.w * 0.57, cv.h * 0.606, 56);
+
+      /* Left & Right Broad Expansive Wings: Dense Graduated Halftone Diamond Lace + Mitered Corner Medallions */
+      var lwX = cv.w * 0.024, lwW = cv.w * 0.178, bayY = cv.h * 0.145, bayH = cv.h * 0.80;
+      var rwX = cv.w * 0.798;
+      cv.diamondField(lwX, bayY, lwW, bayH, 8, 26, function (u, v) {
+        var edgeBias = 0.92 - u * 0.34;
+        var wave = 0.82 + 0.18 * Math.sin(v * Math.PI * 6);
+        return edgeBias * wave;
+      });
+      cv.diamondField(rwX, bayY, lwW, bayH, 8, 26, function (u, v) {
+        var edgeBias = 0.58 + u * 0.34;
+        var wave = 0.82 + 0.18 * Math.sin(v * Math.PI * 6);
+        return edgeBias * wave;
+      });
+
+      /* Bookbinding stitch oblong eyelets framing both inner portal piers */
+      for (var s = 0; s < 15; s++) {
+        var sy = bayY + 20 + s * ((bayH - 40) / 14);
+        cv.diamond(cv.w * 0.205, sy, 7, 13.5);
+        cv.diamond(cv.w * 0.795, sy, 7, 13.5);
+      }
+
+      /* Stepped Crown Frieze: Draftsman's Vernier Scale Slits & Dual Micro-Diamond Band */
+      var crownX = cv.w * 0.238, crownW = cv.w * 0.524;
+      for (var t = 0; t < 28; t++) {
+        var tx = crownX + (t + 0.5) * (crownW / 28);
+        var tall = t % 4 === 0 ? 58 : (t % 2 === 0 ? 40 : 26);
+        cv.rect(tx - 4.5, cv.h * 0.048 + (58 - tall) * 0.5, 9, tall);
+      }
+      cv.diamondField(crownX + 10, cv.h * 0.132, crownW - 20, cv.h * 0.092, 26, 3, function (u) {
+        return 0.58 + 0.34 * Math.sin(u * Math.PI);
+      });
+
+      /* Lower Apron Lace Band (casts delicate dotted light right onto the right page caption!) */
+      cv.diamondField(cv.w * 0.23, cv.h * 0.868, cv.w * 0.54, cv.h * 0.102, 26, 3, function (u) {
+        return 0.52 + 0.38 * Math.sin(u * Math.PI);
+      });
+    }, maxAniso);
+    layer1Group.add(l1Filigree.group);
+    hitTargets.push(l1Filigree.hitMesh);
+
+    /* Delicate champagne-gold hairline lintel accents on Layer 1 portal bevels */
+    var l1TopBar = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.015, 0.036), goldFoilMat);
+    l1TopBar.position.set(0, 1.246, 0.002);
     layer1Group.add(l1TopBar);
-    var l1BotBar = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.018, 0.034), goldFoilMat);
-    l1BotBar.position.set(0, 0.232, 0.002);
+    var l1BotBar = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.015, 0.036), goldFoilMat);
+    l1BotBar.position.set(0, 0.234, 0.002);
     layer1Group.add(l1BotBar);
-    var l1Crest = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.022, 0.034), goldFoilMat);
-    l1Crest.position.set(0, 1.624, 0.002);
+    var l1Crest = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.018, 0.036), goldFoilMat);
+    l1Crest.position.set(0, 1.704, 0.002);
     layer1Group.add(l1Crest);
 
-    /* Layer 2 (Asymmetric V-Folded Horizontal Louver Wings + Crown Tie-Beam, z = +0.28) */
+    /* =========================================================================
+       LAYER 2 (z = +0.58): Angled V-Folded Workshop Joinery Fretwork Wings + Perforated Scale Bridge
+       ========================================================================= */
     var layer2Group = new THREE.Group();
-    layer2Group.position.set(0, 0, 0.28);
+    layer2Group.position.set(0, 0, 0.58);
     pivot.add(layer2Group);
 
     var leftWingPivot = new THREE.Group();
-    leftWingPivot.position.set(-1.14, 0, 0);
+    leftWingPivot.position.set(-1.19, 0, 0);
     layer2Group.add(leftWingPivot);
-    var lwGeo = createCutoutWallGeo(
-      THREE,
-      [[0, 0], [0.58, 0], [0.58, 1.38], [0, 1.44]],
-      [[0.11, 0.20, 0.46, 0.44], [0.11, 0.58, 0.46, 0.82], [0.11, 0.96, 0.46, 1.20]],
-      0.019, 0.0028
-    );
-    var leftWing = new THREE.Mesh(lwGeo, cardMidMat);
-    leftWing.castShadow = true;
-    leftWing.receiveShadow = true;
-    leftWing.name = "popup-window";
-    leftWingPivot.add(leftWing);
-    hitTargets.push(leftWing);
 
     var rightWingPivot = new THREE.Group();
-    rightWingPivot.position.set(1.14, 0, 0);
+    rightWingPivot.position.set(1.19, 0, 0);
     layer2Group.add(rightWingPivot);
-    var rwGeo = createCutoutWallGeo(
-      THREE,
-      [[-0.58, 0], [0, 0], [0, 1.44], [-0.58, 1.38]],
-      [[-0.46, 0.20, -0.11, 0.44], [-0.46, 0.58, -0.11, 0.82], [-0.46, 0.96, -0.11, 1.20]],
-      0.019, 0.0028
-    );
-    var rightWing = new THREE.Mesh(rwGeo, cardMidMat);
-    rightWing.castShadow = true;
-    rightWing.receiveShadow = true;
-    rightWing.name = "popup-window";
-    rightWingPivot.add(rightWing);
-    hitTargets.push(rightWing);
 
-    /* Layer 2 upper stepped lintel bridge connecting the two wings */
-    var l2Bridge = new THREE.Mesh(
-      createCutoutWallGeo(
-        THREE,
-        [[-1.08, 1.26], [1.08, 1.26], [1.08, 1.48], [-1.08, 1.48]],
-        [[-0.64, 1.33, -0.16, 1.42], [0.16, 1.33, 0.64, 1.42]],
-        0.018, 0.0025
-      ),
-      cardMidMat
+    var wingW = 0.72, wingH = 1.56;
+    var lwChassis = new THREE.Mesh(
+      createCutoutWallGeo(THREE, [[0, 0], [wingW, 0], [wingW, wingH - 0.06], [0, wingH]], [[0.045, 0.07, wingW - 0.045, wingH - 0.11]], 0.022, 0.0034),
+      cardL2Mat
     );
-    l2Bridge.castShadow = true;
-    l2Bridge.receiveShadow = true;
-    layer2Group.add(l2Bridge);
+    lwChassis.castShadow = true;
+    lwChassis.receiveShadow = true;
+    leftWingPivot.add(lwChassis);
 
-    /* Layer 3 (Central Sculpted Chamber Frame + Recessed Interactive Content Pane, z = +0.02) */
+    var rwChassis = new THREE.Mesh(
+      createCutoutWallGeo(THREE, [[-wingW, 0], [0, 0], [0, wingH], [-wingW, wingH - 0.06]], [[-wingW + 0.045, 0.07, -0.045, wingH - 0.11]], 0.022, 0.0034),
+      cardL2Mat
+    );
+    rwChassis.castShadow = true;
+    rwChassis.receiveShadow = true;
+    rightWingPivot.add(rwChassis);
+
+    function drawJoineryWing(ctx, cv) {
+      /* 4 stacked rows of interlocking orthogonal workshop joinery fretwork + interleaved halftone diamond ribbons */
+      var padX = cv.w * 0.065, padY = cv.h * 0.055, innerW = cv.w * 0.87, innerH = cv.h * 0.89;
+      var bands = 4;
+      var bandH = innerH / bands;
+      for (var b = 0; b < bands; b++) {
+        var by = padY + b * bandH;
+        var cellW = innerW * 0.485;
+        cv.joineryBlock(padX, by + 5, cellW, bandH * 0.62);
+        cv.joineryBlock(padX + innerW - cellW, by + 5, cellW, bandH * 0.62);
+        cv.diamondField(padX + 4, by + bandH * 0.69, innerW - 8, bandH * 0.27, 10, 2, function (u) {
+          return 0.64 + 0.30 * Math.sin(u * Math.PI);
+        });
+      }
+    }
+    var lwFil = createFiligreeSheetGroup(THREE, wingW - 0.03, wingH - 0.04, 0.018, "#efe4d0", "#fff9ec", drawJoineryWing, maxAniso);
+    lwFil.group.position.set(wingW * 0.5, 0.02, 0);
+    leftWingPivot.add(lwFil.group);
+    hitTargets.push(lwFil.hitMesh);
+
+    var rwFil = createFiligreeSheetGroup(THREE, wingW - 0.03, wingH - 0.04, 0.018, "#efe4d0", "#fff9ec", drawJoineryWing, maxAniso);
+    rwFil.group.position.set(-wingW * 0.5, 0.02, 0);
+    rightWingPivot.add(rwFil.group);
+    hitTargets.push(rwFil.hitMesh);
+
+    /* Upper carved drafting bridge uniting the V-folded wings */
+    var l2BridgeFil = createFiligreeSheetGroup(THREE, 2.28, 0.34, 0.018, "#efe4d0", "#fff9ec", function (ctx, cv) {
+      cv.diamondField(cv.w * 0.04, cv.h * 0.14, cv.w * 0.92, cv.h * 0.72, 34, 3, function (u, v) {
+        return 0.58 + 0.34 * Math.sin(u * Math.PI * 4) * (0.72 + 0.28 * v);
+      });
+    }, maxAniso);
+    l2BridgeFil.group.position.set(0, 1.30, 0);
+    layer2Group.add(l2BridgeFil.group);
+
+    /* =========================================================================
+       LAYER 3 (z = +0.28): Suspended Trace-Node & Faceted Diamond Compass Filigree Curtain
+       ========================================================================= */
     var layer3Group = new THREE.Group();
-    layer3Group.position.set(0, 0, 0.02);
+    layer3Group.position.set(0, 0, 0.28);
     pivot.add(layer3Group);
 
-    var l3Mesh = new THREE.Mesh(
-      createCutoutWallGeo(
-        THREE,
-        [[-1.14, 0], [1.14, 0], [1.14, 1.48], [-1.14, 1.48]],
-        [[-0.80, 0.22, 0.80, 1.24], [-1.03, 0.24, -0.90, 1.24], [0.90, 0.24, 1.03, 1.24]],
-        0.024, 0.003
-      ),
-      cardInnerMat
-    );
-    l3Mesh.castShadow = true;
-    l3Mesh.receiveShadow = true;
-    l3Mesh.name = "popup-window";
-    layer3Group.add(l3Mesh);
-    hitTargets.push(l3Mesh);
+    var l3Outer = [
+      [-1.22, 0], [1.22, 0], [1.22, 1.56], [0.96, 1.68], [-0.96, 1.68], [-1.22, 1.56]
+    ];
+    var l3Holes = [
+      chamferHolePoly(-0.74, 0.22, 0.74, 1.26, 0.16),
+      [-1.16, 0.09, -0.79, 1.48],
+      [0.79, 0.09, 1.16, 1.48],
+      [-0.73, 1.31, 0.73, 1.62]
+    ];
+    var l3Chassis = new THREE.Mesh(createCutoutWallGeo(THREE, l3Outer, l3Holes, 0.024, 0.0036), cardL3Mat);
+    l3Chassis.castShadow = true;
+    l3Chassis.receiveShadow = true;
+    l3Chassis.name = "popup-window";
+    layer3Group.add(l3Chassis);
+    hitTargets.push(l3Chassis);
 
-    /* Obsidian recessed optical bezel around aperture inside Layer 3 */
-    var l3Bezel = new THREE.Mesh(
+    var l3Fil = createFiligreeSheetGroup(THREE, 2.40, 1.64, 0.020, "#e4d5ba", "#fff7e6", function (ctx, cv) {
+      cv.chamferRect(cv.w * 0.19, cv.h * 0.22, cv.w * 0.62, cv.h * 0.64, 68);
+
+      [cv.w * 0.092, cv.w * 0.908].forEach(function (cx) {
+        [cv.h * 0.26, cv.h * 0.53, cv.h * 0.80].forEach(function (cy) {
+          cv.diamond(cx, cy, 48, 58);
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 27); ctx.lineTo(cx + 23, cy);
+          ctx.lineTo(cx, cy + 27); ctx.lineTo(cx - 23, cy);
+          ctx.closePath(); ctx.fill();
+          cv.diamond(cx, cy, 12, 14);
+        });
+        cv.diamondField(cx - 72, cv.h * 0.09, 144, cv.h * 0.84, 7, 28, function (u) {
+          var distCenter = Math.abs(u - 0.5) * 2;
+          return distCenter > 0.42 ? 0.80 : 0.0;
+        });
+      });
+
+      for (var k = 0; k < 24; k++) {
+        var kx = cv.w * 0.16 + (k + 0.5) * (cv.w * 0.68 / 24);
+        cv.chevronSlot(kx, cv.h * 0.088, 44, 8.5, (k % 2 === 0 ? 1 : -1) * 0.68);
+        cv.diamond(kx, cv.h * 0.156, 9, 9);
+      }
+      cv.diamondField(cv.w * 0.20, cv.h * 0.885, cv.w * 0.60, cv.h * 0.08, 28, 2, function () { return 0.78; });
+    }, maxAniso);
+    layer3Group.add(l3Fil.group);
+    hitTargets.push(l3Fil.hitMesh);
+
+    /* =========================================================================
+       LAYER 4 (z = -0.04): Inner Chamber Portal + Hollow Ch01 Sanctuary / Recessed Ch02-04 Display
+       ========================================================================= */
+    var layer4Group = new THREE.Group();
+    layer4Group.position.set(0, 0, -0.04);
+    pivot.add(layer4Group);
+
+    var l4Chassis = new THREE.Mesh(
       createCutoutWallGeo(
         THREE,
-        [[-0.84, 0.19], [0.84, 0.19], [0.84, 1.27], [-0.84, 1.27]],
-        [[-0.79, 0.23, 0.79, 1.23]],
-        0.032, 0.0025
+        [[-1.18, 0], [1.18, 0], [1.18, 1.56], [-1.18, 1.56]],
+        [chamferHolePoly(-0.79, 0.21, 0.79, 1.25, 0.10), [-1.12, 0.11, -0.84, 1.46], [0.84, 0.11, 1.12, 1.46]],
+        0.026, 0.0035
+      ),
+      cardL4Mat
+    );
+    l4Chassis.castShadow = true;
+    l4Chassis.receiveShadow = true;
+    l4Chassis.name = "popup-window";
+    layer4Group.add(l4Chassis);
+    hitTargets.push(l4Chassis);
+
+    var l4Fil = createFiligreeSheetGroup(THREE, 2.32, 1.52, 0.018, "#d7c3a1", "#f8efe0", function (ctx, cv) {
+      cv.rect(cv.w * 0.155, cv.h * 0.165, cv.w * 0.69, cv.h * 0.70);
+      [cv.w * 0.028, cv.w * 0.858].forEach(function (bx) {
+        for (var col = 0; col < 4; col++) {
+          var sx = bx + col * (cv.w * 0.028);
+          cv.rect(sx, cv.h * 0.08, 10, cv.h * 0.84);
+        }
+        cv.diamondField(bx - 4, cv.h * 0.07, cv.w * 0.114, cv.h * 0.86, 5, 26, function (u, v) {
+          return 0.62 + 0.28 * Math.cos(v * Math.PI * 6);
+        });
+      });
+      cv.diamondField(cv.w * 0.16, cv.h * 0.05, cv.w * 0.68, cv.h * 0.09, 30, 2, function () { return 0.80; });
+    }, maxAniso);
+    layer4Group.add(l4Fil.group);
+    hitTargets.push(l4Fil.hitMesh);
+
+    /* Obsidian recessed optical bezel around aperture inside Layer 4 */
+    var l4Bezel = new THREE.Mesh(
+      createCutoutWallGeo(
+        THREE,
+        [[-0.84, 0.18], [0.84, 0.18], [0.84, 1.28], [-0.84, 1.28]],
+        [chamferHolePoly(-0.78, 0.22, 0.78, 1.24, 0.08)],
+        0.034, 0.003
       ),
       bezelMat
     );
-    l3Bezel.position.z = -0.008;
-    l3Bezel.castShadow = true;
-    layer3Group.add(l3Bezel);
+    l4Bezel.position.z = -0.01;
+    l4Bezel.castShadow = true;
+    layer4Group.add(l4Bezel);
 
-    /* High-DPI Aperture Display Pane (Chapter 01 sanctuary / Chapter 02 live 429 VideoTexture / Ch 03-04 art) */
-    var popupArt = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 1.02), artMat);
-    popupArt.position.set(0, 0.73, -0.028);
+    /* Interactive Aperture Pane (HIDDEN on portfolio Ch01 so camera flies cleanly through hollow depth into Layers 5 & 6;
+       ACTIVE on Ch02 live 429 VideoTexture and Ch03-04 blueprints!) */
+    var popupArt = new THREE.Mesh(new THREE.PlaneGeometry(1.60, 1.04), artMat);
+    popupArt.position.set(0, 0.73, -0.032);
     popupArt.name = "popup-window";
-    layer3Group.add(popupArt);
+    layer4Group.add(popupArt);
     hitTargets.push(popupArt);
 
-    /* Layer 4 (Rear Backlit Perforated Silhouette Backdrop, z = -0.26) */
-    var layer4Group = new THREE.Group();
-    layer4Group.position.set(0, 0, -0.26);
-    pivot.add(layer4Group);
+    /* =========================================================================
+       LAYER 5 (z = -0.36): Warm Champagne-Sand Backstage Herringbone & Diamond Filigree Screen
+       ========================================================================= */
+    var layer5Group = new THREE.Group();
+    layer5Group.position.set(0, 0, -0.36);
+    pivot.add(layer5Group);
 
-    var l4Mesh = new THREE.Mesh(
+    var l5Chassis = new THREE.Mesh(
       createCutoutWallGeo(
         THREE,
-        [[-1.08, 0], [1.08, 0], [1.08, 1.38], [-1.08, 1.38]],
-        [
-          [-0.86, 0.18, -0.70, 1.22],
-          [-0.46, 0.18, -0.30, 1.22],
-          [-0.08, 0.18, 0.08, 1.22],
-          [0.30, 0.18, 0.46, 1.22],
-          [0.70, 0.18, 0.86, 1.22]
-        ],
-        0.018, 0.002
+        [[-1.14, 0], [1.14, 0], [1.14, 1.48], [0.74, 1.60], [-0.74, 1.60], [-1.14, 1.48]],
+        [chamferHolePoly(-0.66, 0.20, 0.66, 1.18, 0.14), [-1.06, 0.11, -0.72, 1.42], [0.72, 0.11, 1.06, 1.42]],
+        0.022, 0.0032
       ),
-      cardBackMat
+      cardL5Mat
     );
-    l4Mesh.castShadow = true;
-    l4Mesh.receiveShadow = true;
-    layer4Group.add(l4Mesh);
+    l5Chassis.castShadow = true;
+    l5Chassis.receiveShadow = true;
+    layer5Group.add(l5Chassis);
 
-    /* Internal chamber backlight shining forward through Layer 4's vertical slits into the layered papercraft */
-    var chamberLight = new THREE.PointLight(0xffcf82, 0, 4.6, 1.6);
-    chamberLight.position.set(0, 0.78, -0.44);
+    var l5Fil = createFiligreeSheetGroup(THREE, 2.24, 1.56, 0.018, "#c7ae87", "#f6e5c4", function (ctx, cv) {
+      cv.chamferRect(cv.w * 0.21, cv.h * 0.23, cv.w * 0.58, cv.h * 0.62, 54);
+      /* Crisp herringbone chevron & diamond lace covering left, right & top */
+      for (var r = 0; r < 18; r++) {
+        for (var c = 0; c < 18; c++) {
+          var cx = cv.w * 0.04 + (c + 0.5) * (cv.w * 0.92 / 18);
+          var cy = cv.h * 0.07 + (r + 0.5) * (cv.h * 0.86 / 18);
+          if (cx > cv.w * 0.19 && cx < cv.w * 0.81 && cy > cv.h * 0.21 && cy < cv.h * 0.86) continue;
+          cv.chevronSlot(cx, cy, 46, 10, (c % 2 === 0 ? 0.72 : -0.72));
+        }
+      }
+      cv.diamondField(cv.w * 0.22, cv.h * 0.055, cv.w * 0.56, cv.h * 0.13, 24, 3, function () { return 0.76; });
+    }, maxAniso);
+    layer5Group.add(l5Fil.group);
+
+    /* =========================================================================
+       LAYER 6 (z = -0.66): Velvet-Bronze Backlit Sanctuary Frame + Luminous Perimeter Micro-Lace
+       Calm obsidian-bronze velvet core keeps floating 「工匠」 crystal-clear while golden rear backlight
+       glows through the fine diamond perimeter lace during Beat 5 push-through & orbiting!
+       ========================================================================= */
+    var layer6Group = new THREE.Group();
+    layer6Group.position.set(0, 0, -0.66);
+    pivot.add(layer6Group);
+
+    var l6Fil = createFiligreeSheetGroup(THREE, 2.18, 1.50, 0.020, "#241d16", "#e4c284", function (ctx, cv) {
+      /* Perimeter diamond micro-lace halo framing a serene velvet-bronze central sanctuary */
+      cv.diamondField(cv.w * 0.04, cv.h * 0.06, cv.w * 0.92, cv.h * 0.88, 34, 24, function (u, v) {
+        var dx = Math.abs(u - 0.5) * 2;
+        var dy = Math.abs(v - 0.5) * 2;
+        var edgeDist = Math.max(dx, dy);
+        if (edgeDist < 0.54) return 0; /* Keep central sanctuary calm for high-contrast golden 「工匠」 */
+        return Math.min(0.84, (edgeDist - 0.50) * 1.9);
+      });
+      /* Delicate mitered architectural sight-ticks around the sanctuary perimeter */
+      for (var t = 0; t < 16; t++) {
+        var tx = cv.w * 0.24 + (t + 0.5) * (cv.w * 0.52 / 16);
+        cv.diamond(tx, cv.h * 0.225, 6.5, 6.5);
+        cv.diamond(tx, cv.h * 0.775, 6.5, 6.5);
+      }
+    }, maxAniso);
+    layer6Group.add(l6Fil.group);
+
+    /* Subtle warm sunlit parchment backdrop glow plane just behind Layer 6 so perimeter lace glows golden! */
+    var backGlowC = document.createElement("canvas");
+    backGlowC.width = 512; backGlowC.height = 384;
+    var bgCtx = backGlowC.getContext("2d");
+    var bgGrad = bgCtx.createRadialGradient(256, 192, 24, 256, 192, 260);
+    bgGrad.addColorStop(0.0, "#19130d");
+    bgGrad.addColorStop(0.42, "#352617");
+    bgGrad.addColorStop(0.76, "#b48640");
+    bgGrad.addColorStop(1.0, "#f2cf84");
+    bgCtx.fillStyle = bgGrad;
+    bgCtx.fillRect(0, 0, 512, 384);
+    var backGlowMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.10, 1.42),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(backGlowC), side: THREE.DoubleSide })
+    );
+    backGlowMesh.position.set(0, 0.75, -0.06);
+    layer6Group.add(backGlowMesh);
+
+    /* Warm gold & restrained titanium rear chamber lights shining forward through all 6 carved layers! */
+    var chamberLight = new THREE.PointLight(0xffcf82, 0, 5.4, 1.45);
+    chamberLight.position.set(-0.24, 0.84, -0.82);
     pivot.add(chamberLight);
 
-    /* Layer 5 (Folded Paper V-Gusset Side Buttresses & Slotted Accordion Floor Rails) */
+    var chamberRimLight = new THREE.PointLight(0x9ec8e8, 0, 5.0, 1.55);
+    chamberRimLight.position.set(0.42, 1.02, -0.78);
+    pivot.add(chamberRimLight);
+
+    /* =========================================================================
+       CARVED V-GUSSET SIDE BUTTRESSES & SLOTTED ACCORDION FLOOR TRACKS
+       ========================================================================= */
     var gussetGroup = new THREE.Group();
     pivot.add(gussetGroup);
     var gussetGeo = createCutoutWallGeo(
       THREE,
-      [[-0.24, 0], [0.52, 0], [0.36, 0.62], [-0.14, 0.68]],
-      [[0.02, 0.12, 0.24, 0.40]],
-      0.014, 0.002
+      [[-0.66, 0], [0.86, 0], [0.68, 0.68], [-0.48, 0.78]],
+      [
+        chamferHolePoly(-0.34, 0.14, -0.02, 0.52, 0.06),
+        chamferHolePoly(0.10, 0.14, 0.44, 0.48, 0.06)
+      ],
+      0.015, 0.0022
     );
-    [-1.08, 1.08].forEach(function (gx) {
-      var strut = new THREE.Mesh(gussetGeo, cardMidMat);
+    [-1.16, 1.16].forEach(function (gx) {
+      var strut = new THREE.Mesh(gussetGeo, cardL3Mat);
       strut.rotation.y = Math.PI / 2;
-      strut.position.set(gx, 0, 0.14);
+      strut.position.set(gx, 0, 0.10);
       strut.castShadow = true;
       strut.receiveShadow = true;
       gussetGroup.add(strut);
     });
-    /* Slotted ivory base footing strip with brass micro-pins */
-    var baseRail = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.016, 0.84), cardInnerMat);
-    baseRail.position.set(0, 0.008, 0.14);
+
+    var baseRail = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.016, 1.56), cardL4Mat[0]);
+    baseRail.position.set(0, 0.008, 0.10);
     baseRail.receiveShadow = true;
     gussetGroup.add(baseRail);
 
+    var layerNodes = [
+      { node: layer1Group, z: 0.86, lag: 0.00 },
+      { node: layer2Group, z: 0.58, lag: 0.04 },
+      { node: layer3Group, z: 0.28, lag: 0.08 },
+      { node: layer4Group, z: -0.04, lag: 0.11 },
+      { node: layer5Group, z: -0.36, lag: 0.14 },
+      { node: layer6Group, z: -0.66, lag: 0.17 }
+    ];
+
     var foldState = 0;
-    function setFold(ratio) {
-      var f = Math.max(0, Math.min(1, ratio));
-      foldState = f;
-      /* Real accordion Z-expansion as the pop-up rises off the flat page */
-      var depthScale = 0.06 + 0.94 * f;
-      layer1Group.position.z = 0.52 * depthScale;
-      layer2Group.position.z = 0.28 * depthScale;
-      layer3Group.position.z = 0.02 * depthScale;
-      layer4Group.position.z = -0.26 * depthScale;
-      leftWingPivot.rotation.y = 0.20 * f;
-      rightWingPivot.rotation.y = -0.20 * f;
-      gussetGroup.scale.z = depthScale;
-      gussetGroup.scale.y = Math.max(0.05, f);
+    function setFold(rawRatio) {
+      /* Allow subtle physical overshoot up to ~1.08 for crisp heavy-cardstock lock rebound! */
+      var r = Math.max(0, Math.min(1.12, rawRatio));
+      foldState = Math.min(1, r);
+      for (var i = 0; i < layerNodes.length; i++) {
+        var ln = layerNodes[i];
+        var localF = r <= 0 ? 0 : Math.max(0, Math.min(1.10, (r - ln.lag * 0.45) / (1 - ln.lag * 0.45)));
+        ln.node.position.z = ln.z * (0.04 + 0.96 * localF);
+      }
+      var wingAngle = 0.24 * Math.min(1.08, r);
+      leftWingPivot.rotation.y = wingAngle;
+      rightWingPivot.rotation.y = -wingAngle;
+      gussetGroup.scale.z = 0.05 + 0.95 * Math.min(1.06, r);
+      gussetGroup.scale.y = Math.max(0.04, Math.min(1.04, r));
     }
 
     function updateLight(elapsed, chIdx, active) {
       if (!active) {
         chamberLight.intensity = 0;
+        chamberRimLight.intensity = 0;
         return;
       }
-      var targetColor = (chIdx === 3 || chIdx === 4) ? 0x9ec7e2 : 0xffd185;
-      chamberLight.color.lerp(new THREE.Color(targetColor), 0.08);
-      var breathe = 1.25 + 0.28 * Math.sin(elapsed * 1.15);
+      var warmHex = (chIdx === 3 || chIdx === 4) ? 0xa4cce6 : 0xffd082;
+      chamberLight.color.lerp(new THREE.Color(warmHex), 0.08);
+      var breathe = 1.65 + 0.34 * Math.sin(elapsed * 1.15);
       chamberLight.intensity = breathe * foldState;
+      chamberRimLight.intensity = (0.78 + 0.18 * Math.cos(elapsed * 0.88)) * foldState;
     }
 
     setFold(0);
     return {
       pivot: pivot,
       popupArt: popupArt,
+      l4Bezel: l4Bezel,
       hitTargets: hitTargets,
+      layerCount: layerNodes.length,
       setFold: setFold,
       updateLight: updateLight
     };
@@ -1431,22 +1802,22 @@
       if (!isEscort) {
         var gp = glyphPts[i];
         edgeFlag = gp.isEdge;
-        tx = ((gp.x - cw * 0.5) / (cw * 0.5)) * 0.68;
-        ty = 0.78 + ((ch * 0.5 - gp.y) / (ch * 0.5)) * 0.31;
-        tz = 0.29 + (edgeFlag ? 0.036 : 0.0) + (rnd() - 0.5) * 0.018;
+        tx = ((gp.x - cw * 0.5) / (cw * 0.5)) * 0.54;
+        ty = 0.56 + ((ch * 0.5 - gp.y) / (ch * 0.5)) * 0.25;
+        tz = 0.44 + (edgeFlag ? 0.032 : 0.0) + (rnd() - 0.5) * 0.016;
         /* Left char 「工」 writes 0.00 -> 0.48, right char 「匠」 writes 0.40 -> 0.94 */
         if (tx < 0) {
-          ord = ((tx + 0.68) / 0.68) * 0.38 + ((1.09 - ty) / 0.62) * 0.10;
+          ord = ((tx + 0.54) / 0.54) * 0.38 + ((0.81 - ty) / 0.50) * 0.10;
         } else {
-          ord = 0.42 + (tx / 0.68) * 0.38 + ((1.09 - ty) / 0.62) * 0.14;
+          ord = 0.42 + (tx / 0.54) * 0.38 + ((0.81 - ty) / 0.50) * 0.14;
         }
         ord = Math.max(0, Math.min(0.95, ord));
       } else {
         var ang = rnd() * Math.PI * 2;
-        var rad = 0.68 + rnd() * 0.38;
-        tx = Math.cos(ang) * rad * 1.16;
-        ty = 0.76 + Math.sin(ang) * rad * 0.56;
-        tz = 0.18 + (rnd() - 0.5) * 0.38;
+        var rad = 0.56 + rnd() * 0.30;
+        tx = Math.cos(ang) * rad * 1.10;
+        ty = 0.56 + Math.sin(ang) * rad * 0.48;
+        tz = 0.34 + (rnd() - 0.5) * 0.34;
         ord = rnd();
       }
       targets[i * 3] = tx;
@@ -1498,7 +1869,7 @@
     ptsGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     ptsGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
     var ptsMat = new THREE.PointsMaterial({
-      size: 0.046,
+      size: 0.056,
       map: new THREE.CanvasTexture(dotC),
       vertexColors: true,
       transparent: true,
@@ -1559,11 +1930,11 @@
         if (kind === 1) {
           /* Sparse orbiting escort motes gently circling formed 「工匠」 */
           var ang = ph + elapsed * 0.24 * spd;
-          var rx = 0.88 + 0.14 * Math.sin(ph * 2.1);
-          var ry = 0.44 + 0.08 * Math.cos(ph * 1.7);
+          var rx = 0.70 + 0.12 * Math.sin(ph * 2.1);
+          var ry = 0.34 + 0.06 * Math.cos(ph * 1.7);
           positions[ix] = Math.cos(ang) * rx;
-          positions[ix + 1] = 0.76 + Math.sin(ang) * ry;
-          positions[ix + 2] = 0.24 + Math.sin(ang * 1.6) * 0.18;
+          positions[ix + 1] = 0.56 + Math.sin(ang) * ry;
+          positions[ix + 2] = 0.38 + Math.sin(ang * 1.6) * 0.14;
           continue;
         }
 
@@ -1693,11 +2064,11 @@
     keySpot.castShadow = true;
     keySpot.shadow.mapSize.width = 2048;
     keySpot.shadow.mapSize.height = 2048;
-    keySpot.shadow.camera.near = 0.4;
-    keySpot.shadow.camera.far = 12;
-    keySpot.shadow.bias = -0.00025;
-    keySpot.shadow.normalBias = 0.014;
-    keySpot.shadow.radius = 2.4;
+    keySpot.shadow.camera.near = 0.5;
+    keySpot.shadow.camera.far = 10.5;
+    keySpot.shadow.bias = -0.00018;
+    keySpot.shadow.normalBias = 0.008;
+    keySpot.shadow.radius = 1.15;
     scene.add(keySpot);
     scene.add(keySpot.target);
 
@@ -2075,7 +2446,7 @@
     turnShadowMesh.position.set(0, COVER_T + BLOCK_T + 0.038, 0);
     bookGroup.add(turnShadowMesh);
 
-    /* ---------- Original 5-Layer Extruded Cut-Out Architectural Papercraft Standing on Right Page ---------- */
+    /* ---------- Original 6-Layer Laser-Cut Filigree Papercraft Standing on Right Page ---------- */
     var artMat = new THREE.MeshStandardMaterial({
       map: winTexes[1] || null,
       roughness: 0.42,
@@ -2084,17 +2455,31 @@
       emissiveIntensity: 0.22,
       envMapIntensity: 0.45
     });
-    var papercraft = buildPapercraftSculpture(THREE, goldFoilMat, artMat);
+    var papercraft = buildPapercraftSculpture(THREE, goldFoilMat, artMat, maxAniso);
     var popupPivot = papercraft.pivot;
-    popupPivot.position.set(PAGE_W / 2 + 0.04, COVER_T + BLOCK_T + 0.028, -0.22);
+    popupPivot.position.set(PAGE_W / 2 + 0.04, COVER_T + BLOCK_T + 0.028, -0.32);
     popupPivot.visible = false;
     popupPivot.rotation.x = -Math.PI / 2;
     bookGroup.add(popupPivot);
 
-    /* 3D Tech-Particle Convergence Forming 「工匠」 (portfolio opening edition only; triggers after opening!) */
+    /* 3D Tech-Particle Convergence Forming 「工匠」 (portfolio opening edition only; floats inside hollow filigree depth!) */
     var craftsmanSig = edition === "portfolio" ? buildCraftsmanParticles(THREE, gsap) : null;
     if (craftsmanSig) {
+      craftsmanSig.group.position.set(0, 0.02, -0.04);
       popupPivot.add(craftsmanSig.group);
+    }
+
+    var useHtmlSurfaces = Boolean(ui.onSurfaceMatrices);
+    var staticLeftChapter = 1;
+    var turnBackChapter = 1;
+    var currentTurnBend = 0;
+
+    function syncHollowPortal(chIdx) {
+      /* On portfolio Chapter 01, Layer 4's portal stays genuinely HOLLOW so backlit Layers 5-6 shine through
+         and the Beat 5 cinematic camera flies cleanly right through the filigree planes! */
+      var showArtPane = edition === "platform" || chIdx !== 1;
+      papercraft.popupArt.visible = showArtPane;
+      if (papercraft.l4Bezel) papercraft.l4Bezel.visible = showArtPane;
     }
 
     function ensureChapter2VideoTexture() {
@@ -2235,11 +2620,13 @@
 
     function setSpreadChapterTextures(chIdx) {
       prepareChapter(chIdx);
-      leftBlockTopMat.map = leftTexes[chIdx];
+      staticLeftChapter = chIdx;
+      leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[chIdx];
       leftBlockTopMat.needsUpdate = true;
-      currentLeftIsBlank = false;
+      currentLeftIsBlank = useHtmlSurfaces;
       rightBlockTopMat.map = rightTexes[chIdx];
       rightBlockTopMat.needsUpdate = true;
+      syncHollowPortal(chIdx);
       if (chIdx === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2 && ensureChapter2VideoTexture()) {
         artMat.map = ch2VideoTex;
       } else {
@@ -2248,11 +2635,21 @@
       artMat.needsUpdate = true;
     }
 
+    /* Authentic weighted cardstock page-lift curve: slow breakaway -> accelerating lift -> airy decelerated fall */
+    function weightedCoverCurve(u) {
+      var x = Math.max(0, Math.min(1, u));
+      if (x < 0.46) {
+        var a = x / 0.46;
+        return 0.52 * (a * a * (1.85 - 0.85 * a));
+      }
+      var b = (x - 0.46) / 0.54;
+      return 0.52 + 0.48 * (1 - Math.pow(1 - b, 2.6));
+    }
+
     function openCoverToChapter(targetIdx, onDone, instant) {
       ui.isTransitioning = true;
       targetOrbitYaw = 0;
       targetOrbitPitch = 0;
-      if (ui.onPageOverlayRect) ui.onPageOverlayRect({ visible: false });
       if (craftsmanSig) craftsmanSig.hide();
       syncUI();
       setSpreadChapterTextures(targetIdx);
@@ -2267,12 +2664,12 @@
       var state = { t: 0 };
       activeTween = gsap.to(state, {
         t: 1,
-        duration: instant ? 0 : 0.94,
-        ease: "power2.inOut",
+        duration: instant ? 0 : 1.12,
+        ease: "none",
         onUpdate: function () {
           var t = state.t;
-          var covT = Math.min(1, t / 0.76);
-          var covEase = covT < 0.5 ? 2 * covT * covT : 1 - Math.pow(-2 * covT + 2, 2) / 2;
+          var covT = Math.min(1, t / 0.72);
+          var covEase = weightedCoverCurve(covT);
           coverPivot.rotation.z = covEase * Math.PI;
           coverPivot.position.y = COVER_Y_CLOSED + (COVER_Y_OPEN - COVER_Y_CLOSED) * covEase;
 
@@ -2280,34 +2677,37 @@
           spineGroup.scale.y = spScale;
           spineGroup.position.y = (fullSpineH * spScale) / 2;
 
-          bookGroup.position.x = -PAGE_W / 2 * (1 - t);
-          bookAO.scale.x = 1 + t * 0.72;
-          bookAO.position.x = 0.05 * (1 - t);
+          var posEase = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          bookGroup.position.x = -PAGE_W / 2 * (1 - posEase);
+          bookAO.scale.x = 1 + posEase * 0.72;
+          bookAO.position.x = 0.05 * (1 - posEase);
 
-          camState.px = camClosedPos.x + (camDefaultPos.x - camClosedPos.x) * t;
-          camState.py = camClosedPos.y + (camDefaultPos.y - camClosedPos.y) * t;
-          camState.pz = camClosedPos.z + (camDefaultPos.z - camClosedPos.z) * t;
-          camState.tx = camClosedTarget.x + (camDefaultTarget.x - camClosedTarget.x) * t;
-          camState.ty = camClosedTarget.y + (camDefaultTarget.y - camClosedTarget.y) * t;
-          camState.tz = camClosedTarget.z + (camDefaultTarget.z - camClosedTarget.z) * t;
+          camState.px = camClosedPos.x + (camDefaultPos.x - camClosedPos.x) * posEase;
+          camState.py = camClosedPos.y + (camDefaultPos.y - camClosedPos.y) * posEase;
+          camState.pz = camClosedPos.z + (camDefaultPos.z - camClosedPos.z) * posEase;
+          camState.tx = camClosedTarget.x + (camDefaultTarget.x - camClosedTarget.x) * posEase;
+          camState.ty = camClosedTarget.y + (camDefaultTarget.y - camClosedTarget.y) * posEase;
+          camState.tz = camClosedTarget.z + (camDefaultTarget.z - camClosedTarget.z) * posEase;
 
-          turnShadowMesh.position.x = (0.5 - t) * 2.2;
-          turnShadowMesh.material.opacity = Math.sin(t * Math.PI) * 0.48;
+          turnShadowMesh.position.x = (0.5 - covT) * 2.2;
+          turnShadowMesh.material.opacity = Math.sin(covT * Math.PI) * 0.48;
 
-          if (covEase >= 0.76) {
+          if (covEase >= 0.72) {
             leftBlock.visible = true;
-            var lbProg = Math.min(1, (t - 0.54) / 0.34);
+            var lbProg = Math.min(1, (t - 0.50) / 0.30);
             var lbEase = 1 - Math.pow(1 - Math.max(0, lbProg), 3);
             leftBlock.scale.y = 0.08 + 0.92 * lbEase;
           } else {
             leftBlock.visible = false;
           }
 
-          if (t > 0.50) {
-            var rise = Math.min(1, (t - 0.50) / 0.50);
-            var easedRise = 1 - Math.pow(1 - rise, 3);
-            popupPivot.rotation.x = -Math.PI / 2 + easedRise * (Math.PI / 2 - 0.16);
-            papercraft.setFold(easedRise);
+          if (t > 0.62) {
+            var rise = Math.min(1, (t - 0.62) / 0.38);
+            /* Heavy cardstock lock rebound (gentle back.out overshoot) */
+            var c1 = 1.65, c3 = c1 + 1;
+            var pop = 1 + c3 * Math.pow(rise - 1, 3) + c1 * Math.pow(rise - 1, 2);
+            popupPivot.rotation.x = -Math.PI / 2 + Math.min(1.06, pop) * (Math.PI / 2 - 0.16);
+            papercraft.setFold(pop);
           }
         },
         onComplete: function () {
@@ -2337,16 +2737,14 @@
       ui.isTransitioning = true;
       targetOrbitYaw = 0;
       targetOrbitPitch = 0;
-      if (ui.onPageOverlayRect) ui.onPageOverlayRect({ visible: false });
       if (craftsmanSig) craftsmanSig.hide();
       syncChapter2Media(0);
-      setLeftSurfaceMode(false, ui.currentChapter || 1);
       syncUI();
       var openSpineScale = COVER_T / fullSpineH;
       var state = { t: 0 };
       activeTween = gsap.to(state, {
         t: 1,
-        duration: instant ? 0 : 0.84,
+        duration: instant ? 0 : 0.88,
         ease: "power2.inOut",
         onUpdate: function () {
           var t = state.t;
@@ -2363,7 +2761,7 @@
           }
 
           var covT = Math.max(0, Math.min(1, (t - 0.16) / 0.84));
-          var covEase = covT < 0.5 ? 2 * covT * covT : 1 - Math.pow(-2 * covT + 2, 2) / 2;
+          var covEase = weightedCoverCurve(covT);
           coverPivot.rotation.z = Math.PI * (1 - covEase);
           coverPivot.position.y = COVER_Y_OPEN + (COVER_Y_CLOSED - COVER_Y_OPEN) * covEase;
           var spScale = openSpineScale + (1 - openSpineScale) * covEase;
@@ -2410,28 +2808,31 @@
       ui.isTransitioning = true;
       targetOrbitYaw = 0;
       targetOrbitPitch = 0;
-      if (ui.onPageOverlayRect) ui.onPageOverlayRect({ visible: false });
       if (craftsmanSig) craftsmanSig.hide();
       syncChapter2Media(toIdx);
       syncUI();
       var forward = toIdx > fromIdx;
 
       if (forward) {
+        staticLeftChapter = fromIdx;
+        turnBackChapter = toIdx;
         leafFrontMat.map = rightTexes[fromIdx];
-        leafBackMat.map = leftTexes[toIdx];
-        leftBlockTopMat.map = leftTexes[fromIdx];
+        leafBackMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[toIdx];
+        leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[fromIdx];
         leftBlockTopMat.needsUpdate = true;
         rightBlockTopMat.map = rightTexes[fromIdx];
         rightBlockTopMat.needsUpdate = true;
       } else {
+        staticLeftChapter = fromIdx;
+        turnBackChapter = fromIdx;
         leafFrontMat.map = rightTexes[toIdx];
-        leafBackMat.map = leftTexes[fromIdx];
-        leftBlockTopMat.map = leftTexes[fromIdx];
+        leafBackMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[fromIdx];
+        leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[fromIdx];
         leftBlockTopMat.needsUpdate = true;
         rightBlockTopMat.map = rightTexes[fromIdx];
         rightBlockTopMat.needsUpdate = true;
       }
-      currentLeftIsBlank = false;
+      currentLeftIsBlank = useHtmlSurfaces;
       leafFrontMat.needsUpdate = true;
       leafBackMat.needsUpdate = true;
 
@@ -2443,30 +2844,32 @@
 
       activeTween = gsap.to(state, {
         t: 1,
-        duration: 0.84,
-        ease: "power2.inOut",
+        duration: 0.96,
+        ease: "none",
         onUpdate: function () {
           var t = state.t;
-          if (t < 0.24) {
-            var f = t / 0.24;
+          if (t < 0.22) {
+            var f = t / 0.22;
             popupPivot.rotation.x = -0.16 - f * (Math.PI / 2 - 0.16);
             papercraft.setFold(1 - f);
-          } else if (t < 0.64) {
+          } else if (t < 0.62) {
             popupPivot.rotation.x = -Math.PI / 2;
             papercraft.setFold(0);
             popupPivot.visible = false;
           } else {
             if (!popupPivot.visible) {
+              syncHollowPortal(toIdx);
               artMat.map = (toIdx === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2 && ensureChapter2VideoTexture())
                 ? ch2VideoTex
                 : winTexes[toIdx];
               artMat.needsUpdate = true;
               popupPivot.visible = true;
             }
-            var r = (t - 0.64) / 0.36;
-            var er = 1 - Math.pow(1 - r, 3);
-            popupPivot.rotation.x = -Math.PI / 2 + er * (Math.PI / 2 - 0.16);
-            papercraft.setFold(er);
+            var r = (t - 0.62) / 0.38;
+            var c1 = 1.55, c3 = c1 + 1;
+            var pop = 1 + c3 * Math.pow(r - 1, 3) + c1 * Math.pow(r - 1, 2);
+            popupPivot.rotation.x = -Math.PI / 2 + Math.min(1.06, pop) * (Math.PI / 2 - 0.16);
+            papercraft.setFold(pop);
           }
 
           if (t >= 0.04 && !liftedSwitched) {
@@ -2475,22 +2878,26 @@
               rightBlockTopMat.map = rightTexes[toIdx];
               rightBlockTopMat.needsUpdate = true;
             } else {
-              leftBlockTopMat.map = leftTexes[toIdx];
+              staticLeftChapter = toIdx;
+              leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[toIdx];
               leftBlockTopMat.needsUpdate = true;
             }
           }
 
-          var angle = forward ? t * Math.PI : Math.PI * (1 - t);
+          var wt = weightedCoverCurve(t);
+          var angle = forward ? wt * Math.PI : Math.PI * (1 - wt);
           turnPivot.rotation.z = angle;
-          applyLeafBend(Math.sin(t * Math.PI) * 0.34);
+          currentTurnBend = Math.sin(wt * Math.PI) * 0.14;
+          applyLeafBend(currentTurnBend);
 
-          turnShadowMesh.position.x = (forward ? (0.5 - t) : (t - 0.5)) * 2.4;
-          turnShadowMesh.material.opacity = Math.sin(t * Math.PI) * 0.56;
+          turnShadowMesh.position.x = (forward ? (0.5 - wt) : (wt - 0.5)) * 2.4;
+          turnShadowMesh.material.opacity = Math.sin(wt * Math.PI) * 0.56;
 
-          if (t >= 0.54 && !midlineSwitched) {
+          if (t >= 0.92 && !midlineSwitched) {
             midlineSwitched = true;
             if (forward) {
-              leftBlockTopMat.map = leftTexes[toIdx];
+              staticLeftChapter = toIdx;
+              leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[toIdx];
               leftBlockTopMat.needsUpdate = true;
             } else {
               rightBlockTopMat.map = rightTexes[toIdx];
@@ -2500,6 +2907,7 @@
         },
         onComplete: function () {
           turnPivot.visible = false;
+          currentTurnBend = 0;
           applyLeafBend(0);
           turnShadowMesh.material.opacity = 0;
           setSpreadChapterTextures(toIdx);
@@ -2520,17 +2928,16 @@
       ui.isTransitioning = true;
       targetOrbitYaw = 0;
       targetOrbitPitch = 0;
-      if (ui.onPageOverlayRect) ui.onPageOverlayRect({ visible: false });
       syncUI();
       var isSigChapter = edition === "portfolio" && ui.currentChapter === 1;
       activeTween = gsap.to(camState, {
         px: PAGE_W / 2 + 0.04,
-        py: isSigChapter ? 1.48 : 1.24,
-        pz: isSigChapter ? 1.88 : 1.08,
+        py: isSigChapter ? 1.22 : 1.24,
+        pz: isSigChapter ? 2.48 : 1.02,
         tx: PAGE_W / 2 + 0.04,
-        ty: isSigChapter ? 0.90 : 1.04,
-        tz: -0.18,
-        fov: isSigChapter ? 27 : 24,
+        ty: isSigChapter ? 0.86 : 1.04,
+        tz: isSigChapter ? 0.10 : -0.34,
+        fov: isSigChapter ? 30 : 24,
         duration: 0.72,
         ease: "power3.inOut",
         onComplete: function () {
@@ -2574,6 +2981,8 @@
       spotMultiplier: 1,
       spotOffsetX: 0,
       spotOffsetZ: 0,
+      spotPosOffsetX: 0,
+      spotPosOffsetZ: 0,
       slicePower: 0,
       sliceX: -2.4,
       sliceY: 1.15,
@@ -2589,6 +2998,14 @@
       return {
         px: camClosedPos.x, py: camClosedPos.y, pz: camClosedPos.z,
         tx: camClosedTarget.x, ty: camClosedTarget.y, tz: camClosedTarget.z,
+        fov: 32
+      };
+    }
+
+    function getOpenPose() {
+      return {
+        px: camDefaultPos.x, py: camDefaultPos.y, pz: camDefaultPos.z,
+        tx: camDefaultTarget.x, ty: camDefaultTarget.y, tz: camDefaultTarget.z,
         fov: 32
       };
     }
@@ -2622,11 +3039,83 @@
       camera.updateProjectionMatrix();
     }
 
+    /* Reset book cleanly to closed cover ready for Beat 1 blackout -> sudden lamp ignition */
+    function prepareIntroClosed() {
+      if (activeTween) { activeTween.kill(); activeTween = null; }
+      ui.isTransitioning = false;
+      targetOrbitYaw = 0;
+      targetOrbitPitch = 0;
+      orbitYaw = 0;
+      orbitPitch = 0;
+      if (craftsmanSig) craftsmanSig.hide();
+      syncChapter2Media(0);
+      prepareChapter(1);
+      setSpreadChapterTextures(1);
+      coverPivot.rotation.z = 0;
+      coverPivot.position.y = COVER_Y_CLOSED;
+      spineGroup.scale.y = 1;
+      spineGroup.position.y = fullSpineH / 2;
+      bookGroup.position.set(-PAGE_W / 2, 0.016, 0);
+      bookGroup.rotation.y = 0;
+      bookAO.scale.x = 1;
+      bookAO.position.x = 0.05;
+      leftBlock.visible = false;
+      leftBlock.scale.y = 0.05;
+      turnPivot.visible = false;
+      turnShadowMesh.material.opacity = 0;
+      popupPivot.visible = false;
+      popupPivot.rotation.x = -Math.PI / 2;
+      papercraft.setFold(0);
+      renderer.shadowMap.needsUpdate = true;
+    }
+
+    /* Beat 2 weighted physical cover flip driven by intro timeline (0 -> 1) */
+    function setIntroCoverProgress(rawU) {
+      var u = Math.max(0, Math.min(1, rawU));
+      var covEase = weightedCoverCurve(u);
+      var openSpineScale = COVER_T / fullSpineH;
+      coverPivot.rotation.z = covEase * Math.PI;
+      coverPivot.position.y = COVER_Y_CLOSED + (COVER_Y_OPEN - COVER_Y_CLOSED) * covEase;
+      var spScale = 1 + (openSpineScale - 1) * covEase;
+      spineGroup.scale.y = spScale;
+      spineGroup.position.y = (fullSpineH * spScale) / 2;
+      bookGroup.position.x = -PAGE_W / 2 * (1 - covEase);
+      bookAO.scale.x = 1 + covEase * 0.72;
+      bookAO.position.x = 0.05 * (1 - covEase);
+      turnShadowMesh.position.x = (0.5 - u) * 2.2;
+      turnShadowMesh.material.opacity = Math.sin(u * Math.PI) * 0.50;
+      if (covEase >= 0.70) {
+        leftBlock.visible = true;
+        var lbProg = Math.min(1, (covEase - 0.70) / 0.28);
+        leftBlock.scale.y = 0.08 + 0.92 * (1 - Math.pow(1 - lbProg, 3));
+      } else {
+        leftBlock.visible = false;
+      }
+      renderer.shadowMap.needsUpdate = true;
+    }
+
+    /* Beat 3 spring-lock filigree papercraft pop-up driven by intro timeline (0 -> 1 with overshoot rebound) */
+    function setIntroPapercraftPop(rawPop) {
+      if (rawPop <= 0.001) {
+        popupPivot.visible = false;
+        popupPivot.rotation.x = -Math.PI / 2;
+        papercraft.setFold(0);
+        return;
+      }
+      popupPivot.visible = true;
+      var clampedRot = Math.max(0, Math.min(1.07, rawPop));
+      popupPivot.rotation.x = -Math.PI / 2 + clampedRot * (Math.PI / 2 - 0.16);
+      papercraft.setFold(rawPop);
+      renderer.shadowMap.needsUpdate = true;
+    }
+
     function snapToRest() {
       entranceRig.active = false;
       entranceRig.spotMultiplier = 1;
       entranceRig.spotOffsetX = 0;
       entranceRig.spotOffsetZ = 0;
+      entranceRig.spotPosOffsetX = 0;
+      entranceRig.spotPosOffsetZ = 0;
       entranceRig.slicePower = 0;
       entranceRig.bookYaw = 0;
       entranceRig.bookLift = 0;
@@ -2652,70 +3141,194 @@
       resize();
     }
 
-    /* Project left-page corners into exact integer screen coordinates for zero-transform crisp HTML text overlay */
-    var projCorners = [
+    /* Instant clean settle into the OPEN interactive full-bleed darkroom book (used on intro finish AND skip!) */
+    function snapToOpen(targetChapter, instantSig) {
+      var ci = targetChapter || 1;
+      if (activeTween) { activeTween.kill(); activeTween = null; }
+      ui.isTransitioning = false;
+      entranceRig.active = false;
+      entranceRig.spotMultiplier = 1;
+      entranceRig.spotOffsetX = 0;
+      entranceRig.spotOffsetZ = 0;
+      entranceRig.spotPosOffsetX = 0;
+      entranceRig.spotPosOffsetZ = 0;
+      entranceRig.slicePower = 0;
+      entranceRig.bookYaw = 0;
+      entranceRig.bookLift = 0;
+      entranceRig.beamBoost = 0;
+      entranceRig.exposure = 1.06;
+      entranceRig.ambientScale = 1;
+      targetOrbitYaw = 0;
+      targetOrbitPitch = 0;
+      orbitYaw = 0;
+      orbitPitch = 0;
+
+      prepareChapter(ci);
+      setSpreadChapterTextures(ci);
+      syncChapter2Media(ci);
+      var openSpineScale = COVER_T / fullSpineH;
+      coverPivot.rotation.z = Math.PI;
+      coverPivot.position.y = COVER_Y_OPEN;
+      spineGroup.scale.y = openSpineScale;
+      spineGroup.position.y = COVER_T / 2;
+      bookGroup.position.set(0, 0.016, 0);
+      bookGroup.rotation.y = 0;
+      bookAO.scale.x = 1.72;
+      bookAO.position.x = 0;
+      leftBlock.visible = true;
+      leftBlock.scale.y = 1;
+      turnPivot.visible = false;
+      turnShadowMesh.material.opacity = 0;
+      popupPivot.visible = true;
+      popupPivot.rotation.x = -0.16;
+      papercraft.setFold(1);
+
+      setCameraPose(getOpenPose());
+      keySpot.position.copy(defaultSpotPos);
+      keySpot.target.position.copy(defaultSpotTarget);
+      sliceLight.intensity = 0;
+      renderer.toneMappingExposure = 1.06;
+      readPalette();
+      keySpot.intensity = palette.power;
+      keySpot.color.copy(palette.key);
+      clearViewportFrame();
+      renderer.shadowMap.needsUpdate = true;
+      resize();
+      if (craftsmanSig && ci === 1) {
+        craftsmanSig.play(Boolean(instantSig));
+      }
+    }
+
+    /* ---------- Live Every-Frame 3D->2D Surface Projection for Razor-Sharp Moving HTML Vector Typography ---------- */
+    var projV = new THREE.Vector4();
+    var worldPts = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    var worldCenter = new THREE.Vector3();
+    var worldNormal = new THREE.Vector3();
+    var normalMat3 = new THREE.Matrix3();
+    var camDir = new THREE.Vector3();
+    var vpMatrix = new THREE.Matrix4();
+
+    function projectQuadSurface(mesh, localCorners, localNormalVec, cw, ch) {
+      vpMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      var screenPts = [];
+      for (var i = 0; i < 4; i++) {
+        worldPts[i].copy(localCorners[i]).applyMatrix4(mesh.matrixWorld);
+        projV.set(worldPts[i].x, worldPts[i].y, worldPts[i].z, 1.0).applyMatrix4(vpMatrix);
+        /* Near-plane clip guard so corners passing behind camera during portal fly-through never explode matrix3d */
+        if (projV.w <= 0.18) return null;
+        var ndcX = projV.x / projV.w;
+        var ndcY = projV.y / projV.w;
+        screenPts.push([
+          (ndcX * 0.5 + 0.5) * cw,
+          (-ndcY * 0.5 + 0.5) * ch
+        ]);
+      }
+      /* Compute world facing dot product to fade smoothly as a page turns razor-edge-on */
+      worldCenter.copy(worldPts[0]).add(worldPts[1]).add(worldPts[2]).add(worldPts[3]).multiplyScalar(0.25);
+      normalMat3.getNormalMatrix(mesh.matrixWorld);
+      worldNormal.copy(localNormalVec).applyMatrix3(normalMat3).normalize();
+      camDir.subVectors(camera.position, worldCenter).normalize();
+      var facingDot = worldNormal.dot(camDir);
+      if (facingDot <= 0.07) return null;
+
+      /* Screen-space front-facing area check */
+      var cross = (screenPts[1][0] - screenPts[0][0]) * (screenPts[2][1] - screenPts[0][1]) -
+                  (screenPts[1][1] - screenPts[0][1]) * (screenPts[2][0] - screenPts[0][0]);
+      if (cross <= 40) return null;
+
+      /* Quick viewport visibility bounds check */
+      var minX = Math.min(screenPts[0][0], screenPts[1][0], screenPts[2][0], screenPts[3][0]);
+      var maxX = Math.max(screenPts[0][0], screenPts[1][0], screenPts[2][0], screenPts[3][0]);
+      var minY = Math.min(screenPts[0][1], screenPts[1][1], screenPts[2][1], screenPts[3][1]);
+      var maxY = Math.max(screenPts[0][1], screenPts[1][1], screenPts[2][1], screenPts[3][1]);
+      if (maxX < -40 || minX > cw + 40 || maxY < -40 || minY > ch + 40) return null;
+
+      var edgeFade = Math.min(1, (facingDot - 0.07) / 0.16);
+      return {
+        pts: screenPts,
+        opacity: edgeFade,
+        bounds: { left: minX, top: minY, width: maxX - minX, height: maxY - minY }
+      };
+    }
+
+    var cfW = BOARD_W - 0.06, cfH = BOARD_H - 0.06;
+    var coverLocalCorners = [
+      new THREE.Vector3((0.150 - 0.5) * cfW, (0.5 - 0.115) * cfH, 0.004),
+      new THREE.Vector3((0.892 - 0.5) * cfW, (0.5 - 0.115) * cfH, 0.004),
+      new THREE.Vector3((0.150 - 0.5) * cfW, (0.5 - 0.918) * cfH, 0.004),
+      new THREE.Vector3((0.892 - 0.5) * cfW, (0.5 - 0.918) * cfH, 0.004)
+    ];
+    var coverLocalNormal = new THREE.Vector3(0, 0, 1);
+
+    var lpX0 = -PAGE_W / 2 + 0.16, lpX1 = PAGE_W / 2 - 0.21;
+    var lpZ0 = -PAGE_H / 2 + 0.17, lpZ1 = PAGE_H / 2 - 0.17;
+    var leftLocalCorners = [
+      new THREE.Vector3(lpX0, 0.036, lpZ0),
+      new THREE.Vector3(lpX1, 0.036, lpZ0),
+      new THREE.Vector3(lpX0, 0.036, lpZ1),
+      new THREE.Vector3(lpX1, 0.036, lpZ1)
+    ];
+    var leftLocalNormal = new THREE.Vector3(0, 1, 0);
+
+    var turnLocalCorners = [
       new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()
     ];
-    var lastOverlayKey = "";
-    function updatePageOverlayProjection() {
-      if (!ui.onPageOverlayRect) return;
-      var canShow = ui.currentChapter > 0 && !ui.isTransitioning && !ui.inDeepScene && !entranceRig.active &&
-        Math.abs(orbitYaw) < 0.14 && Math.abs(orbitPitch) < 0.12 && leftBlock.visible;
-      if (!canShow) {
-        if (currentLeftIsBlank && ui.currentChapter > 0) setLeftSurfaceMode(false, ui.currentChapter);
-        if (lastOverlayKey !== "off") {
-          lastOverlayKey = "off";
-          ui.onPageOverlayRect({ visible: false });
-        }
-        return;
-      }
+    var turnLocalNormal = new THREE.Vector3(0, -1, 0);
 
+    function emitSurfaceMatrices() {
+      if (!ui.onSurfaceMatrices) return;
       var cw = webglHost.clientWidth || 1;
       var ch = webglHost.clientHeight || 1;
-      var yTop = bookGroup.position.y + COVER_T + BLOCK_T + 0.036;
-      var xOuter = -PAGE_W + 0.18;
-      var xSpine = -0.24;
-      var zTop = -PAGE_H / 2 + 0.19;
-      var zBot = PAGE_H / 2 - 0.19;
+      bookGroup.updateMatrixWorld(true);
 
-      projCorners[0].set(xOuter, yTop, zTop).project(camera);
-      projCorners[1].set(xSpine, yTop, zTop).project(camera);
-      projCorners[2].set(xOuter, yTop, zBot).project(camera);
-      projCorners[3].set(xSpine, yTop, zBot).project(camera);
+      /* Sync cover typography visibility cleanly with actual scene lighting so pitch black stays pitch black! */
+      var litAlpha = Math.max(0, Math.min(1, (keySpot.intensity * 0.65 + sliceLight.intensity * 0.35 + renderer.toneMappingExposure * 0.18 - 0.16) / 0.85));
 
-      var sx = projCorners.map(function (v) { return (v.x * 0.5 + 0.5) * cw; });
-      var sy = projCorners.map(function (v) { return (-v.y * 0.5 + 0.5) * ch; });
+      var coverSurf = null;
+      if (!ui.inDeepScene && coverPivot.rotation.z < 1.52 && litAlpha > 0.02) {
+        coverSurf = projectQuadSurface(frontCoverFace, coverLocalCorners, coverLocalNormal, cw, ch);
+        if (coverSurf) coverSurf.opacity *= litAlpha;
+      }
 
-      /* Inscribed flat safe rectangle strictly inside the 3D perspective page borders */
-      var leftPx = Math.round(Math.max(sx[0], sx[2]) + 10);
-      var rightPx = Math.round(Math.min(sx[1], sx[3]) - 10);
-      var topPx = Math.round(Math.max(sy[0], sy[1]) + 8);
-      var botPx = Math.round(Math.min(sy[2], sy[3]) - 8);
-      var widthPx = rightPx - leftPx;
-      var heightPx = botPx - topPx;
-
-      if (widthPx < 200 || heightPx < 240) {
-        if (currentLeftIsBlank) setLeftSurfaceMode(false, ui.currentChapter);
-        if (lastOverlayKey !== "off") {
-          lastOverlayKey = "off";
-          ui.onPageOverlayRect({ visible: false });
+      var leftSurf = null;
+      if (!ui.inDeepScene && leftBlock.visible && leftBlock.scale.y > 0.38) {
+        leftSurf = projectQuadSurface(leftPageTop, leftLocalCorners, leftLocalNormal, cw, ch);
+        if (leftSurf) {
+          leftSurf.chapter = staticLeftChapter;
+          leftSurf.opacity *= Math.min(1, (leftBlock.scale.y - 0.38) / 0.45);
         }
-        return;
       }
 
-      if (!currentLeftIsBlank) setLeftSurfaceMode(true, ui.currentChapter);
-      var key = ui.currentChapter + ":" + leftPx + ":" + topPx + ":" + widthPx + ":" + heightPx;
-      if (key !== lastOverlayKey) {
-        lastOverlayKey = key;
-        ui.onPageOverlayRect({
-          visible: true,
-          chapter: ui.currentChapter,
-          left: leftPx,
-          top: topPx,
-          width: widthPx,
-          height: heightPx
-        });
+      var turnSurf = null;
+      if (!ui.inDeepScene && turnPivot.visible) {
+        /* Bind full-leaf opaque paper vector sheet strictly to true displaced leaf corner edges (zero protrusion!) */
+        var bend = currentTurnBend;
+        var outerX = PAGE_W - Math.abs(bend) * 0.14;
+        var spineX = 0.0;
+        var zTop = -PAGE_H / 2;
+        var zBot = PAGE_H / 2;
+        turnLocalCorners[0].set(outerX, -0.008, zTop);
+        turnLocalCorners[1].set(spineX, -0.008, zTop);
+        turnLocalCorners[2].set(outerX, -0.008, zBot);
+        turnLocalCorners[3].set(spineX, -0.008, zBot);
+        turnSurf = projectQuadSurface(turnPivot, turnLocalCorners, turnLocalNormal, cw, ch);
+        if (turnSurf) {
+          turnSurf.chapter = turnBackChapter;
+          /* Gently attenuate underlying static left page as descending opaque leaf sweeps over it -> zero double-text! */
+          if (leftSurf && turnPivot.rotation.z > Math.PI * 0.54) {
+            var sweep = Math.min(1, (turnPivot.rotation.z - Math.PI * 0.54) / (Math.PI * 0.24));
+            leftSurf.opacity *= Math.max(0, 1 - sweep * 0.92);
+          }
+        }
       }
+
+      ui.onSurfaceMatrices({
+        cover: coverSurf,
+        leftPage: leftSurf,
+        turnBack: turnSurf,
+        width: cw,
+        height: ch
+      });
     }
 
     /* ---------- Render Loop ---------- */
@@ -2733,7 +3346,7 @@
       if (stageShell.hidden || document.hidden) return;
 
       var dt = Math.min(0.15, Math.max(0, (now - previousFrame) / 1000));
-      var blend = 1 - Math.exp(-dt * (entranceRig.active ? 14 : 5.8));
+      var blend = 1 - Math.exp(-dt * (entranceRig.active ? 18 : 5.8));
       previousFrame = now;
 
       var elapsed = (now - startT) * 0.001;
@@ -2754,8 +3367,8 @@
       hoverParallaxX += (targetPX - hoverParallaxX) * (1 - Math.exp(-dt * 4.5));
       hoverParallaxY += (targetPY - hoverParallaxY) * (1 - Math.exp(-dt * 4.5));
 
-      var swayX = Math.sin(elapsed * 0.48) * 0.08 * idleWeight;
-      var swayY = Math.cos(elapsed * 0.36) * 0.04 * idleWeight;
+      var swayX = Math.sin(elapsed * 0.48) * 0.07 * idleWeight;
+      var swayY = Math.cos(elapsed * 0.36) * 0.035 * idleWeight;
 
       /* Apply smooth orbital rotation around camState target */
       orbitOffsetVec.set(camState.px - camState.tx, camState.py - camState.ty, camState.pz - camState.tz);
@@ -2779,12 +3392,12 @@
       camera.lookAt(camState.tx, camState.ty, camState.tz);
       camera.updateMatrixWorld();
 
-      if (!ui.isTransitioning && !ui.inDeepScene && ui.currentChapter > 0 && popupPivot.visible) {
+      if (!entranceRig.active && !ui.isTransitioning && !ui.inDeepScene && ui.currentChapter > 0 && popupPivot.visible) {
         var desiredRot = -0.16 + (hoveringWindow ? 0.07 : 0) + pullTiltExtra;
         popupPivot.rotation.x += (desiredRot - popupPivot.rotation.x) * 0.14;
       }
 
-      /* Live Chapter 02 429 VideoTexture binding inside the multi-layer cut-out papercraft window */
+      /* Live Chapter 02 429 VideoTexture binding inside Layer 4's recessed filigree window */
       if (ui.currentChapter === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2) {
         var vt = ensureChapter2VideoTexture();
         if (vt && artMat.map !== vt) {
@@ -2801,12 +3414,12 @@
       keySpot.intensity += (targetKeyPower - keySpot.intensity) * blend;
       keySpot.color.lerp(palette.key, blend);
 
-      /* Living light walk across paper & papercraft cutouts when book is open */
+      /* Living light walk across the 6-layer filigree cutouts when book is open */
       var lightWalkActive = !entranceRig.active && ui.currentChapter > 0 && !ui.inDeepScene;
-      var walkX = lightWalkActive ? Math.sin(elapsed * 0.42) * 0.48 : 0;
-      var walkZ = lightWalkActive ? Math.cos(elapsed * 0.31) * 0.32 : 0;
-      var headSwayX = lightWalkActive ? Math.sin(elapsed * 0.42) * 0.08 : 0;
-      var headSwayZ = lightWalkActive ? Math.cos(elapsed * 0.31) * 0.06 : 0;
+      var walkX = lightWalkActive ? Math.sin(elapsed * 0.44) * 0.56 : 0;
+      var walkZ = lightWalkActive ? Math.cos(elapsed * 0.33) * 0.36 : 0;
+      var headSwayX = entranceRig.active ? entranceRig.spotPosOffsetX : (lightWalkActive ? Math.sin(elapsed * 0.44) * 0.14 : 0);
+      var headSwayZ = entranceRig.active ? entranceRig.spotPosOffsetZ : (lightWalkActive ? Math.cos(elapsed * 0.33) * 0.10 : 0);
 
       keySpot.position.set(
         defaultSpotPos.x + headSwayX,
@@ -2814,14 +3427,14 @@
         defaultSpotPos.z + headSwayZ
       );
       keySpot.target.position.set(
-        defaultSpotTarget.x + (entranceRig.active ? entranceRig.spotOffsetX : (lightWalkActive ? 0.56 + walkX : hoverParallaxX * 0.65)),
-        defaultSpotTarget.y + (lightWalkActive ? 0.24 : 0),
+        defaultSpotTarget.x + (entranceRig.active ? entranceRig.spotOffsetX : (lightWalkActive ? 0.62 + walkX : hoverParallaxX * 0.65)),
+        defaultSpotTarget.y + (lightWalkActive ? 0.28 : 0),
         defaultSpotTarget.z + (entranceRig.active ? entranceRig.spotOffsetZ : (lightWalkActive ? walkZ : -hoverParallaxY * 0.55))
       );
       keySpot.target.updateMatrixWorld();
 
       rimLight.color.lerp(palette.rim, blend);
-      var targetRim = palette.rimPower * (entranceRig.active ? (0.45 + ambScale * 0.85) : 0.72) + keySpot.intensity * 0.05;
+      var targetRim = palette.rimPower * (entranceRig.active ? (0.35 + ambScale * 0.85) : 0.72) + keySpot.intensity * 0.05;
       rimLight.intensity += (targetRim - rimLight.intensity) * blend;
 
       hemi.intensity = (0.06 + keySpot.intensity * 0.052) * ambScale;
@@ -2848,10 +3461,10 @@
         renderer.shadowMap.needsUpdate = true;
       }
 
-      papercraft.updateLight(elapsed, ui.currentChapter, popupPivot.visible && ui.currentChapter > 0);
+      papercraft.updateLight(elapsed, ui.currentChapter || 1, popupPivot.visible);
       if (craftsmanSig) craftsmanSig.update(elapsed);
       lamp.update(elapsed, keySpot.intensity, palette, blend, entranceRig.active ? entranceRig.beamBoost : 0);
-      updatePageOverlayProjection();
+      emitSurfaceMatrices();
       renderer.render(scene, camera);
     }
     rafId = requestAnimationFrame(tick);
@@ -2866,7 +3479,7 @@
         camera.updateProjectionMatrix();
       }
       renderer.setSize(nw, nh);
-      updatePageOverlayProjection();
+      emitSurfaceMatrices();
       renderer.render(scene, camera);
     }
     const sizeObserver = new ResizeObserver(resize);
@@ -2880,11 +3493,17 @@
       pullCameraOutOfWindow: pullCameraOutOfWindow,
       setPullPreview: setPullPreview,
       getRestPose: getRestPose,
+      getOpenPose: getOpenPose,
       setCameraPose: setCameraPose,
       setEntranceRig: setEntranceRig,
       setViewportFrame: setViewportFrame,
       clearViewportFrame: clearViewportFrame,
+      prepareIntroClosed: prepareIntroClosed,
+      setIntroCoverProgress: setIntroCoverProgress,
+      setIntroPapercraftPop: setIntroPapercraftPop,
       snapToRest: snapToRest,
+      snapToOpen: snapToOpen,
+      getPapercraftLayerCount: function () { return papercraft.layerCount; },
       triggerSignature: function (instant) {
         if (craftsmanSig && ui.currentChapter === 1) craftsmanSig.play(Boolean(instant));
       },
