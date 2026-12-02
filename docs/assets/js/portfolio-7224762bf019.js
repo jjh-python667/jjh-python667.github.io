@@ -1716,7 +1716,9 @@ if (!("CSSViewTransitionRule" in window)) {
   if (!stage) return;
   const host = stage.querySelector(".archive-canvas");
   const stageParticleCanvas = stage.querySelector(".stage-ambient-particles");
+  const coverSheet = stage.querySelector("#archive-cover-sheet");
   const pageSheet = stage.querySelector("#archive-page-sheet");
+  const turnSheet = stage.querySelector("#archive-turn-sheet");
   const hero = stage.closest(".platform-hero");
   const heroCopy = hero?.querySelector(".hero-copy");
   const skip = stage.querySelector(".archive-skip");
@@ -1740,17 +1742,14 @@ if (!("CSSViewTransitionRule" in window)) {
   const deepVideo = stage.querySelector("video[data-archive-deep-video]");
   const deepVideoToggle = stage.querySelector("#archive-video-toggle");
   const deepVideoRestart = stage.querySelector("#archive-video-restart");
-
   const reticle = stage.querySelector(".archive-reticle");
-  const shutterTop = reticle?.querySelector(".s-top");
-  const shutterBot = reticle?.querySelector(".s-bot");
-  const scanLine = reticle?.querySelector(".archive-reticle-scan");
-  const reticleFrame = reticle?.querySelector(".archive-reticle-frame");
-  const reticleLabel = reticle?.querySelector(".archive-reticle-label");
 
   const library = new URL("platform-book-engine.js", document.currentScript.src);
   const desktop = matchMedia("(min-width:860px)");
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
+
+  const SHEET_W = 820;
+  const SHEET_H = 1060;
 
   let engine = null;
   let chapters = [];
@@ -1763,14 +1762,64 @@ if (!("CSSViewTransitionRule" in window)) {
   let queuedChapter = null;
   let timers = [];
   let intro = false;
+  let introBeat = "idle";
   let introTimeline = null;
+  let coverSheetVisible = false;
   let pageOverlayVisible = false;
+  let turnSheetVisible = false;
   let renderedSheetChapter = -1;
+  let renderedTurnChapter = -1;
   let available = document.documentElement.dataset.archiveLoading ? true : undefined;
   let lastInteraction = performance.now();
 
   function escapeHtml(s) {
     return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  /* Exact closed-form 2D projective homography mapping (0,0)-(W,H) -> projected 3D screen quad [TL, TR, BL, BR] */
+  function computeHomographyMatrix3d(W, H, pts) {
+    const x0 = pts[0][0], y0 = pts[0][1];
+    const x1 = pts[1][0], y1 = pts[1][1];
+    const x2 = pts[2][0], y2 = pts[2][1];
+    const x3 = pts[3][0], y3 = pts[3][1];
+
+    const dx1 = x1 - x3, dy1 = y1 - y3;
+    const dx2 = x2 - x3, dy2 = y2 - y3;
+    const sx = x0 - x1 + x3 - x2;
+    const sy = y0 - y1 + y3 - y2;
+    const det = dx1 * dy2 - dx2 * dy1;
+    if (Math.abs(det) < 1e-4) return null;
+
+    const gu = (sx * dy2 - dx2 * sy) / det;
+    const hv = (dx1 * sy - sx * dy1) / det;
+    const au = x1 - x0 + gu * x1;
+    const bv = x2 - x0 + hv * x2;
+    const du = y1 - y0 + gu * y1;
+    const ev = y2 - y0 + hv * y2;
+
+    const a = au / W, b = bv / H, c = x0;
+    const d = du / W, e = ev / H, f = y0;
+    const g = gu / W, h = hv / H;
+
+    if (![a, b, c, d, e, f, g, h].every(Number.isFinite)) return null;
+    return `matrix3d(${a.toFixed(6)},${d.toFixed(6)},0,${g.toFixed(8)},${b.toFixed(6)},${e.toFixed(6)},0,${h.toFixed(8)},0,0,1,0,${c.toFixed(3)},${f.toFixed(3)},0,1)`;
+  }
+
+  function applySurfaceMatrix(el, surf) {
+    if (!el) return false;
+    if (!surf || !surf.pts || surf.opacity <= 0.015) {
+      if (!el.hidden) el.hidden = true;
+      return false;
+    }
+    const m = computeHomographyMatrix3d(SHEET_W, SHEET_H, surf.pts);
+    if (!m) {
+      if (!el.hidden) el.hidden = true;
+      return false;
+    }
+    el.style.transform = m;
+    el.style.opacity = Math.min(1, surf.opacity).toFixed(3);
+    if (el.hidden) el.hidden = false;
+    return true;
   }
 
   function permitted() {
@@ -1811,23 +1860,16 @@ if (!("CSSViewTransitionRule" in window)) {
       reticle.hidden = true;
       reticle.style.opacity = "";
     }
-    [shutterTop, shutterBot, scanLine, reticleFrame, reticleLabel].forEach(el => {
-      if (el) {
-        el.style.transform = "";
-        el.style.opacity = "";
-      }
-    });
   }
 
-  function renderPageSheet(chIdx) {
-    if (!pageSheet || !chapters[chIdx] || renderedSheetChapter === chIdx) return;
-    renderedSheetChapter = chIdx;
+  function buildPageMarkup(chIdx) {
     const ch = chapters[chIdx];
+    if (!ch) return "";
     const bodyHtml = (ch.paragraphs && ch.paragraphs.length)
       ? ch.paragraphs.map(p => `<p class="sheet-para">${escapeHtml(p)}</p>`).join("")
       : (ch.bullets || []).map(pair => `<div class="sheet-row"><strong>${escapeHtml(pair[0])}</strong><span>${escapeHtml(pair[1])}</span></div>`).join("");
 
-    pageSheet.innerHTML =
+    return (
       `<header class="sheet-head">` +
         `<span class="sheet-kicker">${escapeHtml(ch.kicker || ("CHAPTER " + ch.num))}</span>` +
         `<span class="sheet-folio">工匠 · 作品集</span>` +
@@ -1839,31 +1881,45 @@ if (!("CSSViewTransitionRule" in window)) {
       `<footer class="sheet-foot">` +
         `<span>${escapeHtml(ch.foot || "")}</span>` +
         `<span>— ${escapeHtml(ch.num)} —</span>` +
-      `</footer>`;
+      `</footer>`
+    );
   }
 
-  function handlePageOverlayRect(rect) {
-    if (!pageSheet) return;
-    if (!rect || !rect.visible || intro || inDeep || chapter === 0) {
-      if (pageOverlayVisible || !pageSheet.hidden) {
-        pageSheet.hidden = true;
-        pageOverlayVisible = false;
-        stageParticles?.setExcludeRect(null);
-      }
-      return;
+  function renderPageSheet(el, chIdx, isTurn) {
+    if (!el || !chapters[chIdx]) return;
+    if (isTurn) {
+      if (renderedTurnChapter === chIdx) return;
+      renderedTurnChapter = chIdx;
+    } else {
+      if (renderedSheetChapter === chIdx) return;
+      renderedSheetChapter = chIdx;
     }
-    renderPageSheet(rect.chapter);
-    /* Strictly integer CSS box positioning — ZERO transform, ZERO filter, ZERO clip-path for 2x print sharpness */
-    pageSheet.style.left = rect.left + "px";
-    pageSheet.style.top = rect.top + "px";
-    pageSheet.style.width = rect.width + "px";
-    pageSheet.style.height = rect.height + "px";
-    pageSheet.style.transform = "none";
-    pageSheet.style.filter = "none";
-    pageSheet.style.clipPath = "none";
-    pageSheet.hidden = false;
-    pageOverlayVisible = true;
-    stageParticles?.setExcludeRect({ left: rect.left, top: rect.top, width: rect.width, height: rect.height });
+    el.innerHTML = buildPageMarkup(chIdx);
+  }
+
+  function handleSurfaceMatrices(payload) {
+    if (!payload) return;
+    coverSheetVisible = applySurfaceMatrix(coverSheet, payload.cover);
+
+    if (payload.leftPage && payload.leftPage.chapter) {
+      renderPageSheet(pageSheet, payload.leftPage.chapter, false);
+      pageOverlayVisible = applySurfaceMatrix(pageSheet, payload.leftPage);
+    } else {
+      pageOverlayVisible = applySurfaceMatrix(pageSheet, null);
+    }
+
+    if (payload.turnBack && payload.turnBack.chapter) {
+      renderPageSheet(turnSheet, payload.turnBack.chapter, true);
+      turnSheetVisible = applySurfaceMatrix(turnSheet, payload.turnBack);
+    } else {
+      turnSheetVisible = applySurfaceMatrix(turnSheet, null);
+    }
+
+    /* Keep floating darkroom particles strictly outside active reading typography bounds */
+    const activeBounds = (pageOverlayVisible && payload.leftPage?.bounds)
+      || (coverSheetVisible && payload.cover?.bounds)
+      || null;
+    stageParticles?.setExcludeRect(activeBounds);
   }
 
   function syncUI() {
@@ -1882,7 +1938,7 @@ if (!("CSSViewTransitionRule" in window)) {
     if (enterDeepBtn) {
       enterDeepBtn.disabled = !isOpen || inDeep || isTransitioning;
       enterDeepBtn.textContent = chapter === 1
-        ? "走近纸雕与「工匠」 →"
+        ? "走近雕花与「工匠」 →"
         : chapter === 2
           ? "穿透窗洞看 429 回放 →"
           : "走进纸雕深层 →";
@@ -1899,7 +1955,7 @@ if (!("CSSViewTransitionRule" in window)) {
       } else if (chapter === 0) {
         hudStatus.innerHTML = `<strong>00 工匠 · 个人作品集</strong> · 拖动旋转视角 · 点击封面翻开`;
       } else if (chapter === 1) {
-        hudStatus.innerHTML = `<strong>01 卷首自述 · 立体纸雕</strong> · 拖动观察光影与「工匠」粒子 · 点击纸雕走入深层`;
+        hudStatus.innerHTML = `<strong>01 卷首自述 · 六层镂空纸雕</strong> · 拖动观察雕花影子与「工匠」粒子 · 点击纸雕走入深层`;
       } else if (chapter === 2) {
         hudStatus.innerHTML = `<strong>02 JJH Builds · 429 合成回放</strong> · 纸雕窗洞内嵌回放（非生产实况）· 点击进入完整控制`;
       } else {
@@ -1914,7 +1970,18 @@ if (!("CSSViewTransitionRule" in window)) {
     }
   }
 
+  function syncDarkroomHeader() {
+    if (!document.body.classList.contains("portfolio-darkroom-top")) {
+      document.body.classList.remove("portfolio-darkroom-header");
+      return;
+    }
+    const threshold = Math.max(180, (stage.offsetHeight || 720) - 180);
+    document.body.classList.toggle("portfolio-darkroom-header", window.scrollY < threshold);
+  }
+
+  /* Settle cleanly into the OPEN interactive Chapter 01 book (both on intro completion AND instant skip!) */
   function settle(focus = false) {
+    const wasIntro = intro;
     timers.forEach(clearTimeout);
     timers = [];
     if (introTimeline) {
@@ -1922,19 +1989,29 @@ if (!("CSSViewTransitionRule" in window)) {
       introTimeline = null;
     }
     intro = false;
+    introBeat = "complete";
+    chapter = 1;
+    inDeep = false;
+    isTransitioning = false;
+    queuedChapter = null;
     stage.classList.remove("archive-intro");
     clearIntroStyles();
     skip.hidden = true;
-    scene(chapter > 0 ? "book-open" : "rest");
-    engine?.snapToRest();
+    scene("book-open");
+    if (wasIntro && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    document.body.classList.add("portfolio-darkroom-top");
+    syncDarkroomHeader();
+    engine?.snapToOpen(1, false);
     syncUI();
     stageParticles?.sync();
-    if (focus && openBookBtn && chapter === 0) openBookBtn.focus({ preventScroll: true });
+    if (focus && enterDeepBtn) enterDeepBtn.focus({ preventScroll: true });
   }
 
   function reset() {
     delete document.documentElement.dataset.archiveLoading;
-    document.body.classList.remove("portfolio-darkroom-top");
+    document.body.classList.remove("portfolio-darkroom-top", "portfolio-darkroom-header");
     serial++;
     pending = false;
     if (introTimeline) {
@@ -1944,14 +2021,17 @@ if (!("CSSViewTransitionRule" in window)) {
     timers.forEach(clearTimeout);
     timers = [];
     intro = false;
+    introBeat = "idle";
     inDeep = false;
     isTransitioning = false;
+    queuedChapter = null;
     chapter = 0;
     renderedSheetChapter = -1;
+    renderedTurnChapter = -1;
     pauseDeepVideo();
     stage.classList.remove("archive-intro");
     clearIntroStyles();
-    handlePageOverlayRect({ visible: false });
+    handleSurfaceMatrices({ cover: null, leftPage: null, turnBack: null });
     if (deepScene) {
       deepScene.classList.remove("is-open");
       deepScene.hidden = true;
@@ -1984,7 +2064,6 @@ if (!("CSSViewTransitionRule" in window)) {
     if (targetIdx === chapter) return;
     const prevIdx = chapter;
     chapter = targetIdx;
-    handlePageOverlayRect({ visible: false });
     scene(targetIdx > 0 ? "book-open" : "rest");
     syncUI();
 
@@ -2011,7 +2090,6 @@ if (!("CSSViewTransitionRule" in window)) {
     if (intro) { settle(false); return; }
     if (!engine || isTransitioning || inDeep || chapter === 0) return;
     const ch = chapters[chapter];
-    handlePageOverlayRect({ visible: false });
     if (deepTitle && ch) deepTitle.textContent = ch.num + " · " + ch.title;
     if (deepScene) deepScene.dataset.deepMode = chapter === 1 ? "signature" : "panel";
     if (deepReplaySigBtn) deepReplaySigBtn.hidden = chapter !== 1;
@@ -2069,11 +2147,19 @@ if (!("CSSViewTransitionRule" in window)) {
     }
   }
 
-  /* Tightened, sculptural 5-act precision lighting & 3D orbit opening (~3.85s) docking smoothly into full-bleed darkroom */
+  /* =========================================================================
+     9.0-SECOND REFERENCE-GRAMMAR CINEMATIC OPENING SEQUENCE
+     1) Blackout -> sudden original main lamp ignition on closed book (0.00–1.45s)
+     2) Steady camera -> weighted physical cover lift & fall (1.45–3.05s, 1.60s)
+     3) Steady camera -> 6-layer filigree papercraft spring-pop & card lock rebound (3.05–3.65s, 0.60s)
+     4) Steady camera -> main lamp shadow-walk across intricate filigree cutouts (3.65–5.85s, 2.20s)
+     5) Crisp camera push-through original chamfered-octagonal portal wipe -> decelerated emerge & full-bleed dock (5.85–8.85s)
+     6) Settles OPEN on Chapter 01 interactive darkroom book -> triggers 「工匠」 particle signature!
+     ========================================================================= */
   function playFullEntrance(slotRect) {
     const gsap = window.gsap;
     if (!gsap || !engine) {
-      timers.push(setTimeout(() => scene("lamp-on"), 240), setTimeout(() => settle(), 2200));
+      timers.push(setTimeout(() => settle(false), 1200));
       return;
     }
 
@@ -2085,57 +2171,53 @@ if (!("CSSViewTransitionRule" in window)) {
     timers = [];
 
     intro = true;
-    handlePageOverlayRect({ visible: false });
+    introBeat = "blackout";
+    chapter = 0;
+    inDeep = false;
+    isTransitioning = false;
     skip.hidden = false;
+    if (reticle) reticle.hidden = true;
     stage.classList.add("archive-intro");
     stage.style.clipPath = "";
     scene("entrance");
+
+    engine.prepareIntroClosed();
     engine.clearViewportFrame();
     engine.resize();
     stageParticles?.sync();
 
     const initW = window.innerWidth;
     const initH = window.innerHeight;
-    const rest = engine.getRestPose();
+    const closedPose = engine.getRestPose();
+    const openPose = engine.getOpenPose();
 
     const cam = {
-      px: -1.86, py: 1.94, pz: 3.86,
-      tx: -0.76, ty: 0.34, tz: -0.22,
-      fov: 24
+      px: closedPose.px, py: closedPose.py, pz: closedPose.pz,
+      tx: closedPose.tx, ty: closedPose.ty, tz: closedPose.tz,
+      fov: closedPose.fov
     };
     const rig = {
       active: true,
       spotMultiplier: 0.0,
-      spotOffsetX: -1.64,
-      spotOffsetZ: -0.76,
+      spotOffsetX: 0.0,
+      spotOffsetZ: 0.0,
+      spotPosOffsetX: 0.0,
+      spotPosOffsetZ: 0.0,
       slicePower: 0.0,
-      sliceX: -2.5,
-      sliceY: 0.85,
-      sliceZ: 2.1,
-      bookYaw: -0.14,
-      bookLift: 0.068,
+      sliceX: -2.4,
+      sliceY: 1.2,
+      sliceZ: 1.6,
+      bookYaw: 0.0,
+      bookLift: 0.0,
       beamBoost: 0.0,
-      exposure: 0.24,
-      ambientScale: 0.06
+      exposure: 0.02,
+      ambientScale: 0.0
     };
+    const bookAnim = { coverU: 0, popP: 0 };
     const dock = { p: 0 };
 
     engine.setCameraPose(cam);
     engine.setEntranceRig(rig);
-
-    if (heroCopy) {
-      gsap.set(heroCopy, { opacity: 0, y: 14 });
-    }
-
-    if (reticle) {
-      reticle.hidden = false;
-      gsap.set(reticle, { opacity: 1 });
-      if (shutterTop) gsap.set(shutterTop, { yPercent: 0 });
-      if (shutterBot) gsap.set(shutterBot, { yPercent: 0 });
-      if (scanLine) gsap.set(scanLine, { y: window.innerHeight * 0.5, scaleX: 0.06, opacity: 0, transformOrigin: "50% 50%" });
-      if (reticleFrame) gsap.set(reticleFrame, { opacity: 0, scale: 1.03 });
-      if (reticleLabel) gsap.set(reticleLabel, { opacity: 0, y: 6 });
-    }
 
     function syncCamera() { engine?.setCameraPose(cam); }
     function syncRig() { engine?.setEntranceRig(rig); }
@@ -2143,67 +2225,96 @@ if (!("CSSViewTransitionRule" in window)) {
     const tl = gsap.timeline({ onComplete: () => settle(false) });
     introTimeline = tl;
 
-    /* Act 1 (0.00s – 0.78s): Obsidian optical shutter parts -> laser scan -> titanium spine sweep */
-    if (scanLine) {
-      tl.to(scanLine, { opacity: 0.95, scaleX: 1, duration: 0.22, ease: "power2.out" }, 0.02)
-        .to(scanLine, { y: window.innerHeight * 0.14, duration: 0.28, ease: "power2.inOut" }, 0.20)
-        .to(scanLine, { y: window.innerHeight * 0.86, opacity: 0.52, duration: 0.44, ease: "power2.inOut" }, 0.48)
-        .to(scanLine, { opacity: 0, duration: 0.20, ease: "power2.in" }, 0.92);
-    }
-    if (shutterTop && shutterBot) {
-      tl.to(shutterTop, { yPercent: -104, duration: 0.56, ease: "power3.inOut" }, 0.10)
-        .to(shutterBot, { yPercent: 104, duration: 0.56, ease: "power3.inOut" }, 0.10);
-    }
-    if (reticleFrame) tl.to(reticleFrame, { opacity: 1, scale: 1, duration: 0.48, ease: "power2.out" }, 0.20);
-    if (reticleLabel) tl.to(reticleLabel, { opacity: 1, y: 0, duration: 0.36, ease: "power2.out" }, 0.26);
-
+    /* Beat 1 (0.00s – 1.45s): Pitch darkness -> sudden crisp main lamp ignition on closed monograph */
+    tl.call(() => { introBeat = "lamp-ignition"; scene("lamp-on"); }, null, 0.36);
     tl.to(rig, {
-      slicePower: 4.5, sliceX: -1.1, sliceY: 1.55, sliceZ: -1.65,
-      exposure: 0.44, ambientScale: 0.16,
-      duration: 0.68, ease: "power2.inOut", onUpdate: syncRig
-    }, 0.10);
+      spotMultiplier: 1.24, exposure: 1.12, ambientScale: 1.0, beamBoost: 0.14,
+      duration: 0.10, ease: "power3.out", onUpdate: syncRig
+    }, 0.36)
+      .to(rig, {
+        spotMultiplier: 1.02, exposure: 1.06, beamBoost: 0.02,
+        duration: 0.36, ease: "power2.out", onUpdate: syncRig
+      }, 0.46);
+
+    /* Beat 2 (1.45s – 3.05s, 1.60s): Steady camera -> weighted physical cover lift & fall (live matrix3d text rides cover!) */
+    tl.call(() => { introBeat = "weighted-flip"; chapter = 1; scene("book-open"); }, null, 1.45);
+    tl.to(bookAnim, {
+      coverU: 1,
+      duration: 1.60,
+      ease: "none",
+      onUpdate: () => engine?.setIntroCoverProgress(bookAnim.coverU)
+    }, 1.45);
+    /* Minimal lateral framing glide keeping the spreading book centered without distracting camera shake */
     tl.to(cam, {
-      px: -1.42, py: 2.34, pz: 4.24, tx: -0.54, ty: 0.40, tz: -0.20,
-      duration: 0.72, ease: "power1.inOut", onUpdate: syncCamera
-    }, 0.06);
+      px: openPose.px, py: openPose.py, pz: openPose.pz,
+      tx: openPose.tx, ty: openPose.ty, tz: openPose.tz,
+      duration: 1.55, ease: "power2.inOut", onUpdate: syncCamera
+    }, 1.48);
 
-    /* Act 2 (0.78s – 1.56s): Crisp relay lamp ignition -> volumetric warm burst -> rolling foil glint */
-    tl.call(() => scene("lamp-on"), null, 0.78);
-    tl.to(rig, { spotMultiplier: 0.76, exposure: 0.80, beamBoost: 0.10, duration: 0.06, ease: "power2.out", onUpdate: syncRig }, 0.78)
-      .to(rig, { spotMultiplier: 0.22, exposure: 0.48, beamBoost: 0.03, duration: 0.05, ease: "power1.in", onUpdate: syncRig }, 0.84)
-      .to(rig, { spotMultiplier: 1.38, exposure: 1.14, ambientScale: 1.0, beamBoost: 0.17, duration: 0.38, ease: "power3.out", onUpdate: syncRig }, 0.89)
-      .to(rig, { spotMultiplier: 1.02, exposure: 1.08, beamBoost: 0.02, duration: 0.40, ease: "power2.inOut", onUpdate: syncRig }, 1.27);
+    /* Beat 3 (3.05s – 3.65s, 0.60s): Steady camera -> 6-layer filigree springs up with heavy-cardstock lock rebound! */
+    tl.call(() => { introBeat = "papercraft-pop"; }, null, 3.05);
+    tl.to(bookAnim, {
+      popP: 1,
+      duration: 0.60,
+      ease: "back.out(1.75)",
+      onUpdate: () => engine?.setIntroPapercraftPop(bookAnim.popP)
+    }, 3.05);
 
-    tl.to(rig, { spotOffsetX: 0.34, spotOffsetZ: 0.30, slicePower: 0.0, duration: 0.70, ease: "power2.inOut", onUpdate: syncRig }, 0.82)
-      .to(rig, { spotOffsetX: 0, spotOffsetZ: 0, duration: 0.40, ease: "power2.out", onUpdate: syncRig }, 1.52);
+    /* Beat 4 (3.65s – 5.85s, 2.20s): Steady camera -> main lamp shadow-walk painting intricate filigree lace shadows */
+    tl.call(() => { introBeat = "shadow-walk"; }, null, 3.65);
+    tl.to(rig, {
+      spotOffsetX: -0.45, spotOffsetZ: -0.42, spotPosOffsetX: -0.22, spotPosOffsetZ: -0.14,
+      spotMultiplier: 1.16, beamBoost: 0.08,
+      duration: 0.72, ease: "sine.inOut", onUpdate: syncRig
+    }, 3.65)
+      .to(rig, {
+        spotOffsetX: 1.18, spotOffsetZ: 0.56, spotPosOffsetX: 0.28, spotPosOffsetZ: 0.16,
+        spotMultiplier: 1.22,
+        duration: 1.10, ease: "sine.inOut", onUpdate: syncRig
+      }, 4.37)
+      .to(rig, {
+        spotOffsetX: 0.42, spotOffsetZ: 0.12, spotPosOffsetX: 0.0, spotPosOffsetZ: 0.0,
+        spotMultiplier: 1.04, beamBoost: 0.02,
+        duration: 0.45, ease: "power2.out", onUpdate: syncRig
+      }, 5.47);
 
-    /* Act 3 (1.50s – 2.74s): Wide sculptural 3D crane-and-orbit arc + tactile book settle onto blotter */
+    /* Beat 5 (5.85s – 8.85s): Decisive push-through original chamfered-octagonal portal wipe -> decelerated emerge & dock */
+    tl.call(() => { introBeat = "portal-push"; scene("deep"); }, null, 5.85);
+    /* 5a: Surge forward cleanly straight through Layers 1 -> 2 -> 3 -> 4 (filigree walls sweep past both viewport edges!) */
     tl.to(cam, {
-      px: 0.56, py: 4.46, pz: 5.38, tx: -0.22, ty: 0.48, tz: -0.28, fov: 30,
-      duration: 0.68, ease: "power2.inOut", onUpdate: syncCamera
-    }, 1.50)
+      px: 1.52, py: 1.24, pz: 1.62,
+      tx: 1.52, ty: 0.96, tz: -0.48,
+      fov: 35,
+      duration: 0.62, ease: "power2.in", onUpdate: syncCamera
+    }, 5.85)
       .to(cam, {
-        px: rest.px, py: rest.py, pz: rest.pz,
-        tx: rest.tx, ty: rest.ty, tz: rest.tz,
-        fov: rest.fov,
-        duration: 0.58, ease: "power3.out", onUpdate: syncCamera
-      }, 2.16);
+        px: 1.52, py: 1.06, pz: -0.16,
+        tx: 1.52, ty: 0.96, tz: -1.40,
+        fov: 44,
+        duration: 0.52, ease: "power2.out", onUpdate: syncCamera
+      }, 6.47);
 
-    tl.to(rig, { bookYaw: 0, bookLift: 0, duration: 1.04, ease: "power3.out", onUpdate: syncRig }, 1.56);
+    /* 5b: Luminous backlit filigree peak inside the hollow depth sanctuary */
+    tl.to(rig, { exposure: 1.26, slicePower: 1.8, sliceX: 1.52, sliceY: 1.05, sliceZ: -0.85, duration: 0.24, ease: "power2.out", onUpdate: syncRig }, 6.82)
+      .to(rig, { exposure: 1.06, slicePower: 0.0, duration: 0.48, ease: "power2.inOut", onUpdate: syncRig }, 7.06);
 
-    if (reticleFrame) tl.to(reticleFrame, { scale: 0.985, opacity: 0, duration: 0.38, ease: "power2.in" }, 2.20);
-    if (reticleLabel) tl.to(reticleLabel, { opacity: 0, duration: 0.32, ease: "power2.in" }, 2.18);
-
-    /* Act 4 (2.74s – 3.22s): Poised gallery hold on full-bleed darkroom monograph */
-    /* Act 5 (3.22s – 3.84s): Zero-distortion dock directly into full-bleed darkroom hero stage */
+    /* 5c: Silky decelerated emerge back out to full-bleed darkroom reading pose + synchronized viewport dock */
     tl.call(() => {
-      scene("rest");
+      introBeat = "dock-open";
+      scene("book-open");
       skip.hidden = true;
-    }, null, 3.22);
+    }, null, 7.22);
+
+    tl.to(cam, {
+      px: openPose.px, py: openPose.py, pz: openPose.pz,
+      tx: openPose.tx, ty: openPose.ty, tz: openPose.tz,
+      fov: openPose.fov,
+      duration: 1.58, ease: "power3.out", onUpdate: syncCamera
+    }, 7.22);
 
     tl.to(dock, {
       p: 1,
-      duration: 0.62,
+      duration: 0.88,
       ease: "power3.inOut",
       onUpdate: () => {
         const vw = window.innerWidth;
@@ -2224,15 +2335,11 @@ if (!("CSSViewTransitionRule" in window)) {
         stage.style.clipPath = `inset(${fy.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${fx.toFixed(1)}px)`;
         engine?.setViewportFrame(fx, fy, fw, fh, vw, vh);
       }
-    }, 3.22);
-
-    if (heroCopy) {
-      tl.to(heroCopy, { opacity: 1, y: 0, duration: 0.50, ease: "power3.out" }, 3.36);
-    }
+    }, 7.95);
   }
 
   function triggerReplay() {
-    if (!engine || intro || isTransitioning || !permitted()) return;
+    if (!engine || intro || !permitted()) return;
     const startReplay = () => {
       if (window.scrollY > 12) window.scrollTo({ top: 0, behavior: "instant" });
       const slotRect = stage.getBoundingClientRect();
@@ -2241,18 +2348,7 @@ if (!("CSSViewTransitionRule" in window)) {
       }
     };
     if (inDeep) {
-      exitDeepScene(() => {
-        if (chapter > 0) {
-          chapter = 0;
-          engine.closeBookToCover(startReplay, true);
-        } else {
-          startReplay();
-        }
-      });
-    } else if (chapter > 0) {
-      chapter = 0;
-      handlePageOverlayRect({ visible: false });
-      engine.closeBookToCover(startReplay, true);
+      exitDeepScene(startReplay);
     } else {
       startReplay();
     }
@@ -2285,6 +2381,7 @@ if (!("CSSViewTransitionRule" in window)) {
       stage.hidden = false;
       hero?.classList.add("book-ready");
       document.body.classList.add("portfolio-darkroom-top");
+      syncDarkroomHeader();
       setBookOpenAttr(false);
 
       /* Measure full-bleed darkroom hero slot BEFORE switching to fixed fullscreen intro */
@@ -2295,7 +2392,7 @@ if (!("CSSViewTransitionRule" in window)) {
       intro = canFullIntro;
       skip.hidden = !intro;
       stage.classList.toggle("archive-intro", intro);
-      scene(intro ? "entrance" : "rest");
+      scene(intro ? "entrance" : "book-open");
 
       if (!stageParticles && stageParticleCanvas && typeof window.__jjhMountStageParticles === "function") {
         stageParticles = window.__jjhMountStageParticles(stageParticleCanvas);
@@ -2309,7 +2406,7 @@ if (!("CSSViewTransitionRule" in window)) {
         syncUI,
         goToChapter,
         enterDeepScene,
-        onPageOverlayRect: handlePageOverlayRect,
+        onSurfaceMatrices: handleSurfaceMatrices,
         markInteracted() { lastInteraction = performance.now(); },
         get lastInteractionAt() { return lastInteraction; },
         get currentChapter() { return chapter; },
@@ -2324,8 +2421,14 @@ if (!("CSSViewTransitionRule" in window)) {
         get inDeep() { return inDeep; },
         get isTransitioning() { return isTransitioning; },
         get intro() { return intro; },
+        get introBeat() { return introBeat; },
+        get introTime() { return introTimeline ? Number(introTimeline.time().toFixed(3)) : -1; },
+        get introDuration() { return introTimeline ? Number(introTimeline.duration().toFixed(3)) : 0; },
         get hasThree() { return Boolean(window.THREE); },
+        get papercraftLayers() { return engine ? engine.getPapercraftLayerCount() : 0; },
+        get coverSheetVisible() { return coverSheetVisible; },
         get pageOverlayVisible() { return pageOverlayVisible; },
+        get turnSheetVisible() { return turnSheetVisible; },
         get signatureState() { return engine ? engine.getSignatureState() : "none"; },
         get orbit() { return engine ? engine.getOrbitState() : { yaw: 0, pitch: 0 }; }
       };
@@ -2333,7 +2436,10 @@ if (!("CSSViewTransitionRule" in window)) {
       if (intro) {
         playFullEntrance(slotRect);
       } else {
-        engine.snapToRest();
+        /* When fullscreen takeover is bypassed (BFCache / #hash / scrolled), land cleanly on open interactive Ch01 book */
+        chapter = 1;
+        scene("book-open");
+        engine.snapToOpen(1, true);
         syncUI();
       }
     } catch {
@@ -2432,6 +2538,7 @@ if (!("CSSViewTransitionRule" in window)) {
     }
   });
 
+  window.addEventListener("scroll", syncDarkroomHeader, { passive: true });
   window.addEventListener("pagehide", reset);
   window.addEventListener("pageshow", event => mount(Boolean(event.persisted)));
   document.addEventListener("jjh:motionchange", () => mount(false));
