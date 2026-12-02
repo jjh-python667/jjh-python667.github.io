@@ -1,6 +1,86 @@
-/* Final integration: the published editorial type, with a quieter workshop. */
+/* Final integration: the published editorial type, tactile archival grain, and gilded gallery polish. */
 [hidden] { display: none !important; }
-.ambient-field::before { opacity: .022; }
+
+/* Tactile paper & film grain lives strictly below content (z-index: -1 inside .ambient-field) so typography stays razor-sharp. */
+.ambient-field::before {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  z-index: 2;
+  pointer-events: none;
+  background-image: url("../img/optimized/grain.webp");
+  background-repeat: repeat;
+  background-size: 64px 64px;
+  opacity: .125;
+  mix-blend-mode: soft-light;
+}
+.ambient-field::after {
+  content: "";
+  position: absolute;
+  inset: -6%;
+  z-index: 3;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cfilter id='fg'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23fg)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+  opacity: .042;
+  mix-blend-mode: multiply;
+}
+[data-theme="dark"] .ambient-field::before {
+  opacity: .14;
+  mix-blend-mode: soft-light;
+}
+[data-theme="dark"] .ambient-field::after {
+  opacity: .085;
+  mix-blend-mode: soft-light;
+}
+
+@media (min-width: 860px) and (prefers-reduced-motion: no-preference) {
+  html[data-motion="running"][data-page-visible="true"] .ambient-field::before {
+    animation: archive-grain-drift 20s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  html[data-motion="running"][data-page-visible="true"] .ambient-field::after {
+    animation: archive-fiber-drift 31s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+}
+@keyframes archive-grain-drift {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(18px, -11px, 0); }
+  100% { transform: translate3d(-14px, 16px, 0); }
+}
+@keyframes archive-fiber-drift {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-16px, 12px, 0); }
+  100% { transform: translate3d(14px, -14px, 0); }
+}
+@media (max-width: 859px), (prefers-reduced-motion: reduce) {
+  .ambient-field::before,
+  .ambient-field::after {
+    animation: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+}
+[data-motion="paused"] .ambient-field::before,
+[data-motion="paused"] .ambient-field::after {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto;
+}
+
+/* Subtle translucency lets background grain breathe through card fields without overlaying text. */
+.card, .panel, .detail-sections article, .detail-lead-card {
+  background: color-mix(in srgb, var(--bg-elevated) 94%, transparent);
+}
+[data-theme="dark"] .card,
+[data-theme="dark"] .panel,
+[data-theme="dark"] .detail-sections article,
+[data-theme="dark"] .detail-lead-card {
+  background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+}
+
 .portfolio-home .hero-shell .lead { max-width: 32em; }
 .portfolio-home .hero-footnote { gap: 8px 16px; }
 .project-preview-strip .preview-project { min-height: 88px; }
@@ -10,7 +90,10 @@
 .card.glow-surface:hover > .surface-glow, .card.glow-surface:focus-within > .surface-glow { opacity: 1; }
 .portfolio-home .section-head p { color: var(--text-muted); }
 @media (max-width: 640px) {
-  .ambient-field::before { opacity: .014; }
+  .ambient-field::before { opacity: .10; }
+  .ambient-field::after { opacity: .055; }
+  [data-theme="dark"] .ambient-field::before { opacity: .09; }
+  [data-theme="dark"] .ambient-field::after { opacity: .05; }
   .project-preview-strip .preview-project { min-height: 82px; }
   .portfolio-home .hero-footnote { max-width: 31em; line-height: 1.7; }
   .portfolio-home .hero-shell .lead { font-size: 14px; line-height: 1.85; }

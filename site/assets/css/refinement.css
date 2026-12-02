@@ -1,16 +1,16 @@
 /* R14 presentation refinement: keep the workshop's blue identity and real work. */
 :root {
   --max: 1160px;
-  --stage-paper: #f1f5ff;
-  --stage-orbit: rgba(79, 112, 191, .17);
-  --stage-ticket: rgba(255, 255, 255, .94);
-  --refined-shadow: 0 12px 32px rgba(28, 48, 91, .065);
+  --stage-paper: #f3ede0;
+  --stage-orbit: rgba(154, 107, 31, .16);
+  --stage-ticket: rgba(255, 254, 250, .94);
+  --refined-shadow: 0 12px 32px rgba(20, 16, 12, .07);
 }
 [data-theme="dark"] {
-  --stage-paper: #1b263d;
-  --stage-orbit: rgba(159, 185, 245, .18);
-  --stage-ticket: rgba(28, 37, 56, .95);
-  --refined-shadow: 0 12px 32px rgba(0, 0, 0, .16);
+  --stage-paper: #161412;
+  --stage-orbit: rgba(229, 188, 111, .16);
+  --stage-ticket: rgba(22, 20, 18, .95);
+  --refined-shadow: 0 14px 38px rgba(0, 0, 0, .44);
 }
 body { text-rendering: optimizeLegibility; }
 .btn-primary, .btn-primary.btn-cta-strong, [data-theme="dark"] .btn-primary, [data-theme="dark"] .btn-primary.btn-cta-strong {
