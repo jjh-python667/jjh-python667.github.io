@@ -965,8 +965,8 @@ html.archive-active { overflow: hidden; }
   letter-spacing: .5em;
 }
 .archive-page-sheet {
-  gap: 22px;
-  padding: 61px 45px 59px;
+  gap: 17px;
+  padding: 64px 64px 62px 58px;
   color: #292016;
 }
 .sheet-folio {
@@ -990,8 +990,8 @@ html.archive-active { overflow: hidden; }
   transform-origin: 0 0;
 }
 .sheet-title {
-  margin: 0;
-  padding-bottom: 23px;
+  margin: 4px 0 8px;
+  padding-bottom: 21px;
   border-bottom: 1.5px solid #a4815975;
   color: #302316;
   font-size: 68px;
@@ -1002,12 +1002,17 @@ html.archive-active { overflow: hidden; }
 .sheet-lead,
 .sheet-para {
   margin: 0;
+  max-width: 656px;
   font-size: 37px;
-  line-height: 1.74;
+  line-height: 1.6;
   font-weight: 500;
-  overflow-wrap: anywhere;
+  line-break: strict;
 }
-.sheet-para { font-size: 31px; letter-spacing: .025em; }
+.sheet-para { font-size: 31px; letter-spacing: .014em; }
+.sheet-foreword { margin-top: 15px; font-size: 29px; line-height: 1.65; }
+.sheet-foreword span { display: block; white-space: nowrap; }
+.sheet-foreword span:nth-child(3),
+.sheet-foreword span:nth-child(5) { margin-bottom: 26px; }
 .sheet-body {
   display: grid;
   gap: 17px;
@@ -1027,6 +1032,7 @@ html.archive-active { overflow: hidden; }
   border-top: 1px solid #a9967d;
   font-size: 21px;
 }
+.sheet-imprint { color: #70543a; }
 .archive-plate-sheet { color: #382a20; }
 .plate-caption {
   position: absolute;
@@ -1045,8 +1051,23 @@ html.archive-active { overflow: hidden; }
   font-weight: 400;
   letter-spacing: .03em;
 }
-.plate-heading { top: 78%; }
-.plate-foot { top: 85%; }
+.plate-imprint {
+  position: absolute;
+  inset: 5.5% 7.12% auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1.5px solid #99795e85;
+  padding-bottom: 12px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: .1em;
+}
+.plate-imprint p { margin: 0; }
+.plate-imprint span { color: #70543a; font-size: 20px; letter-spacing: .16em; }
+.plate-foot { top: 78%; left: 7.12%; right: 7.12%; }
 .plate-growth {
   position: absolute;
   inset: 6.5% 12% 8% 13%;
@@ -1185,7 +1206,7 @@ html.archive-active { overflow: hidden; }
 .archive-deep-plaque h2 {
   margin: 0;
   font-size: 1.04rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #fef3e1;
 }
 .archive-deep-plaque p { margin: 8px 0; }

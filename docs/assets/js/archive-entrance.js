@@ -12,6 +12,7 @@
   const depthMask = stage.querySelector("#archive-leaf-mask");
   const maskBackground = depthMask.querySelector("rect");
   const maskLeaf = depthMask.querySelector("polygon");
+  const maskWindow = depthMask.querySelector("#archive-window-mask");
   const skip = stage.querySelector(".archive-skip");
   const bookControls = stage.querySelector(".archive-book-controls");
   const rail = [...stage.querySelectorAll("[data-home-chapter]")];
@@ -44,6 +45,7 @@
   let chapter = 0;
   let queuedChapter = null;
   let introTimeline = null;
+  let manualOpening = false;
   let skipPending = false;
   let isTransitioning = false;
   let growthExpanded = false;
@@ -113,23 +115,36 @@
     if (!entry) return "";
     const lead = index === 5 ? "进行中" : entry.lead;
     const rows = index === 5 ? growth.inProgress.map(item => [item.title, item.detail]) : (entry.bullets ?? []);
+    const paragraphs = (entry.paragraphs ?? []).map(para => {
+      if (index === 1) {
+        const lines = para.match(/.+?(?:学生，|工作流，|执行过程：|和核对，|与迭代。|$)/gu);
+        if (lines) {
+          return '<p class="sheet-para sheet-foreword">' +
+            lines.map(line => "<span>" + escapeHtml(line) + "</span>").join("") + "</p>";
+        }
+      }
+      return '<p class="sheet-para">' + escapeHtml(para) + "</p>";
+    }).join("");
     return "<span class=\"sheet-folio\" aria-hidden=\"true\">" + entry.num + "</span>" +
       "<h2 class=\"sheet-title\">" + escapeHtml(entry.title) + "</h2>" +
       (lead ? "<p class=\"sheet-lead\">" + escapeHtml(lead) + "</p>" : "") +
-      (entry.paragraphs ?? []).map(p => "<p class=\"sheet-para\">" + escapeHtml(p) + "</p>").join("") +
+      paragraphs +
       (rows.length ? "<dl class=\"sheet-body\">" + rows.map(([title, detail]) =>
         "<div class=\"sheet-row\"><dt>" + escapeHtml(title) + "</dt><dd>" + escapeHtml(detail) + "</dd></div>"
       ).join("") + "</dl>" : "") +
-      (entry.foot ? "<footer class=\"sheet-foot\">" + escapeHtml(entry.foot) + "</footer>" : "");
+      (index === 1 ? '<footer class="sheet-foot sheet-imprint">工匠 · @jjh-python667</footer>' :
+        entry.foot ? '<footer class="sheet-foot">' + escapeHtml(entry.foot) + "</footer>" : "");
   }
 
   function renderPlate(index) {
     const caption = (title, top) => `<p class="plate-caption" style="top:${top}%">${escapeHtml(title)}</p>`;
+    const imprint = title => '<div class="plate-imprint"><p>' + title +
+      '</p><span aria-hidden="true">' + chapters[index].num + '</span></div>';
     switch (index) {
       case 1:
-        return '<p class="plate-caption plate-heading">步步锦窗格</p>';
+        return imprint("步步锦窗格");
       case 2:
-        return '<p class="plate-caption plate-heading">429 限流换路</p>' +
+        return imprint("429 限流换路") +
           '<p class="plate-caption plate-foot">合成回放，非生产实况<small>trace_id = demo-route-01</small></p>';
       case 3:
         return chapters[3].bullets.map(([title], index) => caption(title, 32.8 + index * 27.8)).join("");
@@ -190,16 +205,18 @@
       plateSheet.innerHTML = renderPlate(plate.chapter);
     }
     projectInk(plateSheet, plate?.chapter ? plate : null);
-    const { leafSilhouette } = payload;
-    pageInk.toggleAttribute("data-leaf-occludes", Boolean(leafSilhouette));
-    if (leafSilhouette) {
+    const { leafSilhouette, windowSilhouette } = payload;
+    const occluded = Boolean(leafSilhouette || windowSilhouette);
+    pageInk.toggleAttribute("data-leaf-occludes", occluded);
+    if (occluded) {
       depthMask.setAttribute("width", payload.width);
       depthMask.setAttribute("height", payload.height);
       maskBackground.setAttribute("width", payload.width);
       maskBackground.setAttribute("height", payload.height);
-      maskLeaf.setAttribute("points", leafSilhouette);
+      maskLeaf.setAttribute("points", leafSilhouette || "");
+      maskWindow.setAttribute("d", windowSilhouette || "");
     }
-    const backVisible = renderTurnBands(turnSheet, payload.turnBack, "left");
+    const backVisible = renderTurnBands(turnSheet, payload.turnBack ?? payload.coverInner, "left");
     const frontVisible = renderTurnBands(turnPlate, payload.turnFront, "right");
     turnSheetVisible = backVisible || frontVisible;
   }
@@ -210,10 +227,10 @@
     const duration = 10.6;
     const center = width / 2;
     const stages = [
-      { until: 2.35, key: "rate-limited", status: "429", label: "第 3 步 · 通道 A", detail: "第 1 次尝试返回 HTTP 429" },
-      { until: 5.2, key: "cooldown", status: "429", label: "第 3 步 · 通道 A", detail: "触发短冷却" },
-      { until: 8, key: "rerouted", status: "200", label: "第 4 步 · 通道 B", detail: "同一请求沿原追踪号切换" },
-      { until: duration, key: "receipt", status: "200", label: "第 6 步 · 回执", detail: "按官方用量口径写入 completed 回执" }
+      { until: 2.35, key: "rate-limited", token: "429", size: 154, label: "第 3 步 · 通道 A", detail: "第 1 次尝试返回 HTTP 429" },
+      { until: 5.2, key: "cooldown", token: "短冷却", size: 94, label: "第 3 步 · 通道 A", detail: "触发短冷却", printedDetail: "第 1 次尝试 · HTTP 429" },
+      { until: 8, key: "rerouted", token: "200", size: 154, label: "第 4 步 · 通道 B", detail: "同一请求沿原追踪号切换" },
+      { until: duration, key: "receipt", token: "completed", size: 66, label: "第 6 步 · 回执", detail: "按官方用量口径写入 completed 回执", printedDetail: "usage_source = official" }
     ];
     let time = 0;
     let playing = false;
@@ -221,44 +238,150 @@
     let raf = 0;
     let frame = 0;
 
-    function text(value, y, size, color, weight = 500) {
+    const serif = '"Noto Serif SC", "Songti SC", SimSun, serif';
+    const grain = document.createElement("canvas");
+    grain.width = grain.height = 86;
+    const grit = grain.getContext("2d");
+    const pixels = grit.createImageData(grain.width, grain.height);
+    let seed = 21493;
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const light = seed >>> 30 ? 255 : 0;
+      pixels.data.set([light, light, light, (seed >>> 23) & 15], i);
+    }
+    grit.putImageData(pixels, 0, 0);
+    const fiber = ctx.createPattern(grain, "repeat");
+
+    function text(value, x, y, size, color, weight = 500, maxWidth = 440) {
       ctx.fillStyle = color;
-      ctx.font = weight + ' ' + size + 'px "Noto Serif SC", "Songti SC", SimSun, serif';
-      ctx.fillText(value, center, y);
+      ctx.font = weight + " " + size + "px " + serif;
+      ctx.fillText(value, x, y, maxWidth);
+    }
+
+    function polygon(points, fill) {
+      ctx.beginPath();
+      points.forEach(([x, y], i) => {
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+
+    function room(focus) {
+      const vanishingX = center + (1.5 - focus) * 117;
+      const roomLight = ctx.createRadialGradient(vanishingX - 216, 164, 28, vanishingX - 80, 278, 930);
+      roomLight.addColorStop(0, "#59402b");
+      roomLight.addColorStop(0.38, "#2b1c13");
+      roomLight.addColorStop(1, "#0d0b09");
+      ctx.fillStyle = roomLight;
+      ctx.fillRect(0, 0, width, height);
+
+      const table = ctx.createLinearGradient(0, 402, 100, height);
+      table.addColorStop(0, "#291e16");
+      table.addColorStop(0.47, "#453020");
+      table.addColorStop(1, "#0e0b08");
+      polygon([[0, 458], [vanishingX - 135, 360], [width, 431], [width, height], [0, height]], table);
+      ctx.strokeStyle = "#ad855532";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(0, 458);
+      ctx.lineTo(vanishingX - 135, 360);
+      ctx.lineTo(width, 431);
+      ctx.moveTo(0, 587);
+      ctx.lineTo(vanishingX - 135, 360);
+      ctx.moveTo(width, 622);
+      ctx.lineTo(vanishingX - 135, 360);
+      ctx.stroke();
+
+      const light = ctx.createLinearGradient(220, 4, 950, 626);
+      light.addColorStop(0, "#ebae5d24");
+      light.addColorStop(1, "#e6bc7400");
+      polygon([[0, 0], [129, 0], [1082, 560], [784, 622], [497, 447]], light);
+      ctx.globalAlpha = 0.27;
+      ctx.fillStyle = fiber;
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalAlpha = 1;
+    }
+
+    function archivePlate(item, offset, available) {
+      const scale = 1 / (1 + Math.abs(offset) * 0.37);
+      const angle = Math.tanh(offset) * 0.13;
+      const x = center + offset * 365;
+      const y = 438 - (1 - scale) * 159;
+      const covered = Math.min(0.92, Math.abs(offset) * 0.38 + (available ? 0 : 0.28));
+      const shadow = ctx.createRadialGradient(x + 42, y + 151 * scale, 15, x + 42, y + 151 * scale, 230 * scale);
+      shadow.addColorStop(0, "#060403c9");
+      shadow.addColorStop(1, "#06040300");
+      polygon([[x - 235 * scale, y + 144 * scale], [x + 207 * scale, y + 144 * scale],
+        [x + 361 * scale, y + 230 * scale], [x - 61 * scale, y + 243 * scale]], shadow);
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.transform(scale, angle * scale, -angle * 0.4, scale, 0, 0);
+      polygon([[-241, 166], [238, 166], [259, 181], [-222, 181]], "#443626");
+      ctx.fillStyle = "#1c150e";
+      ctx.fillRect(-222, 181, 481, 4);
+      const face = ctx.createLinearGradient(-235, -195, 235, 172);
+      face.addColorStop(0, "#e3c392");
+      face.addColorStop(0.43, "#c9ab7b");
+      face.addColorStop(1, "#92734e");
+      polygon([[-232, 165], [232, 165], [248, 179], [-216, 179]], "#716047");
+      polygon([[232, -180], [248, -166], [248, 179], [232, 165]], "#573c28");
+      ctx.fillStyle = face;
+      ctx.fillRect(-232, -180, 464, 345);
+      ctx.fillStyle = "#f5d7a6";
+      ctx.fillRect(-232, -180, 464, 1.8);
+      ctx.fillRect(-232, -180, 1.8, 345);
+
+      ctx.save();
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = fiber;
+      ctx.fillRect(-230, -178, 460, 342);
+      ctx.restore();
+      ctx.fillStyle = "#6b513d8c";
+      ctx.fillRect(-191, -101, 382, 1.3);
+      ctx.fillRect(-191, 86, 382, 1.3);
+
+      text(item.label, 0, -134, 30, "#543825", 600);
+      if (available) {
+        const ink = item.until <= 5.2 ? "#65321d" : "#372d21";
+        text(item.token, 0, -5, item.size, ink, 700);
+        text(item.printedDetail ?? item.detail, 0, 119, 27, "#39291c", 600, 417);
+      }
+      ctx.fillStyle = "rgba(13, 9, 7," + covered.toFixed(3) + ")";
+      ctx.fillRect(-232, -180, 464, 345);
+      ctx.restore();
     }
 
     function draw() {
       frame++;
-      const item = stages.find(stage => time < stage.until) ?? stages.at(-1);
-      const returned = item.status === "200";
-      const number = returned ? "#eaede0" : "#f2cc91";
-      const detail = returned ? "#c4cbb9" : "#dfc28e";
-      const glow = ctx.createRadialGradient(center + Math.sin(time * 0.48) * 35, 290, 20, center, 415, 650);
-      glow.addColorStop(0, returned ? "#28352d" : "#392d1d");
-      glow.addColorStop(0.58, returned ? "#16201a" : "#201b13");
-      glow.addColorStop(1, "#0d100e");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
+      let index = stages.findIndex(item => time < item.until);
+      if (index < 0) index = stages.length - 1;
+      const active = stages[index];
+      const elapsed = index ? time - stages[index - 1].until : 0;
+      const sweep = Math.min(1, elapsed / 0.54);
+      const focus = index === 0 ? 0 : index - 1 + sweep * sweep * (3 - 2 * sweep);
+
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      room(focus);
+      const order = stages.map((item, position) => ({ item, position, offset: position - focus }));
+      order.sort((a, b) => Math.abs(b.offset) - Math.abs(a.offset));
+      for (const plate of order) {
+        archivePlate(plate.item, plate.offset, plate.position <= index);
+      }
 
-      ctx.strokeStyle = returned ? "#83918480" : "#b0956880";
-      ctx.beginPath();
-      ctx.moveTo(center - 350, 149);
-      ctx.lineTo(center + 350, 149);
-      ctx.moveTo(center - 350, 643);
-      ctx.lineTo(center + 350, 643);
-      ctx.stroke();
-      text("429 限流换路", 105, 37, "#e5dbc4", 600);
-      text(item.label, 210, 37, detail, 600);
-      text(item.status, 386, 245, number, 700);
-      text(item.detail, 555, 40, "#eee9dc");
-      text("trace_id = demo-route-01", 696, 29, "#d4c6ab");
-      text("合成回放，非生产实况", 748, 28, "#c9c6b4");
+      text("429 限流换路", center, 111, 34, "#e9d1a6", 600);
+      ctx.fillStyle = "#bd986667";
+      ctx.fillRect(center - 303, 671, 606, 1.2);
+      text("trace_id = demo-route-01", center, 710, 28, "#ead8b7", 500);
+      text("合成回放，非生产实况", center, 752, 24, "#d2c2a7", 500);
 
-      if (canvas.dataset.traceStage !== item.key) {
-        canvas.dataset.traceStage = item.key;
-        canvas.setAttribute("aria-label", item.label + "，" + item.detail + "。合成回放，非生产实况。");
+      if (canvas.dataset.traceStage !== active.key) {
+        canvas.dataset.traceStage = active.key;
+        canvas.setAttribute("aria-label", active.label + "，" + active.detail + "。合成回放，非生产实况。");
       }
       videoTime.value = String(time);
     }
@@ -343,12 +466,21 @@
 
   function finishIntro(focus = false) {
     introTimeline = null;
+    manualOpening = false;
     chapter = 1;
     skip.hidden = true;
     setScene("book-open");
     markInteracted();
     syncUI();
     if (focus || document.activeElement === skip) rail[0].focus({ preventScroll: true });
+  }
+
+  function openFromIndex() {
+    manualOpening = true;
+    engine.prepareIntroClosed();
+    setScene("cover-turn");
+    engine.snapToRest();
+    engine.openCoverToChapter(1, () => finishIntro());
   }
 
   function playEntrance() {
@@ -455,6 +587,7 @@
     pending = false;
     introTimeline?.kill();
     introTimeline = null;
+    manualOpening = false;
     trace?.setPlaying(false);
     engine?.dispose();
     engine = null;
@@ -486,7 +619,7 @@
     return eligible;
   }
 
-  async function startTheater() {
+  async function startTheater(fromIndex = false) {
     if (!syncEligibility() || pending || stage.open) return;
     const token = ++serial;
     pending = true;
@@ -522,6 +655,9 @@
         goToChapter,
         enterDeepScene,
         onSurfaceMatrices: handleSurfaceMatrices,
+        onChapterRevealPhase(name) {
+          if (manualOpening) setScene(name);
+        },
         onWindowHover(active) {
           stage.classList.toggle("archive-window-hover", active && stage.dataset.scene === "book-open");
         },
@@ -534,6 +670,7 @@
       });
 
       if (skipPending) skipIntro(true);
+      else if (fromIndex) openFromIndex();
       else playEntrance();
     } catch {
       if (serial === token) {
@@ -551,7 +688,7 @@
     event.preventDefault();
     const scene = stage.dataset.scene;
     if (scene === "deep") exitDeepScene();
-    else if (scene === "loading" || introTimeline) skipIntro(true);
+    else if (scene === "loading" || introTimeline || manualOpening) skipIntro(true);
     else if (scene === "book-open") shutStage(true);
   }
 
@@ -559,7 +696,7 @@
   videoTime.addEventListener("input", () => trace.seek(Number(videoTime.value)));
 
   skip.addEventListener("click", () => skipIntro(true));
-  launch.addEventListener("click", startTheater);
+  launch.addEventListener("click", () => startTheater(true));
   replay.addEventListener("click", () => { if (!isTransitioning) playEntrance(); });
   close.addEventListener("click", () => shutStage(true));
   enter.addEventListener("click", enterDeepScene);
@@ -583,7 +720,7 @@
     if (!stage.open || event.defaultPrevented) return;
     if (event.key === "Escape") {
       handleEscape(event);
-    } else if (event.key === "Tab" && (stage.dataset.scene === "loading" || introTimeline)) {
+    } else if (event.key === "Tab" && (stage.dataset.scene === "loading" || introTimeline || manualOpening)) {
       event.preventDefault();
       skipIntro(true);
     } else if (stage.dataset.scene === "book-open") {
@@ -604,7 +741,7 @@
     get chapter() { return chapter; },
     get inDeep() { return stage.dataset.scene === "deep"; },
     get isTransitioning() { return isTransitioning; },
-    get intro() { return Boolean(introTimeline); },
+    get intro() { return Boolean(introTimeline || manualOpening); },
     get introBeat() { return stage.dataset.scene; },
     get introTime() { return introTimeline ? Number(introTimeline.time().toFixed(3)) : -1; },
     get introDuration() { return introTimeline ? Number(introTimeline.duration().toFixed(3)) : 0; },

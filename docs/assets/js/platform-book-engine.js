@@ -119,7 +119,7 @@
 
   const WINDOW_WIDTH = 1.55;
   const WINDOW_CENTER = 1.12;
-  const WINDOW_PREVIEW_DEPTH = -.105;
+  const WINDOW_PREVIEW_DEPTH = -.176;
   const FRAME_WIDTH = 2.53;
   const FRAME_HEIGHT = 2.26;
   const WINDOW_TILT = -0.49;
@@ -175,7 +175,14 @@
 
   function wrapLines(ctx, text, maxW) {
     var NO_START = /^[、。，：；！？）》」』】\.,:;!\?\)\]]/;
-    var tokens = text.match(/[A-Za-z0-9_.\-/+=]+|\s+|./g) || [];
+    const segmenter = Intl.Segmenter && new Intl.Segmenter("zh-CN",{granularity:"word"});
+    const chunks = text.match(/先理清|助手|一步步|[A-Za-z0-9_.\-/+=]+|[\u3400-\u9fff]+|\r?\n|[^\S\r\n]+|./g) || [];
+    const tokens = chunks.flatMap(chunk => {
+      if (!/^[\u3400-\u9fff]+$/.test(chunk)) return [chunk];
+      const protectedRuns = chunk.split(/(先理清|助手|一步步)/);
+      return protectedRuns.flatMap(run => /^(先理清|助手|一步步)$/.test(run)
+        ? [run] : segmenter ? Array.from(segmenter.segment(run),part => part.segment) : [run]);
+    });
     var lines = [];
     var current = "";
     for (var i = 0; i < tokens.length; i++) {
@@ -229,7 +236,7 @@
     }
   }
 
-  function createDeskTexture(THREE, maxAniso) {
+  function createDeskTexture(THREE, maxAniso, portfolio) {
     var w = 2048, h = 2048;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
@@ -237,10 +244,10 @@
     ctx.fillStyle = "#0b0a0c";
     ctx.fillRect(0, 0, w, h);
     var rg = ctx.createRadialGradient(w * 0.48, h * 0.47, 80, w * 0.5, h * 0.5, w * 0.52);
-    rg.addColorStop(0, "#241d17");
-    rg.addColorStop(0.36, "#161311");
-    rg.addColorStop(0.72, "#0c0b0c");
-    rg.addColorStop(1, "#050507");
+    rg.addColorStop(0, portfolio ? "#725649" : "#241d17");
+    rg.addColorStop(0.36, portfolio ? "#564237" : "#161311");
+    rg.addColorStop(0.72, portfolio ? "#352a26" : "#0c0b0c");
+    rg.addColorStop(1, portfolio ? "#241d1b" : "#050507");
     ctx.fillStyle = rg;
     ctx.fillRect(0, 0, w, h);
 
@@ -530,7 +537,7 @@
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
-  function createPageEdgeTexture(THREE, maxAniso) {
+  function createPageEdgeTexture(THREE, maxAniso, portfolio) {
     var w = 1536, h = 384;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
@@ -541,9 +548,29 @@
     bg.addColorStop(1, "#d8ccb5");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
-    for (var y = 0; y < h; y += 4) {
-      ctx.fillStyle = y % 8 === 0 ? "rgba(116, 98, 72, 0.22)" : "rgba(255, 252, 244, 0.42)";
-      ctx.fillRect(0, y, w, 1.5);
+    if (portfolio) {
+      let seed = 184;
+      const sample = () => {
+        seed = (1664525*seed+1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      for (let i=0;i<5200;i++) {
+        const x = sample()*w, y = sample()*h;
+        ctx.fillStyle = sample() > .48 ? "#fff9d646" : "#654d3829";
+        ctx.fillRect(x,y,1+sample()*29,.45+sample()*.9);
+      }
+      for (let y=8;y<h;y+=3+sample()*12) {
+        for (let x=-16;x<w;x+=20+sample()*75) {
+          ctx.fillStyle = sample() > .3 ? "#85694023" : "#fffbea3b";
+          const bend = 2*Math.sin(x*.012+y*.09);
+          ctx.fillRect(x,y+bend,4+sample()*85,.64+sample()*1.2);
+        }
+      }
+    } else {
+      for (let y=0;y<h;y+=4) {
+        ctx.fillStyle = y%8 === 0 ? "rgba(116, 98, 72, 0.22)" : "rgba(255, 252, 244, 0.42)";
+        ctx.fillRect(0,y,w,1.5);
+      }
     }
     /* Delicate gilded top edge trim */
     ctx.fillStyle = "rgba(216, 174, 94, 0.28)";
@@ -964,10 +991,22 @@
     return tex;
   }
 
-  function createGroundAOTexture(THREE) {
+  function createGroundAOTexture(THREE, boardContact = false) {
     var c = document.createElement("canvas");
     c.width = 1024; c.height = 1024;
     var ctx = c.getContext("2d");
+    if (boardContact) {
+      ctx.fillStyle = "#0009";
+      ctx.shadowColor = "#000";
+      ctx.shadowBlur = 62;
+      ctx.shadowOffsetY = 13;
+      ctx.beginPath();
+      ctx.roundRect(151,112,722,800,33);
+      ctx.fill();
+      const texture = new THREE.CanvasTexture(c);
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      return texture;
+    }
     var rg = ctx.createRadialGradient(512, 512, 120, 512, 512, 496);
     rg.addColorStop(0, "rgba(0, 0, 0, 0.72)");
     rg.addColorStop(0.56, "rgba(0, 0, 0, 0.42)");
@@ -1085,7 +1124,7 @@
   }
 
   /* Fine rounded cut edges of the bound signatures, following the saddle of the top sheet. */
-  function createPageBlockGeo(THREE, width, height, thickness, side) {
+  function createPageBlockGeo(THREE, width, height, thickness, side, portfolio) {
     const hw = width / 2, hh = height / 2, radius = .022;
     const perimeter = [];
     const headOrTail = sign => {
@@ -1114,11 +1153,12 @@
       distances.push(distances.at(-1) + Math.hypot(x-px, z-pz));
     }
     const profile = [[0, .012]];
-    const leaves = 19;
-    for (let i = 0; i < leaves; i++) {
-      const unevenCut = .0019 + .0009 * Math.sin(i * 2.4);
-      profile.push([(i + .22) / leaves, unevenCut], [(i + .76) / leaves, unevenCut]);
-      profile.push([(i + .96) / leaves, .0065]);
+    const leaves = portfolio ? 23 : 19;
+    for (let i=0;i<leaves;i++) {
+      const runout = portfolio ? .14*Math.sin(i*2.17) : 0;
+      const unevenCut = portfolio ? .005+.0035*Math.sin(i*1.9) : .0019+.0009*Math.sin(i*2.4);
+      profile.push([(i+.22+runout)/leaves,unevenCut],[(i+.76+runout)/leaves,unevenCut]);
+      profile.push([(i+.96)/leaves,portfolio ? unevenCut+.005 : .0065]);
     }
     profile.push([1, .002]);
 
@@ -1129,7 +1169,8 @@
         const [x,z] = perimeter[i];
         const u = side === "right" ? (x + hw) / width : (hw - x) / width;
         const crown = pageCrown(u);
-        positions.push(x * (1 - inset/hw), level * (thickness + .004 + crown), z * (1 - inset/hh));
+        const fiber = portfolio ? .0022*Math.sin(level*111+x*9.3+z*5.9) : 0;
+        positions.push(x*(1-(inset+fiber)/hw),level*(thickness+.004+crown),z*(1-(inset+fiber)/hh));
         uv.push(distances[i] / distances.at(-1), level);
       }
     }
@@ -1238,8 +1279,8 @@
     const pivot = new THREE.Group();
     const layers = [];
     const {outline,cuts} = windowStock();
-    const geometry = createCutoutWallGeo(THREE, outline, cuts, .025, .0035);
-    const edge = new THREE.MeshStandardMaterial({color:0xb59568,roughness:.82,metalness:.025});
+    const geometry = createCutoutWallGeo(THREE,outline,cuts,portfolio ? .027 : .025,portfolio ? .0045 : .0035);
+    const edge = new THREE.MeshStandardMaterial({color:portfolio ? 0xc0a680 : 0xb59568,roughness:.83,metalness:.02});
     const registerDepth = portfolio ? .038 : .074;
     const colors = [0xe9d9ba, 0xcbb793, 0xdcc5a2];
     colors.forEach(color => {
@@ -1256,23 +1297,18 @@
     gate.position.set(0, WINDOW_CENTER, portfolio ? WINDOW_PREVIEW_DEPTH : -.151);
     pivot.add(gate);
     const back = new THREE.Mesh(
-      new THREE.PlaneGeometry(WINDOW_WIDTH+.025,WINDOW_WIDTH+.025),
-      new THREE.MeshBasicMaterial({
-        color:new THREE.Color(0x0d100e).convertSRGBToLinear(),toneMapped:false,fog:false
-      })
+      portfolio ? new THREE.BoxGeometry(WINDOW_WIDTH+.054,WINDOW_WIDTH+.054,.021) : new THREE.PlaneGeometry(WINDOW_WIDTH+.025,WINDOW_WIDTH+.025),
+      portfolio
+        ? new THREE.MeshStandardMaterial({color:0x9b774f,roughness:.87})
+        : new THREE.MeshBasicMaterial({color:new THREE.Color(0x0d100e).convertSRGBToLinear(),toneMapped:false,fog:false})
     );
+    if (portfolio) back.position.z = -.018;
+    back.receiveShadow = portfolio;
     gate.add(back);
     const popupArt = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW_WIDTH+.025,WINDOW_WIDTH+.025),artMat);
     popupArt.position.z = .006;
     gate.add(popupArt);
 
-    const seal = new THREE.Mesh(
-      new THREE.PlaneGeometry(WINDOW_WIDTH+.024,WINDOW_WIDTH+.024),
-      new THREE.MeshStandardMaterial({color:0x67443a,roughness:1,envMapIntensity:.16})
-    );
-    seal.position.copy(gate.position);
-    seal.position.z += .003;
-    pivot.add(seal);
 
     const entry = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW_WIDTH,WINDOW_WIDTH),
       new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));
@@ -1283,12 +1319,11 @@
       layers.forEach((layer,i) => {
         const u = THREE.MathUtils.clamp((r-i*.14)/.70,0,1);
         const rebound = Math.sin(Math.PI * THREE.MathUtils.clamp((u-.76)/.24,0,1));
-        const fold = u*u*(3-2*u) + .038*rebound;
+        const fold = u*u*(3-2*u) + (portfolio ? .067 : .038)*rebound;
         layer.rotation.x = (FOLDED_ANGLE-pivot.rotation.x)*(1-fold);
         layer.position.set(0, .003*i*(1-fold), -registerDepth*i*fold);
       });
       gate.visible = r > .88;
-      seal.visible = r > .88 && !back.visible;
     }
     setFold(0);
     const pinCenters = cuts.slice(1).map(cut => {
@@ -1298,7 +1333,7 @@
       }
       return [(cut[0]+cut[2])/2,(cut[1]+cut[3])/2,.028];
     });
-    return {pivot,gate,back,popupArt,seal,pinCenters,hitTargets:[entry],layerCount:layers.length+1,setFold};
+    return {pivot,gate,back,popupArt,frontFrame:layers[0],pinCenters,hitTargets:[entry],layerCount:layers.length+1,setFold};
   }
 
   function buildCraftsmanParticles(THREE, gsap) {
@@ -1463,10 +1498,10 @@
     scene.fog = new THREE.FogExp2(0x060608, 0.032);
 
     var camera = new THREE.PerspectiveCamera(32, w / h, 0.1, 60);
-    var camDefaultPos = edition === "portfolio" ? { x: 0, y: 4.25, z: 6.06 } : { x: 0, y: 5.75, z: 6.15 };
-    var camDefaultTarget = edition === "portfolio" ? { x: 0, y: 0.57, z: 0.02 } : { x: 0, y: 0.24, z: -0.05 };
-    var camClosedPos = edition === "portfolio" ? { x: .32, y: 4.12, z: 4.92 } : { x: 0.06, y: 5.65, z: 6.42 };
-    var camClosedTarget = edition === "portfolio" ? { x: -.36, y: .28, z: .11 } : { x: -0.24, y: 0.54, z: -0.32 };
+    var camDefaultPos = edition === "portfolio" ? { x: 0, y: 5.21, z: 5.63 } : { x: 0, y: 5.75, z: 6.15 };
+    var camDefaultTarget = edition === "portfolio" ? { x: -.05, y: .69, z: .15 } : { x: 0, y: 0.24, z: -0.05 };
+    var camClosedPos = edition === "portfolio" ? { x: .29, y: 4.48, z: 4.77 } : { x: 0.06, y: 5.65, z: 6.42 };
+    var camClosedTarget = edition === "portfolio" ? { x: -.37, y: .29, z: .29 } : { x: -0.24, y: 0.54, z: -0.32 };
     var camState = {
       px: camClosedPos.x, py: camClosedPos.y, pz: camClosedPos.z,
       tx: camClosedTarget.x, ty: camClosedTarget.y, tz: camClosedTarget.z,
@@ -1479,7 +1514,7 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = edition === "portfolio" ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.outputEncoding = THREE.sRGBEncoding;
@@ -1499,7 +1534,7 @@
 
     var keySpot = new THREE.SpotLight(0xffda9e, 3.9, 26, Math.PI * 0.27, 0.72, 1.04);
     // The archive fixture clears the far edge of the book even when the lid is upright.
-    var defaultSpotPos = edition === "portfolio" ? new THREE.Vector3(-3.45,1.22,-.77) : new THREE.Vector3(-1.60,2.08,-1.16);
+    var defaultSpotPos = edition === "portfolio" ? new THREE.Vector3(-3.26,1.54,-.83) : new THREE.Vector3(-1.60,2.08,-1.16);
     keySpot.position.copy(defaultSpotPos);
     var defaultSpotTarget = edition === "portfolio" ? new THREE.Vector3(-.67,.28,.17) : new THREE.Vector3(.18,.22,.12);
     keySpot.target.position.copy(defaultSpotTarget);
@@ -1509,20 +1544,21 @@
     keySpot.shadow.camera.near = 0.5;
     keySpot.shadow.camera.far = 10.5;
     keySpot.shadow.bias = -0.00018;
-    keySpot.shadow.normalBias = edition === "portfolio" ? .0019 : .008;
-    keySpot.shadow.radius = edition === "portfolio" ? .5 : 1.15;
+    keySpot.shadow.normalBias = edition === "portfolio" ? .0014 : .008;
+    keySpot.shadow.radius = edition === "portfolio" ? .65 : 1.15;
     scene.add(keySpot);
     scene.add(keySpot.target);
-    const windowSpot = edition === "portfolio" ? new THREE.SpotLight(0xffdfb0,0,8,.36,.47,1.15) : null;
+    const windowSpot = edition === "portfolio" ? new THREE.SpotLight(0xffe6be,0,10,.30,.17,1.15) : null;
     if (windowSpot) {
-      windowSpot.position.set(.48,4.8,-.72);
-      windowSpot.target.position.set(1.61,.32,.48);
+      windowSpot.position.set(2.65,4.26,4.63);
+      windowSpot.target.position.set(1.40,.54,-.04);
       windowSpot.castShadow = true;
-      windowSpot.shadow.mapSize.set(1024,1024);
+      windowSpot.shadow.mapSize.set(2048,2048);
+      windowSpot.shadow.radius = .44;
       windowSpot.shadow.camera.near = 1.1;
-      windowSpot.shadow.camera.far = 6;
+      windowSpot.shadow.camera.far = 9;
       windowSpot.shadow.bias = -.00028;
-      windowSpot.shadow.normalBias = .0016;
+      windowSpot.shadow.normalBias = .0009;
       scene.add(windowSpot,windowSpot.target);
     }
 
@@ -1541,9 +1577,9 @@
     scene.add(sliceLight);
 
     /* ---------- Architectural Reading Desk & Inlaid Leather Blotter ---------- */
-    var deskGeo = new THREE.PlaneGeometry(26, 22);
+    var deskGeo = edition === "portfolio" ? new THREE.PlaneGeometry(11.4,7.0) : new THREE.PlaneGeometry(26,22);
     var deskMat = new THREE.MeshStandardMaterial({
-      map: createDeskTexture(THREE, maxAniso),
+      map: createDeskTexture(THREE,maxAniso,edition === "portfolio"),
       roughness: 0.88,
       metalness: 0.06,
       envMapIntensity: 0.45
@@ -1581,7 +1617,10 @@
     var groundAOTex = createGroundAOTexture(THREE);
     var bookAO = new THREE.Mesh(
       new THREE.PlaneGeometry(4.4, 5.1),
-      new THREE.MeshBasicMaterial({ map: groundAOTex, transparent: true, opacity: 0.62, depthWrite: false })
+      new THREE.MeshBasicMaterial({
+        map:edition === "portfolio" ? createGroundAOTexture(THREE,true) : groundAOTex,
+        transparent:true, opacity:.62, depthWrite:false
+      })
     );
     bookAO.rotation.x = -Math.PI / 2;
     bookAO.position.set(0.05, 0.005, 0.04);
@@ -1600,11 +1639,21 @@
       : buildReadingLamp(THREE, scene, keySpot);
     if (edition === "portfolio") {
       blotterBase.visible = blotterTop.visible = lampAO.visible = false;
-      desk.material.color.set(0x332722);
-      desk.material.envMapIntensity = .07;
+      desk.position.set(-1.05,-.025,.14);
+      desk.material.color.set(0xb59c86);
+      desk.material.roughness = .76;
+      desk.material.envMapIntensity = .29;
+      const tableEdge = new THREE.Mesh(
+        new THREE.BoxGeometry(11.4,.24,7),
+        new THREE.MeshStandardMaterial({color:0x32251e,roughness:.83,envMapIntensity:.21})
+      );
+      tableEdge.position.set(-1.05,-.147,.14);
+      tableEdge.receiveShadow = true;
+      scene.add(tableEdge);
+      bookAO.material.opacity = .82;
       rimLight.color.setHex(0xad967e);
-      keySpot.angle = .65;
-      keySpot.penumbra = 1;
+      keySpot.angle = .53;
+      keySpot.penumbra = .49;
     }
 
     /* ---------- Two-Layer CSS-Driven Scene & Theme Palette ---------- */
@@ -1640,7 +1689,7 @@
     /* Pre-generate closed-cover textures immediately; defer interior chapter spreads until needed */
     var coverMaps = createCoverTextures(THREE, maxAniso, edition);
     var endpaperTex = createEndpaperTexture(THREE, maxAniso, edition);
-    var pageEdgeTex = createPageEdgeTexture(THREE, maxAniso);
+    var pageEdgeTex = createPageEdgeTexture(THREE,maxAniso,edition === "portfolio");
     var leftPaperSheetTex = createLeftPaperSheetTexture(THREE, maxAniso);
     const bindingPrint = {value: edition === "portfolio" ? createBindingPrintTexture(THREE, maxAniso) : null};
     const rightPrint = {value:0};
@@ -1792,7 +1841,7 @@
     bookGroup.add(rightBlockGroup);
 
     var rightCutEdges = new THREE.Mesh(
-      createPageBlockGeo(THREE, PAGE_W, PAGE_H, BLOCK_T, "right"),
+      createPageBlockGeo(THREE, PAGE_W, PAGE_H, BLOCK_T, "right",edition === "portfolio"),
       pageEdgeMat
     );
     rightCutEdges.position.set(PAGE_W / 2 + .02, COVER_T, 0);
@@ -1816,7 +1865,7 @@
     bookGroup.add(leftBlock);
 
     var leftCutEdges = new THREE.Mesh(
-      createPageBlockGeo(THREE, PAGE_W, PAGE_H, BLOCK_T, "left"),
+      createPageBlockGeo(THREE, PAGE_W, PAGE_H, BLOCK_T, "left",edition === "portfolio"),
       pageEdgeMat
     );
     leftCutEdges.castShadow = true;
@@ -1864,6 +1913,26 @@
     endpaperFace.receiveShadow = true;
     coverPivot.add(endpaperFace);
 
+    let coverFlyleaf = null;
+    if (edition === "portfolio") {
+      const flyleafGeo = createArchedPageGeo(THREE,PAGE_W,PAGE_H,"left");
+      flyleafGeo.rotateZ(Math.PI);
+      coverFlyleaf = new THREE.Mesh(flyleafGeo,leftBlockTopMat);
+      coverFlyleaf.position.x = PAGE_W/2+.02;
+      coverFlyleaf.castShadow = coverFlyleaf.receiveShadow = true;
+      coverFlyleaf.visible = false;
+      coverPivot.add(coverFlyleaf);
+    }
+
+    function setCoverFlyleaf(angle) {
+      if (!coverFlyleaf) return;
+      const hinge = THREE.MathUtils.smoothstep(angle,.48,.995);
+      coverFlyleaf.position.y = -THREE.MathUtils.lerp(COVER_T*.55,BLOCK_T+COVER_T*.5+.004,hinge);
+      coverFlyleaf.visible = angle > .002 && angle < .997;
+      leftBlock.visible = angle >= .997;
+      leftBlock.scale.y = 1;
+    }
+
     /* Rounded brass lips follow the front board's outside corners. */
     const guardOutline = new THREE.Shape();
     guardOutline.moveTo(-.235, 0);
@@ -1893,7 +1962,7 @@
 
     /* ---------- Curved Content-Carrying Turning Leaf ---------- */
     const leafSegsX = 64, leafSegsZ = 18;
-    const leafHalfThickness = edition === "portfolio" ? .014 : .005;
+    const leafHalfThickness = edition === "portfolio" ? .021 : .005;
     var leafFrontGeo = new THREE.PlaneGeometry(PAGE_W, PAGE_H, leafSegsX, leafSegsZ);
     leafFrontGeo.rotateX(-Math.PI / 2);
     leafFrontGeo.translate(PAGE_W / 2, leafHalfThickness, 0);
@@ -1909,21 +1978,27 @@
     var leafFrontMat = new THREE.MeshStandardMaterial({ map: rightTexes[1] || null, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.24 });
     var leafBackMat = new THREE.MeshStandardMaterial({ map: leftTexes[1] || null, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.24 });
     const leafLight = { value: new THREE.Vector2(0, 0) };
+    const frontRidge = new THREE.BufferAttribute(new Float32Array(leafFrontGeo.attributes.position.count),1);
+    const backRidge = new THREE.BufferAttribute(new Float32Array(leafBackGeo.attributes.position.count),1);
+    leafFrontGeo.setAttribute("ridgeDistance",frontRidge);
+    leafBackGeo.setAttribute("ridgeDistance",backRidge);
+    const ridgePositions = new Float32Array(leafSegsZ+1);
     if (edition === "portfolio") {
       for (const material of [leafFrontMat, leafBackMat]) {
         material.onBeforeCompile = shader => {
           if (material === leafFrontMat) shadeBindingPrint(shader, bindingPrint, leafRightPrint);
           shader.uniforms.leafLight = leafLight;
-          shader.vertexShader = "varying vec2 leafPosition;\n" + shader.vertexShader.replace(
+          shader.vertexShader = "attribute float ridgeDistance;\nvarying vec2 paperRidge;\n" + shader.vertexShader.replace(
             "#include <begin_vertex>",
-            "#include <begin_vertex>\nleafPosition = vec2(position.x / " + PAGE_W.toFixed(3) +
-              ", position.z / " + PAGE_H.toFixed(3) + ");"
+            "#include <begin_vertex>\npaperRidge = vec2(ridgeDistance, position.z / " + PAGE_H.toFixed(3) + ");"
           );
-          shader.fragmentShader = "varying vec2 leafPosition;\nuniform vec2 leafLight;\n" + shader.fragmentShader.replace(
+          shader.fragmentShader = "varying vec2 paperRidge;\nuniform vec2 leafLight;\n" + shader.fragmentShader.replace(
             "#include <output_fragment>",
-            "float glintDistance = (leafPosition.x + leafPosition.y * .31 - leafLight.x) / .128;\n" +
-            "float glint = (.76 * exp(-glintDistance * glintDistance) + .24 * exp(-glintDistance * glintDistance * .23)) * leafLight.y;\n" +
-            "outgoingLight += diffuseColor.rgb * vec3(1., .69, .36) * glint;\n" +
+            "float across = paperRidge.x / .118;\n" +
+            "float along = (paperRidge.y - leafLight.x) / .255;\n" +
+            "float crest = .73*exp(-across*across) + .27*exp(-across*across*.20);\n" +
+            "float sweep = exp(-along*along) * leafLight.y;\n" +
+            "outgoingLight += diffuseColor.rgb * vec3(1., .81, .54) * crest * sweep;\n" +
             "#include <output_fragment>"
           );
         };
@@ -1953,7 +2028,7 @@
     const leafEdgePositions = new THREE.BufferAttribute(new Float32Array(rimVertices.length*18),3);
     leafEdge.setAttribute("position",leafEdgePositions);
     const edgeMesh = new THREE.Mesh(leafEdge,
-      new THREE.MeshStandardMaterial({color:0xd0b797,roughness:.78,side:THREE.DoubleSide}));
+      new THREE.MeshStandardMaterial({color:0xdac29e,roughness:.67,side:THREE.DoubleSide}));
     edgeMesh.frustumCulled = false;
     turnPivot.add(edgeMesh);
     const edgePoint = new THREE.Vector3();
@@ -1991,8 +2066,24 @@
           bp.setXY(back, x, backBase[back*3+1] + y);
         }
       }
-      fp.needsUpdate = true;
-      bp.needsUpdate = true;
+      if (edition === "portfolio") {
+        for (let row=0;row<=leafSegsZ;row++) {
+          const start = row*stride;
+          let crest = start;
+          for (let col=1;col<=leafSegsX;col++) {
+            if (fp.getY(start+col) > fp.getY(crest)) crest = start+col;
+          }
+          const ridge = fp.getX(crest);
+          ridgePositions[row] = ridge;
+          for (let col=0;col<=leafSegsX;col++) {
+            const distance = fp.getX(start+col)-ridge;
+            frontRidge.setX(start+col,distance);
+            backRidge.setX(start+leafSegsX-col,distance);
+          }
+        }
+        frontRidge.needsUpdate = backRidge.needsUpdate = true;
+      }
+      fp.needsUpdate = bp.needsUpdate = true;
       leafFrontGeo.computeVertexNormals();
       leafBackGeo.computeVertexNormals();
       updateLeafEdge(fp,bp);
@@ -2012,6 +2103,22 @@
 
     /* ---------- Layered cut-paper window on the right page ---------- */
     var artMat = new THREE.MeshBasicMaterial({map:winTexes[1] || null,toneMapped:false,fog:false});
+    const evidenceGlaze = {value:1};
+    if (edition === "portfolio") {
+      artMat.onBeforeCompile = shader => {
+        shader.uniforms.evidenceGlaze = evidenceGlaze;
+        shader.vertexShader = "varying vec2 evidencePosition;\n" + shader.vertexShader.replace(
+          "#include <begin_vertex>","#include <begin_vertex>\nevidencePosition=uv;"
+        );
+        shader.fragmentShader = "varying vec2 evidencePosition;\nuniform float evidenceGlaze;\n" + shader.fragmentShader.replace(
+          "#include <output_fragment>",
+          "vec2 wash=evidencePosition-vec2(.22,.78);\n"+
+          "float falloff=exp(-9.*dot(wash,wash))*evidenceGlaze;\n"+
+          "outgoingLight=outgoingLight*(1.+.19*falloff)+vec3(.075,.040,.015)*falloff;\n"+
+          "#include <output_fragment>"
+        );
+      };
+    }
     var papercraft = buildPapercraftSculpture(THREE, artMat, edition === "portfolio");
     var popupPivot = papercraft.pivot;
     if (edition === "platform") papercraft.popupArt.scale.y = 1/REPLAY_ASPECT;
@@ -2050,7 +2157,6 @@
     function syncHollowPortal(chIdx) {
       const hasPreview = edition === "platform" || chIdx === 2;
       papercraft.popupArt.visible = papercraft.back.visible = hasPreview;
-      papercraft.seal.visible = !hasPreview && chIdx === 1;
     }
     function chapterHasWindow(index) {
       return edition === "platform" || index === 1 || index === 2;
@@ -2099,7 +2205,8 @@
         onUpdate:() => {
           const t = rise.value;
           const main = THREE.MathUtils.smoothstep(t,0,.61);
-          const rebound = Math.sin(Math.PI * THREE.MathUtils.smoothstep(t,.61,1)) * .037;
+          const tail = THREE.MathUtils.smoothstep(t,.61,1);
+          const rebound = Math.sin(2*Math.PI*tail) * (1-tail) * .105;
           setPaperRise(main+rebound,index,t*1.42);
         }
       });
@@ -2295,7 +2402,8 @@
       setRightPrint(0,targetIdx);
       syncChapter2Media(targetIdx);
       leftBlock.visible = false;
-      leftBlock.scale.y = 0.05;
+      leftBlock.scale.y = edition === "portfolio" ? 1 : .05;
+      setCoverFlyleaf(0);
       setPaperRise(0,targetIdx);
 
       var openSpineScale = COVER_T / fullSpineH;
@@ -2310,11 +2418,11 @@
       activeTween = timeline;
       timeline.to(state, {
         t: 1,
-        duration: instant ? 0 : 1.12,
+        duration: instant ? 0 : edition === "portfolio" ? .76 : 1.12,
         ease: "none",
         onUpdate: function () {
           var t = state.t;
-          var covT = Math.min(1, t / 0.72);
+          var covT = edition === "portfolio" ? t : Math.min(1,t/.72);
           var covEase = weightedCoverCurve(covT);
           coverPivot.rotation.z = covEase * Math.PI;
           coverPivot.position.y = COVER_Y_CLOSED + (COVER_Y_OPEN - COVER_Y_CLOSED) * covEase;
@@ -2338,7 +2446,9 @@
           turnShadowMesh.position.x = (0.5 - covT) * 2.2;
           turnShadowMesh.material.opacity = Math.sin(covT * Math.PI) * 0.48;
 
-          if (covEase >= 0.72) {
+          if (edition === "portfolio") {
+            setCoverFlyleaf(covEase);
+          } else if (covEase >= 0.72) {
             leftBlock.visible = true;
             var lbProg = Math.min(1, (t - 0.50) / 0.30);
             var lbEase = 1 - Math.pow(1 - Math.max(0, lbProg), 3);
@@ -2372,7 +2482,13 @@
           }
         }
       });
-      if (!instant && edition === "portfolio") appendChapterReveal(timeline,targetIdx);
+      if (!instant && edition === "portfolio") {
+        timeline.call(() => ui.onChapterRevealPhase?.("blank-page"));
+        appendChapterReveal(timeline,targetIdx,{
+          onPrint:() => ui.onChapterRevealPhase?.("printed"),
+          onRise:() => ui.onChapterRevealPhase?.("pop-up")
+        });
+      }
     }
 
     function closeBookToCover(onDone, instant) {
@@ -2516,7 +2632,7 @@
           poseLeaf(weight,lift);
           turnWash = lift*lift;
           turnDirection = forward ? 1 : -1;
-          leafLight.value.set(forward ? 1.03 - angle * 1.08 : angle * 1.08 - .05, turnWash * 1.82);
+          leafLight.value.set((forward ? 1 : -1)*(.46-angle*.92), turnWash*2.05);
           turnDust?.sample(.15+angle*.48,.83*THREE.MathUtils.smoothstep(angle,.10,.65));
           turnShadowMesh.position.x = turnDirection*(.5-weight)*2.4;
           turnShadowMesh.material.opacity = lift*.56;
@@ -2694,6 +2810,7 @@
       const travel = THREE.MathUtils.smoothstep(t,.23,.89);
       const z = THREE.MathUtils.lerp(previewDepth,-.88,travel);
       const ratio = setReplayCrop(travel);
+      evidenceGlaze.value = 1-THREE.MathUtils.smoothstep(t,.23,.85);
       papercraft.gate.position.z = z;
       inside.position.z = z - .03;
       backingUniforms.depth.value = inside.position.z;
@@ -2768,6 +2885,7 @@
       passageAlign = 0;
       passageProgress = 0;
       papercraft.gate.position.z = previewDepth;
+      evidenceGlaze.value = 1;
       papercraft.gate.scale.setScalar(1);
       setReplayCrop(0);
       dustInk.uniforms.density.value = 0;
@@ -2866,8 +2984,9 @@
       bookGroup.rotation.y = 0;
       bookAO.scale.x = 1;
       bookAO.position.x = 0.05;
+      setCoverFlyleaf(0);
       leftBlock.visible = false;
-      leftBlock.scale.y = 0.05;
+      leftBlock.scale.y = edition === "portfolio" ? 1 : .05;
       turnPivot.visible = false;
       turnWash = turnLanding = 0;
       turnShadowMesh.material.opacity = 0;
@@ -2894,13 +3013,7 @@
       bookAO.position.x = 0.05 * (1 - covEase);
       turnShadowMesh.position.x = (0.5 - u) * 2.2;
       turnShadowMesh.material.opacity = Math.sin(u * Math.PI) * 0.50;
-      if (covEase >= 0.70) {
-        leftBlock.visible = true;
-        var lbProg = Math.min(1, (covEase - 0.70) / 0.28);
-        leftBlock.scale.y = 0.08 + 0.92 * (1 - Math.pow(1 - lbProg, 3));
-      } else {
-        leftBlock.visible = false;
-      }
+      setCoverFlyleaf(covEase);
       renderer.shadowMap.needsUpdate = true;
     }
 
@@ -2966,6 +3079,7 @@
       var openSpineScale = COVER_T / fullSpineH;
       coverPivot.rotation.z = Math.PI;
       coverPivot.position.y = COVER_Y_OPEN;
+      setCoverFlyleaf(1);
       spineGroup.scale.y = openSpineScale;
       spineGroup.position.y = COVER_T / 2;
       bookGroup.position.set(0, 0.016, 0);
@@ -3069,6 +3183,43 @@
       new THREE.Vector3(lpX1, 0.036, lpZ1)
     ];
     var leftLocalNormal = new THREE.Vector3(0, 1, 0);
+    const flyleafCorners = leftLocalCorners.map(point => new THREE.Vector3(-point.x,-point.y,point.z));
+    const flyleafNormal = new THREE.Vector3(0,-1,0);
+    const coverMaskCorners = [[0,-BOARD_H*.5],[BOARD_W,-BOARD_H*.5],[BOARD_W,BOARD_H*.5],[0,BOARD_H*.5]];
+    const frameOutline = windowStock().outline;
+    const windowOutline = [
+      [-WINDOW_WIDTH/2,WINDOW_CENTER-WINDOW_WIDTH/2],
+      [WINDOW_WIDTH/2,WINDOW_CENTER-WINDOW_WIDTH/2],
+      [WINDOW_WIDTH/2,WINDOW_CENTER+WINDOW_WIDTH/2],
+      [-WINDOW_WIDTH/2,WINDOW_CENTER+WINDOW_WIDTH/2]
+    ];
+    function projectFrameMask(width,height) {
+      const frame = papercraft.frontFrame;
+      vpMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(frame.matrixWorld);
+      return [frameOutline,windowOutline].map(points => {
+        const screen = [];
+        for (const [x,y] of points) {
+          projV.set(x,y,.020,1).applyMatrix4(vpMatrix);
+          if (projV.w <= .18) return "";
+          const px = (.5+projV.x/(2*projV.w))*width;
+          const py = (.5-projV.y/(2*projV.w))*height;
+          screen.push(px.toFixed(1)+","+py.toFixed(1));
+        }
+        return "M"+screen.join("L")+"Z";
+      }).join("");
+    }
+    function projectCoverMask(width,height) {
+      vpMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(coverPivot.matrixWorld);
+      const points = [];
+      for (const [x,z] of coverMaskCorners) {
+        projV.set(x,0,z,1).applyMatrix4(vpMatrix);
+        if (projV.w < .18) return null;
+        const px = (.5+projV.x/(2*projV.w))*width;
+        const py = (.5-projV.y/(2*projV.w))*height;
+        points.push(px.toFixed(1)+","+py.toFixed(1));
+      }
+      return points.join(" ");
+    }
     const rightLocalCorners = [
       new THREE.Vector3(-PAGE_W/2,.026,-PAGE_H/2),
       new THREE.Vector3(PAGE_W/2,.026,-PAGE_H/2),
@@ -3131,15 +3282,19 @@
       }
 
       var leftSurf = null;
-      if (!ui.inDeepScene && leftBlock.visible && leftBlock.scale.y > 0.38) {
-        leftSurf = projectQuadSurface(leftPageTop, leftLocalCorners, leftLocalNormal, cw, ch);
+      if (!ui.inDeepScene && leftBlock.visible) {
+        leftSurf = projectQuadSurface(leftPageTop,leftLocalCorners,leftLocalNormal,cw,ch);
         if (leftSurf) {
           leftSurf.chapter = staticLeftChapter;
-          leftSurf.opacity *= Math.min(1, (leftBlock.scale.y - 0.38) / 0.45);
+          if (edition === "platform") leftSurf.opacity *= Math.min(1,(leftBlock.scale.y-.38)/.45);
         }
       }
-
-      const rightSurf = !ui.inDeepScene && leftBlock.visible
+      const coverMoving = Boolean(coverFlyleaf?.visible && !ui.inDeepScene);
+      const insideInk = coverMoving
+        ? projectQuadSurface(coverFlyleaf,flyleafCorners,flyleafNormal,cw,ch)
+        : null;
+      if (insideInk) insideInk.opacity = 1;
+      const rightSurf = !ui.inDeepScene && (leftBlock.visible || coverMoving)
         ? projectQuadSurface(rightPageTop,rightLocalCorners,leftLocalNormal,cw,ch)
         : null;
       if (rightSurf) rightSurf.chapter = staticRightChapter;
@@ -3147,11 +3302,13 @@
 
       ui.onSurfaceMatrices({
         cover: coverSurf,
+        coverInner: insideInk ? {chapter:staticLeftChapter,bands:[insideInk]} : null,
         leftPage: leftSurf,
         rightPage: rightSurf,
         turnBack: leafVisible ? projectTurnInk(leafBackGeo,turnBackChapter,true,cw,ch) : null,
         turnFront: leafVisible ? projectTurnInk(leafFrontGeo,turnFrontChapter,false,cw,ch) : null,
-        leafSilhouette: leafVisible ? projectLeafSilhouette(cw,ch) : null,
+        leafSilhouette: leafVisible ? projectLeafSilhouette(cw,ch) : coverMoving ? projectCoverMask(cw,ch) : null,
+        windowSilhouette: rightSurf && popupPivot.visible && windowLift > .21 ? projectFrameMask(cw,ch) : "",
         width: cw,
         height: ch
       });
@@ -3207,8 +3364,8 @@
         archiveAim.lerp(archiveFocus,smooth(passageProgress,0,.59) * .84);
         washPower = passageWash * 1.55;
       } else if (turnPivot.visible) {
-        const foldX = THREE.MathUtils.clamp(leafLight.value.x,.05,.95);
-        archiveFocus.set(PAGE_W * foldX,Math.sin(foldX*Math.PI)*currentTurnBend,-.36+turnDirection*.23);
+        const across = THREE.MathUtils.clamp(Math.round((leafLight.value.x+.5)*leafSegsZ),0,leafSegsZ);
+        archiveFocus.set(ridgePositions[across],currentTurnBend,leafLight.value.x*PAGE_H);
         turnPivot.localToWorld(archiveFocus);
         archiveAim.lerp(archiveFocus,turnWash * .62);
         washPower = turnWash * 2.4;
@@ -3252,7 +3409,10 @@
       archiveFocus.copy(defaultSpotPos);
       archiveFocus.x += (ridingIntro ? entranceRig.spotPosOffsetX : 0)
         + (keySpot.target.position.x-defaultSpotTarget.x) * .06 + Math.sin(elapsed*.38) * .035;
-      archiveFocus.y += coverWash * .041 + passageWash * .032;
+      const closedBook = (1-opening)**2;
+      archiveFocus.x += closedBook*.18;
+      archiveFocus.y += coverWash*.041 + passageWash*.032 - closedBook*.31;
+      archiveFocus.z += closedBook*.21;
       archiveFocus.z += (ridingIntro ? entranceRig.spotPosOffsetZ : 0)
         + (keySpot.target.position.z-defaultSpotTarget.z) * .12;
       keySpot.position.lerp(archiveFocus,bodyBlend);
@@ -3311,7 +3471,7 @@
       let fov = camState.fov;
       if (edition === "portfolio") {
         // Keep both fore-edges and the dock in view, then return to the axial passage lens.
-        const framing = 1.15 * Math.max(1,1.62 / camera.aspect);
+        const framing = 1.055 * Math.max(1,1.64 / camera.aspect);
         const scale = THREE.MathUtils.lerp(framing,1,passageAlign);
         fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov * .5)) * scale));
       }
@@ -3357,7 +3517,7 @@
       keySpot.color.lerp(palette.key, blend);
       if (windowSpot) {
         const windowPower = popupPivot.visible && !journey ? THREE.MathUtils.smoothstep(windowLift,.18,.84) : 0;
-        windowSpot.intensity = windowPower * keySpot.intensity * .38;
+        windowSpot.intensity = windowPower*keySpot.intensity*.56;
         windowSpot.color.set(0xffecd3).lerp(palette.key,.43);
       }
 
@@ -3712,11 +3872,11 @@
         beam.position.y = -length*.5;
         beam.scale.y = length;
         beamUniforms.beamLength.value = length;
-        beamUniforms.power.value = intensity * (.26 + palette.haze*.25 + boost*.34);
+        beamUniforms.power.value = intensity*(.113+palette.haze*.17+boost*.17);
         beamUniforms.tone.value.set(0xf4c78f).lerp(light.color,.25);
         moteUniforms.time.value = time;
         moteUniforms.beamLength.value = length;
-        moteUniforms.power.value = intensity * Math.min(1,.86+boost*.38);
+        moteUniforms.power.value = intensity*Math.min(.78,.58+boost*.23);
         moteUniforms.tone.value.set(0xffedc9).lerp(palette.dust,.38);
       },
       resize(ratio) { moteUniforms.ratio.value = ratio; }
