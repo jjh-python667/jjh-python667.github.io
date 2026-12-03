@@ -1703,8 +1703,15 @@
     var leftTexes = {};
     var rightTexes = {};
     var winTexes = {};
+    let plainRightPaper = null;
     var ch2VideoTex = null;
-    let replayCanvasTexture = null;
+    const replayCanvasTexture = edition === "portfolio" && ui.replayCanvas
+      ? configureTex(THREE,new THREE.CanvasTexture(ui.replayCanvas),maxAniso,true)
+      : null;
+    if (replayCanvasTexture) {
+      replayCanvasTexture.minFilter = THREE.LinearFilter;
+      replayCanvasTexture.generateMipmaps = false;
+    }
     let paintedReplayFrame = -1;
     const images = {};
     function prepareChapter(ci) {
@@ -1712,13 +1719,19 @@
       const ch = activeChapters[ci];
       if (!ui.onSurfaceMatrices) leftTexes[ci] = createLeftPageTexture(THREE, ch, maxAniso, edition);
       if (edition === "portfolio") {
-        const page = createPortfolioRightTexture(THREE, ch, maxAniso, images);
-        rightTexes[ci] = page.tex;
-        for (const [,src] of PORTFOLIO_IMAGES[ci] || []) {
-          const img = new Image();
-          images[src] = img;
-          img.onload = () => { if (!disposed) page.draw(); };
-          img.src = new URL("../img/" + src, import.meta.url).href;
+        const plates = PORTFOLIO_IMAGES[ci];
+        if (plates) {
+          const page = createPortfolioRightTexture(THREE, ch, maxAniso, images);
+          rightTexes[ci] = page.tex;
+          for (const [,src] of plates) {
+            const img = new Image();
+            images[src] = img;
+            img.onload = () => { if (!disposed) page.draw(); };
+            img.src = new URL("../img/" + src, import.meta.url).href;
+          }
+        } else {
+          plainRightPaper ??= createPortfolioRightTexture(THREE, ch, maxAniso, images).tex;
+          rightTexes[ci] = plainRightPaper;
         }
         if (ci === 2 && replayImg?.naturalWidth) {
           winTexes[ci] = configureTex(THREE, new THREE.Texture(replayImg), maxAniso, true);
@@ -1728,7 +1741,7 @@
         winTexes[ci] = createWindowArtTexture(THREE, ch, replayImg, maxAniso);
       }
     }
-    if (replayImg) prepareChapter(1);
+    if (replayImg || edition === "portfolio") prepareChapter(1);
 
     /* ---------- Physical 3D Luxury Monograph Assembly ---------- */
     var PAGE_W = PAGE_WIDTH;
@@ -1976,7 +1989,7 @@
     var backBase = new Float32Array(leafBackGeo.attributes.position.array);
 
     var leafFrontMat = new THREE.MeshStandardMaterial({ map: rightTexes[1] || null, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.24 });
-    var leafBackMat = new THREE.MeshStandardMaterial({ map: leftTexes[1] || null, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.24 });
+    var leafBackMat = new THREE.MeshStandardMaterial({ map: edition === "portfolio" && ui.onSurfaceMatrices ? leftPaperSheetTex : leftTexes[1] || null, roughness: 0.90, metalness: 0.0, envMapIntensity: 0.24 });
     const leafLight = { value: new THREE.Vector2(0, 0) };
     const frontRidge = new THREE.BufferAttribute(new Float32Array(leafFrontGeo.attributes.position.count),1);
     const backRidge = new THREE.BufferAttribute(new Float32Array(leafBackGeo.attributes.position.count),1);
@@ -2102,7 +2115,7 @@
     bookGroup.add(turnShadowMesh);
 
     /* ---------- Layered cut-paper window on the right page ---------- */
-    var artMat = new THREE.MeshBasicMaterial({map:winTexes[1] || null,toneMapped:false,fog:false});
+    var artMat = new THREE.MeshBasicMaterial({map:replayCanvasTexture || winTexes[1] || null,toneMapped:false,fog:false});
     const evidenceGlaze = {value:1};
     if (edition === "portfolio") {
       artMat.onBeforeCompile = shader => {
@@ -2365,13 +2378,7 @@
       rightBlockTopMat.map = rightTexes[chIdx];
       rightBlockTopMat.needsUpdate = true;
       syncHollowPortal(chIdx);
-      if (chIdx === 2 && edition === "portfolio" && ui.replayCanvas) {
-        if (!replayCanvasTexture) {
-          replayCanvasTexture = configureTex(THREE,new THREE.CanvasTexture(ui.replayCanvas),maxAniso,true);
-          replayCanvasTexture.minFilter = THREE.LinearFilter;
-          replayCanvasTexture.generateMipmaps = false;
-        }
-        artMat.map = replayCanvasTexture;
+      if (replayCanvasTexture) {
         setReplayCrop(0);
       } else if (chIdx === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2 && ensureChapter2VideoTexture()) {
         artMat.map = ch2VideoTex;
@@ -3518,6 +3525,7 @@
       if (windowSpot) {
         const windowPower = popupPivot.visible && !journey ? THREE.MathUtils.smoothstep(windowLift,.18,.84) : 0;
         windowSpot.intensity = windowPower*keySpot.intensity*.56;
+        windowSpot.shadow.autoUpdate = windowPower > 0;
         windowSpot.color.set(0xffecd3).lerp(palette.key,.43);
       }
 
@@ -3566,7 +3574,8 @@
       bookGroup.rotation.y += (desiredYaw - bookGroup.rotation.y) * blend;
       bookGroup.position.y += (desiredLift - bookGroup.position.y) * blend;
 
-      if (ui.isTransitioning || entranceRig.active || lightWalkActive || yawDelta > 0.0006 || liftDelta > 0.0005) {
+      const bookInView = edition === "platform" || !journey || passageProgress < .84;
+      if (bookInView && (ui.isTransitioning || entranceRig.active || lightWalkActive || yawDelta > 0.0006 || liftDelta > 0.0005)) {
         renderer.shadowMap.needsUpdate = true;
       }
 
@@ -3575,7 +3584,32 @@
       emitSurfaceMatrices();
       renderer.render(scene, camera);
     }
-    rafId = requestAnimationFrame(tick);
+    if (edition === "portfolio") {
+      // Warm the first-use surfaces in the same output encoding as the live book.
+      const surfaces = [turnPivot,turnDust.cloud,coverFlyleaf,popupPivot,lockDust.cloud,
+        craftsmanSig.group,papercraft.gate,papercraft.popupArt,passage,inside];
+      const visibility = surfaces.map(surface => surface.visible);
+      const scissor = renderer.getScissor(new THREE.Vector4());
+      const scissorTest = renderer.getScissorTest();
+      surfaces.forEach(surface => { surface.visible = true; });
+      renderer.setScissor(0, 0, 1, 1);
+      renderer.setScissorTest(true);
+      renderer.shadowMap.needsUpdate = false;
+      try {
+        renderer.render(scene, camera);
+      } finally {
+        surfaces.forEach((surface,index) => { surface.visible = visibility[index]; });
+        renderer.setScissor(scissor);
+        renderer.setScissorTest(scissorTest);
+        renderer.shadowMap.needsUpdate = true;
+      }
+    }
+    function setRendering(active) {
+      cancelAnimationFrame(rafId);
+      rafId = active ? requestAnimationFrame(tick) : 0;
+      if (active) previousFrame = performance.now();
+    }
+    setRendering(true);
 
     function resize() {
       if (disposed || stageShell.hidden) return;
@@ -3653,9 +3687,10 @@
         return { yaw: orbitYaw, pitch: orbitPitch };
       },
       resize: resize,
+      setRendering,
       dispose: function () {
         disposed = true;
-        cancelAnimationFrame(rafId);
+        setRendering(false);
         sizeObserver.disconnect();
         activeTween?.kill();
         if (craftsmanSig) craftsmanSig.dispose();

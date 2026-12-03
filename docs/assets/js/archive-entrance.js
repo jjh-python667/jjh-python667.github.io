@@ -237,6 +237,8 @@
     let last = 0;
     let raf = 0;
     let frame = 0;
+    let drawnStage = -1;
+    let drawnFocus;
 
     const serif = '"Noto Serif SC", "Songti SC", SimSun, serif';
     const grain = document.createElement("canvas");
@@ -356,13 +358,18 @@
     }
 
     function draw() {
-      frame++;
+      videoTime.value = String(time);
       let index = stages.findIndex(item => time < item.until);
       if (index < 0) index = stages.length - 1;
       const active = stages[index];
       const elapsed = index ? time - stages[index - 1].until : 0;
       const sweep = Math.min(1, elapsed / 0.54);
       const focus = index === 0 ? 0 : index - 1 + sweep * sweep * (3 - 2 * sweep);
+      // The playhead can advance without repainting and re-uploading a held plate.
+      if (index === drawnStage && focus === drawnFocus) return;
+      drawnStage = index;
+      drawnFocus = focus;
+      frame++;
 
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -383,7 +390,6 @@
         canvas.dataset.traceStage = active.key;
         canvas.setAttribute("aria-label", active.label + "，" + active.detail + "。合成回放，非生产实况。");
       }
-      videoTime.value = String(time);
     }
 
     function step(now) {
@@ -582,15 +588,20 @@
     });
   }
 
-  function shutStage(focus = false) {
+  function shutStage(focus = false, keepRenderer = false) {
     serial++;
     pending = false;
     introTimeline?.kill();
     introTimeline = null;
     manualOpening = false;
     trace?.setPlaying(false);
-    engine?.dispose();
-    engine = null;
+    if (keepRenderer && engine) {
+      engine.setRendering(false);
+      engine.prepareIntroClosed();
+    } else {
+      engine?.dispose();
+      engine = null;
+    }
     chapter = 0;
     queuedChapter = null;
     growthExpanded = false;
@@ -614,7 +625,7 @@
   function syncEligibility() {
     const eligible = permitted();
     launch.hidden = !eligible;
-    if (!eligible && stage.open) shutStage();
+    if (!eligible && (stage.open || engine)) shutStage();
     if (!eligible) delete root.dataset.archiveLoading;
     return eligible;
   }
@@ -632,6 +643,14 @@
       stage.showModal();
       root.classList.add("archive-active");
       delete root.dataset.archiveLoading;
+
+      if (engine) {
+        trace.seek(0);
+        engine.setRendering(true);
+        if (fromIndex) openFromIndex();
+        else playEntrance();
+        return;
+      }
 
       const poster = new Image();
       poster.src = document.querySelector(".platform-preview-video").poster;
@@ -689,7 +708,7 @@
     const scene = stage.dataset.scene;
     if (scene === "deep") exitDeepScene();
     else if (scene === "loading" || introTimeline || manualOpening) skipIntro(true);
-    else if (scene === "book-open") shutStage(true);
+    else if (scene === "book-open") shutStage(true,true);
   }
 
   videoToggle.addEventListener("click", () => trace.setPlaying(!trace.playing));
@@ -698,7 +717,7 @@
   skip.addEventListener("click", () => skipIntro(true));
   launch.addEventListener("click", () => startTheater(true));
   replay.addEventListener("click", () => { if (!isTransitioning) playEntrance(); });
-  close.addEventListener("click", () => shutStage(true));
+  close.addEventListener("click", () => shutStage(true,true));
   enter.addEventListener("click", enterDeepScene);
   deepClose.addEventListener("click", exitDeepScene);
   olderGrowth.addEventListener("click", () => {
@@ -732,7 +751,7 @@
     }
   });
 
-  window.addEventListener("pagehide", () => { if (stage.open) shutStage(); });
+  window.addEventListener("pagehide", () => { if (stage.open || engine) shutStage(); });
   document.addEventListener("jjh:motionchange", syncEligibility);
   desktop.addEventListener("change", syncEligibility);
   reduced.addEventListener("change", syncEligibility);
