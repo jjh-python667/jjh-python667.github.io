@@ -8,7 +8,9 @@
   <script>
     // Reserve the book's first paint only when this visitor can use the stage.
     try {
-      if (matchMedia("(min-width:860px) and (prefers-reduced-motion:no-preference)").matches &&
+      if (["jjh-python667.github.io", "localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+          (location.pathname === "/" || location.pathname === "/index.html") &&
+          matchMedia("(min-width:860px) and (prefers-reduced-motion:no-preference)").matches &&
           (!location.hash || location.hash === "#main") &&
           localStorage.getItem("jjh-motion") !== "off") {
         const probe = document.createElement("canvas");
@@ -37,7 +39,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-2e34d4201732.css">
+  <link rel="stylesheet" href="/assets/css/site-eab293c133a1.css">
 
 
 
@@ -111,7 +113,7 @@
           <div class="hero-actions">
             <a class="btn btn-primary" href="#works">浏览精选作品</a>
             <a class="btn btn-secondary" href="projects/jjh-builds-platform.html">主项目 · JJH Builds 案例</a>
-            <button type="button" class="btn btn-ghost" id="archive-launch" hidden>重播开场</button>
+            <button type="button" class="btn btn-ghost" id="archive-launch" hidden>打开作品集书</button>
           </div>
           <p class="platform-latest" data-latest-delivery><time datetime="2026-12-01">2026-12-01</time> <a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/4">JJH Builds 改进手机回放</a></p>
         </div>
@@ -371,6 +373,7 @@
       <mask id="archive-leaf-mask" x="0" y="0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
         <rect fill="white"></rect>
         <polygon fill="black"></polygon>
+        <path id="archive-window-mask" fill="black" fill-rule="evenodd"></path>
       </mask>
     </defs>
   </svg>
@@ -421,7 +424,7 @@
   </section>
 </dialog>
 <script src="/assets/js/vendor-gsap-9d9e0d0b8a88.js" defer></script>
-<script src="/assets/js/portfolio-d5762a5e0242.js" defer></script>
+<script src="/assets/js/portfolio-f9db431f4438.js" defer></script>
 
 
 

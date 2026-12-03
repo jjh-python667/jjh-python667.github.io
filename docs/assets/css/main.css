@@ -2581,6 +2581,18 @@ html.theme-animating .algorithm-note pre {
 [data-scene="lamp-on"] { --scene-key: var(--kindle); --key-power: 4.85; --haze: .245; --rim-power: .62; --hero-scene-glow: .22; }
 [data-scene="book-open"] { --scene-key: var(--archive-paper); --key-power: 3.15; --haze: .085; --rim-power: .36; --hero-scene-glow: .15; }
 [data-scene="deep"] { --scene-key: var(--lamp-rim); --key-power: 1.85; --haze: .045; --rim-power: 1.25; --hero-scene-glow: .08; }
+
+#archive-stage[data-scene] {
+  --scene-key: var(--lamp-key);
+  --gallery-black: #17120f;
+  --key-power: 4.42;
+  --haze: .09;
+  --rim-power: .38;
+}
+#archive-stage[data-scene="entrance"] { --gallery-black: #080706; --key-power: .08; }
+#archive-stage[data-scene="lamp-on"] { --key-power: 4.97; --haze: .135; }
+#archive-stage[data-scene="book-open"] { --key-power: 4.35; }
+
 @media (prefers-reduced-motion:no-preference) {
   @view-transition { navigation: auto; }
   ::view-transition-old(root) { animation-duration: 240ms; }

@@ -8,7 +8,9 @@
   <script>
     // Reserve the book's first paint only when this visitor can use the stage.
     try {
-      if (matchMedia("(min-width:860px) and (prefers-reduced-motion:no-preference)").matches &&
+      if (["jjh-python667.github.io", "localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+          (location.pathname === "/" || location.pathname === "/index.html") &&
+          matchMedia("(min-width:860px) and (prefers-reduced-motion:no-preference)").matches &&
           (!location.hash || location.hash === "#main") &&
           localStorage.getItem("jjh-motion") !== "off") {
         const probe = document.createElement("canvas");
@@ -111,7 +113,7 @@
           <div class="hero-actions">
             <a class="btn btn-primary" href="#works">浏览精选作品</a>
             <a class="btn btn-secondary" href="projects/jjh-builds-platform.html">主项目 · JJH Builds 案例</a>
-            <button type="button" class="btn btn-ghost" id="archive-launch" hidden>重播开场</button>
+            <button type="button" class="btn btn-ghost" id="archive-launch" hidden>打开作品集书</button>
           </div>
           <p class="platform-latest" data-latest-delivery></p>
         </div>
@@ -387,6 +389,7 @@
       <mask id="archive-leaf-mask" x="0" y="0" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
         <rect fill="white"></rect>
         <polygon fill="black"></polygon>
+        <path id="archive-window-mask" fill="black" fill-rule="evenodd"></path>
       </mask>
     </defs>
   </svg>
