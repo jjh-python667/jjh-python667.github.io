@@ -14,11 +14,17 @@
           (!location.hash || location.hash === "#main") &&
           localStorage.getItem("jjh-motion") !== "off") {
         const probe = document.createElement("canvas");
-        const gl = probe.getContext("webgl2") || probe.getContext("webgl");
+        const options = { antialias: true, stencil: true, powerPreference: "high-performance" };
+        const gl = probe.getContext("webgl2", options) || probe.getContext("webgl", options);
         if (gl) {
-          document.documentElement.dataset.archiveLoading = "true";
-          gl.getExtension("WEBGL_lose_context")?.loseContext();
-          setTimeout(() => { delete document.documentElement.dataset.archiveLoading; }, 7500);
+          const root = document.documentElement;
+          root.archiveContext = gl;
+          root.dataset.archiveLoading = "true";
+          setTimeout(() => {
+            root.archiveContext?.getExtension("WEBGL_lose_context")?.loseContext();
+            delete root.archiveContext;
+            delete root.dataset.archiveLoading;
+          }, 7500);
         }
       }
     } catch {}
@@ -424,7 +430,7 @@
   </section>
 </dialog>
 <script src="/assets/js/vendor-gsap-9d9e0d0b8a88.js" defer></script>
-<script src="/assets/js/portfolio-c41b1eb339d2.js" defer></script>
+<script src="/assets/js/portfolio-263f670c87df.js" defer></script>
 
 
 

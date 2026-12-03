@@ -34,6 +34,7 @@
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
   const sheetWidth = 820;
   const sheetHeight = 1060;
+  const inkBleed = 3.25;
 
   let engine = null;
   let chapters = [];
@@ -46,7 +47,6 @@
   let queuedChapter = null;
   let introTimeline = null;
   let manualOpening = false;
-  let skipPending = false;
   let isTransitioning = false;
   let growthExpanded = false;
   let renderedChapter = -1;
@@ -54,7 +54,6 @@
   let coverSheetVisible = false;
   let pageOverlayVisible = false;
   let turnSheetVisible = false;
-  let coverInkBands = 0;
   let lastInteraction = performance.now();
   const inkStyle = new WeakMap();
 
@@ -63,7 +62,7 @@
   }
 
   // The four projected corners define the homography for this sheet or strip.
-  function projectInk(element, surface, width = sheetWidth) {
+  function projectInk(element, surface, width = sheetWidth, bleed = 0) {
     if (!surface?.pts || surface.opacity <= 0.015) {
       element.hidden = true;
       return false;
@@ -92,7 +91,10 @@
       return false;
     }
 
-    const matrix = [a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, x0, y0, 0, 1];
+    // Shift source coordinates before the homography, so expanded edges still
+    // share the unexpanded strips' page coordinates.
+    const matrix = [a, d, 0, g, b, e, 0, h, 0, 0, 1, 0,
+      x0 - a * bleed, y0 - d * bleed, 0, 1 - g * bleed];
     const transform = "matrix3d(" + matrix.join(",") + ")";
     const opacity = Math.min(1, surface.opacity).toFixed(3);
     const prior = inkStyle.get(element);
@@ -142,6 +144,53 @@
         entry.foot ? '<footer class="sheet-foot">' + escapeHtml(entry.foot) + "</footer>" : "");
   }
 
+  function paintMovingInk(chapter, side) {
+    const sheet = document.createElement("div");
+    sheet.className = side === "left" ? "archive-page-sheet" : "archive-plate-sheet";
+    sheet.style.visibility = "hidden";
+    sheet.innerHTML = side === "left" ? renderPage(chapter) : renderPlate(chapter);
+    stage.appendChild(sheet);
+    const canvas = document.createElement("canvas");
+    const density = 3;
+    canvas.width = sheetWidth * density;
+    canvas.height = sheetHeight * density;
+    const ctx = canvas.getContext("2d");
+    ctx.scale(density, density);
+    const bounds = sheet.getBoundingClientRect();
+    const range = document.createRange();
+    const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+    try {
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const style = getComputedStyle(node.parentElement);
+        ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        ctx.fillStyle = style.color;
+        const ascent = ctx.measureText("卷").fontBoundingBoxAscent;
+        let offset = 0;
+        for (const character of node.textContent) {
+          range.setStart(node, offset);
+          offset += character.length;
+          range.setEnd(node, offset);
+          if (!character.trim()) continue;
+          const box = range.getBoundingClientRect();
+          ctx.fillText(character, box.left - bounds.left, box.top - bounds.top + ascent);
+        }
+      }
+      for (const rule of sheet.querySelectorAll(".sheet-title, .sheet-row, .sheet-foot, .plate-imprint, .plate-growth li")) {
+        const style = getComputedStyle(rule);
+        const box = rule.getBoundingClientRect();
+        const top = parseFloat(style.borderTopWidth);
+        const bottom = parseFloat(style.borderBottomWidth);
+        ctx.fillStyle = style.borderTopColor;
+        if (top) ctx.fillRect(box.left - bounds.left, box.top - bounds.top, box.width, top);
+        ctx.fillStyle = style.borderBottomColor;
+        if (bottom) ctx.fillRect(box.left - bounds.left, box.bottom - bounds.top - bottom, box.width, bottom);
+      }
+    } finally {
+      sheet.remove();
+    }
+    return canvas;
+  }
+
   function renderPlate(index) {
     const caption = (title, top) => `<p class="plate-caption" style="top:${top}%">${escapeHtml(title)}</p>`;
     const imprint = title => '<div class="plate-imprint"><p>' + title +
@@ -186,10 +235,11 @@
       band.className = "archive-ink-band";
       band.style.contain = "paint";
       band.style.willChange = "transform";
-      // A subpixel overlap keeps adjoining raster clips from opening a white seam.
-      band.style.width = (width + (index < count - 1 ? .65 : 0)) + "px";
+      const left = index === 0 ? 0 : inkBleed;
+      const right = index === count - 1 ? 0 : inkBleed;
+      band.style.width = (width + left + right) + "px";
       const slice = ink.cloneNode(true);
-      slice.style.left = -index * width + "px";
+      slice.style.left = (left - index * width) + "px";
       band.append(slice);
       fragment.append(band);
     }
@@ -204,7 +254,7 @@
     const width = sheetWidth / count;
     let visible = false;
     surface.bands.forEach((quad, index) => {
-      if (projectInk(container.children[index], quad, width)) visible = true;
+      if (projectInk(container.children[index], quad, width, index === 0 ? 0 : inkBleed)) visible = true;
     });
     return visible;
   }
@@ -479,8 +529,8 @@
   }
 
   function skipIntro(focus = false) {
-    if (!engine) {
-      skipPending = true;
+    if (!engine || stage.dataset.scene === "loading") {
+      shutStage(focus);
       return;
     }
     introTimeline?.kill();
@@ -502,7 +552,6 @@
   }
 
   function openFromIndex() {
-    prepareTurnBands(turnSheet, 1, coverInkBands, "left");
     manualOpening = true;
     engine.prepareIntroClosed();
     setScene("cover-turn");
@@ -510,20 +559,19 @@
     engine.openCoverToChapter(1, () => finishIntro());
   }
 
-  function playEntrance() {
-    prepareTurnBands(turnSheet, 1, coverInkBands, "left");
+  function playEntrance(warmed = false) {
     introTimeline?.kill();
     chapter = 0;
     skip.hidden = false;
-    setScene("entrance");
+    setScene(warmed ? "lamp-on" : "entrance");
     syncUI();
-    engine.prepareIntroClosed();
+    if (!warmed) engine.prepareIntroClosed();
 
     const rig = {
-      active: true, spotMultiplier: 0, spotOffsetX: 0, spotOffsetZ: 0,
+      active: true, spotMultiplier: warmed ? .72 : 0, spotOffsetX: 0, spotOffsetZ: 0,
       spotPosOffsetX: 0, spotPosOffsetZ: 0, slicePower: 0, beamBoost: 0,
       sliceX: -2.9, sliceY: 1.28, sliceZ: 1.28,
-      bookYaw: 0, bookLift: 0, exposure: 0.02, ambientScale: 0
+      bookYaw: 0, bookLift: 0, exposure: warmed ? .85 : .02, ambientScale: warmed ? .7 : 0
     };
     const pose = engine.getRestPose();
     const book = { cover: 0 };
@@ -624,6 +672,9 @@
       engine?.dispose();
       engine = null;
     }
+    const context = root.archiveContext;
+    delete root.archiveContext;
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
     chapter = 0;
     queuedChapter = null;
     growthExpanded = false;
@@ -633,7 +684,6 @@
     renderedPlateChapter = -1;
     handleSurfaceMatrices({ cover: null, leftPage: null, turnBack: null });
     isTransitioning = false;
-    skipPending = false;
     deep.hidden = true;
     setScene("closed");
     stage.close();
@@ -682,15 +732,17 @@
       if (serial !== token) return;
 
       chapters = module.PORTFOLIO_CHAPTERS;
-      coverInkBands = module.COVER_INK_BANDS;
       growth = readGrowth();
       trace ??= createTraceReplay(traceCanvas);
       trace.seek(0);
-      prepareTurnBands(turnSheet, 1, module.COVER_INK_BANDS, "left");
+      const context = root.archiveContext;
+      delete root.archiveContext;
       engine = module.createBook(THREE, poster, {
         edition: "portfolio",
         stageShell: stage,
         webglHost: host,
+        context: context && !context.isContextLost() ? context : undefined,
+        paintMovingInk,
         replayCanvas: traceCanvas,
         setReplayPlaying: trace.setPlaying,
         get replayFrame() { return trace.frame; },
@@ -713,9 +765,11 @@
         set isTransitioning(active) { isTransitioning = active; }
       });
 
-      if (skipPending) skipIntro(true);
-      else if (fromIndex) openFromIndex();
-      else playEntrance();
+      await engine.warmOpening();
+      if (serial !== token) return;
+      engine.setRendering(true);
+      if (fromIndex) openFromIndex();
+      else playEntrance(true);
     } catch {
       if (serial === token) {
         available = false;
@@ -740,6 +794,12 @@
   videoTime.addEventListener("input", () => trace.seek(Number(videoTime.value)));
 
   skip.addEventListener("click", () => skipIntro(true));
+  host.addEventListener("webglcontextlost", () => {
+    if (!engine) return;
+    available = false;
+    launch.hidden = true;
+    shutStage();
+  }, true);
   launch.addEventListener("click", () => startTheater(true));
   replay.addEventListener("click", () => { if (!isTransitioning) playEntrance(); });
   close.addEventListener("click", () => shutStage(true,true));
