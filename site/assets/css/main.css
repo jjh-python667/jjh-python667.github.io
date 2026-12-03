@@ -410,6 +410,7 @@ button:focus-visible,
     border-radius: 16px;
     box-shadow: var(--shadow);
   }
+  .portfolio-home .site-header .site-nav { top: 100%; }
   .site-header .site-nav.is-open { display: block; }
   .site-header .site-nav ul { flex-direction: column; gap: 0; }
   .site-header .site-nav li + li { border-top: 1px solid var(--border); }
