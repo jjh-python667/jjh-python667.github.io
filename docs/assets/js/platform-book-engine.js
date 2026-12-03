@@ -844,46 +844,31 @@
     return configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, false);
   }
 
-  // Blocker distance scales the kernel. A hole in a sheet close to the page stays a small
-  // opening; the tall frame's shadow edge, farther from the page, gets the wide penumbra.
+  // Two lobes. The tight disk keeps 工 holes as openings. The wide disk feathers the long frame edge.
   const DENSE_PENUMBRA_PCF = (() => {
     const golden = Math.PI * (3 - Math.sqrt(5));
-    const search = [];
-    for (let i = 0; i < 8; i++) {
-      const radius = Math.sqrt((i + 0.5) / 8);
-      const theta = i * golden;
-      const x = (radius * Math.cos(theta)).toFixed(5);
-      const y = (radius * Math.sin(theta)).toFixed(5);
-      search.push(`\t\t\tfloat bd${i} = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + vec2( ${x} * cs - ${y} * sn, ${x} * sn + ${y} * cs ) * seek ) );
-\t\t\tif ( bd${i} < shadowCoord.z - 0.0015 ) { blockerSum += bd${i}; blockerCount += 1.0; }`);
-    }
-    const count = 24;
-    const taps = [];
-    for (let i = 0; i < count; i++) {
-      const radius = Math.sqrt((i + 0.5) / count);
-      const theta = i * golden * 1.618;
-      const x = (radius * Math.cos(theta)).toFixed(5);
-      const y = (radius * Math.sin(theta)).toFixed(5);
-      taps.push(`\t\t\tshadow += texture2DCompare( shadowMap, shadowCoord.xy + vec2( ${x} * cs - ${y} * sn, ${x} * sn + ${y} * cs ) * reach, shadowCoord.z );`);
-    }
+    const lobe = (count, name, reachName) => {
+      const lines = [`\t\t\tfloat ${name} = 0.0;`];
+      for (let i = 0; i < count; i++) {
+        const radius = Math.sqrt((i + 0.5) / count);
+        const theta = i * golden;
+        const x = (radius * Math.cos(theta)).toFixed(5);
+        const y = (radius * Math.sin(theta)).toFixed(5);
+        lines.push(`\t\t\t${name} += texture2DCompare( shadowMap, shadowCoord.xy + vec2( ${x} * cs - ${y} * sn, ${x} * sn + ${y} * cs ) * ${reachName}, shadowCoord.z );`);
+      }
+      lines.push(`\t\t\t${name} *= ${(1 / count).toFixed(8)};`);
+      return lines.join("\n");
+    };
     return `#if defined( SHADOWMAP_TYPE_PCF )
 \t\t\tvec2 texelSize = vec2( 1.0 ) / shadowMapSize;
 \t\t\tfloat spin = fract( sin( dot( shadowCoord.xy , vec2( 23.14069, 91.29188 ) ) ) * 43758.5453 ) * 6.2831853;
 \t\t\tfloat cs = cos( spin );
 \t\t\tfloat sn = sin( spin );
-\t\t\tvec2 seek = shadowRadius * 2.1 * texelSize;
-\t\t\tfloat blockerSum = 0.0;
-\t\t\tfloat blockerCount = 0.0;
-${search.join("\n")}
-\t\t\tfloat penScale = 0.28;
-\t\t\tif ( blockerCount > 0.5 ) {
-\t\t\t\tfloat gap = max( 0.0, shadowCoord.z - blockerSum / blockerCount );
-\t\t\t\tpenScale = clamp( 0.16 + gap * 14.0, 0.16, 0.92 );
-\t\t\t}
-\t\t\tvec2 reach = shadowRadius * penScale * texelSize;
-\t\t\tshadow = 0.0;
-${taps.join("\n")}
-\t\t\tshadow *= ${(1 / count).toFixed(8)};
+\t\t\tvec2 tightReach = shadowRadius * 0.38 * texelSize;
+\t\t\tvec2 wideReach = shadowRadius * 3.4 * texelSize;
+${lobe(16, "shadowTight", "tightReach")}
+${lobe(12, "shadowWide", "wideReach")}
+\t\t\tshadow = shadowTight * 0.78 + shadowWide * 0.22;
 \t\t#elif defined( SHADOWMAP_TYPE_PCF_SOFT )`;
   })();
   const PCF_BLOCK = /#if defined\( SHADOWMAP_TYPE_PCF \)\n\t\t\tvec2 texelSize = vec2\( 1\.0 \) \/ shadowMapSize;[\s\S]*?#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)/;
@@ -1807,7 +1792,7 @@ ${taps.join("\n")}
     addJamb(0.7);
     const table = addWall(1.28, 0.05, 2.35, 0, -0.4, -1.55, lacquer);
     table.castShadow = false;
-    table.receiveShadow = false;
+    table.receiveShadow = true;
     const sill = addWall(1.52, 0.04, 0.22, 0, -0.5, -0.28, sillMat);
     sill.castShadow = true;
     sill.receiveShadow = false;
@@ -1858,7 +1843,7 @@ ${taps.join("\n")}
     const shaft = new THREE.Mesh(
       new THREE.PlaneGeometry(0.85, 2.1),
       new THREE.MeshBasicMaterial({
-        color: 0xffe0b0, transparent: true, opacity: 0.055,
+        color: 0xffe0b0, transparent: true, opacity: 0.09,
         depthWrite: false, side: THREE.DoubleSide
       })
     );
@@ -2036,14 +2021,14 @@ ${taps.join("\n")}
       const shadowCamera = patternLight.shadow.camera;
       shadowCamera.near = 0.4;
       shadowCamera.far = 6.5;
-      shadowCamera.left = -1.72;
-      shadowCamera.right = 1.72;
-      shadowCamera.top = 1.72;
-      shadowCamera.bottom = -1.72;
+      shadowCamera.left = -2.15;
+      shadowCamera.right = 2.15;
+      shadowCamera.top = 2.15;
+      shadowCamera.bottom = -2.15;
       patternLight.shadow.mapSize.set(2048, 2048);
       patternLight.shadow.bias = -0.00004;
       patternLight.shadow.normalBias = 0.0008;
-      patternLight.shadow.radius = 7;
+      patternLight.shadow.radius = 8;
       scene.add(patternLight, patternLight.target);
     }
 
@@ -2256,19 +2241,19 @@ ${taps.join("\n")}
       const crackPixels = crackCtx.createImageData(48, 512);
       for (let y = 0; y < 512; y++) {
         const v = 1 - y / 511;
-        const crack = v < 0.07 ? 0.97 : 0.86 * Math.exp(-((v - 0.05) * 2.35) * ((v - 0.05) * 2.35));
-        const tail = Math.exp(-v * v * 1.55);
-        let alpha = Math.max(crack * (v < 0.16 ? 1 : 0.15), 0.72 * tail);
-        if (v > 0.82) alpha *= (1 - v) / 0.18;
-        const grain = ((y * 29) & 255) / 255;
-        alpha *= 0.9 + grain * 0.1;
+        const crack = v < 0.14 ? 0.98 : 0.9 * Math.exp(-v * v * 0.72);
+        const fiber = 0.82 + 0.18 * Math.sin(y * 0.37) * Math.sin(y * 0.11);
+        const speckle = ((Math.imul(y, 196613) ^ 0x9e3779b9) >>> 0) % 255 / 255;
+        let alpha = crack * fiber * (0.86 + speckle * 0.2);
+        if (v > 0.94) alpha *= (1 - v) / 0.06;
         const a = Math.max(0, Math.min(255, Math.round(alpha * 255)));
         for (let x = 0; x < 48; x++) {
+          const streak = ((x * 13 + y * 3) & 7) === 0 ? 0.84 : 1;
           const offset = (y * 48 + x) * 4;
-          crackPixels.data[offset] = 5;
-          crackPixels.data[offset + 1] = 3;
+          crackPixels.data[offset] = 6;
+          crackPixels.data[offset + 1] = 4;
           crackPixels.data[offset + 2] = 2;
-          crackPixels.data[offset + 3] = a;
+          crackPixels.data[offset + 3] = Math.round(a * streak);
         }
       }
       crackCtx.putImageData(crackPixels, 0, 0);
@@ -2277,11 +2262,11 @@ ${taps.join("\n")}
       crackMap.minFilter = THREE.LinearFilter;
       crackMap.magFilter = THREE.LinearFilter;
       const contactCrack = new THREE.Mesh(
-        new THREE.PlaneGeometry(5.4, 2.6),
+        new THREE.PlaneGeometry(5.8, 4.8),
         new THREE.MeshBasicMaterial({ map: crackMap, transparent: true, depthWrite: false })
       );
       contactCrack.rotation.x = -Math.PI / 2;
-      contactCrack.position.set(PAGE_W / 2 + 0.02, -0.046, PAGE_H / 2 + 1.22);
+      contactCrack.position.set(PAGE_W / 2 + 0.02, -0.046, PAGE_H / 2 + 2.28);
       contactCrack.renderOrder = 2;
       bookGroup.add(contactCrack);
     }
@@ -2399,8 +2384,17 @@ ${taps.join("\n")}
       bumpMap: paperTooth,
       bumpScale: paperTooth ? 0.004 : 0
     });
+    const interiorGround = { value: 0 };
     if (bindingPrint.value) {
-      rightBlockTopMat.onBeforeCompile = shader => shadeBindingPrint(shader, bindingPrint, rightPrint);
+      rightBlockTopMat.onBeforeCompile = shader => {
+        shadeBindingPrint(shader, bindingPrint, rightPrint);
+        if (edition !== "portfolio") return;
+        shader.uniforms.interiorGround = interiorGround;
+        shader.fragmentShader = "uniform float interiorGround;\n" + shader.fragmentShader.replace(
+          "#include <output_fragment>",
+          "outgoingLight = mix(outgoingLight, outgoingLight * vec3(.55,.46,.36) + vec3(.06,.04,.025), interiorGround);\n#include <output_fragment>"
+        );
+      };
     }
     if (edition === "portfolio") {
       useDensePenumbra(THREE, rightBlockTopMat);
@@ -2476,7 +2470,7 @@ ${taps.join("\n")}
 
     let coverFlyleaf = null;
     if (edition === "portfolio") {
-      const segsX = 96, segsZ = 40;
+      const segsX = 144, segsZ = 56;
       const flyleafGeo = new THREE.PlaneGeometry(BOARD_W, BOARD_H, segsX, segsZ);
       flyleafGeo.rotateX(-Math.PI / 2);
       flyleafGeo.translate(BOARD_W / 2, 0, 0);
@@ -4264,6 +4258,14 @@ ${taps.join("\n")}
         paintedReplayFrame = ui.replayFrame;
       }
       if (evidenceStage?.group.visible) evidenceStage.pose(ui.getReplayTime?.() ?? 0);
+      if (edition === "portfolio" && rightPageTop) {
+        const inside = ui.currentChapter === 2 && windowLift > 0.82
+          ? THREE.MathUtils.smoothstep(passageProgress, 0.16, 0.68)
+          : 0;
+        if (ui.currentChapter === 2 && windowLift > 0.82) setRightPrint(1 - inside, 2);
+        rightPageTop.receiveShadow = inside < 0.42;
+        interiorGround.value = inside;
+      }
 
       /* Optional platform-book video */
       if (ui.currentChapter === 2 && ui.replayVideo && ui.replayVideo.readyState >= 2) {
