@@ -54,7 +54,9 @@
   let coverSheetVisible = false;
   let pageOverlayVisible = false;
   let turnSheetVisible = false;
+  let coverInkBands = 0;
   let lastInteraction = performance.now();
+  const inkStyle = new WeakMap();
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -91,8 +93,12 @@
     }
 
     const matrix = [a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, x0, y0, 0, 1];
-    element.style.transform = "matrix3d(" + matrix.join(",") + ")";
-    element.style.opacity = Math.min(1, surface.opacity).toFixed(3);
+    const transform = "matrix3d(" + matrix.join(",") + ")";
+    const opacity = Math.min(1, surface.opacity).toFixed(3);
+    const prior = inkStyle.get(element);
+    if (prior?.transform !== transform) element.style.transform = transform;
+    if (prior?.opacity !== opacity) element.style.opacity = opacity;
+    if (prior?.transform !== transform || prior?.opacity !== opacity) inkStyle.set(element, {transform, opacity});
     element.hidden = false;
     return true;
   }
@@ -164,26 +170,38 @@
     }
   }
 
-  function renderTurnBands(container, surface, side) {
-    container.hidden = !surface?.bands.length;
-    if (container.hidden) return false;
-    const width = sheetWidth / surface.bands.length;
-    const key = surface.chapter + ":" + growthExpanded;
-    if (container.dataset.inkChapter !== key || container.children.length !== surface.bands.length) {
-      container.dataset.inkChapter = key;
-      const markup = side === "left" ? renderPage(surface.chapter) : renderPlate(surface.chapter);
-      container.replaceChildren(...surface.bands.map((_, index) => {
-        const band = document.createElement("div");
-        band.className = "archive-ink-band";
-        band.style.width = width + "px";
-        const ink = document.createElement("div");
-        ink.className = side === "left" ? "archive-page-sheet" : "archive-plate-sheet";
-        ink.style.left = -index * width + "px";
-        ink.innerHTML = markup;
-        band.append(ink);
-        return band;
-      }));
+  function prepareTurnBands(container, chapter, count, side) {
+    const key = chapter + ":" + growthExpanded;
+    if (container.dataset.inkChapter === key && container.children.length === count) return;
+    container.dataset.inkChapter = key;
+    const width = sheetWidth / count;
+    const ink = document.createElement("div");
+    ink.className = side === "left" ? "archive-page-sheet" : "archive-plate-sheet";
+    // The strip's projected normal determines visibility, so its nested ink can paint flat.
+    ink.style.backfaceVisibility = "visible";
+    ink.innerHTML = side === "left" ? renderPage(chapter) : renderPlate(chapter);
+    const fragment = document.createDocumentFragment();
+    for (let index = 0; index < count; index++) {
+      const band = document.createElement("div");
+      band.className = "archive-ink-band";
+      band.style.contain = "paint";
+      band.style.willChange = "transform";
+      // A subpixel overlap keeps adjoining raster clips from opening a white seam.
+      band.style.width = (width + (index < count - 1 ? .65 : 0)) + "px";
+      const slice = ink.cloneNode(true);
+      slice.style.left = -index * width + "px";
+      band.append(slice);
+      fragment.append(band);
     }
+    container.replaceChildren(fragment);
+  }
+
+  function renderTurnBands(container, surface, side) {
+    const count = surface?.bands.length ?? 0;
+    container.hidden = count === 0;
+    if (!count) return false;
+    prepareTurnBands(container, surface.chapter, count, side);
+    const width = sheetWidth / count;
     let visible = false;
     surface.bands.forEach((quad, index) => {
       if (projectInk(container.children[index], quad, width)) visible = true;
@@ -209,12 +227,13 @@
     const occluded = Boolean(leafSilhouette || windowSilhouette);
     pageInk.toggleAttribute("data-leaf-occludes", occluded);
     if (occluded) {
-      depthMask.setAttribute("width", payload.width);
-      depthMask.setAttribute("height", payload.height);
-      maskBackground.setAttribute("width", payload.width);
-      maskBackground.setAttribute("height", payload.height);
-      maskLeaf.setAttribute("points", leafSilhouette || "");
-      maskWindow.setAttribute("d", windowSilhouette || "");
+      const width = String(payload.width), height = String(payload.height);
+      for (const node of [depthMask, maskBackground]) {
+        if (node.getAttribute("width") !== width) node.setAttribute("width", width);
+        if (node.getAttribute("height") !== height) node.setAttribute("height", height);
+      }
+      if (maskLeaf.getAttribute("points") !== (leafSilhouette || "")) maskLeaf.setAttribute("points", leafSilhouette || "");
+      if (maskWindow.getAttribute("d") !== (windowSilhouette || "")) maskWindow.setAttribute("d", windowSilhouette || "");
     }
     const backVisible = renderTurnBands(turnSheet, payload.turnBack ?? payload.coverInner, "left");
     const frontVisible = renderTurnBands(turnPlate, payload.turnFront, "right");
@@ -483,6 +502,7 @@
   }
 
   function openFromIndex() {
+    prepareTurnBands(turnSheet, 1, coverInkBands, "left");
     manualOpening = true;
     engine.prepareIntroClosed();
     setScene("cover-turn");
@@ -491,6 +511,7 @@
   }
 
   function playEntrance() {
+    prepareTurnBands(turnSheet, 1, coverInkBands, "left");
     introTimeline?.kill();
     chapter = 0;
     skip.hidden = false;
@@ -661,9 +682,11 @@
       if (serial !== token) return;
 
       chapters = module.PORTFOLIO_CHAPTERS;
+      coverInkBands = module.COVER_INK_BANDS;
       growth = readGrowth();
       trace ??= createTraceReplay(traceCanvas);
       trace.seek(0);
+      prepareTurnBands(turnSheet, 1, module.COVER_INK_BANDS, "left");
       engine = module.createBook(THREE, poster, {
         edition: "portfolio",
         stageShell: stage,
