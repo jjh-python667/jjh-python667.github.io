@@ -1062,11 +1062,11 @@
     c.width = 1024; c.height = 1024;
     var ctx = c.getContext("2d");
     if (boardContact) {
-      const shade = ctx.createRadialGradient(512, 548, 40, 512, 520, 490);
-      shade.addColorStop(0, "rgba(0,0,0,0.46)");
-      shade.addColorStop(0.34, "rgba(0,0,0,0.28)");
-      shade.addColorStop(0.62, "rgba(0,0,0,0.12)");
-      shade.addColorStop(0.84, "rgba(0,0,0,0.04)");
+      const shade = ctx.createRadialGradient(512, 548, 70, 512, 530, 620);
+      shade.addColorStop(0, "rgba(0,0,0,0.40)");
+      shade.addColorStop(0.28, "rgba(0,0,0,0.22)");
+      shade.addColorStop(0.55, "rgba(0,0,0,0.09)");
+      shade.addColorStop(0.82, "rgba(0,0,0,0.03)");
       shade.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = shade;
       ctx.fillRect(0, 0, 1024, 1024);
@@ -1799,7 +1799,7 @@
       patternLight.shadow.mapSize.set(2048, 2048);
       patternLight.shadow.bias = -0.00003;
       patternLight.shadow.normalBias = 0;
-      patternLight.shadow.radius = 6;
+      patternLight.shadow.radius = 26;
       scene.add(patternLight, patternLight.target);
     }
 
@@ -2190,7 +2190,7 @@
 
     let coverFlyleaf = null;
     if (edition === "portfolio") {
-      const segsX = 64, segsZ = 32;
+      const segsX = 96, segsZ = 40;
       const flyleafGeo = new THREE.PlaneGeometry(BOARD_W, BOARD_H, segsX, segsZ);
       flyleafGeo.rotateX(-Math.PI / 2);
       flyleafGeo.translate(BOARD_W / 2, 0, 0);
@@ -2226,21 +2226,21 @@
       const flyStride = segsX + 1;
       coverFlyleaf.userData.bend = travel => {
         const t = THREE.MathUtils.clamp(travel, 0, 1);
-        const amount = Math.sin(t * Math.PI) * 0.2;
-        flyLight.value.set(0, amount * 6.2);
+        const amount = Math.sin(t * Math.PI) * 0.62;
+        flyLight.value.set(0, amount * 3.1);
         const pos = flyleafGeo.attributes.position;
-        const crestU = THREE.MathUtils.lerp(0.84, 0.18, t);
-        const sigma = 0.32;
+        const crestU = THREE.MathUtils.lerp(0.9, 0.12, t);
+        const sigma = 0.132;
         const ridgeRow = new Float32Array(segsZ + 1);
         for (let col = 0; col <= segsX; col++) {
           const u = col / segsX;
           const d = (u - crestU) / sigma;
           const bell = Math.exp(-d * d);
           const curl = amount * bell;
-          const x = BOARD_W * u - amount * 0.06 * bell * Math.tanh(d);
+          const x = BOARD_W * u - amount * 0.16 * bell * Math.tanh(d);
           for (let row = 0; row <= segsZ; row++) {
             const index = row * flyStride + col;
-            const twist = curl * 0.01 * flyBase[index * 3 + 2] / BOARD_H;
+            const twist = curl * 0.02 * flyBase[index * 3 + 2] / BOARD_H;
             pos.setXY(index, x, flyBase[index * 3 + 1] - curl - twist);
           }
         }
@@ -3534,7 +3534,7 @@
     var camDir = new THREE.Vector3();
     var vpMatrix = new THREE.Matrix4();
 
-    function projectQuadSurface(mesh, localCorners, localNormalVec, cw, ch) {
+    function projectQuadSurface(mesh, localCorners, localNormalVec, cw, ch, minArea = 40) {
       vpMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       var screenPts = [];
       for (var i = 0; i < 4; i++) {
@@ -3560,7 +3560,7 @@
       /* Screen-space front-facing area check */
       var cross = (screenPts[1][0] - screenPts[0][0]) * (screenPts[2][1] - screenPts[0][1]) -
                   (screenPts[1][1] - screenPts[0][1]) * (screenPts[2][0] - screenPts[0][0]);
-      if (cross <= 40) return null;
+      if (cross <= minArea) return null;
 
       /* Quick viewport visibility bounds check */
       var minX = Math.min(screenPts[0][0], screenPts[1][0], screenPts[2][0], screenPts[3][0]);
@@ -3685,7 +3685,7 @@
       const vertices = coverFlyleaf.geometry.attributes.position;
       const bands = [];
       const bottom = segsZ * (segsX + 1);
-      const bandCount = segsX / 2;
+      const bandCount = segsX;
       const insetX = (BOARD_W - PAGE_W) / 2;
       const insetZ = (BOARD_H - PAGE_H) / 2;
       const u0 = (insetX + 0.16) / BOARD_W;
@@ -3711,7 +3711,7 @@
         }
         turnLocalNormal.subVectors(turnLocalCorners[2], turnLocalCorners[0])
           .cross(worldNormal.subVectors(turnLocalCorners[1], turnLocalCorners[0])).normalize();
-        bands.push(projectQuadSurface(coverFlyleaf, turnLocalCorners, turnLocalNormal, width, height));
+        bands.push(projectQuadSurface(coverFlyleaf, turnLocalCorners, turnLocalNormal, width, height, 6));
       }
       return { chapter: staticLeftChapter, bands };
     }
@@ -3852,23 +3852,11 @@
         orbitOffsetVec.y = Math.max(1.2, orbitOffsetVec.y + orbitPitch * 4.2);
       }
 
-      let camX = camState.tx + orbitOffsetVec.x + swayX + hoverParallaxX;
-      let camY = camState.ty + orbitOffsetVec.y + swayY + hoverParallaxY;
-      let camZ = camState.tz + orbitOffsetVec.z;
-      let lookX = camState.tx, lookY = camState.ty, lookZ = camState.tz;
-      const coverAngle = coverPivot.rotation.z / Math.PI;
-      const coverFacing = edition === "portfolio" && coverFlyleaf?.visible
-        ? THREE.MathUtils.smoothstep(coverAngle, 0.4, 0.58) * (1 - THREE.MathUtils.smoothstep(coverAngle, 0.82, 0.97))
-        : 0;
-      if (coverFacing > 0) {
-        camX = THREE.MathUtils.lerp(camX, 0.04, coverFacing);
-        camY = THREE.MathUtils.lerp(camY, 8.4, coverFacing);
-        camZ = THREE.MathUtils.lerp(camZ, 1.35, coverFacing);
-        lookX = THREE.MathUtils.lerp(lookX, -0.15, coverFacing);
-        lookY = THREE.MathUtils.lerp(lookY, 0.35, coverFacing);
-        lookZ = THREE.MathUtils.lerp(lookZ, 0.02, coverFacing);
-      }
-      camera.position.set(camX, camY, camZ);
+      camera.position.set(
+        camState.tx + orbitOffsetVec.x + swayX + hoverParallaxX,
+        camState.ty + orbitOffsetVec.y + swayY + hoverParallaxY,
+        camState.tz + orbitOffsetVec.z
+      );
       let fov = camState.fov;
       if (edition === "portfolio") {
         const fit = Math.max(1, 1.38 / camera.aspect);
@@ -3878,9 +3866,8 @@
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }
-      camera.up.copy(cameraUp);
-      if (passageAlign > 0) camera.up.lerp(portalUp, passageAlign);
-      camera.lookAt(lookX, lookY, lookZ);
+      camera.up.copy(cameraUp).lerp(portalUp, passageAlign);
+      camera.lookAt(camState.tx, camState.ty, camState.tz);
       camera.updateMatrixWorld();
 
       if (inside.visible && edition === "portfolio") {
