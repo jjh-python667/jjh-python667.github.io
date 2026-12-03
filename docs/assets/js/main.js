@@ -31,110 +31,84 @@
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) feedbackAnimations.forEach(function (animation) { animation.finish(); });
   });
-  /* ---------- nav (R6: inert + focus trap when open) ---------- */
+  /* ---------- Narrow-screen navigation ---------- */
   var toggle = document.querySelector(".nav-toggle");
   var nav = document.getElementById("site-nav");
-  var lastNavFocus = null;
-  function navFocusables() {
-    if (!nav) return [];
-    return Array.prototype.slice.call(
-      nav.querySelectorAll('a, button, [tabindex]:not([tabindex="-1"])')
-    ).filter(function (el) {
-      return !el.hasAttribute("disabled") && el.offsetParent !== null;
-    });
-  }
-  function setNavOpen(open) {
-    if (!toggle || !nav) return;
+  var navHeader = toggle && toggle.closest(".site-header");
+  var desktopNav = window.matchMedia("(min-width: 860px)");
+  var navBackdrop;
+  var navIcon;
+  var closedNavIcon;
+
+  function setNavOpen(open, restoreFocus) {
+    if (!navHeader || !nav || !navBackdrop) return;
+    open = open && !desktopNav.matches;
     nav.classList.toggle("is-open", open);
-    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    navHeader.classList.toggle("has-open-nav", open);
+    document.documentElement.classList.toggle("nav-open", open);
+    navBackdrop.hidden = !open;
+    nav.toggleAttribute("inert", !open && !desktopNav.matches);
+    toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "关闭导航" : "打开导航");
+    if (navIcon) navIcon.textContent = open ? "×" : closedNavIcon;
     if (open) {
-      lastNavFocus = document.activeElement;
-      if ("inert" in HTMLElement.prototype) {
-        /* only mark siblings inert if supported — keep header tools usable */
-      }
-      nav.removeAttribute("inert");
-      var items = navFocusables();
-      if (items[0]) items[0].focus();
-      if (matchMedia("(max-width: 859px)").matches) {
-        motionFeedback(nav, [{ opacity: 0, transform: "translateY(-12px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 360 });
-        items.forEach(function (item, index) {
-          motionFeedback(item, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 300, delay: Math.min(index, 4) * 35 });
-        });
-      }
-    } else {
-      stopFeedback(nav);
-      nav.querySelectorAll("a").forEach(stopFeedback);
-      if (window.matchMedia("(max-width: 859px)").matches) {
-        nav.setAttribute("inert", "");
-      } else {
-        nav.removeAttribute("inert");
-      }
-      /* R10 P0-2: never leave body/main inert or cmdk veil after nav close */
-      if (document.body.hasAttribute("inert")) {
-        document.body.removeAttribute("inert");
-      }
-      var mainEl = document.querySelector("main");
-      if (mainEl && mainEl.hasAttribute("inert")) {
-        mainEl.removeAttribute("inert");
-      }
-      document.body.classList.remove("cmdk-open");
-      if (lastNavFocus && typeof lastNavFocus.focus === "function") {
-        lastNavFocus.focus();
-      } else {
-        toggle.focus();
-      }
+      var first = nav.querySelector("a[href]");
+      if (first) first.focus({ preventScroll: true });
+    } else if (restoreFocus && !desktopNav.matches) {
+      toggle.focus({ preventScroll: true });
     }
   }
-  if (toggle && nav) {
-    if (window.matchMedia("(max-width: 859px)").matches) {
-      nav.setAttribute("inert", "");
-    }
+
+  if (navHeader && nav) {
+    navIcon = toggle.querySelector('[aria-hidden="true"]');
+    closedNavIcon = navIcon && navIcon.textContent;
+    navBackdrop = document.createElement("div");
+    navBackdrop.className = "nav-backdrop";
+    navBackdrop.setAttribute("aria-hidden", "true");
+    navBackdrop.hidden = true;
+    navHeader.after(navBackdrop);
+
+    setNavOpen(false);
     toggle.addEventListener("click", function () {
-      setNavOpen(!nav.classList.contains("is-open"));
+      setNavOpen(!nav.classList.contains("is-open"), true);
     });
-    nav.querySelectorAll("a").forEach(function (link) {
-      link.addEventListener("click", function () {
-        if (window.matchMedia("(max-width: 859px)").matches) {
-          setNavOpen(false);
-          var target = document.getElementById((link.hash || "").slice(1));
-          if (target) {
-            target.setAttribute("tabindex", "-1");
-            target.focus({ preventScroll: true });
-          }
-        }
-      });
+    navBackdrop.addEventListener("click", function () { setNavOpen(false, true); });
+    nav.addEventListener("click", function (event) {
+      var link = event.target.closest("a[href]");
+      if (!link || !nav.classList.contains("is-open")) return;
+      setNavOpen(false, true);
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+          link.pathname !== location.pathname || !link.hash) return;
+      var target = document.getElementById(link.hash.slice(1));
+      if (target) {
+        target.setAttribute("tabindex", "-1");
+        target.focus({ preventScroll: true });
+      }
     });
-    document.addEventListener("keydown", function (e) {
+    document.addEventListener("keydown", function (event) {
       if (!nav.classList.contains("is-open")) return;
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setNavOpen(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setNavOpen(false, true);
         return;
       }
-      if (e.key !== "Tab") return;
-      var items = navFocusables();
-      if (!items.length) return;
+      if (event.key !== "Tab") return;
+      var items = Array.from(navHeader.querySelectorAll("a[href], button:not(:disabled)"))
+        .filter(function (item) { return item.getClientRects().length > 0; });
       var first = items[0];
       var last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
+      if (!first) return;
+      var focused = document.activeElement;
+      var outside = !navHeader.contains(focused);
+      if ((event.shiftKey && focused === first) || (!event.shiftKey && focused === last) || outside) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus({ preventScroll: true });
       }
     });
-    window.matchMedia("(max-width: 859px)").addEventListener("change", function (mq) {
-      if (!mq.matches) {
-        nav.classList.remove("is-open");
-        nav.removeAttribute("inert");
-        toggle.setAttribute("aria-expanded", "false");
-        toggle.setAttribute("aria-label", "打开导航");
-      } else if (!nav.classList.contains("is-open")) {
-        nav.setAttribute("inert", "");
-      }
+    desktopNav.addEventListener("change", function () {
+      setNavOpen(false, nav.contains(document.activeElement));
     });
+    window.addEventListener("pagehide", function () { setNavOpen(false); });
   }
 
   document.querySelectorAll("img[data-fallback]").forEach(function (img) {
@@ -826,11 +800,11 @@
   }
   function openCmdk() {
     if (!backdrop || !dialog) return;
-    var navToggle = document.querySelector(".nav-toggle");
-    if (navToggle && navToggle.getAttribute("aria-expanded") === "true") {
-      navToggle.click();
-    }
     cmdkReturnFocus = document.activeElement;
+    if (nav && nav.classList.contains("is-open")) {
+      if (nav.contains(cmdkReturnFocus)) cmdkReturnFocus = toggle;
+      setNavOpen(false);
+    }
     backdrop.hidden = false;
     backdrop.classList.add("is-open");
     backdrop.removeAttribute("hidden");

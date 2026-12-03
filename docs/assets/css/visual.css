@@ -168,7 +168,6 @@ body::after { background: none; }
   .flow-panel { padding: 15px; }
   .section { padding-block: 32px; }
   .about { padding-block: 24px 32px; }
-  .site-nav { left: 12px; right: 12px; top: calc(var(--nav-h) + 6px); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow); }
 }
 @media (max-width: 359px) {
   .wrap, .workbench-mobile { width: calc(100% - 32px); }

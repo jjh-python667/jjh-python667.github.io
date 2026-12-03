@@ -1,5 +1,33 @@
 @media(max-width:640px){.motion-toggle.motion-toggle-header{font-size:0;white-space:nowrap;min-width:40px;max-width:40px;padding:0;gap:0}.motion-toggle.motion-toggle-header::before{font-size:12px}}
 
+/* Keep project anchors and focused controls clear of the sticky header. */
+html:has(main.detail-page[data-detail-root]) {
+  scroll-padding-block-start: calc(var(--nav-h) + 24px);
+}
+body:has(> main.detail-page[data-detail-root]) > .site-header.is-scrolled {
+  background: var(--bg-elevated);
+}
+main.detail-page[data-detail-root] :focus-visible {
+  scroll-margin-block-start: 8px;
+}
+
+.detail-page .gameplay-preview {
+  display: grid;
+  gap: clamp(16px, 3vw, 32px);
+  align-items: start;
+}
+.gameplay-preview .detail-shot { min-width: 0; margin: 0; }
+.gameplay-preview .detail-shot img { object-fit: contain; object-position: center; }
+.gameplay-preview .detail-shot figcaption {
+  padding: .7rem 1rem;
+  border-top: 0;
+  border-bottom: 1px solid var(--border);
+  font-size: .9rem;
+}
+@media (min-width: 860px) {
+  .detail-page .gameplay-preview { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+}
+
 /* Calmer type and even project cards. Themes, motion, and controls stay as they are. */
 .portfolio-home .hero-shell .hero { padding-block: 64px 52px; }
 .portfolio-home .hero-copy h1 {

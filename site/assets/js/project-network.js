@@ -1,7 +1,9 @@
 (function () {
   "use strict";
   var host = document.getElementById("network-canvas-host");
-  if (!host) return;
+  var stage = document.getElementById("network-stage");
+  if (!host || !stage) return;
+  var page = stage.closest(".network-page");
 
   var haloLayer = document.getElementById("network-halo-layer");
   var labelLayer = document.getElementById("network-label-layer");
@@ -21,8 +23,10 @@
 
   var loadedScripts = {};
   var graphData = null;
+  var graphLoad = null;
   var activeInstance = null;
-  var activeMode = "static";
+  var activeMode = null;
+  var renderVersion = 0;
   var selectedNodeId = "jjh-builds";
   var userFocusedId = null;
   var hoveredNodeId = null;
@@ -58,10 +62,12 @@
     }
   }
 
-  var webglSupported = hasWebGL();
+  var webglSupported;
 
   function canUse3D() {
-    return desktopMQ.matches && webglSupported && !isReducedMotion();
+    if (!desktopMQ.matches || isReducedMotion()) return false;
+    if (webglSupported === undefined) webglSupported = hasWebGL();
+    return webglSupported;
   }
 
   function resolveHref(href) {
@@ -301,6 +307,7 @@
   }
 
   function destroyActive() {
+    renderVersion += 1;
     clearOrbitTimers();
     layoutFrozen = false;
     if (cleanup3DListeners) {
@@ -324,7 +331,7 @@
       btn3d.disabled = !allow3d;
       btn3d.setAttribute("aria-pressed", String(activeMode === "3d"));
       if (!allow3d) {
-        btn3d.title = !webglSupported ? "当前浏览器不支持 WebGL" : isReducedMotion() ? "已开启减少动态效果，自动使用平面图并关闭光点" : "窄屏默认使用平面关系图";
+        btn3d.title = isReducedMotion() ? "已开启减少动态效果" : "当前浏览器无法打开 3D 视图";
       } else {
         btn3d.title = "切换到可旋转的 3D 项目关系图";
       }
@@ -581,12 +588,13 @@
     }
     destroyActive();
     activeMode = "3d";
+    var version = renderVersion;
     syncModeButtons();
-    if (statusEl) statusEl.textContent = "正在按需加载 3D 关系图（3d-force-graph@1.80.3）…";
+    if (statusEl) statusEl.textContent = "正在打开 3D 关系图…";
 
     loadVendorScript("../assets/vendor/3d-force-graph-1.80.3.min.js", "ForceGraph3D")
       .then(function (ForceGraph3D) {
-        if (activeMode !== "3d") return;
+        if (version !== renderVersion) return;
         var data = cloneSeededGraphData(false);
         var w = host.clientWidth || 720;
         var h = host.clientHeight || 580;
@@ -644,7 +652,7 @@
                 setAutoOrbit(true);
               }, 780);
             }
-            if (statusEl) statusEl.textContent = "当前模式：3D 项目关系图（布局已定格无抖动 · 阻尼慢速公转 · 悬停或点击点亮邻居）";
+            if (statusEl) statusEl.textContent = "3D 关系图已就绪。点击项目查看关联。";
           })
           .onNodeHover(function (node) {
             hoveredNodeId = node ? node.id : null;
@@ -746,23 +754,25 @@
           }
         };
 
-        if (statusEl) statusEl.textContent = "正在排布一次 3D 节点位置并平滑收束…";
-        if (hintEl) hintEl.textContent = "左键拖动旋转 · 滚轮缩放 · 交互暂停慢转并在 1.75 秒后恢复 · 点空白恢复全景";
+        if (statusEl) statusEl.textContent = "正在排布项目关系…";
+        if (hintEl) hintEl.textContent = "拖动旋转 · 滚轮缩放 · 点空白恢复全景";
       })
       .catch(function () {
-        render2D();
+        if (version === renderVersion) render2D();
       });
   }
 
   function render2D() {
+    if (!desktopMQ.matches || !graphData) return;
     destroyActive();
     activeMode = "2d";
+    var version = renderVersion;
     syncModeButtons();
-    if (statusEl) statusEl.textContent = "正在加载 2D 平面关系图（force-graph@1.52.1）…";
+    if (statusEl) statusEl.textContent = "正在打开平面关系图…";
 
     loadVendorScript("../assets/vendor/force-graph-1.52.1.min.js", "ForceGraph")
       .then(function (ForceGraph) {
-        if (activeMode !== "2d") return;
+        if (version !== renderVersion) return;
         var data = cloneSeededGraphData(true);
         var w = host.clientWidth || 720;
         var h = host.clientHeight || 520;
@@ -918,8 +928,8 @@
         }, 60);
         if (statusEl) {
           statusEl.textContent = reduced
-            ? "当前模式：2D 静止关系图（已关闭光点与动效，所有节点名称与关系仍完整可读）"
-            : "当前模式：2D 平面关系图（未加载 3D 脚本，悬停或点击节点点亮邻居）";
+            ? "平面关系图 · 已减少动效"
+            : "平面关系图已就绪。点击项目查看关联。";
         }
         if (hintEl) {
           hintEl.textContent = reduced
@@ -928,11 +938,12 @@
         }
       })
       .catch(function () {
-        renderStaticSvg();
+        if (version === renderVersion) renderStaticSvg();
       });
   }
 
   function renderStaticSvg() {
+    if (!desktopMQ.matches || !graphData) return;
     destroyActive();
     activeMode = "static";
     syncModeButtons();
@@ -1078,7 +1089,7 @@
     });
 
     host.appendChild(svg);
-    if (statusEl) statusEl.textContent = "当前模式：静止关系图（零动效、零光点，所有节点名称与邻居关系完整可读）";
+    if (statusEl) statusEl.textContent = "静止关系图 · 支持键盘选择项目";
     if (hintEl) hintEl.textContent = "点击或按回车聚焦节点点亮邻居 · 下方列表含全部节点与边";
   }
 
@@ -1104,18 +1115,14 @@
   if (btnStatic) btnStatic.addEventListener("click", renderStaticSvg);
   if (btnReset) btnReset.addEventListener("click", clearFocus);
 
-  function handleMotionOrViewportChange() {
+  function handleMotionChange() {
+    if (!activeMode) return;
     syncModeButtons();
-    if (isReducedMotion()) {
-      if (activeMode === "3d") render2D();
-      else if (activeMode === "2d") render2D();
-    } else if (!desktopMQ.matches && activeMode === "3d") {
-      render2D();
-    }
+    if (activeMode === "2d" || (activeMode === "3d" && isReducedMotion())) render2D();
   }
-  document.addEventListener("jjh:motionchange", handleMotionOrViewportChange);
-  reducedMQ.addEventListener("change", handleMotionOrViewportChange);
-  desktopMQ.addEventListener("change", handleMotionOrViewportChange);
+  document.addEventListener("jjh:motionchange", handleMotionChange);
+  reducedMQ.addEventListener("change", handleMotionChange);
+  desktopMQ.addEventListener("change", syncViewport);
 
   window.addEventListener("resize", function () {
     if (!activeInstance) return;
@@ -1123,19 +1130,40 @@
     if (typeof activeInstance.height === "function") activeInstance.height(host.clientHeight || 520);
   }, { passive: true });
 
-  fetch("../data/project-network.json")
-    .then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    })
-    .then(function (data) {
-      graphData = data;
-      updateInspector("jjh-builds");
-      hydrateSemanticFocusButtons();
-      syncModeButtons();
-      startDefaultMode();
-    })
-    .catch(function () {
-      if (statusEl) statusEl.textContent = "图数据读取失败，请直接阅读下方的文字关系列表。";
-    });
+  function syncViewport() {
+    var showGraph = desktopMQ.matches && Boolean(graphData);
+    stage.hidden = !showGraph;
+    page.classList.toggle("has-graph", showGraph);
+
+    if (!desktopMQ.matches) {
+      if (activeMode) {
+        activeMode = null;
+        destroyActive();
+      }
+      return;
+    }
+    if (showGraph) {
+      if (!activeMode) startDefaultMode();
+      return;
+    }
+    if (!graphLoad) {
+      graphLoad = fetch("../data/project-network.json")
+        .then(function (response) {
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return response.json();
+        })
+        .then(function (data) {
+          graphData = data;
+          updateInspector("jjh-builds");
+          hydrateSemanticFocusButtons();
+          syncViewport();
+        })
+        .finally(function () { graphLoad = null; })
+        .catch(function () {
+          // The server-rendered list remains available if the graph data fails to load.
+        });
+    }
+  }
+
+  syncViewport();
 })();
