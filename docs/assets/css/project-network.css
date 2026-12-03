@@ -427,6 +427,9 @@
 }
 
 /* Always-available semantic relationship list */
+#network-stage[hidden] {
+  display: none;
+}
 .network-list-section {
   margin-top: clamp(32px, 5vw, 56px);
   padding-top: clamp(24px, 4vw, 40px);
@@ -476,6 +479,7 @@
   font-size: 0.87rem;
 }
 .network-focus-trigger {
+  display: none;
   margin-left: 8px;
   border: 1px solid var(--border);
   background: var(--bg-elevated);
@@ -485,6 +489,40 @@
   font: inherit;
   font-size: 0.78rem;
   cursor: pointer;
+}
+
+.network-scope-note {
+  margin: 14px 0 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+.network-scope-note a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (min-width: 860px) {
+  .network-page.has-graph .network-focus-trigger {
+    display: inline-block;
+  }
+}
+
+@media not all and (min-width: 860px) {
+  .network-page #network-stage {
+    display: none;
+  }
+  .network-page .network-list-section {
+    margin-top: 0;
+    padding-top: 20px;
+  }
+  .network-list-intro {
+    margin-bottom: 16px;
+  }
+  .network-semantic-nodes li,
+  .network-semantic-edges li {
+    padding: 13px 0;
+  }
 }
 
 @media (max-width: 900px) {

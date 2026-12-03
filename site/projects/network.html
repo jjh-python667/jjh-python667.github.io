@@ -6,18 +6,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>(function(){try{var k='jjh-theme',t=localStorage.getItem(k);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){}})();</script>
   <title>项目网络 · 工匠的 GitHub 工坊</title>
-  <meta name="description" content="按真实关系整理工匠的公开项目、入口与 JJH Builds 平台里的判断模块：支持桌面 3D 聚焦、平面 2D / 静止图降级与可键盘阅读的文字关系列表。">
+  <meta name="description" content="按组成、公开入口和共同主题查阅工匠的项目及 JJH Builds 平台里的判断模块。">
   <link rel="canonical" href="https://jjh-python667.github.io/projects/network.html">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="工匠的 GitHub 工坊">
   <meta property="og:title" content="项目网络 · 工匠的 GitHub 工坊">
-  <meta property="og:description" content="按真实关系整理工匠的公开项目、入口与 JJH Builds 平台里的判断模块，不编造技术依赖。">
+  <meta property="og:description" content="按组成、公开入口和共同主题查阅工匠的项目及 JJH Builds 平台里的判断模块。">
   <meta property="og:url" content="https://jjh-python667.github.io/projects/network.html">
   <meta property="og:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="项目网络 · 工匠的 GitHub 工坊">
-  <meta name="twitter:description" content="按真实关系整理工匠的公开项目、入口与 JJH Builds 平台里的判断模块，不编造技术依赖。">
+  <meta name="twitter:description" content="按组成、公开入口和共同主题查阅工匠的项目及 JJH Builds 平台里的判断模块。">
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
@@ -89,10 +89,10 @@
     <header class="network-hero">
       <p class="crumb"><a href="../index.html">首页</a> / <a href="../index.html#works">作品</a> / 项目网络</p>
       <h1>项目网络</h1>
-      <p class="detail-value">这张关系图按真实关系串起公开项目、入口与 <strong>JJH Builds</strong> 平台里的判断模块：外观看似连线网络，拓扑完全以实际组成或主题关系为准，不编造技术依赖。图只是目录，证据与代码仍在对应案例页。</p>
+      <p class="detail-value">沿着组成、公开入口和共同主题查阅我的项目，也可以从这里进入 <strong>JJH Builds</strong> 的五个判断模块。案例和公开回放有各自的入口。</p>
     </header>
 
-    <section aria-labelledby="network-stage-title">
+    <section id="network-stage" aria-labelledby="network-stage-title" hidden>
       <h2 id="network-stage-title" class="visually-hidden">交互式项目关系图</h2>
       <div class="network-toolbar">
         <div class="network-mode-group" role="group" aria-label="图谱显示模式">
@@ -147,8 +147,8 @@
     </section>
 
     <section class="network-list-section" id="network-list" aria-labelledby="network-list-title">
-      <h2 id="network-list-title">文字关系列表（可键盘阅读）</h2>
-      <p class="network-list-intro">画布与本列表共用同一份数据文件 <code>site/data/project-network.json</code>。即使关闭脚本、关闭动效或浏览器不支持 WebGL，也能通过键盘完整读完所有节点与边，并直接跳转到对应站内页或公开回放。</p>
+      <h2 id="network-list-title">文字关系列表</h2>
+      <p class="network-list-intro">按作品和关系查阅，选中项目名称即可打开案例或公开回放。</p>
 
       <div class="network-list-grid">
         <div class="network-list-block">
@@ -228,7 +228,7 @@
         </div>
 
         <div class="network-list-block">
-          <h3>全部关系边（10）</h3>
+          <h3>项目之间的关系（10）</h3>
           <ol class="network-semantic-edges">
             <li><span class="network-rel-badge is-comp">组成</span><strong>JJH Builds 平台 ↔ 两条通道都可用，我怎么选</strong><p>平台里的判断模块：候选通道六项权重评分。</p></li>
             <li><span class="network-rel-badge is-comp">组成</span><strong>JJH Builds 平台 ↔ 429 之后，通道怎样重新参与选路</strong><p>平台里的判断模块：429 冷却后线性恢复权重。</p></li>
@@ -241,7 +241,7 @@
             <li><span class="network-rel-badge is-theme">主题不是依赖</span><strong>全球羊毛情报中心 ↔ 资讯台</strong><p>同属 Cloudflare Workers + RSS 信息聚合主题，二者没有代码调用或共用后端。</p></li>
             <li><span class="network-rel-badge is-theme">主题不是依赖</span><strong>案头 ↔ 学习搭子</strong><p>同属本地 Python AI Agent 原型主题，二者没有代码调用或共用后端。</p></li>
           </ol>
-          <p style="margin-top:14px;color:var(--text-muted);font-size:.86rem;line-height:1.7">范围说明：为减少噪音，个人部署文档（雨酱）与概念笔记（AI 工具工作流笔记）未收入本图；星球大战 mini 为独立节点，不连向 JJH Builds。3D 视图仅在支持 WebGL 且未开减少动态的桌面端按需加载本地 <code>3d-force-graph@1.80.3</code>（MIT），降级走 <code>force-graph@1.52.1</code>（MIT）或静止关系图。</p>
+          <p class="network-scope-note">星球大战 mini 是独立练习。雨酱和 AI 工具工作流笔记收录在<a href="../index.html#works">作品目录</a>。</p>
         </div>
       </div>
     </section>

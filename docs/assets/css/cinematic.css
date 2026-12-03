@@ -211,6 +211,7 @@ body::before, body::after { display: none; }
   text-wrap: balance;
 }
 .section-display > .display-inner { display: block; transform-origin: 0 100%; }
+.detail-page [data-sec="next"] .display-apostrophe { margin-inline: .055em .012em; }
 .portfolio-home .section-head .section-display { margin-bottom: 23px; }
 .portfolio-home .section-display { font-size: clamp(48px, 9.4vw, 122px); }
 #updates .section-display {

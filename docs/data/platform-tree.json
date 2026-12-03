@@ -221,7 +221,7 @@
                 "lines": ["平台书"],
                 "badge": "三维书页",
                 "kind": "entry",
-                "term": "基于本地 Three.js UMD 的五章立体翻页证据册",
+                "term": "可翻阅的五章平台案例册",
                 "summary": "以封面沿书脊翻开、带内容翻页与镜头推入视窗方式串讲平台核心证据，书内不嵌套网络或树。",
                 "href": "projects/platform-folio.html",
                 "external": false,
@@ -234,7 +234,7 @@
                 "badge": "关系图",
                 "kind": "entry",
                 "term": "表达「谁和谁有关系」的 14 节点 10 边关系图",
-                "summary": "桌面端采用 3d-force-graph 阻尼慢速公转，清晰区分平台组成、同一产品入口与「主题不是依赖」。",
+                "summary": "区分平台组成、同一产品的不同入口，以及仅有主题关联的项目。",
                 "href": "projects/network.html",
                 "external": false,
                 "cta": "打开项目网络 →"
