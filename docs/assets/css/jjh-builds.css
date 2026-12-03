@@ -1195,14 +1195,23 @@ html.archive-active { overflow: hidden; }
   position: absolute;
   top: 0;
   left: 0;
+  right: 0;
   box-sizing: border-box;
-  width: min(36vw, 350px);
-  padding: clamp(16px, 2vw, 32px);
+  width: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 28px;
+  align-items: start;
+  padding: 16px 4vw 36px;
   color: #f5ead7;
-  background: linear-gradient(142deg, #100e0a 24%, rgb(16 14 10 / 92%) 65%, rgb(16 14 10 / 76%));
+  background: linear-gradient(180deg, rgb(8 6 5 / 62%), rgb(8 6 5 / 0%));
   font-size: 0.9rem;
-  line-height: 1.6;
+  line-height: 1.45;
+  pointer-events: none;
 }
+.archive-deep-plaque a,
+.archive-deep-back,
+.archive-deep-back button { pointer-events: auto; }
 .archive-deep-plaque h2 {
   margin: 0;
   font-size: 1.04rem;
@@ -1223,10 +1232,13 @@ html.archive-active { overflow: hidden; }
   text-underline-offset: 3px;
 }
 .archive-deep-back {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  align-self: center;
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 9px;
+  margin-top: 0;
   font-size: 0.8rem;
 }
 .archive-deep-back button { padding-inline: 0; color: #fff0d9; }

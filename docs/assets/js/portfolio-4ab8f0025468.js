@@ -2131,6 +2131,7 @@ if (!("CSSViewTransitionRule" in window)) {
       setPlaying,
       get playing() { return playing; },
       get frame() { return frame; },
+      get time() { return time; },
       seek(value) {
         time = Math.min(duration, Math.max(0, value));
         draw();
@@ -2383,6 +2384,7 @@ if (!("CSSViewTransitionRule" in window)) {
         replayCanvas: traceCanvas,
         setReplayPlaying: trace.setPlaying,
         get replayFrame() { return trace.frame; },
+        getReplayTime() { return trace.time; },
         syncUI,
         goToChapter,
         enterDeepScene,
