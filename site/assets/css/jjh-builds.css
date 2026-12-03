@@ -854,11 +854,33 @@ html.archive-active { overflow: hidden; }
 }
 
 /* Typeset ink follows the engine's projected cover, page and deforming leaf strips. */
+/* WOFF2 subsets of the official static Noto Serif SC 2.003 faces, under SIL OFL 1.1. */
 @font-face {
   font-family: "Noto Serif SC";
-  src: url("../fonts/noto-serif-sc-book.woff2") format("woff2");
+  src: url("../fonts/noto-serif-sc-regular.woff2") format("woff2");
   font-style: normal;
-  font-weight: 200 900;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-semibold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
   font-display: swap;
 }
 .archive-stage { --book-serif: "Noto Serif SC", "Songti SC", SimSun, serif; }
@@ -921,7 +943,7 @@ html.archive-active { overflow: hidden; }
   border: 5px double #d2a165;
   color: #f3ce8b;
   font-size: 144px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1;
   box-shadow: inset 0 0 0 5px #4b2929, inset 0 0 0 7px #aa754b, 2px 2px #592e26;
   background: linear-gradient(143deg, #6a312c, #40201f 58%, #502622);
@@ -930,7 +952,7 @@ html.archive-active { overflow: hidden; }
   padding-left: .15em;
   color: #efc184;
   font-size: 116px;
-  font-weight: 720;
+  font-weight: 700;
   letter-spacing: .15em;
   line-height: 1.22;
 }
@@ -939,7 +961,7 @@ html.archive-active { overflow: hidden; }
   border-top: 1.5px solid #b68654;
   padding: 18px 14px 0 31px;
   font-size: 34px;
-  font-weight: 560;
+  font-weight: 600;
   letter-spacing: .5em;
 }
 .archive-page-sheet {
@@ -967,9 +989,6 @@ html.archive-active { overflow: hidden; }
   overflow: hidden;
   transform-origin: 0 0;
 }
-.archive-leaf-ink {
-  padding: 105px 91px 98px;
-}
 .sheet-title {
   margin: 0;
   padding-bottom: 23px;
@@ -978,7 +997,7 @@ html.archive-active { overflow: hidden; }
   font-size: 68px;
   line-height: 1.17;
   letter-spacing: .058em;
-  font-weight: 690;
+  font-weight: 700;
 }
 .sheet-lead,
 .sheet-para {
@@ -1016,14 +1035,14 @@ html.archive-active { overflow: hidden; }
   margin: 0;
   font-size: 27px;
   line-height: 1.2;
-  font-weight: 640;
+  font-weight: 600;
   letter-spacing: .065em;
 }
 .plate-caption small {
   display: block;
   margin-top: 10px;
   font-size: 19px;
-  font-weight: 450;
+  font-weight: 400;
   letter-spacing: .03em;
 }
 .plate-heading { top: 78%; }
@@ -1038,7 +1057,7 @@ html.archive-active { overflow: hidden; }
   margin: 0 0 34px;
   color: #523823;
   font-size: 38px;
-  font-weight: 680;
+  font-weight: 700;
   letter-spacing: .1em;
 }
 .plate-growth ol {

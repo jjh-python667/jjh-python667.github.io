@@ -1740,6 +1740,8 @@ if (!("CSSViewTransitionRule" in window)) {
   const videoTime = stage.querySelector("#archive-video-time");
 
   const library = new URL("platform-book-engine.js", document.currentScript.src);
+  const archiveHome = ["jjh-python667.github.io", "localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+    (location.pathname === "/" || location.pathname === "/index.html");
   const desktop = matchMedia("(min-width:860px)");
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
   const sheetWidth = 820;
@@ -1759,6 +1761,7 @@ if (!("CSSViewTransitionRule" in window)) {
   let isTransitioning = false;
   let growthExpanded = false;
   let renderedChapter = -1;
+  let renderedPlateChapter = -1;
   let coverSheetVisible = false;
   let pageOverlayVisible = false;
   let turnSheetVisible = false;
@@ -1872,7 +1875,7 @@ if (!("CSSViewTransitionRule" in window)) {
         band.className = "archive-ink-band";
         band.style.width = width + "px";
         const ink = document.createElement("div");
-        ink.className = side === "left" ? "archive-page-sheet archive-leaf-ink" : "archive-plate-sheet";
+        ink.className = side === "left" ? "archive-page-sheet" : "archive-plate-sheet";
         ink.style.left = -index * width + "px";
         ink.innerHTML = markup;
         band.append(ink);
@@ -1892,10 +1895,14 @@ if (!("CSSViewTransitionRule" in window)) {
     if (paper?.chapter && renderedChapter !== paper.chapter) {
       renderedChapter = paper.chapter;
       pageSheet.innerHTML = renderPage(paper.chapter);
-      plateSheet.innerHTML = renderPlate(paper.chapter);
     }
     pageOverlayVisible = projectInk(pageSheet, paper?.chapter ? paper : null);
-    projectInk(plateSheet, payload.rightPage);
+    const plate = payload.rightPage;
+    if (plate?.chapter && renderedPlateChapter !== plate.chapter) {
+      renderedPlateChapter = plate.chapter;
+      plateSheet.innerHTML = renderPlate(plate.chapter);
+    }
+    projectInk(plateSheet, plate?.chapter ? plate : null);
     const { leafSilhouette } = payload;
     pageInk.toggleAttribute("data-leaf-occludes", Boolean(leafSilhouette));
     if (leafSilhouette) {
@@ -1955,9 +1962,9 @@ if (!("CSSViewTransitionRule" in window)) {
       ctx.moveTo(center - 350, 643);
       ctx.lineTo(center + 350, 643);
       ctx.stroke();
-      text("429 限流换路", 105, 37, "#e5dbc4", 650);
-      text(item.label, 210, 37, detail, 630);
-      text(item.status, 386, 245, number, 660);
+      text("429 限流换路", 105, 37, "#e5dbc4", 600);
+      text(item.label, 210, 37, detail, 600);
+      text(item.status, 386, 245, number, 700);
       text(item.detail, 555, 40, "#eee9dc");
       text("trace_id = demo-route-01", 696, 29, "#d4c6ab");
       text("合成回放，非生产实况", 748, 28, "#c9c6b4");
@@ -2003,7 +2010,7 @@ if (!("CSSViewTransitionRule" in window)) {
   }
 
   function permitted() {
-    if (!desktop.matches || reduced.matches || root.dataset.motion === "paused") return false;
+    if (!archiveHome || !desktop.matches || reduced.matches || root.dataset.motion === "paused") return false;
     if (available === undefined) {
       try {
         const canvas = document.createElement("canvas");
@@ -2072,7 +2079,7 @@ if (!("CSSViewTransitionRule" in window)) {
       bookYaw: 0, bookLift: 0, exposure: 0.02, ambientScale: 0
     };
     const pose = engine.getRestPose();
-    const book = { cover: 0, pop: 0 };
+    const book = { cover: 0 };
     engine.setEntranceRig(rig);
     engine.setCameraPose(pose);
     engine.resize();
@@ -2090,21 +2097,23 @@ if (!("CSSViewTransitionRule" in window)) {
     timeline.call(() => setScene("lamp-on"), null, 0.35)
       .to(rig, { spotMultiplier: 1.06, beamBoost: .24, exposure: 1.06, ambientScale: 1, duration: 0.19, ease: "power2.out", onUpdate: light }, 0.35)
       .call(() => setScene("cover-turn"), null, 1)
-      .to(book, { cover: 1, duration: 0.58, ease: "none", onUpdate: () => engine.setIntroCoverProgress(book.cover) }, 1)
-      .to(pose, { ...engine.getOpenPose(), duration: 0.77, ease: "sine.inOut", onUpdate: camera }, 0.92)
-      .to(rig, { spotOffsetX: -.38, spotOffsetZ: .07, spotMultiplier: 1.12, duration: .6, ease: "sine.inOut", onUpdate: light }, 1.04)
+      .to(book, { cover: 1, duration: 0.72, ease: "none", onUpdate: () => engine.setIntroCoverProgress(book.cover) }, 1)
+      .to(pose, { ...engine.getOpenPose(), duration: 0.8, ease: "sine.inOut", onUpdate: camera }, 0.92)
+      .to(rig, { spotOffsetX: -.38, spotOffsetZ: .07, spotPosOffsetX: .06, spotPosOffsetZ: -.035, spotMultiplier: 1.12, duration: .68, ease: "sine.inOut", onUpdate: light }, 1.04)
       .to(rig, { sliceX: -1.36, sliceY: 2.1, sliceZ: .52, slicePower: 1.85, beamBoost: .30, duration: .29, ease: "sine.out", onUpdate: light }, 1)
-      .to(rig, { sliceX: -.52, sliceY: 1.45, slicePower: 0, beamBoost: .13, duration: .36, ease: "sine.in", onUpdate: light }, 1.29)
-      .call(() => setScene("printed"), null, 1.58)
-      .call(() => setScene("pop-up"), null, 2.64)
-      .to(book, { pop: 1.42, duration: 1.17, ease: "none", onUpdate: () => engine.setIntroPapercraftPop(book.pop) }, 2.64)
-      .call(() => {
+      .to(rig, { sliceX: -.52, sliceY: 1.45, slicePower: .16, beamBoost: .13, duration: .43, ease: "sine.in", onUpdate: light }, 1.29)
+      .call(() => setScene("blank-page"));
+    engine.appendChapterReveal(timeline,1,{
+      onPrint: () => setScene("printed"),
+      onRise: () => setScene("pop-up")
+    });
+    timeline.call(() => {
         chapter = 1;
         setScene("signature");
         engine.triggerSignature(false);
-      }, null, 3.46)
-      .to(rig, { spotOffsetX: 0.23, spotOffsetZ: -0.12, duration: 2.35, ease: "sine.inOut", onUpdate: light }, 3.56)
-      .to(rig, { spotOffsetX: .15, spotOffsetZ: 0, spotMultiplier: 1, beamBoost: 0, duration: 2.53, ease: "sine.inOut", onUpdate: light }, 5.91);
+      })
+      .to(rig, { spotOffsetX: .23, spotOffsetZ: -.12, spotPosOffsetX: .02, spotPosOffsetZ: .025, duration: 1.22, ease: "sine.inOut", onUpdate: light }, "<")
+      .to(rig, { spotOffsetX: 0, spotOffsetZ: 0, spotPosOffsetX: 0, spotPosOffsetZ: 0, spotMultiplier: 1, slicePower: 0, beamBoost: 0, duration: 1.14, ease: "sine.inOut", onUpdate: light });
   }
 
   function goToChapter(target) {
@@ -2168,7 +2177,7 @@ if (!("CSSViewTransitionRule" in window)) {
     olderGrowth.setAttribute("aria-pressed", "false");
     olderGrowth.textContent = "展开更早记录";
     renderedChapter = -1;
-    renderedTurnChapter = -1;
+    renderedPlateChapter = -1;
     handleSurfaceMatrices({ cover: null, leftPage: null, turnBack: null });
     isTransitioning = false;
     skipPending = false;

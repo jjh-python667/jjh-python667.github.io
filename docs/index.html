@@ -8,7 +8,9 @@
   <script>
     // Reserve the book's first paint only when this visitor can use the stage.
     try {
-      if (matchMedia("(min-width:860px) and (prefers-reduced-motion:no-preference)").matches &&
+      if (["jjh-python667.github.io", "localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+          (location.pathname === "/" || location.pathname === "/index.html") &&
+          matchMedia("(min-width:860px) and (prefers-reduced-motion:no-preference)").matches &&
           (!location.hash || location.hash === "#main") &&
           localStorage.getItem("jjh-motion") !== "off") {
         const probe = document.createElement("canvas");
@@ -37,7 +39,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-c93667d1ba80.css">
+  <link rel="stylesheet" href="/assets/css/site-966dc79bb7ca.css">
 
 
 
@@ -421,7 +423,7 @@
   </section>
 </dialog>
 <script src="/assets/js/vendor-gsap-9d9e0d0b8a88.js" defer></script>
-<script src="/assets/js/portfolio-47a51ff35604.js" defer></script>
+<script src="/assets/js/portfolio-32545129ae92.js" defer></script>
 
 
 

@@ -4923,11 +4923,33 @@ html.archive-active { overflow: hidden; }
 }
 
 /* Typeset ink follows the engine's projected cover, page and deforming leaf strips. */
+/* WOFF2 subsets of the official static Noto Serif SC 2.003 faces, under SIL OFL 1.1. */
 @font-face {
   font-family: "Noto Serif SC";
-  src: url("../fonts/noto-serif-sc-book.woff2") format("woff2");
+  src: url("../fonts/noto-serif-sc-regular.woff2") format("woff2");
   font-style: normal;
-  font-weight: 200 900;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-semibold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
   font-display: swap;
 }
 .archive-stage { --book-serif: "Noto Serif SC", "Songti SC", SimSun, serif; }
@@ -4990,7 +5012,7 @@ html.archive-active { overflow: hidden; }
   border: 5px double #d2a165;
   color: #f3ce8b;
   font-size: 144px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1;
   box-shadow: inset 0 0 0 5px #4b2929, inset 0 0 0 7px #aa754b, 2px 2px #592e26;
   background: linear-gradient(143deg, #6a312c, #40201f 58%, #502622);
@@ -4999,7 +5021,7 @@ html.archive-active { overflow: hidden; }
   padding-left: .15em;
   color: #efc184;
   font-size: 116px;
-  font-weight: 720;
+  font-weight: 700;
   letter-spacing: .15em;
   line-height: 1.22;
 }
@@ -5008,7 +5030,7 @@ html.archive-active { overflow: hidden; }
   border-top: 1.5px solid #b68654;
   padding: 18px 14px 0 31px;
   font-size: 34px;
-  font-weight: 560;
+  font-weight: 600;
   letter-spacing: .5em;
 }
 .archive-page-sheet {
@@ -5036,9 +5058,6 @@ html.archive-active { overflow: hidden; }
   overflow: hidden;
   transform-origin: 0 0;
 }
-.archive-leaf-ink {
-  padding: 105px 91px 98px;
-}
 .sheet-title {
   margin: 0;
   padding-bottom: 23px;
@@ -5047,7 +5066,7 @@ html.archive-active { overflow: hidden; }
   font-size: 68px;
   line-height: 1.17;
   letter-spacing: .058em;
-  font-weight: 690;
+  font-weight: 700;
 }
 .sheet-lead,
 .sheet-para {
@@ -5085,14 +5104,14 @@ html.archive-active { overflow: hidden; }
   margin: 0;
   font-size: 27px;
   line-height: 1.2;
-  font-weight: 640;
+  font-weight: 600;
   letter-spacing: .065em;
 }
 .plate-caption small {
   display: block;
   margin-top: 10px;
   font-size: 19px;
-  font-weight: 450;
+  font-weight: 400;
   letter-spacing: .03em;
 }
 .plate-heading { top: 78%; }
@@ -5107,7 +5126,7 @@ html.archive-active { overflow: hidden; }
   margin: 0 0 34px;
   color: #523823;
   font-size: 38px;
-  font-weight: 680;
+  font-weight: 700;
   letter-spacing: .1em;
 }
 .plate-growth ol {
@@ -5490,525 +5509,509 @@ html.archive-active { overflow: hidden; }
   .growth-earlier-toggle::after { transition: none; }
 }
 
-/* Dynamic Platform Architecture Tree — Scoped strictly to platform-tree.html
- * Never modifies global site fonts or palette variables. Zero RPG skill-tree clutter. */
-.tree-page {
-  padding-block: clamp(26px, 4vw, 48px) clamp(52px, 7vw, 86px);
+/* 3.11 JJH Builds Platform Folio — Three.js UMD 3D Book Stage + Semantic Flat Fallback
+ * Scoped strictly to platform-folio.html. Never changes global site fonts or palette variables. */
+.folio-page {
+  padding-block: clamp(18px, 3vw, 34px) clamp(44px, 6vw, 76px);
 }
-.tree-hero {
-  max-width: 56rem;
-  margin-bottom: clamp(18px, 2.6vw, 26px);
-}
-.tree-hero h1 {
-  margin: 10px 0 12px;
-  font-size: clamp(2.05rem, 4.5vw, 3.35rem);
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-}
-.tree-hero .detail-value {
-  margin: 0;
-  color: var(--text-muted);
-  line-height: 1.75;
-  font-size: clamp(0.97rem, 1.3vw, 1.08rem);
-}
-.tree-distinction {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  margin-top: 12px;
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-.tree-distinction a {
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.tree-toolbar {
+.folio-top {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px 16px;
+  gap: 12px 20px;
   margin-bottom: 16px;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg-elevated);
 }
-.tree-controls {
-  display: inline-flex;
+.folio-top h1 {
+  margin: 6px 0 6px;
+  font-size: clamp(1.85rem, 3.4vw, 2.6rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.folio-top p {
+  margin: 0;
+  color: var(--text-muted);
+  max-width: 46rem;
+  line-height: 1.65;
+  font-size: 0.94rem;
+}
+.folio-mode-controls {
+  display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 8px;
+  align-items: center;
 }
-.tree-btn {
+.folio-mode-btn {
   appearance: none;
   border: 1px solid var(--border);
-  background: var(--bg);
+  background: var(--bg-elevated);
   color: var(--text);
   border-radius: 999px;
   padding: 7px 14px;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
-.tree-btn[aria-pressed="true"] {
+.folio-mode-btn[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
-.tree-btn:hover:not([aria-pressed="true"]) {
-  border-color: var(--accent);
-}
-.tree-status {
-  margin: 0;
-  font-size: 0.84rem;
-  color: var(--text-muted);
+.folio-mode-btn:disabled {
+  opacity: 0.46;
+  cursor: not-allowed;
 }
 
-.tree-workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(290px, 348px);
-  gap: 20px;
-  align-items: stretch;
-}
-
-/* Architectural Blueprint Dark Observatory Stage (strictly scoped to this canvas) */
-.tree-stage-wrap {
+/* Dark atmospheric reading-table stage — minimal chrome so the 3D book is the physical hero */
+.folio-stage-shell {
   position: relative;
-  min-height: 590px;
-  border-radius: 18px;
-  border: 1px solid rgba(132, 168, 198, 0.24);
-  background-color: #091118;
-  background-image:
-    radial-gradient(ellipse 74% 62% at 50% 18%, rgba(255, 138, 91, 0.10) 0%, transparent 56%),
-    radial-gradient(ellipse 72% 66% at 50% 62%, rgba(36, 68, 92, 0.42) 0%, rgba(11, 19, 28, 0.88) 64%, rgba(7, 11, 17, 0.98) 100%),
-    linear-gradient(rgba(148, 188, 218, 0.042) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 188, 218, 0.042) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 38px 38px, 38px 38px;
-  box-shadow: inset 0 0 70px rgba(3, 7, 12, 0.72), var(--shadow);
+  border-radius: 20px;
+  background: radial-gradient(ellipse 75% 65% at 50% 42%, #1b1817 0%, #101116 62%, #090a0e 100%);
+  border: 1px solid rgba(255, 228, 198, 0.12);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.34);
   overflow: hidden;
+  min-height: 640px;
   isolation: isolate;
 }
-.tree-stage-guide {
+.folio-stage-shell[hidden] { display: none; }
+
+.folio-webgl-host {
+  position: relative;
+  width: 100%;
+  height: 640px;
+  cursor: default;
+}
+.folio-webgl-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+/* Quiet minimal floating HUD inside the dark theater */
+.folio-hud-top {
   position: absolute;
-  top: 12px;
-  left: 14px;
-  right: 14px;
+  top: 16px;
+  left: 20px;
+  right: 20px;
   z-index: 4;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 12px;
+  gap: 8px 16px;
   pointer-events: none;
+  font-size: 0.8rem;
+  color: rgba(235, 228, 218, 0.68);
 }
-.tree-guide-pill {
-  margin: 0;
-  padding: 5px 12px;
-  border-radius: 10px;
-  border: 1px solid rgba(154, 192, 224, 0.22);
-  background: rgba(8, 15, 22, 0.80);
-  color: #e6f0f9;
-  font-size: 0.79rem;
-  backdrop-filter: blur(4px);
+.folio-hud-status {
+  letter-spacing: 0.02em;
 }
-.tree-guide-pill strong { color: #ffbe98; }
-.tree-guide-sub {
-  margin: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(154, 192, 224, 0.16);
-  background: rgba(8, 15, 22, 0.72);
-  color: #b7cadb;
-  font-size: 0.75rem;
-}
-
-.tree-svg-host {
-  width: 100%;
-  height: 590px;
-  position: relative;
-  z-index: 2;
-}
-.tree-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  user-select: none;
-}
-
-/* SVG Tree Edges & Nodes */
-.tree-edge {
-  fill: none;
-  stroke: rgba(126, 188, 222, 0.34);
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  transition: stroke 180ms var(--ease-out), stroke-width 180ms var(--ease-out), opacity 180ms var(--ease-out);
-}
-.tree-edge.is-algo-edge {
-  stroke: rgba(86, 204, 242, 0.36);
-}
-.tree-edge.is-lit {
-  stroke: #7edbff;
-  stroke-width: 2.85;
-  filter: url(#tree-edge-glow);
-  opacity: 1 !important;
-}
-.tree-edge.is-lit.is-root-edge {
-  stroke: #ffa376;
-}
-.tree-edge.is-dim {
-  opacity: 0.16;
-}
-
-.tree-node {
-  cursor: pointer;
-  outline: none;
-  transition: opacity 180ms var(--ease-out);
-}
-.tree-node.is-dim {
-  opacity: 0.22;
-}
-.tree-node-card {
-  fill: rgba(12, 22, 33, 0.90);
-  stroke: rgba(146, 188, 220, 0.34);
-  stroke-width: 1.3;
-  transition: fill 160ms var(--ease-out), stroke 160ms var(--ease-out), stroke-width 160ms var(--ease-out);
-}
-.tree-node.kind-root .tree-node-card {
-  fill: rgba(34, 21, 18, 0.94);
-  stroke: rgba(255, 142, 96, 0.85);
-  stroke-width: 1.9;
-  filter: url(#tree-hub-glow);
-}
-.tree-node.kind-branch .tree-node-card {
-  fill: rgba(13, 30, 42, 0.94);
-  stroke: rgba(86, 204, 242, 0.62);
-}
-.tree-node.kind-entry .tree-node-card {
-  fill: rgba(11, 31, 29, 0.92);
-  stroke: rgba(79, 209, 165, 0.56);
-}
-.tree-node.kind-algorithm .tree-node-card {
-  fill: rgba(11, 22, 34, 0.92);
-  stroke: rgba(102, 208, 244, 0.42);
-}
-.tree-node.is-ancestor .tree-node-card {
-  stroke: #ffbc96;
-  stroke-width: 2;
-}
-.tree-node.is-current .tree-node-card,
-.tree-node:focus-visible .tree-node-card {
-  fill: rgba(19, 36, 52, 0.98);
-  stroke: #9ce6ff;
-  stroke-width: 2.3;
-  filter: url(#tree-node-glow);
-}
-.tree-node.kind-root.is-current .tree-node-card {
-  fill: rgba(44, 24, 19, 0.98);
-  stroke: #ffc4a4;
-}
-
-.tree-node-title {
-  fill: #eef5fc;
-  font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+.folio-hud-status strong {
+  color: #f6efe6;
   font-weight: 600;
-  pointer-events: none;
 }
-.tree-node.kind-root .tree-node-title {
-  fill: #fff3ea;
-  font-weight: 800;
-}
-.tree-node-badge {
-  fill: #8bd8f4;
-  font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
-  font-weight: 600;
-  pointer-events: none;
-}
-.tree-node.kind-root .tree-node-badge { fill: #ffbe98; }
-.tree-node.kind-entry .tree-node-badge { fill: #7ee3be; }
-
-.tree-toggle-chip {
-  fill: rgba(16, 36, 52, 0.96);
-  stroke: rgba(126, 219, 255, 0.68);
-  stroke-width: 1.2;
-}
-.tree-toggle-glyph {
-  fill: #d9f4ff;
-  font-family: ui-monospace, Menlo, Consolas, monospace;
-  font-weight: 700;
-  pointer-events: none;
-}
-
-.tree-pulse-dot {
-  pointer-events: none;
-  filter: url(#tree-edge-glow);
-}
-
-.tree-stage-hint {
-  position: absolute;
-  left: 14px;
-  bottom: 12px;
-  z-index: 4;
-  margin: 0;
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid rgba(154, 192, 224, 0.20);
-  background: rgba(8, 15, 22, 0.78);
-  color: #c5d6e6;
-  font-size: 0.76rem;
-  pointer-events: none;
-}
-
-.tree-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.84rem;
-  color: var(--text-muted);
-}
-.tree-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.tree-swatch {
-  width: 11px;
-  height: 11px;
-  border-radius: 3px;
-  display: inline-block;
-  flex: none;
-}
-.tree-swatch.is-root { background: #ff8a5b; box-shadow: 0 0 8px rgba(255, 138, 91, 0.6); }
-.tree-swatch.is-sub { background: #56ccf2; }
-.tree-swatch.is-entry { background: #4fd1a5; }
-.tree-swatch.is-algo { background: #8fd8f6; border: 1px solid #d5f4ff; }
-
-/* Right-hand Architecture Inspector */
-.tree-inspector {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: var(--bg-elevated);
-}
-.tree-insp-path {
-  margin: 0;
+.folio-hud-keys {
   font-family: var(--mono);
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  line-height: 1.5;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  font-size: 0.74rem;
+  color: rgba(235, 228, 218, 0.5);
 }
-.tree-insp-badge {
-  display: inline-block;
-  align-self: flex-start;
-  padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 0.77rem;
-  font-weight: 700;
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.tree-inspector h2 {
-  margin: 0;
-  font-size: 1.32rem;
-  line-height: 1.28;
-}
-.tree-insp-term {
-  margin: 0;
-  padding: 10px 12px;
-  border-left: 3px solid var(--accent);
-  background: var(--bg);
-  border-radius: 0 8px 8px 0;
-  font-size: 0.85rem;
-  line-height: 1.6;
-  color: var(--text);
-}
-.tree-insp-summary {
-  margin: 0;
-  font-size: 0.92rem;
-  line-height: 1.75;
-  color: var(--text-muted);
-}
-.tree-insp-children-wrap {
-  border-top: 1px solid var(--border);
-  padding-top: 10px;
-}
-.tree-insp-children {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
+
+/* Tactile Horizontal Pull-Tab Overlay (anchored cleanly below right-page viewing window) */
+.folio-pull-dock {
+  position: absolute;
+  left: 52%;
+  right: 8%;
+  bottom: 78px;
+  z-index: 5;
   display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.folio-pull-dock[hidden] { display: none; }
+.folio-pull-track {
+  position: relative;
+  width: min(100%, 304px);
+  height: 36px;
+  border-radius: 6px;
+  background: rgba(18, 20, 26, 0.72);
+  border: 1px solid rgba(244, 232, 216, 0.22);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  padding: 0 12px 0 54px;
+  pointer-events: auto;
+  user-select: none;
+  touch-action: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+.folio-pull-label {
+  font-size: 0.78rem;
+  color: rgba(245, 238, 228, 0.84);
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.folio-pull-thumb {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: 42px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 222, 168, 0.56);
+  background: linear-gradient(135deg, #c99b44 0%, #96681e 100%);
+  color: #fffdf8;
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  box-shadow: 0 2px 12px rgba(201, 155, 68, 0.36);
+  transition: background-color 160ms var(--ease-out);
+}
+.folio-pull-thumb:active { cursor: grabbing; }
+.folio-pull-thumb:focus-visible {
+  outline: 2px solid #ffd8b5;
+  outline-offset: 2px;
+}
+
+/* Cover open action hint overlay (Chapter 00) */
+.folio-cover-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 78px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.folio-cover-dock[hidden] { display: none; }
+.folio-open-btn {
+  appearance: none;
+  border: 1px solid rgba(229, 188, 111, 0.48);
+  background: rgba(14, 14, 17, 0.82);
+  color: #f8f2e6;
+  border-radius: 999px;
+  padding: 9px 20px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), color 160ms var(--ease-out);
+}
+.folio-open-btn:hover,
+.folio-open-btn:focus-visible {
+  border-color: rgba(245, 214, 148, 0.92);
+  background: #c99b44;
+  color: #120e07;
+}
+
+/* Quiet Bottom Chapter Scale ("安静的章节刻度") */
+.folio-scale-bar {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.folio-scale-rail {
+  display: inline-flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 234, 220, 0.14);
+  background: rgba(12, 13, 18, 0.72);
+  backdrop-filter: blur(8px);
+}
+.folio-rail-btn {
+  appearance: none;
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: rgba(232, 224, 214, 0.56);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+.folio-rail-btn:hover {
+  color: rgba(248, 243, 236, 0.92);
+}
+.folio-rail-btn[aria-current="step"] {
+  color: #fbf4e4;
+  background: rgba(201, 155, 68, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(229, 188, 111, 0.48);
+  font-weight: 600;
+}
+.folio-scale-arrows {
+  display: inline-flex;
   gap: 6px;
 }
-.tree-insp-child-btn {
+.folio-arrow-btn {
   appearance: none;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text);
+  border: 1px solid rgba(244, 234, 220, 0.16);
+  background: rgba(12, 13, 18, 0.72);
+  color: rgba(242, 235, 226, 0.84);
   border-radius: 999px;
-  padding: 4px 10px;
+  padding: 6px 12px;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: border-color 160ms var(--ease-out), color 160ms var(--ease-out);
 }
-.tree-insp-child-btn:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+.folio-arrow-btn:hover:not(:disabled) {
+  border-color: rgba(244, 200, 164, 0.48);
+  color: #fff;
 }
-.tree-insp-actions {
-  margin-top: auto;
-  padding-top: 8px;
+.folio-arrow-btn:disabled {
+  opacity: 0.34;
+  cursor: not-allowed;
+}
+
+/* Full-Stage Deep Scene (Revealed after Three.js camera pushes into the right-page aperture!) */
+.folio-deep-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 0%, rgba(201, 155, 68, 0.12), transparent 62%),
+    var(--bg);
+  padding: clamp(22px, 3vw, 34px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow-y: auto;
+  opacity: 0;
+  pointer-events: none;
+}
+.folio-deep-scene.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.folio-deep-scene[hidden] { display: none; }
+.folio-deep-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.folio-deep-head h2 {
+  margin: 0;
+  font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+}
+.folio-deep-body {
+  display: grid;
+  gap: 16px;
+}
+.folio-deep-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(240px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.folio-deep-video-wrap video {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #10201a;
+}
+.folio-deep-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.folio-stage-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-
-/* Complete Semantic Nested Hierarchy List (Always accessible; primary on mobile / reduced motion / keyboard) */
-.tree-semantic-section {
-  margin-top: clamp(30px, 4.8vw, 52px);
-  padding-top: clamp(22px, 3.8vw, 38px);
-  border-top: 1px solid var(--border);
-  min-width: 0;
+.folio-stage-tab {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 6px 13px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
 }
-.tree-semantic-section h2 {
-  margin: 0 0 8px;
-  font-size: clamp(1.38rem, 2.7vw, 1.95rem);
+.folio-stage-tab[aria-selected="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
-.tree-semantic-intro {
-  margin: 0 0 20px;
-  color: var(--text-muted);
-  max-width: 52rem;
+.folio-stage-detail {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
   line-height: 1.75;
 }
-.tree-semantic-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
+.folio-stage-detail h3 { margin: 0 0 6px; font-size: 1.08rem; }
+.folio-stage-detail p { margin: 0; color: var(--text-muted); }
+
+/* Editorial Print Summary Strip below Three.js stage (keeps all chapter evidence links keyboard-reachable outside WebGL) */
+.folio-print-companion {
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
 }
-.tree-semantic-card {
-  padding: clamp(16px, 2.4vw, 24px);
+.folio-print-companion-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.folio-print-companion-links a {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  font-weight: 600;
+}
+
+/* Flat Chapter List Fallback (Mobile, reduced motion, no WebGL, or manual toggle) */
+.folio-flat-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-width: 0;
+}
+.folio-flat-section[hidden] { display: none; }
+.folio-flat-banner {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  min-width: 0;
+}
+.folio-flat-toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.folio-flat-toc a {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.folio-flat-chapters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+}
+.folio-flat-chapter {
+  padding: clamp(18px, 3vw, 28px);
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--bg-elevated);
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.tree-semantic-card h3 {
-  margin: 0 0 6px;
-  font-size: 1.12rem;
-}
-.tree-semantic-card .tree-card-sub {
-  margin: 0 0 14px;
-  font-size: 0.86rem;
-  color: var(--text-muted);
-}
-.tree-nested-list,
-.tree-nested-list ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.tree-nested-list ul {
-  margin-top: 8px;
-  margin-left: 16px;
-  padding-left: 14px;
-  border-left: 2px solid var(--border);
-}
-.tree-nested-list li {
-  padding: 8px 0;
-  line-height: 1.65;
-  font-size: 0.91rem;
-}
-.tree-nested-list > li + li {
-  border-top: 1px solid var(--border);
-}
-.tree-nested-list a {
+.folio-flat-chapter-num {
+  font-family: var(--mono);
+  font-size: 0.78rem;
   font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.tree-nested-tag {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  background: var(--tag-bg);
-  color: var(--tag-fg);
-}
-.tree-nested-tag.is-algo {
-  background: var(--accent-soft);
   color: var(--accent);
 }
-.tree-nested-desc {
-  margin: 3px 0 0;
-  font-size: 0.84rem;
+.folio-flat-chapter h2 {
+  margin: 6px 0 10px;
+  font-size: clamp(1.3rem, 2.5vw, 1.75rem);
+}
+.folio-flat-chapter p {
+  margin: 8px 0 0;
+  line-height: 1.75;
   color: var(--text-muted);
 }
-.tree-focus-link {
-  margin-left: 8px;
-  border: 1px solid var(--border);
+.folio-flat-chapter ul {
+  margin: 10px 0 0;
+  padding-inline-start: 1.25rem;
+  line-height: 1.75;
+}
+.folio-flat-chapter pre {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  padding: 0.9rem 1rem;
   background: var(--bg);
-  color: var(--text);
-  border-radius: 999px;
-  padding: 1px 8px;
-  font: inherit;
-  font-size: 0.75rem;
-  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+}
+.folio-flat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
 }
 
-@media (max-width: 920px) {
-  .tree-workspace,
-  .tree-semantic-grid {
+@media (max-width: 859px) {
+  .folio-deep-grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .tree-stage-wrap {
-    min-height: 440px;
-  }
-  .tree-svg-host {
-    height: 440px;
-  }
-  .tree-guide-sub {
-    display: none;
-  }
-}
-
-@media (max-width: 640px) {
-  /* On narrow phones, keep the semantic nested hierarchy effortless with zero horizontal overflow */
-  .tree-stage-wrap {
-    min-height: 360px;
-  }
-  .tree-svg-host {
-    height: 360px;
-  }
-  .tree-nested-list ul {
-    margin-left: 10px;
-    padding-left: 10px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tree-btn,
-  .tree-edge,
-  .tree-node,
-  .tree-node-card {
+  .folio-mode-btn,
+  .folio-open-btn,
+  .folio-rail-btn,
+  .folio-arrow-btn,
+  .folio-pull-thumb {
     transition: none;
   }
 }
+
+.folio-theatre .folio-top,.folio-theatre .folio-print-companion {display:none}
+.folio-theatre .folio-page {max-width:none;width:100%;padding-block:0}
+.folio-theatre .folio-stage-shell {border:0;border-radius:0;min-height:0;background:var(--gallery-black)}
+.folio-theatre .folio-webgl-host {height:clamp(520px,calc(100svh - var(--nav-h)),1080px)}
+.folio-theatre .folio-hud-keys {display:none}
+.folio-theatre .folio-hud-top {background:transparent}
+.folio-theatre .folio-scale-bar {opacity:.86}
+#folio-theatre-toggle {pointer-events:auto;font:inherit;font-size:.8rem;cursor:pointer;color:var(--archive-paper);background:var(--gallery-black);border:1px solid currentColor;padding:.3rem .6rem;border-radius:.3rem;}
