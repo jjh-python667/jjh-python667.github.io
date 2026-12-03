@@ -12,6 +12,7 @@
   const depthMask = stage.querySelector("#archive-leaf-mask");
   const maskBackground = depthMask.querySelector("rect");
   const maskLeaf = depthMask.querySelector("polygon");
+  const maskWindow = depthMask.querySelector("#archive-window-mask");
   const skip = stage.querySelector(".archive-skip");
   const bookControls = stage.querySelector(".archive-book-controls");
   const rail = [...stage.querySelectorAll("[data-home-chapter]")];
@@ -27,6 +28,8 @@
   const videoTime = stage.querySelector("#archive-video-time");
 
   const library = new URL("platform-book-engine.js", document.currentScript.src);
+  const archiveHome = ["jjh-python667.github.io", "localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+    (location.pathname === "/" || location.pathname === "/index.html");
   const desktop = matchMedia("(min-width:860px)");
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
   const sheetWidth = 820;
@@ -42,10 +45,12 @@
   let chapter = 0;
   let queuedChapter = null;
   let introTimeline = null;
+  let manualOpening = false;
   let skipPending = false;
   let isTransitioning = false;
   let growthExpanded = false;
   let renderedChapter = -1;
+  let renderedPlateChapter = -1;
   let coverSheetVisible = false;
   let pageOverlayVisible = false;
   let turnSheetVisible = false;
@@ -110,23 +115,36 @@
     if (!entry) return "";
     const lead = index === 5 ? "进行中" : entry.lead;
     const rows = index === 5 ? growth.inProgress.map(item => [item.title, item.detail]) : (entry.bullets ?? []);
+    const paragraphs = (entry.paragraphs ?? []).map(para => {
+      if (index === 1) {
+        const lines = para.match(/.+?(?:学生，|工作流，|执行过程：|和核对，|与迭代。|$)/gu);
+        if (lines) {
+          return '<p class="sheet-para sheet-foreword">' +
+            lines.map(line => "<span>" + escapeHtml(line) + "</span>").join("") + "</p>";
+        }
+      }
+      return '<p class="sheet-para">' + escapeHtml(para) + "</p>";
+    }).join("");
     return "<span class=\"sheet-folio\" aria-hidden=\"true\">" + entry.num + "</span>" +
       "<h2 class=\"sheet-title\">" + escapeHtml(entry.title) + "</h2>" +
       (lead ? "<p class=\"sheet-lead\">" + escapeHtml(lead) + "</p>" : "") +
-      (entry.paragraphs ?? []).map(p => "<p class=\"sheet-para\">" + escapeHtml(p) + "</p>").join("") +
+      paragraphs +
       (rows.length ? "<dl class=\"sheet-body\">" + rows.map(([title, detail]) =>
         "<div class=\"sheet-row\"><dt>" + escapeHtml(title) + "</dt><dd>" + escapeHtml(detail) + "</dd></div>"
       ).join("") + "</dl>" : "") +
-      (entry.foot ? "<footer class=\"sheet-foot\">" + escapeHtml(entry.foot) + "</footer>" : "");
+      (index === 1 ? '<footer class="sheet-foot sheet-imprint">工匠 · @jjh-python667</footer>' :
+        entry.foot ? '<footer class="sheet-foot">' + escapeHtml(entry.foot) + "</footer>" : "");
   }
 
   function renderPlate(index) {
     const caption = (title, top) => `<p class="plate-caption" style="top:${top}%">${escapeHtml(title)}</p>`;
+    const imprint = title => '<div class="plate-imprint"><p>' + title +
+      '</p><span aria-hidden="true">' + chapters[index].num + '</span></div>';
     switch (index) {
       case 1:
-        return '<p class="plate-caption plate-heading">步步锦窗格</p>';
+        return imprint("步步锦窗格");
       case 2:
-        return '<p class="plate-caption plate-heading">429 限流换路</p>' +
+        return imprint("429 限流换路") +
           '<p class="plate-caption plate-foot">合成回放，非生产实况<small>trace_id = demo-route-01</small></p>';
       case 3:
         return chapters[3].bullets.map(([title], index) => caption(title, 32.8 + index * 27.8)).join("");
@@ -159,7 +177,7 @@
         band.className = "archive-ink-band";
         band.style.width = width + "px";
         const ink = document.createElement("div");
-        ink.className = side === "left" ? "archive-page-sheet archive-leaf-ink" : "archive-plate-sheet";
+        ink.className = side === "left" ? "archive-page-sheet" : "archive-plate-sheet";
         ink.style.left = -index * width + "px";
         ink.innerHTML = markup;
         band.append(ink);
@@ -179,20 +197,26 @@
     if (paper?.chapter && renderedChapter !== paper.chapter) {
       renderedChapter = paper.chapter;
       pageSheet.innerHTML = renderPage(paper.chapter);
-      plateSheet.innerHTML = renderPlate(paper.chapter);
     }
     pageOverlayVisible = projectInk(pageSheet, paper?.chapter ? paper : null);
-    projectInk(plateSheet, payload.rightPage);
-    const { leafSilhouette } = payload;
-    pageInk.toggleAttribute("data-leaf-occludes", Boolean(leafSilhouette));
-    if (leafSilhouette) {
+    const plate = payload.rightPage;
+    if (plate?.chapter && renderedPlateChapter !== plate.chapter) {
+      renderedPlateChapter = plate.chapter;
+      plateSheet.innerHTML = renderPlate(plate.chapter);
+    }
+    projectInk(plateSheet, plate?.chapter ? plate : null);
+    const { leafSilhouette, windowSilhouette } = payload;
+    const occluded = Boolean(leafSilhouette || windowSilhouette);
+    pageInk.toggleAttribute("data-leaf-occludes", occluded);
+    if (occluded) {
       depthMask.setAttribute("width", payload.width);
       depthMask.setAttribute("height", payload.height);
       maskBackground.setAttribute("width", payload.width);
       maskBackground.setAttribute("height", payload.height);
-      maskLeaf.setAttribute("points", leafSilhouette);
+      maskLeaf.setAttribute("points", leafSilhouette || "");
+      maskWindow.setAttribute("d", windowSilhouette || "");
     }
-    const backVisible = renderTurnBands(turnSheet, payload.turnBack, "left");
+    const backVisible = renderTurnBands(turnSheet, payload.turnBack ?? payload.coverInner, "left");
     const frontVisible = renderTurnBands(turnPlate, payload.turnFront, "right");
     turnSheetVisible = backVisible || frontVisible;
   }
@@ -203,57 +227,169 @@
     const duration = 10.6;
     const center = width / 2;
     const stages = [
-      { until: 2.35, key: "rate-limited", status: "429", label: "第 3 步 · 通道 A", detail: "第 1 次尝试返回 HTTP 429" },
-      { until: 5.2, key: "cooldown", status: "429", label: "第 3 步 · 通道 A", detail: "触发短冷却" },
-      { until: 8, key: "rerouted", status: "200", label: "第 4 步 · 通道 B", detail: "同一请求沿原追踪号切换" },
-      { until: duration, key: "receipt", status: "200", label: "第 6 步 · 回执", detail: "按官方用量口径写入 completed 回执" }
+      { until: 2.35, key: "rate-limited", token: "429", size: 154, label: "第 3 步 · 通道 A", detail: "第 1 次尝试返回 HTTP 429" },
+      { until: 5.2, key: "cooldown", token: "短冷却", size: 94, label: "第 3 步 · 通道 A", detail: "触发短冷却", printedDetail: "第 1 次尝试 · HTTP 429" },
+      { until: 8, key: "rerouted", token: "200", size: 154, label: "第 4 步 · 通道 B", detail: "同一请求沿原追踪号切换" },
+      { until: duration, key: "receipt", token: "completed", size: 66, label: "第 6 步 · 回执", detail: "按官方用量口径写入 completed 回执", printedDetail: "usage_source = official" }
     ];
     let time = 0;
     let playing = false;
     let last = 0;
     let raf = 0;
     let frame = 0;
+    let drawnStage = -1;
+    let drawnFocus;
 
-    function text(value, y, size, color, weight = 500) {
+    const serif = '"Noto Serif SC", "Songti SC", SimSun, serif';
+    const grain = document.createElement("canvas");
+    grain.width = grain.height = 86;
+    const grit = grain.getContext("2d");
+    const pixels = grit.createImageData(grain.width, grain.height);
+    let seed = 21493;
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const light = seed >>> 30 ? 255 : 0;
+      pixels.data.set([light, light, light, (seed >>> 23) & 15], i);
+    }
+    grit.putImageData(pixels, 0, 0);
+    const fiber = ctx.createPattern(grain, "repeat");
+
+    function text(value, x, y, size, color, weight = 500, maxWidth = 440) {
       ctx.fillStyle = color;
-      ctx.font = weight + ' ' + size + 'px "Noto Serif SC", "Songti SC", SimSun, serif';
-      ctx.fillText(value, center, y);
+      ctx.font = weight + " " + size + "px " + serif;
+      ctx.fillText(value, x, y, maxWidth);
+    }
+
+    function polygon(points, fill) {
+      ctx.beginPath();
+      points.forEach(([x, y], i) => {
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+
+    function room(focus) {
+      const vanishingX = center + (1.5 - focus) * 117;
+      const roomLight = ctx.createRadialGradient(vanishingX - 216, 164, 28, vanishingX - 80, 278, 930);
+      roomLight.addColorStop(0, "#59402b");
+      roomLight.addColorStop(0.38, "#2b1c13");
+      roomLight.addColorStop(1, "#0d0b09");
+      ctx.fillStyle = roomLight;
+      ctx.fillRect(0, 0, width, height);
+
+      const table = ctx.createLinearGradient(0, 402, 100, height);
+      table.addColorStop(0, "#291e16");
+      table.addColorStop(0.47, "#453020");
+      table.addColorStop(1, "#0e0b08");
+      polygon([[0, 458], [vanishingX - 135, 360], [width, 431], [width, height], [0, height]], table);
+      ctx.strokeStyle = "#ad855532";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(0, 458);
+      ctx.lineTo(vanishingX - 135, 360);
+      ctx.lineTo(width, 431);
+      ctx.moveTo(0, 587);
+      ctx.lineTo(vanishingX - 135, 360);
+      ctx.moveTo(width, 622);
+      ctx.lineTo(vanishingX - 135, 360);
+      ctx.stroke();
+
+      const light = ctx.createLinearGradient(220, 4, 950, 626);
+      light.addColorStop(0, "#ebae5d24");
+      light.addColorStop(1, "#e6bc7400");
+      polygon([[0, 0], [129, 0], [1082, 560], [784, 622], [497, 447]], light);
+      ctx.globalAlpha = 0.27;
+      ctx.fillStyle = fiber;
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalAlpha = 1;
+    }
+
+    function archivePlate(item, offset, available) {
+      const scale = 1 / (1 + Math.abs(offset) * 0.37);
+      const angle = Math.tanh(offset) * 0.13;
+      const x = center + offset * 365;
+      const y = 438 - (1 - scale) * 159;
+      const covered = Math.min(0.92, Math.abs(offset) * 0.38 + (available ? 0 : 0.28));
+      const shadow = ctx.createRadialGradient(x + 42, y + 151 * scale, 15, x + 42, y + 151 * scale, 230 * scale);
+      shadow.addColorStop(0, "#060403c9");
+      shadow.addColorStop(1, "#06040300");
+      polygon([[x - 235 * scale, y + 144 * scale], [x + 207 * scale, y + 144 * scale],
+        [x + 361 * scale, y + 230 * scale], [x - 61 * scale, y + 243 * scale]], shadow);
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.transform(scale, angle * scale, -angle * 0.4, scale, 0, 0);
+      polygon([[-241, 166], [238, 166], [259, 181], [-222, 181]], "#443626");
+      ctx.fillStyle = "#1c150e";
+      ctx.fillRect(-222, 181, 481, 4);
+      const face = ctx.createLinearGradient(-235, -195, 235, 172);
+      face.addColorStop(0, "#e3c392");
+      face.addColorStop(0.43, "#c9ab7b");
+      face.addColorStop(1, "#92734e");
+      polygon([[-232, 165], [232, 165], [248, 179], [-216, 179]], "#716047");
+      polygon([[232, -180], [248, -166], [248, 179], [232, 165]], "#573c28");
+      ctx.fillStyle = face;
+      ctx.fillRect(-232, -180, 464, 345);
+      ctx.fillStyle = "#f5d7a6";
+      ctx.fillRect(-232, -180, 464, 1.8);
+      ctx.fillRect(-232, -180, 1.8, 345);
+
+      ctx.save();
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = fiber;
+      ctx.fillRect(-230, -178, 460, 342);
+      ctx.restore();
+      ctx.fillStyle = "#6b513d8c";
+      ctx.fillRect(-191, -101, 382, 1.3);
+      ctx.fillRect(-191, 86, 382, 1.3);
+
+      text(item.label, 0, -134, 30, "#543825", 600);
+      if (available) {
+        const ink = item.until <= 5.2 ? "#65321d" : "#372d21";
+        text(item.token, 0, -5, item.size, ink, 700);
+        text(item.printedDetail ?? item.detail, 0, 119, 27, "#39291c", 600, 417);
+      }
+      ctx.fillStyle = "rgba(13, 9, 7," + covered.toFixed(3) + ")";
+      ctx.fillRect(-232, -180, 464, 345);
+      ctx.restore();
     }
 
     function draw() {
+      videoTime.value = String(time);
+      let index = stages.findIndex(item => time < item.until);
+      if (index < 0) index = stages.length - 1;
+      const active = stages[index];
+      const elapsed = index ? time - stages[index - 1].until : 0;
+      const sweep = Math.min(1, elapsed / 0.54);
+      const focus = index === 0 ? 0 : index - 1 + sweep * sweep * (3 - 2 * sweep);
+      // The playhead can advance without repainting and re-uploading a held plate.
+      if (index === drawnStage && focus === drawnFocus) return;
+      drawnStage = index;
+      drawnFocus = focus;
       frame++;
-      const item = stages.find(stage => time < stage.until) ?? stages.at(-1);
-      const returned = item.status === "200";
-      const number = returned ? "#eaede0" : "#f2cc91";
-      const detail = returned ? "#c4cbb9" : "#dfc28e";
-      const glow = ctx.createRadialGradient(center + Math.sin(time * 0.48) * 35, 290, 20, center, 415, 650);
-      glow.addColorStop(0, returned ? "#28352d" : "#392d1d");
-      glow.addColorStop(0.58, returned ? "#16201a" : "#201b13");
-      glow.addColorStop(1, "#0d100e");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
+
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-
-      ctx.strokeStyle = returned ? "#83918480" : "#b0956880";
-      ctx.beginPath();
-      ctx.moveTo(center - 350, 149);
-      ctx.lineTo(center + 350, 149);
-      ctx.moveTo(center - 350, 643);
-      ctx.lineTo(center + 350, 643);
-      ctx.stroke();
-      text("429 限流换路", 105, 37, "#e5dbc4", 650);
-      text(item.label, 210, 37, detail, 630);
-      text(item.status, 386, 245, number, 660);
-      text(item.detail, 555, 40, "#eee9dc");
-      text("trace_id = demo-route-01", 696, 29, "#d4c6ab");
-      text("合成回放，非生产实况", 748, 28, "#c9c6b4");
-
-      if (canvas.dataset.traceStage !== item.key) {
-        canvas.dataset.traceStage = item.key;
-        canvas.setAttribute("aria-label", item.label + "，" + item.detail + "。合成回放，非生产实况。");
+      room(focus);
+      const order = stages.map((item, position) => ({ item, position, offset: position - focus }));
+      order.sort((a, b) => Math.abs(b.offset) - Math.abs(a.offset));
+      for (const plate of order) {
+        archivePlate(plate.item, plate.offset, plate.position <= index);
       }
-      videoTime.value = String(time);
+
+      text("429 限流换路", center, 111, 34, "#e9d1a6", 600);
+      ctx.fillStyle = "#bd986667";
+      ctx.fillRect(center - 303, 671, 606, 1.2);
+      text("trace_id = demo-route-01", center, 710, 28, "#ead8b7", 500);
+      text("合成回放，非生产实况", center, 752, 24, "#d2c2a7", 500);
+
+      if (canvas.dataset.traceStage !== active.key) {
+        canvas.dataset.traceStage = active.key;
+        canvas.setAttribute("aria-label", active.label + "，" + active.detail + "。合成回放，非生产实况。");
+      }
     }
 
     function step(now) {
@@ -282,6 +418,7 @@
       setPlaying,
       get playing() { return playing; },
       get frame() { return frame; },
+      get time() { return time; },
       seek(value) {
         time = Math.min(duration, Math.max(0, value));
         draw();
@@ -290,7 +427,7 @@
   }
 
   function permitted() {
-    if (!desktop.matches || reduced.matches || root.dataset.motion === "paused") return false;
+    if (!archiveHome || !desktop.matches || reduced.matches || root.dataset.motion === "paused") return false;
     if (available === undefined) {
       try {
         const canvas = document.createElement("canvas");
@@ -336,12 +473,21 @@
 
   function finishIntro(focus = false) {
     introTimeline = null;
+    manualOpening = false;
     chapter = 1;
     skip.hidden = true;
     setScene("book-open");
     markInteracted();
     syncUI();
     if (focus || document.activeElement === skip) rail[0].focus({ preventScroll: true });
+  }
+
+  function openFromIndex() {
+    manualOpening = true;
+    engine.prepareIntroClosed();
+    setScene("cover-turn");
+    engine.snapToRest();
+    engine.openCoverToChapter(1, () => finishIntro());
   }
 
   function playEntrance() {
@@ -359,7 +505,7 @@
       bookYaw: 0, bookLift: 0, exposure: 0.02, ambientScale: 0
     };
     const pose = engine.getRestPose();
-    const book = { cover: 0, pop: 0 };
+    const book = { cover: 0 };
     engine.setEntranceRig(rig);
     engine.setCameraPose(pose);
     engine.resize();
@@ -377,21 +523,23 @@
     timeline.call(() => setScene("lamp-on"), null, 0.35)
       .to(rig, { spotMultiplier: 1.06, beamBoost: .24, exposure: 1.06, ambientScale: 1, duration: 0.19, ease: "power2.out", onUpdate: light }, 0.35)
       .call(() => setScene("cover-turn"), null, 1)
-      .to(book, { cover: 1, duration: 0.58, ease: "none", onUpdate: () => engine.setIntroCoverProgress(book.cover) }, 1)
-      .to(pose, { ...engine.getOpenPose(), duration: 0.77, ease: "sine.inOut", onUpdate: camera }, 0.92)
-      .to(rig, { spotOffsetX: -.38, spotOffsetZ: .07, spotMultiplier: 1.12, duration: .6, ease: "sine.inOut", onUpdate: light }, 1.04)
+      .to(book, { cover: 1, duration: 0.72, ease: "none", onUpdate: () => engine.setIntroCoverProgress(book.cover) }, 1)
+      .to(pose, { ...engine.getOpenPose(), duration: 0.8, ease: "sine.inOut", onUpdate: camera }, 0.92)
+      .to(rig, { spotOffsetX: -.38, spotOffsetZ: .07, spotPosOffsetX: .06, spotPosOffsetZ: -.035, spotMultiplier: 1.12, duration: .68, ease: "sine.inOut", onUpdate: light }, 1.04)
       .to(rig, { sliceX: -1.36, sliceY: 2.1, sliceZ: .52, slicePower: 1.85, beamBoost: .30, duration: .29, ease: "sine.out", onUpdate: light }, 1)
-      .to(rig, { sliceX: -.52, sliceY: 1.45, slicePower: 0, beamBoost: .13, duration: .36, ease: "sine.in", onUpdate: light }, 1.29)
-      .call(() => setScene("printed"), null, 1.58)
-      .call(() => setScene("pop-up"), null, 2.64)
-      .to(book, { pop: 1.42, duration: 1.17, ease: "none", onUpdate: () => engine.setIntroPapercraftPop(book.pop) }, 2.64)
-      .call(() => {
+      .to(rig, { sliceX: -.52, sliceY: 1.45, slicePower: .16, beamBoost: .13, duration: .43, ease: "sine.in", onUpdate: light }, 1.29)
+      .call(() => setScene("blank-page"));
+    engine.appendChapterReveal(timeline,1,{
+      onPrint: () => setScene("printed"),
+      onRise: () => setScene("pop-up")
+    });
+    timeline.call(() => {
         chapter = 1;
         setScene("signature");
         engine.triggerSignature(false);
-      }, null, 3.46)
-      .to(rig, { spotOffsetX: 0.23, spotOffsetZ: -0.12, duration: 2.35, ease: "sine.inOut", onUpdate: light }, 3.56)
-      .to(rig, { spotOffsetX: .15, spotOffsetZ: 0, spotMultiplier: 1, beamBoost: 0, duration: 2.53, ease: "sine.inOut", onUpdate: light }, 5.91);
+      })
+      .to(rig, { spotOffsetX: .23, spotOffsetZ: -.12, spotPosOffsetX: .02, spotPosOffsetZ: .025, duration: 1.22, ease: "sine.inOut", onUpdate: light }, "<")
+      .to(rig, { spotOffsetX: 0, spotOffsetZ: 0, spotPosOffsetX: 0, spotPosOffsetZ: 0, spotMultiplier: 1, slicePower: 0, beamBoost: 0, duration: 1.14, ease: "sine.inOut", onUpdate: light });
   }
 
   function goToChapter(target) {
@@ -441,21 +589,27 @@
     });
   }
 
-  function shutStage(focus = false) {
+  function shutStage(focus = false, keepRenderer = false) {
     serial++;
     pending = false;
     introTimeline?.kill();
     introTimeline = null;
+    manualOpening = false;
     trace?.setPlaying(false);
-    engine?.dispose();
-    engine = null;
+    if (keepRenderer && engine) {
+      engine.setRendering(false);
+      engine.prepareIntroClosed();
+    } else {
+      engine?.dispose();
+      engine = null;
+    }
     chapter = 0;
     queuedChapter = null;
     growthExpanded = false;
     olderGrowth.setAttribute("aria-pressed", "false");
     olderGrowth.textContent = "展开更早记录";
     renderedChapter = -1;
-    renderedTurnChapter = -1;
+    renderedPlateChapter = -1;
     handleSurfaceMatrices({ cover: null, leftPage: null, turnBack: null });
     isTransitioning = false;
     skipPending = false;
@@ -472,12 +626,12 @@
   function syncEligibility() {
     const eligible = permitted();
     launch.hidden = !eligible;
-    if (!eligible && stage.open) shutStage();
+    if (!eligible && (stage.open || engine)) shutStage();
     if (!eligible) delete root.dataset.archiveLoading;
     return eligible;
   }
 
-  async function startTheater() {
+  async function startTheater(fromIndex = false) {
     if (!syncEligibility() || pending || stage.open) return;
     const token = ++serial;
     pending = true;
@@ -490,6 +644,14 @@
       stage.showModal();
       root.classList.add("archive-active");
       delete root.dataset.archiveLoading;
+
+      if (engine) {
+        trace.seek(0);
+        engine.setRendering(true);
+        if (fromIndex) openFromIndex();
+        else playEntrance();
+        return;
+      }
 
       const poster = new Image();
       poster.src = document.querySelector(".platform-preview-video").poster;
@@ -509,10 +671,14 @@
         replayCanvas: traceCanvas,
         setReplayPlaying: trace.setPlaying,
         get replayFrame() { return trace.frame; },
+        getReplayTime() { return trace.time; },
         syncUI,
         goToChapter,
         enterDeepScene,
         onSurfaceMatrices: handleSurfaceMatrices,
+        onChapterRevealPhase(name) {
+          if (manualOpening) setScene(name);
+        },
         onWindowHover(active) {
           stage.classList.toggle("archive-window-hover", active && stage.dataset.scene === "book-open");
         },
@@ -525,6 +691,7 @@
       });
 
       if (skipPending) skipIntro(true);
+      else if (fromIndex) openFromIndex();
       else playEntrance();
     } catch {
       if (serial === token) {
@@ -542,17 +709,17 @@
     event.preventDefault();
     const scene = stage.dataset.scene;
     if (scene === "deep") exitDeepScene();
-    else if (scene === "loading" || introTimeline) skipIntro(true);
-    else if (scene === "book-open") shutStage(true);
+    else if (scene === "loading" || introTimeline || manualOpening) skipIntro(true);
+    else if (scene === "book-open") shutStage(true,true);
   }
 
   videoToggle.addEventListener("click", () => trace.setPlaying(!trace.playing));
   videoTime.addEventListener("input", () => trace.seek(Number(videoTime.value)));
 
   skip.addEventListener("click", () => skipIntro(true));
-  launch.addEventListener("click", startTheater);
+  launch.addEventListener("click", () => startTheater(true));
   replay.addEventListener("click", () => { if (!isTransitioning) playEntrance(); });
-  close.addEventListener("click", () => shutStage(true));
+  close.addEventListener("click", () => shutStage(true,true));
   enter.addEventListener("click", enterDeepScene);
   deepClose.addEventListener("click", exitDeepScene);
   olderGrowth.addEventListener("click", () => {
@@ -574,7 +741,7 @@
     if (!stage.open || event.defaultPrevented) return;
     if (event.key === "Escape") {
       handleEscape(event);
-    } else if (event.key === "Tab" && (stage.dataset.scene === "loading" || introTimeline)) {
+    } else if (event.key === "Tab" && (stage.dataset.scene === "loading" || introTimeline || manualOpening)) {
       event.preventDefault();
       skipIntro(true);
     } else if (stage.dataset.scene === "book-open") {
@@ -586,7 +753,7 @@
     }
   });
 
-  window.addEventListener("pagehide", () => { if (stage.open) shutStage(); });
+  window.addEventListener("pagehide", () => { if (stage.open || engine) shutStage(); });
   document.addEventListener("jjh:motionchange", syncEligibility);
   desktop.addEventListener("change", syncEligibility);
   reduced.addEventListener("change", syncEligibility);
@@ -595,7 +762,7 @@
     get chapter() { return chapter; },
     get inDeep() { return stage.dataset.scene === "deep"; },
     get isTransitioning() { return isTransitioning; },
-    get intro() { return Boolean(introTimeline); },
+    get intro() { return Boolean(introTimeline || manualOpening); },
     get introBeat() { return stage.dataset.scene; },
     get introTime() { return introTimeline ? Number(introTimeline.time().toFixed(3)) : -1; },
     get introDuration() { return introTimeline ? Number(introTimeline.duration().toFixed(3)) : 0; },

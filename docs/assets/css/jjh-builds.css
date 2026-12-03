@@ -854,11 +854,33 @@ html.archive-active { overflow: hidden; }
 }
 
 /* Typeset ink follows the engine's projected cover, page and deforming leaf strips. */
+/* WOFF2 subsets of the official static Noto Serif SC 2.003 faces, under SIL OFL 1.1. */
 @font-face {
   font-family: "Noto Serif SC";
-  src: url("../fonts/noto-serif-sc-book.woff2") format("woff2");
+  src: url("../fonts/noto-serif-sc-regular.woff2") format("woff2");
   font-style: normal;
-  font-weight: 200 900;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-medium.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-semibold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif SC";
+  src: url("../fonts/noto-serif-sc-bold.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
   font-display: swap;
 }
 .archive-stage { --book-serif: "Noto Serif SC", "Songti SC", SimSun, serif; }
@@ -921,7 +943,7 @@ html.archive-active { overflow: hidden; }
   border: 5px double #d2a165;
   color: #f3ce8b;
   font-size: 144px;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1;
   box-shadow: inset 0 0 0 5px #4b2929, inset 0 0 0 7px #aa754b, 2px 2px #592e26;
   background: linear-gradient(143deg, #6a312c, #40201f 58%, #502622);
@@ -930,7 +952,7 @@ html.archive-active { overflow: hidden; }
   padding-left: .15em;
   color: #efc184;
   font-size: 116px;
-  font-weight: 720;
+  font-weight: 700;
   letter-spacing: .15em;
   line-height: 1.22;
 }
@@ -939,12 +961,12 @@ html.archive-active { overflow: hidden; }
   border-top: 1.5px solid #b68654;
   padding: 18px 14px 0 31px;
   font-size: 34px;
-  font-weight: 560;
+  font-weight: 600;
   letter-spacing: .5em;
 }
 .archive-page-sheet {
-  gap: 22px;
-  padding: 61px 45px 59px;
+  gap: 17px;
+  padding: 64px 64px 62px 58px;
   color: #292016;
 }
 .sheet-folio {
@@ -967,28 +989,30 @@ html.archive-active { overflow: hidden; }
   overflow: hidden;
   transform-origin: 0 0;
 }
-.archive-leaf-ink {
-  padding: 105px 91px 98px;
-}
 .sheet-title {
-  margin: 0;
-  padding-bottom: 23px;
+  margin: 4px 0 8px;
+  padding-bottom: 21px;
   border-bottom: 1.5px solid #a4815975;
   color: #302316;
   font-size: 68px;
   line-height: 1.17;
   letter-spacing: .058em;
-  font-weight: 690;
+  font-weight: 700;
 }
 .sheet-lead,
 .sheet-para {
   margin: 0;
+  max-width: 656px;
   font-size: 37px;
-  line-height: 1.74;
+  line-height: 1.6;
   font-weight: 500;
-  overflow-wrap: anywhere;
+  line-break: strict;
 }
-.sheet-para { font-size: 31px; letter-spacing: .025em; }
+.sheet-para { font-size: 31px; letter-spacing: .014em; }
+.sheet-foreword { margin-top: 15px; font-size: 29px; line-height: 1.65; }
+.sheet-foreword span { display: block; white-space: nowrap; }
+.sheet-foreword span:nth-child(3),
+.sheet-foreword span:nth-child(5) { margin-bottom: 26px; }
 .sheet-body {
   display: grid;
   gap: 17px;
@@ -1008,6 +1032,7 @@ html.archive-active { overflow: hidden; }
   border-top: 1px solid #a9967d;
   font-size: 21px;
 }
+.sheet-imprint { color: #70543a; }
 .archive-plate-sheet { color: #382a20; }
 .plate-caption {
   position: absolute;
@@ -1016,18 +1041,33 @@ html.archive-active { overflow: hidden; }
   margin: 0;
   font-size: 27px;
   line-height: 1.2;
-  font-weight: 640;
+  font-weight: 600;
   letter-spacing: .065em;
 }
 .plate-caption small {
   display: block;
   margin-top: 10px;
   font-size: 19px;
-  font-weight: 450;
+  font-weight: 400;
   letter-spacing: .03em;
 }
-.plate-heading { top: 78%; }
-.plate-foot { top: 85%; }
+.plate-imprint {
+  position: absolute;
+  inset: 5.5% 7.12% auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1.5px solid #99795e85;
+  padding-bottom: 12px;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: .1em;
+}
+.plate-imprint p { margin: 0; }
+.plate-imprint span { color: #70543a; font-size: 20px; letter-spacing: .16em; }
+.plate-foot { top: 78%; left: 7.12%; right: 7.12%; }
 .plate-growth {
   position: absolute;
   inset: 6.5% 12% 8% 13%;
@@ -1038,7 +1078,7 @@ html.archive-active { overflow: hidden; }
   margin: 0 0 34px;
   color: #523823;
   font-size: 38px;
-  font-weight: 680;
+  font-weight: 700;
   letter-spacing: .1em;
 }
 .plate-growth ol {
@@ -1155,18 +1195,27 @@ html.archive-active { overflow: hidden; }
   position: absolute;
   top: 0;
   left: 0;
+  right: 0;
   box-sizing: border-box;
-  width: min(36vw, 350px);
-  padding: clamp(16px, 2vw, 32px);
+  width: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 28px;
+  align-items: start;
+  padding: 16px 4vw 36px;
   color: #f5ead7;
-  background: linear-gradient(142deg, #100e0a 24%, rgb(16 14 10 / 92%) 65%, rgb(16 14 10 / 76%));
+  background: linear-gradient(180deg, rgb(8 6 5 / 62%), rgb(8 6 5 / 0%));
   font-size: 0.9rem;
-  line-height: 1.6;
+  line-height: 1.45;
+  pointer-events: none;
 }
+.archive-deep-plaque a,
+.archive-deep-back,
+.archive-deep-back button { pointer-events: auto; }
 .archive-deep-plaque h2 {
   margin: 0;
   font-size: 1.04rem;
-  font-weight: 650;
+  font-weight: 600;
   color: #fef3e1;
 }
 .archive-deep-plaque p { margin: 8px 0; }
@@ -1183,10 +1232,13 @@ html.archive-active { overflow: hidden; }
   text-underline-offset: 3px;
 }
 .archive-deep-back {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  align-self: center;
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 9px;
+  margin-top: 0;
   font-size: 0.8rem;
 }
 .archive-deep-back button { padding-inline: 0; color: #fff0d9; }
