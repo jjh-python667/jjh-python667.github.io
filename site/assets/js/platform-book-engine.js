@@ -257,6 +257,19 @@
       ctx.fillStyle = "rgba(232, 206, 168, " + alpha.toFixed(4) + ")";
       ctx.fillRect(0, y, w, 1);
     }
+    if (portfolio) {
+      for (let band = 0; band < 14; band++) {
+        const y0 = (band * 131 + 40) % h;
+        ctx.fillStyle = band % 2 ? "rgba(86, 58, 38, 0.028)" : "rgba(18, 12, 9, 0.035)";
+        ctx.fillRect(0, y0, w, 8 + (band % 5) * 3);
+      }
+      const sheen = ctx.createLinearGradient(0, h * 0.15, 0, h * 0.85);
+      sheen.addColorStop(0, "rgba(0, 0, 0, 0.18)");
+      sheen.addColorStop(0.45, "rgba(150, 108, 70, 0.07)");
+      sheen.addColorStop(1, "rgba(0, 0, 0, 0.28)");
+      ctx.fillStyle = sheen;
+      ctx.fillRect(0, 0, w, h);
+    }
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
@@ -831,6 +844,46 @@
     return configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, false);
   }
 
+  // Thirty-two rotated taps. Three r149's PCF kernel is 17 samples on a wide grid,
+  // which draws the lattice penumbra as stair-steps. The disk stays inside shadowRadius,
+  // so the 工 openings remain openings instead of collapsing into dots.
+  const DENSE_PENUMBRA_PCF = (() => {
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const count = 32;
+    const taps = [];
+    for (let i = 0; i < count; i++) {
+      const radius = Math.sqrt((i + 0.5) / count);
+      const theta = i * golden;
+      const x = (radius * Math.cos(theta)).toFixed(5);
+      const y = (radius * Math.sin(theta)).toFixed(5);
+      taps.push(`\t\t\tshadow += texture2DCompare( shadowMap, shadowCoord.xy + vec2( ${x} * cs - ${y} * sn, ${x} * sn + ${y} * cs ) * reach, shadowCoord.z );`);
+    }
+    return `#if defined( SHADOWMAP_TYPE_PCF )
+\t\t\tvec2 texelSize = vec2( 1.0 ) / shadowMapSize;
+\t\t\tfloat spin = fract( sin( dot( shadowCoord.xy , vec2( 23.14069, 91.29188 ) ) ) * 43758.5453 ) * 6.2831853;
+\t\t\tfloat cs = cos( spin );
+\t\t\tfloat sn = sin( spin );
+\t\t\tvec2 reach = shadowRadius * texelSize;
+\t\t\tshadow = 0.0;
+${taps.join("\n")}
+\t\t\tshadow *= ${(1 / count).toFixed(8)};
+\t\t#elif defined( SHADOWMAP_TYPE_PCF_SOFT )`;
+  })();
+  const PCF_BLOCK = /#if defined\( SHADOWMAP_TYPE_PCF \)\n\t\t\tvec2 texelSize = vec2\( 1\.0 \) \/ shadowMapSize;[\s\S]*?#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)/;
+
+  function useDensePenumbra(THREE, material) {
+    const prior = material.onBeforeCompile;
+    const priorKey = material.customProgramCacheKey?.bind(material);
+    material.onBeforeCompile = shader => {
+      if (prior) prior(shader);
+      const source = THREE.ShaderChunk.shadowmap_pars_fragment;
+      const dense = source.replace(PCF_BLOCK, DENSE_PENUMBRA_PCF);
+      if (dense === source) return;
+      shader.fragmentShader = shader.fragmentShader.replace("#include <shadowmap_pars_fragment>", dense);
+    };
+    material.customProgramCacheKey = () => (priorKey ? priorKey() : "std") + "|dense-penumbra";
+  }
+
   function shadeBindingPrint(shader, map, amount) {
     shader.uniforms.bindingPrint = map;
     shader.uniforms.bindingInk = amount;
@@ -1062,14 +1115,33 @@
     c.width = 1024; c.height = 1024;
     var ctx = c.getContext("2d");
     if (boardContact) {
-      const shade = ctx.createRadialGradient(512, 548, 70, 512, 530, 620);
-      shade.addColorStop(0, "rgba(0,0,0,0.40)");
-      shade.addColorStop(0.28, "rgba(0,0,0,0.22)");
-      shade.addColorStop(0.55, "rgba(0,0,0,0.09)");
-      shade.addColorStop(0.82, "rgba(0,0,0,0.03)");
-      shade.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = shade;
-      ctx.fillRect(0, 0, 1024, 1024);
+      // Contact on the 14 x 10 plane: a dark rounded footprint,
+      // then a fast crack and a long falloff biased away from the upper-left lamp.
+      const size = 1024;
+      const pixels = ctx.createImageData(size, size);
+      const data = pixels.data;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const u = x / size - 0.5;
+          const v = y / size - 0.48;
+          const px = Math.abs(u + 0.02) / 0.5;
+          const py = Math.abs(v) / 0.44;
+          const d = Math.pow(Math.pow(px, 2.6) + Math.pow(py, 2.6), 1 / 2.6);
+          const away = Math.max(0, -u) * 0.28 + Math.max(0, v) * 0.16;
+          const fall = Math.max(0, d - 0.78) + away;
+          let alpha = d < 0.78 ? 0.97 : 0.9 * Math.exp(-fall * fall * 5.4);
+          const n = ((Math.imul(x, 374761393) ^ Math.imul(y, 668265263)) >>> 0) & 255;
+          alpha += (n / 255 - 0.5) * (d < 0.82 ? 0.03 : 0.08);
+          const border = Math.max(Math.abs(u), Math.abs(v)) / 0.5;
+          if (border > 0.7) alpha *= Math.max(0, 1 - (border - 0.7) / 0.3);
+          const offset = (y * size + x) * 4;
+          data[offset] = 8;
+          data[offset + 1] = 5;
+          data[offset + 2] = 3;
+          data[offset + 3] = Math.max(0, Math.min(255, Math.round(alpha * 255)));
+        }
+      }
+      ctx.putImageData(pixels, 0, 0);
       const texture = new THREE.CanvasTexture(c);
       texture.minFilter = THREE.LinearMipmapLinearFilter;
       return texture;
@@ -1373,6 +1445,7 @@
         bumpMap: tooth || null,
         bumpScale: tooth ? .006 : 0
       });
+      if (portfolio) useDensePenumbra(THREE, face);
       const frame = new THREE.Mesh(geometry,[face,edge]);
       frame.castShadow = frame.receiveShadow = true;
       const layer = new THREE.Group();
@@ -1583,54 +1656,95 @@
     group.visible = false;
     const serif = '"Noto Serif SC", "Songti SC", SimSun, serif';
     const beats = [
-      { token: "429", size: 176, label: "第 3 步 · 通道 A", detail: "第 1 次尝试返回 HTTP 429" },
-      { token: "短冷却", size: 96, label: "第 3 步 · 通道 A", detail: "触发短冷却" },
-      { token: "200", size: 176, label: "第 4 步 · 通道 B", detail: "同一追踪号切至通道 B" },
-      { token: "completed", size: 62, label: "第 6 步 · 回执", detail: "usage_source = official" }
+      { token: "429", size: 168, label: "第 3 步 · 通道 A", detail: "第 1 次尝试返回 HTTP 429" },
+      { token: "短冷却", size: 92, label: "第 3 步 · 通道 A", detail: "触发短冷却" },
+      { token: "200", size: 168, label: "第 4 步 · 通道 B", detail: "同一追踪号切至通道 B" },
+      { token: "completed", size: 58, label: "第 6 步 · 回执", detail: "usage_source = official" }
     ];
     const edgeMat = new THREE.MeshStandardMaterial({ color: 0xd7b48a, roughness: 0.46, metalness: 0.08 });
+    useDensePenumbra(THREE, edgeMat);
     const plates = beats.map(beat => {
       const canvas = document.createElement("canvas");
       canvas.width = 1024;
       canvas.height = 640;
       const ctx = canvas.getContext("2d");
       const face = ctx.createLinearGradient(0, 0, 1024, 640);
-      face.addColorStop(0, "#f4e6cf");
+      face.addColorStop(0, "#f6ead6");
       face.addColorStop(0.55, "#e7d3b4");
       face.addColorStop(1, "#c9ae86");
       ctx.fillStyle = face;
       ctx.fillRect(0, 0, 1024, 640);
       ctx.strokeStyle = "#8d6840";
-      ctx.lineWidth = 6;
-      ctx.strokeRect(36, 32, 952, 576);
+      ctx.lineWidth = 4;
+      ctx.strokeRect(28, 24, 968, 592);
       ctx.fillStyle = "#6a4a2c";
-      ctx.font = "600 40px " + serif;
+      ctx.font = "600 36px " + serif;
       ctx.textAlign = "center";
-      ctx.fillText(beat.label, 512, 132);
+      ctx.fillText(beat.label, 512, 118);
       ctx.fillStyle = "#2a2118";
       ctx.font = "700 " + beat.size + "px " + serif;
-      ctx.fillText(beat.token, 512, 340);
-      ctx.font = "500 34px " + serif;
+      ctx.fillText(beat.token, 512, 318);
+      ctx.font = "500 30px " + serif;
       ctx.fillStyle = "#3c2e22";
-      ctx.fillText(beat.detail, 512, 470);
+      ctx.fillText(beat.detail, 512, 448);
+      ctx.font = "500 22px " + serif;
+      ctx.fillStyle = "#5c4632";
+      ctx.fillText("合成回放，非生产实况", 512, 548);
+      ctx.fillText("trace_id = demo-route-01", 512, 584);
       const map = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true);
-      const board = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.72, 0.03), [
-        edgeMat, edgeMat, edgeMat, edgeMat,
-        new THREE.MeshStandardMaterial({
-          map, roughness: 0.62, metalness: 0.04,
-          emissive: 0x6b4a28, emissiveIntensity: 0.08
-        }),
-        edgeMat
+      const faceMat = new THREE.MeshStandardMaterial({
+        map, roughness: 0.72, metalness: 0.03,
+        emissive: 0x6b4a28, emissiveIntensity: 0.05
+      });
+      useDensePenumbra(THREE, faceMat);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.02), [
+        edgeMat, edgeMat, edgeMat, edgeMat, faceMat, edgeMat
       ]);
       board.castShadow = board.receiveShadow = true;
       group.add(board);
       return board;
     });
 
-    const lacquer = new THREE.MeshStandardMaterial({ color: 0x1a1412, roughness: 0.38, metalness: 0.2 });
-    const plaster = new THREE.MeshStandardMaterial({ color: 0x2a221c, roughness: 0.84, metalness: 0.04 });
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.045, 2.75), lacquer);
-    floor.position.set(0, -0.62, -1.35);
+    const paintRoom = (width, height, paint) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      paint(canvas.getContext("2d"), width, height);
+      return configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true);
+    };
+    const floorMap = paintRoom(512, 768, (ctx, w, h) => {
+      ctx.fillStyle = "#140e0b";
+      ctx.fillRect(0, 0, w, h);
+      const pool = ctx.createRadialGradient(w * 0.46, h * 0.34, 16, w * 0.5, h * 0.42, h * 0.48);
+      pool.addColorStop(0, "#6d4c32");
+      pool.addColorStop(0.38, "#3a281c");
+      pool.addColorStop(1, "#120e0b");
+      ctx.fillStyle = pool;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(232, 206, 170, 0.045)";
+      for (let y = 0; y < h; y += 3) ctx.fillRect(0, y, w, 1);
+    });
+    const wallMap = paintRoom(512, 512, (ctx, w, h) => {
+      const wash = ctx.createLinearGradient(0, 0, 0, h);
+      wash.addColorStop(0, "#1a1411");
+      wash.addColorStop(0.45, "#3a2e26");
+      wash.addColorStop(1, "#241911");
+      ctx.fillStyle = wash;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(214, 176, 122, 0.16)";
+      ctx.strokeRect(78, 64, w - 156, h - 128);
+    });
+    const lacquer = new THREE.MeshStandardMaterial({
+      map: floorMap, color: 0xffffff, roughness: 0.46, metalness: 0.16
+    });
+    const plaster = new THREE.MeshStandardMaterial({
+      map: wallMap, color: 0xffffff, roughness: 0.9, metalness: 0.03
+    });
+    const sillMat = new THREE.MeshStandardMaterial({ color: 0xdcc9a8, roughness: 0.52, metalness: 0.05 });
+    const lipMat = new THREE.MeshStandardMaterial({ color: 0x3a2a20, roughness: 0.38, metalness: 0.22 });
+    [lacquer, plaster, sillMat, lipMat].forEach(material => useDensePenumbra(THREE, material));
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.05, 3.7), lacquer);
+    floor.position.set(0, -0.82, -1.9);
     floor.receiveShadow = true;
     group.add(floor);
     const addWall = (width, height, depth, x, y, z, material = plaster) => {
@@ -1641,10 +1755,51 @@
       group.add(wall);
       return wall;
     };
-    addWall(0.04, 1.28, 2.75, -0.72, -0.02, -1.35);
-    addWall(0.04, 1.28, 2.75, 0.72, -0.02, -1.35);
-    addWall(1.46, 0.04, 2.75, 0, 0.62, -1.35);
-    addWall(1.46, 1.28, 0.04, 0, -0.02, -2.7);
+    addWall(0.05, 1.72, 3.55, -1.22, -0.02, -1.9);
+    addWall(0.05, 1.72, 3.55, 1.22, -0.02, -1.9);
+    addWall(2.45, 0.05, 3.55, 0, 0.84, -1.9);
+    addWall(2.45, 1.72, 0.05, 0, -0.02, -3.68);
+    addWall(0.07, 1.28, 0.08, -0.78, -0.08, -1.7);
+    addWall(0.07, 1.28, 0.08, 0.78, -0.08, -1.7);
+    const table = addWall(1.28, 0.05, 2.35, 0, -0.4, -1.55, lacquer);
+    table.castShadow = false;
+    const sill = addWall(1.52, 0.04, 0.22, 0, -0.5, -0.28, sillMat);
+    sill.castShadow = true;
+    addWall(1.86, 0.04, 0.16, 0, -0.64, -0.04, lipMat);
+    const slipMat = new THREE.MeshStandardMaterial({ color: 0xf0e2cc, roughness: 0.78, metalness: 0.02 });
+    const slip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.012, 0.18), slipMat);
+    slip.position.set(-0.38, -0.36, -0.7);
+    slip.castShadow = slip.receiveShadow = true;
+    group.add(slip);
+    const slipShade = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.01, 0.15),
+      new THREE.MeshStandardMaterial({ color: 0xcbb892, roughness: 0.8 })
+    );
+    slipShade.position.set(-0.34, -0.348, -0.78);
+    slipShade.castShadow = slipShade.receiveShadow = true;
+    group.add(slipShade);
+
+    const dustPositions = new Float32Array(70 * 3);
+    let dustSeed = 90210;
+    for (let i = 0; i < dustPositions.length; i += 3) {
+      dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
+      const a = dustSeed / 4294967296;
+      dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
+      const b = dustSeed / 4294967296;
+      dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
+      const c = dustSeed / 4294967296;
+      dustPositions[i] = (a - 0.5) * 1.15;
+      dustPositions[i + 1] = -0.25 + b * 0.7;
+      dustPositions[i + 2] = -0.45 - c * 1.9;
+    }
+    const dust = new THREE.Points(
+      new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(dustPositions, 3)),
+      new THREE.PointsMaterial({
+        color: 0xf3ddb8, size: 0.012, transparent: true, opacity: 0.38,
+        depthWrite: false, sizeAttenuation: true
+      })
+    );
+    group.add(dust);
 
     const caption = document.createElement("canvas");
     caption.width = 1024;
@@ -1659,26 +1814,26 @@
     note.font = "500 34px " + serif;
     note.fillText("trace_id = demo-route-01", 512, 132);
     const captionMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.05, 0.18),
+      new THREE.PlaneGeometry(0.92, 0.16),
       new THREE.MeshBasicMaterial({
         map: configureTex(THREE, new THREE.CanvasTexture(caption), maxAniso, true),
         toneMapped: false
       })
     );
-    captionMesh.position.set(0, 0.42, -2.66);
+    captionMesh.position.set(0, 0.46, -3.64);
     group.add(captionMesh);
 
-    const spot = new THREE.SpotLight(0xffe2b8, 0, 4.8, 0.62, 0.22, 1.1);
-    spot.position.set(-0.42, 0.48, -0.08);
-    spot.target.position.set(0, -0.08, -1.55);
+    const spot = new THREE.SpotLight(0xffe2b8, 0, 6.4, 0.52, 0.38, 1.15);
+    spot.position.set(-0.55, 0.62, -0.12);
+    spot.target.position.set(0, -0.22, -1.45);
     spot.castShadow = true;
     spot.shadow.mapSize.set(1024, 1024);
-    spot.shadow.radius = 0;
-    spot.shadow.bias = -0.0004;
-    spot.shadow.normalBias = 0.02;
+    spot.shadow.radius = 3;
+    spot.shadow.bias = -0.00035;
+    spot.shadow.normalBias = 0.015;
     group.add(spot, spot.target);
-    const fill = new THREE.PointLight(0xfff1d2, 0, 2.4, 1.4);
-    fill.position.set(0.2, 0.15, -0.22);
+    const fill = new THREE.PointLight(0xfff1d2, 0, 3.2, 1.5);
+    fill.position.set(0.28, 0.18, -0.55);
     group.add(fill);
 
     const until = [2.35, 5.2, 8, 10.6];
@@ -1692,9 +1847,9 @@
       plates.forEach((plate, i) => {
         const offset = i - focus;
         const abs = Math.abs(offset);
-        plate.position.set(offset * 0.32, -0.16 + abs * 0.05, -0.78 - abs * 0.5);
-        plate.rotation.y = -offset * 0.12;
-        plate.material[4].emissiveIntensity = 0.04 + Math.max(0, 1 - abs) * 0.34;
+        plate.position.set(offset * 0.28, -0.15 + abs * 0.02, -1.15 - abs * 0.58);
+        plate.rotation.y = -offset * 0.2;
+        plate.material[4].emissiveIntensity = 0.03 + Math.max(0, 1 - abs) * 0.1;
       });
     }
     pose(0);
@@ -1703,9 +1858,10 @@
       pose,
       setVisible(active) {
         group.visible = active;
-        spot.intensity = active ? 7.5 : 0;
-        fill.intensity = active ? 0.48 : 0;
-      }
+        spot.intensity = active ? 11 : 0;
+        fill.intensity = active ? 0.72 : 0;
+      },
+      dispose() { spot.shadow.dispose(); }
     };
   }
 
@@ -1770,7 +1926,7 @@
     keySpot.shadow.camera.far = 12;
     keySpot.shadow.bias = edition === "portfolio" ? -0.00008 : -0.00018;
     keySpot.shadow.normalBias = edition === "portfolio" ? 0.0004 : .008;
-    keySpot.shadow.radius = edition === "portfolio" ? 1.4 : 1.15;
+    keySpot.shadow.radius = edition === "portfolio" ? 2.2 : 1.15;
     scene.add(keySpot);
     scene.add(keySpot.target);
     const windowSpot = edition === "portfolio" ? new THREE.SpotLight(0xffe7c6, 0, 6.5, 0.34, 0.04, 1.2) : null;
@@ -1790,16 +1946,16 @@
       patternLight.target.position.set(1.35, 0.5, 0.05);
       patternLight.castShadow = true;
       const shadowCamera = patternLight.shadow.camera;
-      shadowCamera.left = -1.35;
-      shadowCamera.right = 1.35;
-      shadowCamera.top = 1.35;
-      shadowCamera.bottom = -1.35;
+      shadowCamera.left = -1.42;
+      shadowCamera.right = 1.42;
+      shadowCamera.top = 1.42;
+      shadowCamera.bottom = -1.42;
       shadowCamera.near = 0.4;
       shadowCamera.far = 6.5;
       patternLight.shadow.mapSize.set(2048, 2048);
-      patternLight.shadow.bias = -0.00003;
-      patternLight.shadow.normalBias = 0;
-      patternLight.shadow.radius = 26;
+      patternLight.shadow.bias = -0.00004;
+      patternLight.shadow.normalBias = 0.0008;
+      patternLight.shadow.radius = 12;
       scene.add(patternLight, patternLight.target);
     }
 
@@ -1895,8 +2051,8 @@
       tableEdge.castShadow = true;
       scene.add(tableEdge);
       bookAO.geometry.dispose();
-      bookAO.geometry = new THREE.PlaneGeometry(8.6, 5.6);
-      bookAO.material.opacity = 0.5;
+      bookAO.geometry = new THREE.PlaneGeometry(14, 10);
+      bookAO.material.opacity = 1;
       bookAO.position.set(0, 0.004, 0.02);
       bookAO.scale.set(0.5, 1, 1);
       rimLight.color.setHex(0xc4ad96);
@@ -2121,6 +2277,10 @@
     if (bindingPrint.value) {
       rightBlockTopMat.onBeforeCompile = shader => shadeBindingPrint(shader, bindingPrint, rightPrint);
     }
+    if (edition === "portfolio") {
+      useDensePenumbra(THREE, rightBlockTopMat);
+      useDensePenumbra(THREE, deskMat);
+    }
     var rightPageTop = new THREE.Mesh(createArchedPageGeo(THREE, PAGE_W, PAGE_H, "right"), rightBlockTopMat);
     rightPageTop.position.set(PAGE_W / 2 + 0.02, COVER_T + BLOCK_T + 0.004, 0);
     rightPageTop.receiveShadow = true;
@@ -2148,6 +2308,7 @@
       bumpMap: paperTooth,
       bumpScale: paperTooth ? 0.004 : 0
     });
+    if (edition === "portfolio") useDensePenumbra(THREE, leftBlockTopMat);
     var leftPageTop = new THREE.Mesh(createArchedPageGeo(THREE, PAGE_W, PAGE_H, "left"), leftBlockTopMat);
     leftPageTop.position.set(0, BLOCK_T + 0.004, 0);
     leftPageTop.receiveShadow = true;
@@ -2219,11 +2380,32 @@
         );
       };
       flyMat.customProgramCacheKey = () => "cover-curl";
+      useDensePenumbra(THREE, flyMat);
       coverFlyleaf = new THREE.Mesh(flyleafGeo, flyMat);
       coverFlyleaf.castShadow = coverFlyleaf.receiveShadow = true;
       coverFlyleaf.visible = false;
       coverFlyleaf.userData.curl = { segsX, segsZ, flyLight };
       const flyStride = segsX + 1;
+      const coverThickness = 0.064;
+      const backGeo = flyleafGeo.clone();
+      const backLeaf = new THREE.Mesh(backGeo, flyMat);
+      backLeaf.castShadow = true;
+      backLeaf.receiveShadow = false;
+      const edgeCount = (segsX + segsZ) * 2;
+      const edgePositions = new Float32Array(edgeCount * 12 * 3);
+      const edgeGeo = new THREE.BufferGeometry();
+      edgeGeo.setAttribute("position", new THREE.BufferAttribute(edgePositions, 3));
+      const coverEdge = new THREE.Mesh(edgeGeo, new THREE.MeshStandardMaterial({
+        color: 0xf4dec4, roughness: 0.38, metalness: 0.05,
+        emissive: 0xc9a56c, emissiveIntensity: 0.14, side: THREE.DoubleSide
+      }));
+      coverEdge.castShadow = true;
+      coverFlyleaf.add(backLeaf, coverEdge);
+      const f0 = new THREE.Vector3(), f1 = new THREE.Vector3();
+      const b0 = new THREE.Vector3(), b1 = new THREE.Vector3();
+      const m0 = new THREE.Vector3(), m1 = new THREE.Vector3();
+      const nrm = new THREE.Vector3(), tan = new THREE.Vector3(), out = new THREE.Vector3();
+      const pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
       coverFlyleaf.userData.bend = travel => {
         const t = THREE.MathUtils.clamp(travel, 0, 1);
         const amount = Math.sin(t * Math.PI) * 0.62;
@@ -2267,7 +2449,72 @@
         }
         flyRidge.needsUpdate = true;
         pos.needsUpdate = true;
+        const backPos = backGeo.attributes.position;
+        const read = (col, row, target) => {
+          const index = row * flyStride + col;
+          return target.set(pos.getX(index), pos.getY(index), pos.getZ(index));
+        };
+        for (let row = 0; row <= segsZ; row++) {
+          for (let col = 0; col <= segsX; col++) {
+            const index = row * flyStride + col;
+            read(col, row, pa);
+            read(Math.min(segsX, col + 1), row, pb);
+            read(Math.max(0, col - 1), row, pc);
+            tan.subVectors(pb, pc);
+            read(col, Math.min(segsZ, row + 1), pb);
+            read(col, Math.max(0, row - 1), pc);
+            out.subVectors(pb, pc);
+            nrm.crossVectors(tan, out);
+            if (nrm.y > 0) nrm.negate();
+            if (nrm.lengthSq() < 1e-8) nrm.set(0, -1, 0);
+            nrm.normalize();
+            backPos.setXYZ(index, pa.x - nrm.x * coverThickness, pa.y - nrm.y * coverThickness, pa.z - nrm.z * coverThickness);
+          }
+        }
+        backPos.needsUpdate = true;
+        let cursor = 0;
+        const write = vertex => {
+          edgePositions[cursor++] = vertex.x;
+          edgePositions[cursor++] = vertex.y;
+          edgePositions[cursor++] = vertex.z;
+        };
+        const tri = (a, b, c) => { write(a); write(b); write(c); };
+        const readBack = (col, row, target) => {
+          const index = row * flyStride + col;
+          return target.set(backPos.getX(index), backPos.getY(index), backPos.getZ(index));
+        };
+        const segment = (c0, r0, c1, r1) => {
+          read(c0, r0, f0);
+          read(c1, r1, f1);
+          readBack(c0, r0, b0);
+          readBack(c1, r1, b1);
+          nrm.subVectors(f0, b0);
+          if (nrm.lengthSq() < 1e-8) nrm.set(0, -1, 0);
+          nrm.normalize();
+          tan.subVectors(f1, f0);
+          out.crossVectors(nrm, tan);
+          if (out.lengthSq() < 1e-8) out.set(0, 0, 1);
+          out.normalize().multiplyScalar(0.012);
+          m0.addVectors(f0, b0).multiplyScalar(0.5).add(out);
+          m1.addVectors(f1, b1).multiplyScalar(0.5).add(out);
+          tri(f0, f1, m1);
+          tri(f0, m1, m0);
+          tri(m0, m1, b1);
+          tri(m0, b1, b0);
+        };
+        for (let col = 0; col < segsX; col++) {
+          segment(col, 0, col + 1, 0);
+          segment(col + 1, segsZ, col, segsZ);
+        }
+        for (let row = 0; row < segsZ; row++) {
+          segment(segsX, row, segsX, row + 1);
+          segment(0, row + 1, 0, row);
+        }
+        edgeGeo.attributes.position.needsUpdate = true;
+        edgeGeo.computeVertexNormals();
+        backGeo.computeVertexNormals();
         flyleafGeo.computeVertexNormals();
+        flyleafGeo.boundingSphere = backGeo.boundingSphere = edgeGeo.boundingSphere = null;
       };
       coverPivot.add(coverFlyleaf);
     }
@@ -2275,7 +2522,7 @@
     function setCoverFlyleaf(angle) {
       if (!coverFlyleaf) return;
       const hinge = THREE.MathUtils.smoothstep(angle,.48,.995);
-      coverFlyleaf.position.y = -THREE.MathUtils.lerp(COVER_T*.55,BLOCK_T+COVER_T*.5+.004,hinge);
+      coverFlyleaf.position.y = -THREE.MathUtils.lerp(COVER_T * .55 + .08, BLOCK_T + COVER_T * .5 + .012, hinge);
       coverFlyleaf.userData.bend?.(angle);
       coverFlyleaf.visible = angle > .002 && angle < .997;
       leftBlock.visible = angle >= .997;
@@ -3232,7 +3479,7 @@
       if (edition === "portfolio") {
         dustInk.uniforms.scatter.value = THREE.MathUtils.smoothstep(t,.38,.82);
         dustInk.uniforms.apertureBurst.value = THREE.MathUtils.smoothstep(t,.08,.32) * (1-THREE.MathUtils.smoothstep(t,.48,.78));
-        const endDepth = THREE.MathUtils.lerp(2.15, 0.58, t);
+        const endDepth = THREE.MathUtils.lerp(2.15, 0.84, t);
         enterPosition.copy(apertureCenter).addScaledVector(normal, endDepth);
         camState.px = THREE.MathUtils.lerp(initial.px, enterPosition.x, align);
         camState.py = THREE.MathUtils.lerp(initial.py, enterPosition.y, align);
@@ -4099,6 +4346,7 @@
         keySpot.shadow.dispose();
         patternLight?.shadow.dispose();
         windowSpot?.shadow.dispose();
+        evidenceStage?.dispose?.();
         renderer.dispose();
         renderer.forceContextLoss();
         webglHost.innerHTML = "";
