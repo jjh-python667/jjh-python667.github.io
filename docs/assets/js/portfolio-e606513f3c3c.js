@@ -1735,6 +1735,8 @@ if (!("CSSViewTransitionRule" in window)) {
   let introTimeline = null;
   let manualOpening = false;
   let isTransitioning = false;
+  let preparingTurn = false;
+  let turnRequest = 0;
   let growthExpanded = false;
   let renderedChapter = -1;
   let renderedPlateChapter = -1;
@@ -1833,7 +1835,9 @@ if (!("CSSViewTransitionRule" in window)) {
   }
 
   function createMovingInkPainter(chapter, side) {
-    const density = 3;
+    // Keep extra spreads at display density. The opening and first turn retain
+    // more ink samples for their close camera and foreshortened text.
+    const density = chapter >= 3 || (chapter === 2 && side === "right") ? 2 : 3;
     const canvas = document.createElement("canvas");
     canvas.width = sheetWidth * density;
     canvas.height = sheetHeight * density;
@@ -2039,20 +2043,55 @@ if (!("CSSViewTransitionRule" in window)) {
     return visible;
   }
 
+  let foilGlyphs;
+  let lastFoil;
+  function shadeCoverFoil(foil) {
+    if (!foil) return;
+    const center = Math.round(foil.center * 25) * 4;
+    const intensity = Math.round(foil.intensity * 12) / 12;
+    const stamp = center * 13 + Math.round(intensity * 12);
+    if (stamp === lastFoil) return;
+    lastFoil = stamp;
+
+    foilGlyphs ??= Array.from(coverSheet.querySelectorAll(".archive-cover-seal, .archive-cover-title, .archive-cover-imprint"), label => {
+      const glyph = document.createElement("span");
+      glyph.append(...label.childNodes);
+      label.append(glyph);
+      glyph.style.backgroundClip = "text";
+      glyph.style.color = "transparent";
+      glyph.style.webkitTextStroke = ".35px #875b37";
+      return glyph;
+    });
+    const highlight = `rgb(${Math.round(219 + intensity * 36)} ${Math.round(169 + intensity * 73)} ${Math.round(105 + intensity * 91)})`;
+    foilGlyphs.forEach((glyph, index) => {
+      const glint = center + (index - 1) * 3;
+      glyph.style.backgroundImage = `linear-gradient(106deg, #d1a66b, #e0b878 ${glint - 12}%, #ebc483 ${glint - 4}%, ${highlight} ${glint}%, #d9aa6c ${glint + 7}%, #cfa367)`;
+    });
+  }
+
   function handleSurfaceMatrices(payload) {
     coverSheetVisible = projectInk(coverSheet, payload.cover);
-    const paper = payload.leftPage;
-    if (paper?.chapter && renderedChapter !== paper.chapter) {
-      renderedChapter = paper.chapter;
-      pageSheet.innerHTML = renderPage(paper.chapter);
+    if (coverSheetVisible) shadeCoverFoil(payload.cover.foil);
+    const depthInk = Boolean(payload.depthInk);
+    if (pageInk.hasAttribute("data-depth-ink") !== depthInk) {
+      pageInk.toggleAttribute("data-depth-ink", depthInk);
+      pageInk.style.visibility = depthInk ? "hidden" : "";
     }
-    pageOverlayVisible = projectInk(pageSheet, paper?.chapter ? paper : null);
-    const plate = payload.rightPage;
-    if (plate?.chapter && renderedPlateChapter !== plate.chapter) {
-      renderedPlateChapter = plate.chapter;
-      plateSheet.innerHTML = renderPlate(plate.chapter);
+    pageOverlayVisible = false;
+    if (!payload.depthInk) {
+      const paper = payload.leftPage;
+      if (paper?.chapter && renderedChapter !== paper.chapter) {
+        renderedChapter = paper.chapter;
+        pageSheet.innerHTML = renderPage(paper.chapter);
+      }
+      pageOverlayVisible = projectInk(pageSheet, paper?.chapter ? paper : null);
+      const plate = payload.rightPage;
+      if (plate?.chapter && renderedPlateChapter !== plate.chapter) {
+        renderedPlateChapter = plate.chapter;
+        plateSheet.innerHTML = renderPlate(plate.chapter);
+      }
+      projectInk(plateSheet, plate?.chapter ? plate : null);
     }
-    projectInk(plateSheet, plate?.chapter ? plate : null);
     const { leafSilhouette, windowSilhouette } = payload;
     const occluded = Boolean(leafSilhouette || windowSilhouette);
     pageInk.toggleAttribute("data-leaf-occludes", occluded);
@@ -2306,9 +2345,9 @@ if (!("CSSViewTransitionRule" in window)) {
     stage.dataset.bookOpen = String(chapter > 0);
     rail.forEach(button => button.setAttribute("aria-current", Number(button.dataset.homeChapter) === chapter ? "step" : "false"));
     enter.hidden = chapter !== 2;
-    enter.disabled = isTransitioning;
+    enter.disabled = isTransitioning || preparingTurn;
     olderGrowth.hidden = chapter !== 5 || !growth?.older.length;
-    olderGrowth.disabled = isTransitioning;
+    olderGrowth.disabled = isTransitioning || preparingTurn;
   }
 
   function markInteracted() {
@@ -2336,13 +2375,6 @@ if (!("CSSViewTransitionRule" in window)) {
     markInteracted();
     syncUI();
     if (focus || document.activeElement === skip) rail[0].focus({ preventScroll: true });
-    const current = engine;
-    const idle = callback => window.requestIdleCallback ? requestIdleCallback(callback) : setTimeout(callback, 30);
-    idle(() => {
-      if (engine !== current || stage.dataset.scene !== "book-open" || isTransitioning) return;
-      current.warmReadingTurn();
-      current.warmReadingRoom();
-    });
   }
 
   function openFromIndex() {
@@ -2420,16 +2452,28 @@ if (!("CSSViewTransitionRule" in window)) {
       .to(rig, { spotOffsetX: 0, spotOffsetZ: 0, spotPosOffsetX: 0, spotPosOffsetZ: 0, spotMultiplier: 1, slicePower: 0, beamBoost: 0, duration: 1.14, ease: "sine.inOut", onUpdate: light });
   }
 
-  function goToChapter(target) {
+  async function goToChapter(target) {
     if (stage.dataset.scene !== "book-open" || target < 1 || target >= chapters.length) return;
     markInteracted();
     if (isTransitioning) {
       queuedChapter = target;
       return;
     }
-    if (target === chapter) return;
-
+    const request = ++turnRequest;
+    if (target === chapter) {
+      engine.cancelChapterTurn();
+      preparingTurn = false;
+      syncUI();
+      return;
+    }
     const from = chapter;
+    const ready = engine.prepareChapterTurn(from, target);
+    if (ready) {
+      preparingTurn = true;
+      syncUI();
+      if (!await ready || request !== turnRequest) return;
+    }
+    preparingTurn = false;
     chapter = target;
     stage.classList.remove("archive-window-hover");
     engine.turnSpreadPage(from, target, () => {
@@ -2443,7 +2487,7 @@ if (!("CSSViewTransitionRule" in window)) {
   }
 
   function enterDeepScene() {
-    if (stage.dataset.scene !== "book-open" || chapter !== 2 || isTransitioning) return;
+    if (stage.dataset.scene !== "book-open" || chapter !== 2 || isTransitioning || preparingTurn) return;
     markInteracted();
     setScene("passage-in");
     stage.classList.remove("archive-window-hover");
@@ -2510,6 +2554,9 @@ if (!("CSSViewTransitionRule" in window)) {
     introTimeline = null;
     manualOpening = false;
     trace?.setPlaying(false);
+    turnRequest++;
+    preparingTurn = false;
+    engine?.cancelChapterTurn();
     if (keepRenderer && engine) {
       engine.setRendering(false);
       engine.prepareIntroClosed();
@@ -2571,7 +2618,7 @@ if (!("CSSViewTransitionRule" in window)) {
 
       const poster = new Image();
       poster.src = document.querySelector(".platform-preview-video").poster;
-      const [module] = await Promise.all([import(library.href), poster.decode().catch(() => {})]);
+      const module = await import(library.href);
       if (serial !== token) return;
       const [THREE] = await Promise.all([module.loadThree(), module.awaitFonts("portfolio")]);
       if (serial !== token) return;
