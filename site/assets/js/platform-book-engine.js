@@ -4041,6 +4041,10 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     });
     const interiorGround = { value: 0 };
     const paperShadowSpread = { value: 0 };
+    const stationaryInkActive = { value: 0 };
+    const stationaryInkLeft = { value: null };
+    const stationaryInkRight = { value: null };
+    let stationaryInkTimeline = null;
     if (bindingPrint.value) {
       rightBlockTopMat.onBeforeCompile = shader => {
         shadeBindingPrint(shader, bindingPrint, rightPrint);
@@ -4050,6 +4054,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
           "#include <output_fragment>",
           "outgoingLight = mix(outgoingLight, outgoingLight * vec3(.55,.46,.36) + vec3(.06,.04,.025), interiorGround);\n#include <output_fragment>"
         );
+        shadeStationaryInk(shader, stationaryInkRight, 0, 1, 0, 1);
       };
     }
     const pageLattice = edition === "portfolio" ? createPageLattice(THREE) : null;
@@ -4085,6 +4090,8 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       bumpScale: paperTooth ? 0.004 : 0
     });
     if (pageLattice) {
+      leftBlockTopMat.onBeforeCompile = shader =>
+        shadeStationaryInk(shader, stationaryInkLeft, .16 / PAGE_W, 1 - .21 / PAGE_W, .17 / PAGE_H, 1 - .17 / PAGE_H);
       useDensePenumbra(THREE, leftBlockTopMat, { paperSpread: paperShadowSpread });
       pageLattice.shade(leftBlockTopMat, "left");
     }
@@ -4142,6 +4149,29 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     const stagedInkCanvases = new Map();
     const chapterInkTextures = new Map();
     const pendingInkTextures = new Set();
+
+    function usesStationaryTurnInk(front, back) {
+      return edition === "portfolio" && front === 3 && back === 4;
+    }
+
+    function shadeStationaryInk(shader, ink, left, right, bottom, top) {
+      shader.uniforms.stationaryInk = ink;
+      shader.uniforms.stationaryInkActive = stationaryInkActive;
+      shader.uniforms.stationaryInkBounds = {
+        value: new THREE.Vector4(left, 1 / (right - left), bottom, 1 / (top - bottom))
+      };
+      shader.vertexShader = "uniform vec4 stationaryInkBounds;\nvarying vec2 stationaryInkUv;\n" +
+        shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+          stationaryInkUv = (uv - stationaryInkBounds.xz) * stationaryInkBounds.yw;`);
+      shader.fragmentShader = "uniform sampler2D stationaryInk;\nuniform float stationaryInkActive;\nvarying vec2 stationaryInkUv;\n" +
+        shader.fragmentShader.replace("#include <output_fragment>", `
+          if (stationaryInkActive > .5) {
+            vec4 ink = texture2D(stationaryInk, stationaryInkUv);
+            vec2 inside = step(vec2(0.), stationaryInkUv) * step(stationaryInkUv, vec2(1.));
+            outgoingLight *= mix(vec3(1.), .020 + .10 * ink.rgb, ink.a * inside.x * inside.y);
+          }
+          #include <output_fragment>`);
+    }
 
     function paintMovingInkCached(chapter, side) {
       if (!ui.paintMovingInk) return null;
@@ -5190,6 +5220,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
 
       const timeline = gsap.timeline({onComplete:finish});
       activeTween = timeline;
+      stationaryInkTimeline = usesStationaryTurnInk(turnFrontChapter, turnBackChapter) ? timeline : null;
       if (chapterHasWindow(fromIdx)) {
         timeline.to(fold,{
           value:0,duration:edition === "portfolio" ? .48 : .18,ease:"sine.inOut",
@@ -5935,6 +5966,15 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       if (!ui.onSurfaceMatrices) return;
       const cw = w, ch = h;
       bookGroup.updateMatrixWorld(true);
+      const leafVisible = !ui.inDeepScene && turnPivot.visible;
+      const depthInkTransition = ui.isTransitioning && stationaryInkTimeline &&
+        stationaryInkTimeline === activeTween;
+      if (depthInkTransition) {
+        stationaryInkLeft.value = chapterInkTextures.get(staticLeftChapter + ":left") ?? null;
+        stationaryInkRight.value = chapterInkTextures.get(staticRightChapter + ":right") ?? null;
+      }
+      const depthInk = Boolean(depthInkTransition && stationaryInkLeft.value && stationaryInkRight.value);
+      stationaryInkActive.value = depthInk ? 1 : 0;
 
       /* Sync cover typography visibility cleanly with actual scene lighting so pitch black stays pitch black! */
       var litAlpha = Math.max(0, Math.min(1, (keySpot.intensity * 0.65 + sliceLight.intensity * 0.35 + renderer.toneMappingExposure * 0.18 - 0.16) / 0.85));
@@ -5959,7 +5999,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       }
 
       var leftSurf = null;
-      if (!ui.inDeepScene && leftBlock.visible) {
+      if (!depthInk && !ui.inDeepScene && leftBlock.visible) {
         leftSurf = projectQuadSurface(leftPageTop,leftLocalCorners,leftLocalNormal,cw,ch);
         if (leftSurf) {
           leftSurf.chapter = staticLeftChapter;
@@ -5973,20 +6013,19 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
           : projectQuadSurface(coverFlyleaf,flyleafCorners,flyleafNormal,cw,ch))
         : null;
       if (insideInk && !insideInk.bands) insideInk.opacity = 1;
-      const rightSurf = !ui.inDeepScene && (leftBlock.visible || coverMoving)
+      const rightSurf = !depthInk && !ui.inDeepScene && (leftBlock.visible || coverMoving)
         ? projectQuadSurface(rightPageTop,rightLocalCorners,leftLocalNormal,cw,ch)
         : null;
       if (rightSurf) rightSurf.chapter = staticRightChapter;
-      const leafVisible = !ui.inDeepScene && turnPivot.visible;
-
       ui.onSurfaceMatrices({
         cover: coverSurf,
         coverInner: insideInk ? (insideInk.bands ? insideInk : {chapter:staticLeftChapter,bands:[insideInk]}) : null,
         leftPage: leftSurf,
         rightPage: rightSurf,
+        depthInk,
         turnBack: leafVisible && !turnInkBack.value ? projectTurnInk(leafBackGeo,turnBackChapter,true,cw,ch) : null,
         turnFront: leafVisible && !turnInkFront.value ? projectTurnInk(leafFrontGeo,turnFrontChapter,false,cw,ch) : null,
-        leafSilhouette: leafVisible ? projectLeafSilhouette(cw,ch) : coverMoving ? projectCoverMask(cw,ch) : null,
+        leafSilhouette: leafVisible && !depthInk ? projectLeafSilhouette(cw,ch) : coverMoving ? projectCoverMask(cw,ch) : null,
         windowSilhouette: (leftSurf || rightSurf) && popupPivot.visible && windowLift > .21
           ? projectFrameMask(cw,ch,evidenceStage?.group.visible)
           : "",
@@ -6449,7 +6488,8 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     function turnAssetsReady(front, back, target) {
       return turnReady && (target !== 2 || roomReady) &&
         rightPagesReady.has(front) && rightPagesReady.has(back) &&
-        chapterInkTextures.has(front + ":right") && chapterInkTextures.has(back + ":left");
+        chapterInkTextures.has(front + ":right") && chapterInkTextures.has(back + ":left") &&
+        (!usesStationaryTurnInk(front, back) || (chapterInkTextures.has("3:left") && chapterInkTextures.has("4:right")));
     }
 
     function prepareChapterTurn(from, target) {
@@ -6528,7 +6568,8 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         }
         if (target !== 2 || roomReady) {
           return stepRightPage(front) || stepRightPage(back) ||
-            stepReadingInk(back, "left") || stepReadingInk(front, "right");
+            stepReadingInk(back, "left") || stepReadingInk(front, "right") ||
+            (usesStationaryTurnInk(front, back) && (stepReadingInk(3, "left") || stepReadingInk(4, "right")));
         }
       }
       if (!roomReady) return false;

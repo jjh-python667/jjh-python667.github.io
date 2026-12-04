@@ -385,18 +385,26 @@
   function handleSurfaceMatrices(payload) {
     coverSheetVisible = projectInk(coverSheet, payload.cover);
     if (coverSheetVisible) shadeCoverFoil(payload.cover.foil);
-    const paper = payload.leftPage;
-    if (paper?.chapter && renderedChapter !== paper.chapter) {
-      renderedChapter = paper.chapter;
-      pageSheet.innerHTML = renderPage(paper.chapter);
+    const depthInk = Boolean(payload.depthInk);
+    if (pageInk.hasAttribute("data-depth-ink") !== depthInk) {
+      pageInk.toggleAttribute("data-depth-ink", depthInk);
+      pageInk.style.visibility = depthInk ? "hidden" : "";
     }
-    pageOverlayVisible = projectInk(pageSheet, paper?.chapter ? paper : null);
-    const plate = payload.rightPage;
-    if (plate?.chapter && renderedPlateChapter !== plate.chapter) {
-      renderedPlateChapter = plate.chapter;
-      plateSheet.innerHTML = renderPlate(plate.chapter);
+    pageOverlayVisible = false;
+    if (!payload.depthInk) {
+      const paper = payload.leftPage;
+      if (paper?.chapter && renderedChapter !== paper.chapter) {
+        renderedChapter = paper.chapter;
+        pageSheet.innerHTML = renderPage(paper.chapter);
+      }
+      pageOverlayVisible = projectInk(pageSheet, paper?.chapter ? paper : null);
+      const plate = payload.rightPage;
+      if (plate?.chapter && renderedPlateChapter !== plate.chapter) {
+        renderedPlateChapter = plate.chapter;
+        plateSheet.innerHTML = renderPlate(plate.chapter);
+      }
+      projectInk(plateSheet, plate?.chapter ? plate : null);
     }
-    projectInk(plateSheet, plate?.chapter ? plate : null);
     const { leafSilhouette, windowSilhouette } = payload;
     const occluded = Boolean(leafSilhouette || windowSilhouette);
     pageInk.toggleAttribute("data-leaf-occludes", occluded);
