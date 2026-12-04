@@ -242,7 +242,7 @@
     var nodes = [];
     var edges = [];
     var W = 1040;
-    var H = 610;
+    var H = 626;
     var isPlatform = activeTreeKey === "platform";
 
     var rootLines = Array.isArray(root.lines) ? root.lines : [root.label];

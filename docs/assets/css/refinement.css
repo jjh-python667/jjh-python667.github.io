@@ -216,7 +216,7 @@ body { text-rendering: optimizeLegibility; }
 .portfolio-home .growth-grid { align-items: start; }
 .portfolio-home #works { padding-top: 28px; }
 .portfolio-home .section-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 15px; align-items: center; margin-bottom: 27px; }
-.section-index { display: grid; place-items: center; width: 32px; height: 32px; font: 11px/1 var(--mono); color: var(--accent); background: var(--accent-soft); border-radius: 10px; }
+.section-index { display: grid; place-items: center; width: 32px; height: 32px; font: 11px/1 var(--mono); color: var(--accent-hover); background: var(--accent-soft); border-radius: 10px; }
 .portfolio-home .section-head h2 { font-size: clamp(24px, 2.4vw, 30px); }
 .portfolio-home .section-head p { font-size: 12px; }
 .portfolio-home .section { scroll-margin-top: 88px; }

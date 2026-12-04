@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-12-05",
+    "title": "公开 JJH Browser（Rust）与三层隔离执行流水线架构",
+    "summary": "整理 12-Crate Rust 隔离浏览器进程监管、虚拟机快照边界与多环境生命周期调度状态机，并上线全站工匠动态工艺与统一命令检索。",
+    "href": "projects/isolation-architecture.html"
+  },
+  {
+    "date": "2026-12-04",
+    "title": "上线三维古籍作品集开场与四层步步锦窗格",
+    "summary": "完成桌面 WebGL 三维开场书、四层错位步步锦纸雕、429 微缩展厅穿窗通道与 3↔4 深度测试翻页底页。",
+    "href": "projects/jjh-builds-platform.html"
+  },
+  {
     "date": "2026-12-01",
     "title": "JJH Builds 改进手机回放",
     "summary": "在控制按钮旁显示当前步骤与异常；切换通道和新增雷达维度时，直接标出变化。",
@@ -7,38 +19,26 @@
   },
   {
     "date": "2026-12-01",
+    "title": "JJH Builds 上线四种工作回放",
     "summary": "四种回放可以逐步查看请求、审批、限流换路和雷达升维。",
-    "href": "https://github.com/jjh-python667/jjh-builds-platform-public/pull/2",
-    "title": "JJH Builds 上线四种工作回放"
+    "href": "https://github.com/jjh-python667/jjh-builds-platform-public/pull/2"
   },
   {
     "date": "2026-12-01",
-    "summary": "补齐了中文工作原理和数据流示例，可以对照账本追一次任务。",
-    "href": "https://github.com/jjh-python667/jjh-builds-platform-public/pull/1",
-    "title": "JJH Builds 补齐中文文档"
-  },
-  {
-    "date": "2026-12-01",
+    "title": "公开平台模块示例",
     "summary": "公开了动态雷达和后端构建指纹的独立示例。",
-    "href": "https://github.com/jjh-python667/platform-module-examples/commit/0d71f8c42bcb3d003cf7b127ef798f4b1d657f36",
-    "title": "公开平台模块示例"
+    "href": "https://github.com/jjh-python667/platform-module-examples/commit/0d71f8c42bcb3d003cf7b127ef798f4b1d657f36"
   },
   {
     "date": "2026-11-15",
+    "title": "DealHunter 修复 GitHub 登录",
     "summary": "修复了 DealHunter 在 Workers 上处理 GitHub 登录重定向的方式。",
-    "href": "https://github.com/jjh-python667/dealhunter/pull/13",
-    "title": "DealHunter 修复 GitHub 登录"
+    "href": "https://github.com/jjh-python667/dealhunter/pull/13"
   },
   {
     "date": "2026-11-05",
+    "title": "学习搭子发布 v0.4.0",
     "summary": "学习搭子加入邀请登录，每位同学分别保存资料和学习进度。",
-    "href": "https://github.com/jjh-python667/personal-learning-agent/pull/1",
-    "title": "学习搭子发布 v0.4.0"
-  },
-  {
-    "date": "2026-11-04",
-    "summary": "雨酱公开了 QQ 账号校验和 B 站收件箱组件。",
-    "href": "https://github.com/jjh-python667/yujiang-deepseek/commit/c1ebe2fe96f6684f4d9072bc801fafcdcd964f74",
-    "title": "雨酱公开两个独立组件"
+    "href": "https://github.com/jjh-python667/personal-learning-agent/pull/1"
   }
 ]

@@ -36,7 +36,7 @@
       control.disabled = reduced.matches;
       control.textContent = reduced.matches ? "静态显示" : running ? "暂停动效" : "播放动效";
       control.setAttribute("aria-pressed", String(running));
-      control.setAttribute("aria-label", reduced.matches ? "系统已开启减少动态，当前为静态显示" : running ? "暂停页面装饰动效" : "播放页面装饰动效");
+      control.setAttribute("aria-label", reduced.matches ? "静态显示（系统已开启减少动态）" : running ? "暂停动效（页面装饰）" : "播放动效（页面装饰）");
     });
     syncStageVisibility();
     document.dispatchEvent(new CustomEvent("jjh:motionchange", { detail: { reduced: !running } }));

@@ -48,7 +48,6 @@ body.portfolio-home main :focus-visible {
 .portfolio-home .hero-kicker { margin-bottom: 14px; }
 .portfolio-home .hero-kicker .brand-plaque { letter-spacing: .14em; font-size: 12px; }
 .portfolio-home .hero-footnote { margin-top: 22px; letter-spacing: .02em; }
-.portfolio-home .section-display { font-size: clamp(42px, 7.4vw, 96px); letter-spacing: -.055em; }
 .portfolio-home .section-head {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;

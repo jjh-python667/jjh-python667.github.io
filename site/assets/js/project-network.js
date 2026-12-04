@@ -56,7 +56,9 @@
   function hasWebGL() {
     try {
       var canvas = document.createElement("canvas");
-      return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
+      var gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+      if (gl) gl.getExtension("WEBGL_lose_context")?.loseContext();
+      return Boolean(gl);
     } catch (e) {
       return false;
     }
@@ -326,8 +328,9 @@
   }
 
   function syncModeButtons() {
-    var allow3d = canUse3D();
+    var allow3d = desktopMQ.matches && !isReducedMotion() && webglSupported !== false;
     if (btn3d) {
+      btn3d.hidden = !desktopMQ.matches;
       btn3d.disabled = !allow3d;
       btn3d.setAttribute("aria-pressed", String(activeMode === "3d"));
       if (!allow3d) {
@@ -336,8 +339,14 @@
         btn3d.title = "切换到可旋转的 3D 项目关系图";
       }
     }
-    if (btn2d) btn2d.setAttribute("aria-pressed", String(activeMode === "2d"));
-    if (btnStatic) btnStatic.setAttribute("aria-pressed", String(activeMode === "static"));
+    if (btn2d) {
+      btn2d.hidden = !desktopMQ.matches;
+      btn2d.setAttribute("aria-pressed", String(activeMode === "2d"));
+    }
+    if (btnStatic) {
+      btnStatic.hidden = !desktopMQ.matches;
+      btnStatic.setAttribute("aria-pressed", String(activeMode === "static"));
+    }
   }
 
   function navigateToNode(node) {
@@ -583,7 +592,8 @@
 
   function render3D() {
     if (!canUse3D()) {
-      render2D();
+      syncModeButtons();
+      if (statusEl) statusEl.textContent = "当前浏览器无法打开 3D 视图，已保留静止关系图。";
       return;
     }
     destroyActive();
@@ -758,7 +768,7 @@
         if (hintEl) hintEl.textContent = "拖动旋转 · 滚轮缩放 · 点空白恢复全景";
       })
       .catch(function () {
-        if (version === renderVersion) render2D();
+        if (version === renderVersion) renderStaticSvg();
       });
   }
 
@@ -942,8 +952,8 @@
       });
   }
 
-  function renderStaticSvg() {
-    if (!desktopMQ.matches || !graphData) return;
+  function renderStaticSvg(focusedNodeId) {
+    if (!graphData) return;
     destroyActive();
     activeMode = "static";
     syncModeButtons();
@@ -952,9 +962,12 @@
 
     var ns = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "-410 -220 820 440");
+    var compact = !desktopMQ.matches;
+    var halfWidth = compact ? 174 : 410;
+    var focusedNode;
+    svg.setAttribute("viewBox", [-halfWidth, -220, halfWidth * 2, 440].join(" "));
     svg.setAttribute("class", "network-static-svg");
-    svg.setAttribute("role", "img");
+    svg.setAttribute("role", "group");
     svg.setAttribute("aria-label", "项目关系静止图：JJH Builds 为中心枢纽，周围五个节点为平台里的判断模块，其余按真实关系连接");
 
     /* Soft SVG glow filters */
@@ -970,9 +983,9 @@
 
     /* Background click clears focus */
     var bgRect = document.createElementNS(ns, "rect");
-    bgRect.setAttribute("x", "-410");
+    bgRect.setAttribute("x", String(-halfWidth));
     bgRect.setAttribute("y", "-220");
-    bgRect.setAttribute("width", "820");
+    bgRect.setAttribute("width", String(halfWidth * 2));
     bgRect.setAttribute("height", "440");
     bgRect.setAttribute("fill", "transparent");
     bgRect.addEventListener("click", function () {
@@ -980,15 +993,20 @@
     });
     svg.appendChild(bgRect);
 
-    var byId = {};
-    graphData.nodes.forEach(function (n) { byId[n.id] = n; });
+    var positions = new Map(graphData.nodes.map(function (node) {
+      var [x, y] = node.pos2d || [0, 0];
+      if (compact) {
+        x *= .4;
+        if (node.id === "antou-office-agent") x -= 8;
+        if (node.id === "algo-radar-activation") y -= 26;
+      }
+      return [node.id, [x, y]];
+    }));
 
     graphData.links.forEach(function (l) {
-      var n1 = byId[endpointId(l.source)];
-      var n2 = byId[endpointId(l.target)];
-      if (!n1 || !n2) return;
-      var p1 = n1.pos2d || [0, 0];
-      var p2 = n2.pos2d || [0, 0];
+      var p1 = positions.get(endpointId(l.source));
+      var p2 = positions.get(endpointId(l.target));
+      if (!p1 || !p2) return;
       var hit = !focusId || endpointId(l.source) === focusId || endpointId(l.target) === focusId;
       var line = document.createElementNS(ns, "line");
       line.setAttribute("x1", String(p1[0]));
@@ -998,10 +1016,10 @@
       line.setAttribute("stroke", hit ? linkColor(l, Boolean(focusId)) : COLORS.dimLink);
       line.setAttribute("stroke-width", hit ? (focusId ? "2.4" : "1.8") : "1");
       if (l.type === "theme") line.setAttribute("stroke-dasharray", "5 4");
-      if (hit) line.setAttribute("filter", "url(#edge-glow)");
+      if (hit && !compact) line.setAttribute("filter", "url(#edge-glow)");
       svg.appendChild(line);
 
-      if (l.type === "theme" && hit) {
+      if (l.type === "theme" && focusId && hit && !compact) {
         var mx = (p1[0] + p2[0]) / 2;
         var my = (p1[1] + p2[1]) / 2;
         var pill = document.createElementNS(ns, "rect");
@@ -1026,14 +1044,17 @@
     });
 
     graphData.nodes.forEach(function (n) {
-      var p = n.pos2d || [0, 0];
+      var p = positions.get(n.id);
       var hit = !focusId || neighbors.has(n.id);
       var isHub = n.group === "lead";
+      var lines = Array.isArray(n.displayLines) && n.displayLines.length ? n.displayLines : [n.label];
       var g = document.createElementNS(ns, "g");
       g.setAttribute("class", "net-node");
       g.setAttribute("tabindex", "0");
       g.setAttribute("role", "button");
-      g.setAttribute("aria-label", n.label + "（" + n.groupLabel + "）");
+      g.setAttribute("aria-label", lines.join(" ") + "（" + n.groupLabel + "）");
+      g.setAttribute("aria-pressed", String(n.id === userFocusedId));
+      if (n.id === focusedNodeId) focusedNode = g;
       var r = isHub ? 17 : (n.group === "module" ? 8.5 : 10);
 
       if (hit && isHub) {
@@ -1051,24 +1072,27 @@
       circle.setAttribute("cy", String(p[1]));
       circle.setAttribute("r", String(r));
       circle.setAttribute("fill", hit ? nodeColor(n, Boolean(focusId)) : COLORS.dimNode);
-      if (hit) circle.setAttribute("filter", isHub ? "url(#hub-glow)" : "url(#edge-glow)");
+      if (hit && !compact) circle.setAttribute("filter", isHub ? "url(#hub-glow)" : "url(#edge-glow)");
       if (n.id === focusId || isHub) {
         circle.setAttribute("stroke", isHub ? "#ffd6be" : "#ffffff");
         circle.setAttribute("stroke-width", isHub ? "2" : "1.5");
       }
       g.appendChild(circle);
 
-      var lines = Array.isArray(n.displayLines) && n.displayLines.length ? n.displayLines : [n.label];
+      var labelAbove = compact && n.group === "platform-entry" && p[0] < 0;
+      var labelAlignedLeft = compact && n.group === "module" && p[0] < 0 && p[1] > 0;
+      var labelX = p[0] - (labelAlignedLeft ? r : 0);
+      var labelY = labelAbove ? p[1] - r - 5 - 13.5 * (lines.length - 1) : p[1] + r + 15;
       var text = document.createElementNS(ns, "text");
-      text.setAttribute("x", String(p[0]));
-      text.setAttribute("y", String(p[1] + r + 15));
-      text.setAttribute("text-anchor", "middle");
+      text.setAttribute("x", String(labelX));
+      text.setAttribute("y", String(labelY));
+      text.setAttribute("text-anchor", labelAlignedLeft ? "start" : "middle");
       text.setAttribute("font-size", isHub ? "12.5" : "10.5");
       text.setAttribute("font-weight", isHub ? "700" : "500");
       text.setAttribute("fill", hit ? "#eef5fc" : "rgba(176, 194, 212, 0.34)");
       lines.forEach(function (line, idx) {
         var tspan = document.createElementNS(ns, "tspan");
-        tspan.setAttribute("x", String(p[0]));
+        tspan.setAttribute("x", String(labelX));
         tspan.setAttribute("dy", idx === 0 ? "0" : "13.5");
         tspan.textContent = line;
         text.appendChild(tspan);
@@ -1079,7 +1103,7 @@
         if (userFocusedId === n.id) { navigateToNode(n); return; }
         userFocusedId = n.id;
         updateInspector(n.id);
-        renderStaticSvg();
+        renderStaticSvg(n.id);
       }
       g.addEventListener("click", activate);
       g.addEventListener("keydown", function (e) {
@@ -1089,8 +1113,9 @@
     });
 
     host.appendChild(svg);
+    if (focusedNode) focusedNode.focus({ preventScroll: true });
     if (statusEl) statusEl.textContent = "静止关系图 · 支持键盘选择项目";
-    if (hintEl) hintEl.textContent = "点击或按回车聚焦节点点亮邻居 · 下方列表含全部节点与边";
+    if (hintEl) hintEl.textContent = "选中节点查看相邻关系 · 再次选中打开页面";
   }
 
   function hydrateSemanticFocusButtons() {
@@ -1105,12 +1130,7 @@
     });
   }
 
-  function startDefaultMode() {
-    if (canUse3D()) render3D();
-    else render2D();
-  }
-
-  if (btn3d) btn3d.addEventListener("click", function () { if (canUse3D()) render3D(); });
+  if (btn3d) btn3d.addEventListener("click", render3D);
   if (btn2d) btn2d.addEventListener("click", render2D);
   if (btnStatic) btnStatic.addEventListener("click", renderStaticSvg);
   if (btnReset) btnReset.addEventListener("click", clearFocus);
@@ -1118,7 +1138,7 @@
   function handleMotionChange() {
     if (!activeMode) return;
     syncModeButtons();
-    if (activeMode === "2d" || (activeMode === "3d" && isReducedMotion())) render2D();
+    if (isReducedMotion() && activeMode !== "static") renderStaticSvg();
   }
   document.addEventListener("jjh:motionchange", handleMotionChange);
   reducedMQ.addEventListener("change", handleMotionChange);
@@ -1131,19 +1151,11 @@
   }, { passive: true });
 
   function syncViewport() {
-    var showGraph = desktopMQ.matches && Boolean(graphData);
-    stage.hidden = !showGraph;
+    var showGraph = Boolean(graphData);
     page.classList.toggle("has-graph", showGraph);
 
-    if (!desktopMQ.matches) {
-      if (activeMode) {
-        activeMode = null;
-        destroyActive();
-      }
-      return;
-    }
     if (showGraph) {
-      if (!activeMode) startDefaultMode();
+      if (!activeMode || activeMode === "static" || !desktopMQ.matches) renderStaticSvg();
       return;
     }
     if (!graphLoad) {
@@ -1160,7 +1172,7 @@
         })
         .finally(function () { graphLoad = null; })
         .catch(function () {
-          // The server-rendered list remains available if the graph data fails to load.
+          stage.hidden = true;
         });
     }
   }

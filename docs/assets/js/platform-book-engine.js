@@ -1,36 +1,71 @@
   export const PORTFOLIO_CHAPTERS = [
-    { index: 0, num: "00", title: "工匠" },
     {
-      index: 1, num: "01", title: "卷首自述",
-      paragraphs: [
+      "index": 0,
+      "num": "00",
+      "title": "工匠"
+    },
+    {
+      "index": 1,
+      "num": "01",
+      "title": "卷首自述",
+      "paragraphs": [
         "我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流，关注 AI 产品的界面与执行过程：先理清一个问题怎样被拆解和核对，再借助 AI 编程助手一步步实现、检查与迭代。接下来继续学习 C、C++、算法与 NumPy。"
       ]
     },
     {
-      index: 2, num: "02", title: "JJH Builds",
-      lead: "我大一搭建的本地 AI 工作平台。",
-      paragraphs: [
+      "index": 2,
+      "num": "02",
+      "title": "JJH Builds",
+      "lead": "我大一搭建的本地 AI 工作平台。",
+      "paragraphs": [
         "第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却；第 4 步同一请求沿原追踪号切至通道 B 返回 200。"
       ],
-      foot: "合成回放，非生产实况 · trace_id = demo-route-01"
+      "foot": "合成回放，非生产实况 · trace_id = demo-route-01"
     },
     {
-      index: 3, num: "03", title: "线上产品",
-      bullets: [
-        ["Deal Hunter", "汇集 AI 工具、云服务、学生资源与数字优惠，提供中文导读和原文对照。"],
-        ["案头", "处理表格和文档的本地原型，保留工具记录、会话与任务历史。"],
-        ["学习搭子", "用自己的资料做分步练习。新版加入邀请登录并分开保存各自的进度。"]
+      "index": 3,
+      "num": "03",
+      "title": "线上产品",
+      "bullets": [
+        [
+          "Deal Hunter",
+          "汇集 AI 工具、云服务、学生资源与数字优惠，提供中文导读和原文对照。"
+        ],
+        [
+          "案头",
+          "处理表格和文档的本地原型，保留工具记录、会话与任务历史。"
+        ],
+        [
+          "学习搭子",
+          "用自己的资料做分步练习。新版加入邀请登录并分开保存各自的进度。"
+        ]
       ]
     },
     {
-      index: 4, num: "04", title: "练习与笔记",
-      bullets: [
-        ["星球大战入门练习", "用 Python 和 Pygame 实现，加入暂停与失焦保护。"],
-        ["AI 工具工作流笔记", "记录连续对话、异步任务与多角色协作的设计。"],
-        ["雨酱 DeepSeek 本地部署记录", "本地接入笔记与两项已公开的集成组件。"]
+      "index": 4,
+      "num": "04",
+      "title": "练习与笔记",
+      "bullets": [
+        [
+          "星球大战入门练习",
+          "用 Python 和 Pygame 实现，加入暂停与失焦保护。"
+        ],
+        [
+          "AI 工具工作流笔记",
+          "记录连续对话、异步任务与多角色协作的设计。"
+        ],
+        [
+          "雨酱 DeepSeek 本地部署记录",
+          "本地接入笔记与两项已公开的集成组件。"
+        ]
       ]
     },
-    { index: 5, num: "05", title: "成长记录", lead: "进行中" }
+    {
+      "index": 5,
+      "num": "05",
+      "title": "成长记录",
+      "lead": "进行中"
+    }
   ];
 
   export const CHAPTERS = [
@@ -112,7 +147,7 @@
     3: [
       ["Deal Hunter", "screenshots/dealhunter-desktop.webp"],
       ["案头", "screenshots/antou-v32.jpg"],
-      ["学习搭子", "screenshots/pla-v040-workspace.png"]
+      ["学习搭子", "screenshots/pla-v040-workspace.webp"]
     ],
     4: [["星球大战入门练习", "optimized/swm-run-960.webp"]]
   };

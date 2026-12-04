@@ -110,6 +110,21 @@
 .platform-device-frame.is-video-playing .platform-preview-video {
   opacity: 1;
 }
+.platform-preview-poster,
+[data-replay-opt-in] .platform-preview-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+[data-replay-opt-in] [hidden] {
+  display: none;
+}
+.platform-preview-play {
+  position: absolute;
+  inset: auto 12px 12px auto;
+}
 .device-base {
   width: min(86%, 420px);
   height: 7px;
@@ -758,7 +773,7 @@
     padding-top: 0;
     margin: 0;
   }
-  .portfolio-home #works .featured-grid .card > .card-cover:not(.cover-notes),
+  .portfolio-home #works .featured-grid .card > .card-cover:not(.cover-notes, .cover-deploy, .cover-isolation),
   .portfolio-home #works .featured-grid > .card.large .card-cover-stack .product-hero {
     display: block;
     aspect-ratio: 16 / 8.5;
@@ -848,17 +863,6 @@
   background: #f6d99a;
   border-color: #fae3b0;
 }
-.portfolio-home .platform-hero .hero-actions .btn-secondary {
-  color: var(--text);
-  border-color: color-mix(in srgb, var(--gold-foil) 22%, var(--border));
-  background: color-mix(in srgb, var(--bg-elevated) 72%, transparent);
-}
-.portfolio-home .platform-hero .hero-actions .btn-secondary:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-
 /* The book is a viewport-sized modal so the evidence page stays inert behind it. */
 html.archive-active { overflow: hidden; }
 @media (min-width: 860px) and (prefers-reduced-motion: no-preference) {
@@ -866,7 +870,7 @@ html.archive-active { overflow: hidden; }
     content: "";
     position: fixed;
     inset: 0;
-    z-index: 2147483647;
+    z-index: var(--z-archive-veil);
     background: #060608;
   }
 }
@@ -1351,7 +1355,7 @@ html.archive-active { overflow: hidden; }
   font-size: 0.76rem;
   font-weight: 600;
   letter-spacing: 0.04em;
-  color: var(--accent);
+  color: var(--accent-hover);
   background: var(--accent-soft);
   border: 1px solid color-mix(in srgb, var(--gold-foil) 28%, var(--border));
   border-radius: 999px;
@@ -1383,7 +1387,7 @@ html.archive-active { overflow: hidden; }
   font-family: var(--mono);
   font-size: 0.74rem;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--accent-hover);
   padding-top: 3px;
 }
 .growth-doing-list .current-goal strong {
@@ -1518,4 +1522,18 @@ html.archive-active { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .growth-earlier-toggle::after { transition: none; }
+}
+
+/* Reserve the long homepage sections while they are outside mobile view. */
+@media (max-width: 859px) {
+  .portfolio-home:not(:has(:target)) :is(#works-online, #works-local, #works-practice, #updates, #growth, #about) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto var(--section-estimate);
+  }
+  .portfolio-home #works-online { --section-estimate: 1000px; }
+  .portfolio-home #works-local { --section-estimate: 2050px; }
+  .portfolio-home #works-practice { --section-estimate: 1500px; }
+  .portfolio-home #updates { --section-estimate: 1250px; }
+  .portfolio-home #growth { --section-estimate: 1850px; }
+  .portfolio-home #about { --section-estimate: 340px; }
 }

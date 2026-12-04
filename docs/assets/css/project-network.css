@@ -395,7 +395,7 @@
 }
 .network-rel-badge.is-theme {
   background: var(--orange-soft);
-  color: var(--orange);
+  color: var(--accent-hover);
 }
 .network-rel-badge.is-product {
   background: var(--status-ok-bg);
@@ -403,7 +403,7 @@
 }
 .network-rel-badge.is-comp {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-hover);
 }
 .network-neighbor-btn {
   appearance: none;
@@ -468,6 +468,7 @@
   font-size: 0.92rem;
 }
 .network-semantic-nodes a {
+  color: var(--accent-hover);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 0.2em;
@@ -498,22 +499,21 @@
   line-height: 1.7;
 }
 .network-scope-note a {
+  color: var(--accent-hover);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
-@media (min-width: 860px) {
-  .network-page.has-graph .network-focus-trigger {
-    display: inline-block;
-  }
+.network-page.has-graph .network-focus-trigger {
+  display: inline-block;
 }
 
 @media not all and (min-width: 860px) {
-  .network-page #network-stage {
+  .network-mode-group :is(#net-mode-3d, #net-mode-2d, #net-mode-static),
+  .network-stage-guide {
     display: none;
   }
   .network-page .network-list-section {
-    margin-top: 0;
     padding-top: 20px;
   }
   .network-list-intro {

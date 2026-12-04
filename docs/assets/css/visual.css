@@ -70,7 +70,7 @@ body::after { background: none; }
 }
 .filter-chip[aria-pressed="true"] {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-hover);
   border-color: transparent;
   font-weight: 600;
 }
@@ -109,7 +109,7 @@ body::after { background: none; }
   padding: 11px 17px;
   line-height: 1.5;
 }
-.btn-secondary, .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+.btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
 .btn-text-secondary { border-color: transparent; color: var(--text-muted); }
 .workshop-card.workbench { padding: 24px; }
 .workbench h2, .panel h3 { font-size: 17px; font-weight: 600; }

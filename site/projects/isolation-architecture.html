@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="deployment-mode" content="static-portfolio">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>(function(){try{var k='jjh-theme',t=localStorage.getItem(k);if(t!=='light'&&t!=='dark'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);document.documentElement.style.colorScheme=t;}catch(e){}})();</script>
+  <title>JJH Browser 与多环境隔离执行流水线 · 工匠的 GitHub 工坊</title>
+  <meta name="description" content="12-Crate Rust 多环境隔离浏览器原型、虚拟机强隔离快照边界与六阶段环境生命周期调度流水线架构思路（脱敏合成沙盘展示）。">
+  <link rel="canonical" href="https://jjh-python667.github.io/projects/isolation-architecture.html">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="工匠的 GitHub 工坊">
+  <meta property="og:title" content="JJH Browser 与多环境隔离执行流水线 · 工匠的 GitHub 工坊">
+  <meta property="og:description" content="12-Crate Rust 多环境隔离浏览器原型、虚拟机强隔离快照边界与六阶段环境生命周期调度流水线架构思路。">
+  <meta property="og:url" content="https://jjh-python667.github.io/projects/isolation-architecture.html">
+  <meta property="og:image" content="https://jjh-python667.github.io/assets/img/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="JJH Browser 与多环境隔离执行流水线 · 工匠的 GitHub 工坊">
+  <meta name="twitter:description" content="12-Crate Rust 多环境隔离浏览器原型、虚拟机强隔离快照边界与六阶段环境生命周期调度流水线架构思路。">
+  <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
+  <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <link rel="stylesheet" href="../assets/css/visual.css">
+  <link rel="stylesheet" href="../assets/css/refinement.css">
+  <link rel="stylesheet" href="../assets/css/motion.css">
+  <link rel="stylesheet" href="../assets/css/cinematic.css">
+  <link rel="stylesheet" href="../assets/css/impact.css">
+  <link rel="stylesheet" href="../assets/css/publication.css">
+  <link rel="stylesheet" href="../assets/css/choreography.css">
+  <link rel="stylesheet" href="../assets/css/final.css">
+  <link rel="stylesheet" href="../assets/css/jjh-builds.css">
+  <link rel="stylesheet" href="../assets/css/artisan.css">
+</head>
+<body class="isolation-page">
+  <div class="ambient-field" aria-hidden="true"><i class="ambient-orb orb-one"></i><i class="ambient-orb orb-two"></i><i class="ambient-orb orb-three"></i><span class="ambient-contour"></span></div>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+<!-- @include header -->
+<!-- @include cmdk -->
+
+  <main id="main" class="wrap detail-page platform-page" data-detail-root>
+    <header class="detail-hero">
+      <p class="crumb"><a href="../index.html">首页</a> / <a href="../index.html#works-local">本地系统与工具</a> / 多环境隔离架构</p>
+      <div class="card-top"><span class="status">本地系统原型 · 脱敏架构公开</span></div>
+      <h1 style="view-transition-name: vt-title-isolation-architecture;">JJH Browser 与多环境隔离执行流水线</h1>
+      <p class="detail-value">在探索多任务自动化测试与独立工作环境时，单靠浏览器多标签页极易出现进程残留、Cookie/缓存串扰与网络出口混用。我将这套系统拆成三层：<strong>Rust 12-Crate 隔离浏览器内核监管</strong>、<strong>虚拟机强隔离快照边界</strong>，以及<strong>六阶段环境生命周期预热与健康调度流水线</strong>。</p>
+      <div class="card-actions">
+        <a class="btn btn-primary" href="#isolation-sandbox">交互演练三层沙盘</a>
+        <a class="btn btn-secondary" href="#rust-crates">拆解 Rust 12-Crate</a>
+        <a class="btn btn-secondary" href="jjh-builds-platform.html">对照 JJH Builds 平台</a>
+      </div>
+      <nav class="mobile-jump-rail" aria-label="快速跳转本页章节">
+        <a href="#isolation-sandbox">交互沙盘</a>
+        <a href="#rust-crates">Rust 12-Crate</a>
+        <a href="#vm-boundary">VM 隔离边界</a>
+        <a href="#lifecycle-pipeline">生命周期流水线</a>
+        <a href="#compliance-boundary">合规与边界</a>
+      </nav>
+    </header>
+
+    <nav class="platform-toc" aria-labelledby="iso-toc-title">
+      <h2 id="iso-toc-title" tabindex="-1">本页目录</h2>
+      <ul>
+        <li><a href="#isolation-sandbox">三层隔离沙盘演练</a></li>
+        <li><a href="#rust-crates">Rust 12-Crate 进程监管</a></li>
+        <li><a href="#vm-boundary">虚拟机快照隔离边界</a></li>
+        <li><a href="#lifecycle-pipeline">生命周期健康流水线</a></li>
+        <li><a href="#compliance-boundary">安全、诚实与合规红线</a></li>
+      </ul>
+    </nav>
+
+    <div class="platform-story">
+      <section aria-label="核心问题与三层解法" class="artisan-reveal">
+        <dl class="platform-brief">
+          <div>
+            <dt>为什么要做三层隔离</dt>
+            <dd>普通多开浏览器容易出现句柄继承泄漏、孤儿进程残留、Profile 目录并发写坏，以及单个异常任务污染全局 Cookie/代理状态，事后难以回溯和一键恢复。</dd>
+          </div>
+          <div>
+            <dt>三层正交架构</dt>
+            <dd>轻量任务走 <strong>Rust Win32 JobObject + 独占 Profile 锁</strong>；高风险或需跨系统边界的任务下沉至 <strong>VM 基线快照隔离舱</strong>；顶层用<strong>生命周期状态机</strong>统一做初始化校验、健康评分、节流冷却与快照回滚。</dd>
+          </div>
+          <div>
+            <dt>公开边界原则</dt>
+            <dd>本页仅公开工程架构、进程监管机制与脱敏合成演练；<strong>真实配置、代理凭据、账号与未脱敏运行数据全部严守本机</strong>，遵循诚实内核识别原则。</dd>
+          </div>
+        </dl>
+      </section>
+
+      <!-- Interactive 3-Layer Sandbox & Lifecycle Pipeline Simulator -->
+      <section id="isolation-sandbox" class="platform-section artisan-reveal" aria-labelledby="sandbox-title">
+        <p class="platform-eyebrow">01 · 交互式脱敏合成沙盘（零真实凭据）</p>
+        <h2 id="sandbox-title">三层隔离舱与生命周期流水线演练</h2>
+        <p>选择进程监管或虚拟机快照场景，逐步查看合成环境 <code>env-demo-03</code> 的健康状态和模拟回执。注入单舱异常后，账本会显示当前场景的处置动作与另外两舱的状态。</p>
+
+        <div class="iso-simulator" data-iso-sim>
+          <div class="iso-sim-toolbar" role="toolbar" aria-label="隔离沙盘控制器">
+            <div class="iso-sim-controls">
+              <button type="button" class="btn btn-primary" data-iso-step>下一步推演</button>
+              <button type="button" class="btn btn-secondary" data-iso-auto aria-pressed="false">自动循环演示</button>
+              <button type="button" class="btn btn-secondary iso-fault-btn" data-iso-fault>注入单舱异常</button>
+              <button type="button" class="btn btn-ghost" data-iso-reset>重置基线</button>
+            </div>
+            <div class="iso-mode-switch" role="group" aria-label="隔离层级模式">
+              <button type="button" class="filter-chip" data-iso-tier="process" aria-pressed="true">Rust 进程级沙箱</button>
+              <button type="button" class="filter-chip" data-iso-tier="vm" aria-pressed="false">VM 快照强隔离</button>
+            </div>
+          </div>
+
+          <div class="iso-stage-grid">
+            <!-- Left: 6-stage golden rail -->
+            <div class="iso-rail-card">
+              <div class="iso-card-head">
+                <span class="iso-badge" data-iso-tier-badge>进程级 · Win32 JobObject</span>
+                <span class="iso-trace-id">trace_id = <code>iso-synth-03</code></span>
+              </div>
+              <ol class="iso-steps" data-iso-steps>
+                <li data-step="0" class="is-active">
+                  <span class="iso-step-no">01</span>
+                  <div>
+                    <strong><button type="button" class="iso-step-trigger">环境初始化与参数冻结</button></strong>
+                    <p>生成隔离目录与只读环境参数清单，绑定预期区域/时区一致性基线。</p>
+                  </div>
+                </li>
+                <li data-step="1">
+                  <span class="iso-step-no">02</span>
+                  <div>
+                    <strong><button type="button" class="iso-step-trigger">启动与进程监管</button></strong>
+                    <p>进程场景记录作业对象绑定，虚拟机场景记录客体启动和监管状态。</p>
+                  </div>
+                </li>
+                <li data-step="2">
+                  <span class="iso-step-no">03</span>
+                  <div>
+                    <strong><button type="button" class="iso-step-trigger">独占 Profile 锁与网络核验</button></strong>
+                    <p>获取 <code>jjh.profile.lock</code> 并校验 Chromium 原生锁分离，绑定独立加密存储与出口通道。</p>
+                  </div>
+                </li>
+                <li data-step="3">
+                  <span class="iso-step-no">04</span>
+                  <div>
+                    <strong><button type="button" class="iso-step-trigger">沙箱 Token 与快照边界校验</button></strong>
+                    <p>核验 <code>TokenIntegrityLevel</code> / <code>TokenIsAppContainer</code>（或 VM 基线快照哈希）并写入启动证据。</p>
+                  </div>
+                </li>
+                <li data-step="4">
+                  <span class="iso-step-no">05</span>
+                  <div>
+                    <strong><button type="button" class="iso-step-trigger">预热与健康巡检</button></strong>
+                    <p>按节流预算执行受控健康检查、时钟/网络连通核对与会话持久态评估。</p>
+                  </div>
+                </li>
+                <li data-step="5">
+                  <span class="iso-step-no">06</span>
+                  <div>
+                    <strong><button type="button" class="iso-step-trigger">归档回执与异常恢复</button></strong>
+                    <p>正常态归档回执。进程异常时结束作业并释放锁，虚拟机异常时恢复快照基线。</p>
+                  </div>
+                </li>
+              </ol>
+            </div>
+
+            <!-- Right: 3 Isolated Pods + Live Audit Ledger -->
+            <div class="iso-pods-col">
+              <div class="iso-pods-card">
+                <div class="iso-card-head">
+                  <strong>三座并行隔离舱（故障隔离验证）</strong>
+                  <span class="iso-status-pill" data-iso-global-state>全部健康 · 0 串扰</span>
+                </div>
+                <div class="iso-pods" data-iso-pods>
+                  <div class="iso-pod is-healthy" data-pod="env-demo-01">
+                    <div class="iso-pod-top"><code>env-demo-01</code><span class="pod-dot">健康运行</span></div>
+                    <p>锁：<code>jjh.profile.lock</code> · 独立出口 A · 快照 <code>#s104</code></p>
+                  </div>
+                  <div class="iso-pod is-healthy" data-pod="env-demo-02">
+                    <div class="iso-pod-top"><code>env-demo-02</code><span class="pod-dot">健康运行</span></div>
+                    <p>锁：<code>jjh.profile.lock</code> · 独立出口 B · 快照 <code>#s209</code></p>
+                  </div>
+                  <div class="iso-pod is-focus" data-pod="env-demo-03">
+                    <div class="iso-pod-top"><code>env-demo-03</code><span class="pod-dot" data-pod3-status role="status">待推演</span></div>
+                    <p data-pod3-meta>当前演练舱 · JobObject 待绑定 · 准备初始化</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="iso-ledger-card">
+                <div class="iso-card-head">
+                  <strong>脱敏合成审计回执</strong>
+                  <span class="iso-hint">合成演练 · 非生产流量</span>
+                </div>
+                <pre class="iso-ledger-pre" data-iso-log></pre>
+                <details>
+                  <summary>查看本轮回执顺序</summary>
+                  <ol data-iso-audit></ol>
+                </details>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Rust 12-Crate Architecture -->
+      <section id="rust-crates" class="platform-section artisan-reveal" aria-labelledby="crates-title">
+        <p class="platform-eyebrow">02 · 本地 Rust 原型（jjh-browser-v1-m1）</p>
+        <h2 id="crates-title">12-Crate Rust 隔离浏览器工程拆解</h2>
+        <p>为了在非管理员权限的 Windows 11 Home 环境下做到干净、可审计、无孤儿进程的浏览器实例管理，我把本地原型拆成了职责清晰的 <strong>12 个 Rust Crate</strong>，核心聚焦在「生命周期可控」「权限最小化」「内核诚实识别」与「存储加密」四件事：</p>
+
+        <div class="iso-crate-grid">
+          <article class="iso-crate">
+            <span class="iso-crate-tag">系统监管层</span>
+            <h3><code>jjh-platform-win</code> · <code>jjh-daemon</code></h3>
+            <p>原型挂起启动浏览器并禁用句柄继承，在线程恢复前将进程加入 <code>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</code> 作业对象。关闭作业对象负责回收其监管的进程。权限核验独立采集渲染器与工具进程的 <code>TokenIntegrityLevel</code> 与 <code>TokenIsAppContainer</code>。</p>
+          </article>
+          <article class="iso-crate">
+            <span class="iso-crate-tag">内核与环境层</span>
+            <h3><code>jjh-kernel</code> · <code>jjh-profile</code> · <code>jjh-fingerprint</code></h3>
+            <p>实施 <strong>Browser Support Honesty Rule</strong>：<code>OfficialChromiumAdapter</code> 严格区分 <code>GoogleChrome</code>、<code>UpstreamChromium</code>、<code>MicrosoftEdge</code>（仅兼容）与第三方分支，绝不伪装内核身份。<code>jjh.profile.lock</code> 独占文件锁与 Chromium 原生锁解耦，防止同配置被并发写坏，同时保持环境参数可复现。</p>
+          </article>
+          <article class="iso-crate">
+            <span class="iso-crate-tag">网络与出口层</span>
+            <h3><code>jjh-network</code> · <code>jjh-proxy</code></h3>
+            <p>为每个隔离环境独立绑定受控网络策略与出口配置，配合本地 <code>maxminddb</code> 校验区域/时区参数一致性，避免不同隔离环境共享出口导致状态串扰或诊断不清。</p>
+          </article>
+          <article class="iso-crate">
+            <span class="iso-crate-tag">加密存储与同步层</span>
+            <h3><code>jjh-storage</code> · <code>jjh-backup</code> · <code>jjh-sync</code> · <code>jjh-domain</code> · <code>jjh-app</code></h3>
+            <p>基于 <code>rusqlite</code>（bundled SQLite）+ <code>AES-256-GCM</code> + <code>Argon2</code> 密钥派生实现本机配置加密落盘与压缩快照备份（<code>flate2 / zip</code>），并通过领域层 <code>jjh-domain</code> 与应用层 <code>jjh-app</code> 统一编排。</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Section 3: VM Isolation Boundary -->
+      <section id="vm-boundary" class="platform-section artisan-reveal" aria-labelledby="vm-title">
+        <p class="platform-eyebrow">03 · 强隔离执行边界设计</p>
+        <h2 id="vm-title">何时停在进程隔离，何时下沉到虚拟机快照？</h2>
+        <p>并不是所有任务都需要开笨重的完整虚拟机，也不是所有场景靠浏览器 Profile 隔离就足够。这套分层思路根据任务的风险等级与资源预算动态选层：</p>
+
+        <div class="iso-table-wrap">
+          <table class="iso-compare-table">
+            <thead>
+              <tr>
+                <th>比较维度</th>
+                <th>L1 · Rust 进程与 Profile 沙箱</th>
+                <th>L2 · 虚拟机快照强隔离（VM Boundary）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>隔离边界</strong></td>
+                <td>独立 Win32 JobObject + Profile 目录独占锁 + 独立代理出口</td>
+                <td>独立操作系统内核、文件系统、虚拟网卡与完整内存空间</td>
+              </tr>
+              <tr>
+                <td><strong>启动与密度</strong></td>
+                <td>复用宿主系统，开销随浏览器实例数和负载变化</td>
+                <td>启动和恢复受客体配置、快照大小与磁盘速度影响</td>
+              </tr>
+              <tr>
+                <td><strong>异常恢复</strong></td>
+                <td>优雅 <code>WM_CLOSE</code> → 强制终止 JobObject → 重置 Profile 锁</td>
+                <td>直接销毁脏实例并一键回滚到已校验的干净基线快照</td>
+              </tr>
+              <tr>
+                <td><strong>适用场景</strong></td>
+                <td>日常多角色前端联调、UI 回归测试、多会话隔离开发</td>
+                <td>跨系统环境复现和需要恢复客体磁盘基线的测试</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Section 4: Lifecycle & Warmup Pipeline -->
+      <section id="lifecycle-pipeline" class="platform-section artisan-reveal" aria-labelledby="pipeline-title">
+        <p class="platform-eyebrow">04 · 多环境编排与状态保持思路</p>
+        <h2 id="pipeline-title">六阶段环境生命周期调度流水线</h2>
+        <p>当同时维护多套长期运行的测试/工作环境时，最难的不是“第一次拉起来”，而是<strong>持续保持环境健康、参数一致、节流克制且异常可自愈</strong>。这条流水线与 JJH Builds 的 429 冷却选路一脉相承，核心遵循「有节制、可观测、可回滚」原则：</p>
+
+        <ol class="iso-pipeline-list">
+          <li><strong>声明式环境建模（Profile Blueprint）</strong>：每个环境拥有不可变基线标识、预期区域/语言配置与所属隔离层（L1 进程 / L2 VM）。</li>
+          <li><strong>启动前一致性自检（Pre-Flight Check）</strong>：在拉起前校验文件锁、磁盘快照完整性、代理连通性与时区匹配，不带病启动。</li>
+          <li><strong>受控低噪预热（Controlled Warmup）</strong>：按速率上限与冷却窗口分批唤醒环境，避免瞬时并发尖峰拖垮宿主机或触发外部服务限流。</li>
+          <li><strong>周期性健康评分（Health Ledger）</strong>：按连通延迟、进程存活、存储锁状态与错误率汇总健康度，与 JJH Builds 通道健康模型保持同一可观测理念。</li>
+          <li><strong>单舱熔断与快照回滚（Quarantine & Rollback）</strong>：单一环境连续异常时立即标记隔离、冻结调度并回滚至最近健康快照，严禁雪崩扩散。</li>
+          <li><strong>全链路脱敏留痕（Redacted Audit Trail）</strong>：只记录状态迁移、耗时、快照号与错误码，敏感凭据永不写入日志与公开快照。</li>
+        </ol>
+      </section>
+
+      <!-- Section 5: Compliance & Honesty Boundary -->
+      <section id="compliance-boundary" class="platform-section artisan-reveal" aria-labelledby="compliance-title">
+        <p class="platform-eyebrow">05 · 安全、诚实与合规红线</p>
+        <h2 id="compliance-title">明确的工程边界与不做什么</h2>
+        <div class="iso-boundary-card">
+          <ul>
+            <li><strong>诚实内核原则（Browser Support Honesty Rule）</strong>：原型显式校验并区分官方 Chromium / Chrome / Edge 与第三方分支，绝不伪装内核身份误导使用者或诊断日志。</li>
+            <li><strong>本地加密与零泄漏原则</strong>：所有本地配置文件、加密密钥（Argon2 + AES-GCM）、真实网络出口与未脱敏运行记录均严守本机，不上传 GitHub，不在公开站索取任何用户凭据。</li>
+            <li><strong>用途边界</strong>：原型面向本地多环境软件测试、隔离开发和可复现工程实验。沙盘只在当前网页中模拟状态变化。</li>
+          </ul>
+          <div class="card-actions">
+            <a class="btn btn-primary" href="jjh-builds-platform.html">阅读 JJH Builds 平台案例</a>
+            <a class="btn btn-secondary" href="network.html">在项目网络中查看关系</a>
+            <a class="btn btn-ghost" href="../index.html#works">返回全部作品</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+<!-- @include footer -->
+<script src="../assets/js/main.js" defer></script>
+<script src="../assets/js/refinement.js" defer></script>
+<script src="../assets/js/cinematic.js" defer></script>
+<script src="../assets/js/artisan-motion.js" defer></script>
+<script src="../assets/js/isolation-sandbox.js" defer></script>
+</body>
+</html>

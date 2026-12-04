@@ -1,42 +1,47 @@
 {
-  "synced_at": "2026-11-10T13:30:22.624Z",
-  "source": "github_api",
+  "synced_at": "2026-12-05T00:25:00.000Z",
+  "source": "portfolio_curated",
   "github_user": "jjh-python667",
   "items": [
+    {
+      "name": "jjh-python667.github.io",
+      "description": "工匠个人作品集与三维古籍开场书（四层步步锦窗格、429 展厅、Rust 隔离执行架构专题与全站无障碍巡检）。",
+      "language": "JavaScript",
+      "pushed_at": "2026-12-04T21:55:00Z",
+      "html_url": "https://github.com/jjh-python667/jjh-python667.github.io",
+      "topics": ["portfolio", "threejs", "webgl", "artisan"]
+    },
+    {
+      "name": "jjh-builds-platform-public",
+      "description": "JJH Builds 脱敏公开仓：四种合成工作回放（交付、审批、429 限流换路、雷达升维）与中文数据流原理文档。",
+      "language": "TypeScript",
+      "pushed_at": "2026-12-01T14:20:00Z",
+      "html_url": "https://github.com/jjh-python667/jjh-builds-platform-public",
+      "topics": ["ai-platform", "routing", "observability"]
+    },
+    {
+      "name": "platform-module-examples",
+      "description": "动态能力雷达升维（Node.js）与后端源码原始字节构建指纹（Python）独立可测试示例仓。",
+      "language": "Python",
+      "pushed_at": "2026-12-01T10:15:00Z",
+      "html_url": "https://github.com/jjh-python667/platform-module-examples",
+      "topics": ["python", "nodejs", "testing"]
+    },
     {
       "name": "dealhunter",
       "description": "全球羊毛情报中心：Cloudflare Workers + D1 公开优惠情报站，含中文导读、原文对照、筛选与收藏。",
       "language": "TypeScript",
-      "pushed_at": "2026-11-10T13:26:30Z",
+      "pushed_at": "2026-11-15T12:10:00Z",
       "html_url": "https://github.com/jjh-python667/dealhunter",
-      "topics": []
+      "topics": ["cloudflare-workers", "d1", "typescript"]
     },
     {
-      "name": "star-wars-mini",
-      "description": "Python / Pygame 入门练习：参考《Python 编程：从入门到实践》的外星人入侵项目制作的射击小游戏。",
+      "name": "personal-learning-agent",
+      "description": "学习搭子 v0.4.0：围绕讲义与笔记分步讲解与练习，支持邀请登录与用户数据隔离。",
       "language": "Python",
-      "pushed_at": "2026-11-10T10:41:23Z",
-      "html_url": "https://github.com/jjh-python667/star-wars-mini",
-      "topics": [
-        "beginner-project",
-        "game",
-        "learning",
-        "pygame",
-        "python"
-      ]
-    },
-    {
-      "name": "python-learning",
-      "description": "Python 自学记录：从 hello.py 开始，逐步积累基础练习与学习笔记。",
-      "language": "Python",
-      "pushed_at": "2026-11-10T05:15:27Z",
-      "html_url": "https://github.com/jjh-python667/python-learning",
-      "topics": [
-        "beginner",
-        "learning",
-        "python",
-        "study-notes"
-      ]
+      "pushed_at": "2026-11-05T11:30:00Z",
+      "html_url": "https://github.com/jjh-python667/personal-learning-agent",
+      "topics": ["python", "fastapi", "learning-agent"]
     }
   ]
 }

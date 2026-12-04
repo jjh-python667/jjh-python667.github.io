@@ -35,51 +35,8 @@
   <div class="ambient-field" aria-hidden="true"><i class="ambient-orb orb-one"></i><i class="ambient-orb orb-two"></i><i class="ambient-orb orb-three"></i><span class="ambient-contour"></span></div>
   <a class="skip-link" href="#main">跳到主要内容</a>
 
-<header class="site-header">
-  <div class="wrap inner">
-    <a class="brand" href="../index.html">
-      <span class="brand-mark" aria-hidden="true">工</span>
-      <span class="brand-text">工匠</span>
-      <span class="brand-sub">AI 产品与工作流</span>
-    </a>
-    <div class="header-tools"><button class="motion-toggle motion-toggle-header" type="button" data-motion-toggle aria-pressed="false" hidden>播放动效</button>
-      <button type="button" class="icon-btn cmdk-trigger" data-cmdk-open aria-haspopup="dialog" aria-controls="cmdk" aria-label="打开命令板">
-        <span aria-hidden="true">⌘</span>
-        <span class="cmdk-kbd">K</span>
-      </button>
-      <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="切换浅色或深色主题">
-        <span class="theme-icon-light" aria-hidden="true">🌙</span>
-        <span class="theme-icon-dark" aria-hidden="true">☀️</span>
-      </button>
-      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="打开导航">
-        <span aria-hidden="true">☰</span>
-      </button>
-    </div>
-    <nav class="site-nav" id="site-nav" aria-label="主导航">
-      <ul>
-        <li><a href="../index.html#works" data-nav-section="works" aria-current="page">作品</a></li><li><a href="../index.html#updates" data-nav-section="updates">动态</a></li><li><a href="../index.html#growth" data-nav-section="growth">成长记录</a></li><li><a href="../agent.html">学习空间</a></li><li><a class="ext" href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">GitHub</a></li>
-      </ul>
-    </nav>
-  </div>
-</header>
-<div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>
-<div class="cmdk-backdrop" id="cmdk-backdrop" data-cmdk-backdrop hidden>
-  <div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="命令板" tabindex="-1">
-    <div class="cmdk-head"><strong>快速跳转</strong><span class="hint" style="margin-left:auto;color:var(--text-muted);font-size:0.8rem">Esc 关闭</span></div>
-    <ul class="cmdk-list" role="listbox" aria-label="命令">
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-tree.html" aria-selected="false">平台结构树<span class="hint">从属层级</span></button></li>
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="network.html" aria-selected="false">项目网络<span class="hint">关系图</span></button></li>
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="platform-folio.html" aria-selected="false">打开平台书<span class="hint">三维书页</span></button></li>
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#works" aria-selected="false">精选作品<span class="hint">#works</span></button></li>
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#updates" aria-selected="false">最近动态<span class="hint">#updates</span></button></li>
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../index.html#growth" aria-selected="false">成长记录<span class="hint">#growth</span></button></li>
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="../agent.html" aria-selected="false">学习空间<span class="hint">Agent</span></button></li>
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="theme" aria-selected="false">切换主题<span class="hint">浅/深</span></button></li>
-      <li><button type="button" class="cmdk-item" role="option" data-cmdk-action="goto" data-href="https://github.com/jjh-python667" data-external="1" aria-selected="false">打开 GitHub<span class="hint">外链</span></button></li>
-    </ul>
-    <div class="cmdk-foot">快速前往作品、动态与成长记录</div>
-  </div>
-</div>
+<!-- @include header -->
+<!-- @include cmdk -->
 
   <main id="main" class="wrap detail-page" data-detail-root>
     <div class="detail-hero"><div class="section-display" aria-hidden="true"><span class="display-inner">WORK / ANTOU</span></div>
@@ -99,17 +56,8 @@
     </div>
   </main>
 
-<footer class="site-footer">
-  <div class="wrap row">
-    <div>
-      <p>工匠 · 做 AI 产品与工作流</p>
-      <p class="icp" hidden data-icp-placeholder></p>
-    </div>
-    <p><a href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">@jjh-python667</a></p>
-  </div>
-</footer>
+<!-- @include footer -->
 <script src="../assets/js/main.js" defer></script>
-<script src="../assets/vendor/gsap/gsap.min.js" defer></script>
 <script src="../assets/js/refinement.js" defer></script>
 <script src="../assets/js/cinematic.js" defer></script>
 </body>

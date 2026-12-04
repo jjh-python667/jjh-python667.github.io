@@ -5,7 +5,6 @@
   --cinema-rim: rgba(201, 155, 68, .48);
   --cinema-shadow: 0 18px 55px rgba(24, 18, 12, .08);
   --cinema-opening: #0f0f12;
-  --display-ink: #1a1714;
 }
 [data-theme="dark"] {
   --cinema-blue: 229, 188, 111;
@@ -13,7 +12,6 @@
   --cinema-rim: rgba(229, 188, 111, .56);
   --cinema-shadow: 0 24px 68px rgba(0, 0, 0, .44);
   --cinema-opening: #09090b;
-  --display-ink: #f3ece0;
 }
 
 /* A single isolated field replaces the earlier, almost invisible page wash. */
@@ -194,33 +192,7 @@ body::before, body::after { display: none; }
 }
 .hero-line-inner { transform-origin: 0 100%; }
 
-/* Large editorial display lines precede the smaller, accessible Chinese titles. */
-.section-display {
-  grid-column: 1 / -1;
-  min-width: 0;
-  margin: 0 0 16px;
-  padding-block: .08em .12em;
-  color: var(--display-ink);
-  font-family: "Arial Black", "Segoe UI", var(--font);
-  font-size: clamp(48px, 10.5vw, 138px);
-  font-weight: 850;
-  line-height: .9;
-  letter-spacing: -.075em;
-  overflow: clip;
-  pointer-events: none;
-  text-wrap: balance;
-}
-.section-display > .display-inner { display: block; transform-origin: 0 100%; }
 .detail-page [data-sec="next"] .display-apostrophe { margin-inline: .055em .012em; }
-.portfolio-home .section-head .section-display { margin-bottom: 23px; }
-.portfolio-home .section-display { font-size: clamp(48px, 9.4vw, 122px); }
-#updates .section-display {
-  color: transparent;
-  -webkit-text-stroke: 1.2px color-mix(in srgb, var(--accent) 68%, var(--text-muted));
-}
-#growth .section-display { color: color-mix(in srgb, var(--accent) 72%, var(--text)); }
-.detail-page .section-display { font-size: clamp(36px, 5.3vw, 72px); line-height: .94; margin-bottom: 23px; }
-.detail-sections .section-display, .agent-progress-card .section-display { font-size: clamp(31px, 3.8vw, 54px); }
 .detail-page .section-display + h2, .detail-page .section-display + h3 { margin-top: 0; }
 
 /* Non-home pages expose the same motion preference without a floating overlay. */
@@ -252,9 +224,6 @@ body::before, body::after { display: none; }
 @media (max-width: 899px) {
   .ambient-orb.orb-one { left: -48vw; width: 150vw; }
   .ambient-orb.orb-two { right: -65vw; width: 150vw; }
-  .section-display { font-size: clamp(44px, 10.4vw, 92px); }
-  .detail-page .section-display { font-size: clamp(34px, 7.5vw, 60px); }
-  .detail-sections .section-display, .agent-progress-card .section-display { font-size: clamp(30px, 5.3vw, 46px); }
 }
 @media (max-width: 640px) {
   .ambient-field { opacity: .82; }
@@ -264,10 +233,6 @@ body::before, body::after { display: none; }
   .ambient-orb.orb-three { bottom: -52vh; }
   .surface-glow { padding: 1px; opacity: .6; }
   .opening-signature { top: 34%; font-size: clamp(29px, 7.3vw, 46px); }
-  .section-display { font-size: clamp(36px, 10.2vw, 64px); letter-spacing: -.065em; margin-bottom: 12px; }
-  .portfolio-home .section-head .section-display { margin-bottom: 15px; }
-  .detail-page .section-display { font-size: clamp(33px, 9vw, 49px); margin-bottom: 18px; }
-  .detail-sections .section-display, .agent-progress-card .section-display { font-size: clamp(28px, 8vw, 42px); }
   .motion-toggle-header { width: 44px; min-width: 44px; padding-inline: 0; font-size: 0; border-radius: 12px; gap: 0; }
   .motion-toggle-header .motion-control-label { display: none; }
   .header-tools { gap: 6px; }
