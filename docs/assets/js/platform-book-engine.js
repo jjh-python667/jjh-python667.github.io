@@ -846,8 +846,21 @@
     return configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, false);
   }
 
+  // Fast 5-tap PCF used for secondary shadow receivers so FXC compiles 3x faster with smooth penumbras.
+  const FAST_5TAP_PCF = `#if defined( SHADOWMAP_TYPE_PCF )
+\t\t\tvec2 texelSize = vec2( 1.0 ) / shadowMapSize;
+\t\t\tvec2 stepR = texelSize * shadowRadius;
+\t\t\tshadow = (
+\t\t\t  texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z ) * 2.0 +
+\t\t\t  texture2DCompare( shadowMap, shadowCoord.xy + vec2( -stepR.x, -stepR.y ), shadowCoord.z ) +
+\t\t\t  texture2DCompare( shadowMap, shadowCoord.xy + vec2(  stepR.x, -stepR.y ), shadowCoord.z ) +
+\t\t\t  texture2DCompare( shadowMap, shadowCoord.xy + vec2( -stepR.x,  stepR.y ), shadowCoord.z ) +
+\t\t\t  texture2DCompare( shadowMap, shadowCoord.xy + vec2(  stepR.x,  stepR.y ), shadowCoord.z )
+\t\t\t) * ( 1.0 / 6.0 );
+\t\t#elif defined( SHADOWMAP_TYPE_PCF_SOFT )`;
+
   // Two lobes. The tight disk keeps 工 holes as openings. The wide disk feathers the long frame edge.
-  function densePenumbraPCF(contactSpread) {
+  function densePenumbraFn(fnName, contactSpread) {
     const golden = Math.PI * (3 - Math.sqrt(5));
     const lobe = (count, name, reachName) => {
       const offsets = [];
@@ -889,17 +902,19 @@
 \t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy + guard * vec2( 1., -1. ), shadowCoord.z )
 \t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy + guard * vec2( -1., 1. ), shadowCoord.z )
 \t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy - guard, shadowCoord.z );`;
-    // The projected aperture expands from the actual depth-map silhouette.
     const spread = contactSpread ? `
 \t\t\tfloat blockerDepth = ( dot( blocked, blockers ) + center * centerBlocked ) / blockCount;
 \t\t\tfloat separation = max( 0.0, shadowCoord.z - blockerDepth );
-\t\t\tvec2 penumbra = perspectiveReceiver
-\t\t\t  ? clamp( separation * deskEmitterProjection, .72 * texelSize, .9 * guard )
-\t\t\t  : shadowRadius * 3.4 * texelSize * mix( .24, 1.28, smoothstep( .001, .034, separation ) );` : "";
-    return `#if defined( SHADOWMAP_TYPE_PCF )
+\t\t\tvec2 penumbra = clamp( separation * deskEmitterProjection, .65 * texelSize, .86 * guard );` : "";
+    return `
+\tfloat ${fnName}( sampler2D shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+\t\tfloat shadow = 1.0;
+\t\tshadowCoord.xyz /= shadowCoord.w;
+\t\tshadowCoord.z += shadowBias;
+\t\tbool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;
+\t\tif ( inFrustum && shadowCoord.z <= 1.0 ) {
 \t\t\tvec2 texelSize = vec2( 1.0 ) / shadowMapSize;
-${contactSpread ? "\t\t\tbool perspectiveReceiver = abs( shadowCoord.w - 1.0 ) > .001;" : ""}
-\t\t\tvec2 guard = shadowRadius * ${contactSpread ? "( perspectiveReceiver ? 12.0 : 2.55 )" : "2.55"} * texelSize;
+\t\t\tvec2 guard = shadowRadius * ${contactSpread ? "5.4" : "2.55"} * texelSize;
 ${guardSamples}
 \t\t\tif ( guardCoverage <= 0.0 ) return 0.0;
 \t\t\tif ( guardCoverage >= 5.0 ) return 1.0;
@@ -907,15 +922,17 @@ ${spread}
 \t\t\tfloat spin = fract( sin( dot( shadowCoord.xy , vec2( 23.14069, 91.29188 ) ) ) * 43758.5453 ) * 6.2831853;
 \t\t\tfloat cs = cos( spin );
 \t\t\tfloat sn = sin( spin );
-\t\t\tvec2 tightReach = ${contactSpread ? "penumbra * ( perspectiveReceiver ? .39 : .38 / 3.4 )" : "shadowRadius * .38 * texelSize"};
+\t\t\tvec2 tightReach = ${contactSpread ? "penumbra * .34" : "shadowRadius * .38 * texelSize"};
 \t\t\tvec2 wideReach = ${contactSpread ? "penumbra" : "shadowRadius * 3.4 * texelSize"};
-${lobe(contactSpread ? 16 : 10, "shadowTight", "tightReach")}
-${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
-\t\t\tshadow = mix( shadowWide, shadowTight, ${contactSpread ? "perspectiveReceiver ? .40 : .78" : ".78"} );
-\t\t#elif defined( SHADOWMAP_TYPE_PCF_SOFT )`;
+${lobe(contactSpread ? 10 : 8, "shadowTight", "tightReach")}
+${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
+\t\t\tshadow = mix( shadowWide, shadowTight, ${contactSpread ? ".68" : ".78"} );
+\t\t}
+\t\treturn shadow;
+\t}`;
   }
-  const DENSE_PENUMBRA_PCF = densePenumbraPCF(false);
-  const DESK_PENUMBRA_PCF = densePenumbraPCF(true);
+  const DENSE_SHADOW_FN = densePenumbraFn("getDenseShadow", false);
+  const DESK_SHADOW_FN = densePenumbraFn("getDeskShadow", true);
   const PCF_BLOCK = /#if defined\( SHADOWMAP_TYPE_PCF \)\n\t\t\tvec2 texelSize = vec2\( 1\.0 \) \/ shadowMapSize;[\s\S]*?#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)/;
 
   const LATTICE_SHADOW = (() => {
@@ -970,26 +987,71 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     `;
   })();
 
-  function useDensePenumbra(THREE, material, { lattice = false, desk = false } = {}) {
+  function useExteriorShadow(THREE, material) {
     const prior = material.onBeforeCompile;
     const priorKey = material.customProgramCacheKey?.bind(material);
     material.onBeforeCompile = shader => {
       if (prior) prior(shader);
       const source = THREE.ShaderChunk.shadowmap_pars_fragment;
-      const dense = source.replace(PCF_BLOCK, desk ? DESK_PENUMBRA_PCF : DENSE_PENUMBRA_PCF);
-      if (dense === source) return;
-      shader.fragmentShader = shader.fragmentShader.replace("#include <shadowmap_pars_fragment>", lattice
-        ? dense.replace("vec2 cubeToUV(", LATTICE_SHADOW + "\nvec2 cubeToUV(")
-        : dense);
-      if (lattice) {
-        const direct = THREE.ShaderChunk.lights_fragment_begin.replace(
-          "getShadow( directionalShadowMap[ i ]", "getLatticeShadow( directionalShadowMap[ i ]"
-        );
-        shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_begin>", direct);
+      const fast = source.replace(PCF_BLOCK, FAST_5TAP_PCF);
+      if (fast !== source) {
+        shader.fragmentShader = shader.fragmentShader.replace("#include <shadowmap_pars_fragment>", fast);
       }
+      let body = shader.fragmentShader.includes("#include <lights_fragment_begin>")
+        ? shader.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin)
+        : shader.fragmentShader;
+      body = body.replace(
+        "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )",
+        "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX == 0 && 0 < NUM_SPOT_LIGHT_SHADOWS )"
+      ).replace(
+        "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )",
+        "0"
+      );
+      shader.fragmentShader = body;
+    };
+    material.customProgramCacheKey = () => (priorKey ? priorKey() : "std") + "|ext-shadow";
+    return material;
+  }
+
+  function useDensePenumbra(THREE, material, { lattice = false, desk = false, room = false, noDirShadow = false } = {}) {
+    const prior = material.onBeforeCompile;
+    const priorKey = material.customProgramCacheKey?.bind(material);
+    material.onBeforeCompile = shader => {
+      if (prior) prior(shader);
+      const source = THREE.ShaderChunk.shadowmap_pars_fragment;
+      const fast = source.replace(PCF_BLOCK, FAST_5TAP_PCF);
+      if (fast === source) return;
+      const extraFn = lattice ? LATTICE_SHADOW : desk ? DESK_SHADOW_FN : DENSE_SHADOW_FN;
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <shadowmap_pars_fragment>",
+        fast.replace("vec2 cubeToUV(", extraFn + "\nvec2 cubeToUV(")
+      );
+      let body = shader.fragmentShader.includes("#include <lights_fragment_begin>")
+        ? shader.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin)
+        : shader.fragmentShader;
+      const spotIdx = room ? 1 : 0;
+      body = body.replace(
+        "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )",
+        `defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX == ${spotIdx} && ${spotIdx} < NUM_SPOT_LIGHT_SHADOWS )`
+      );
+      if (!lattice) {
+        body = body.replace(
+          "getShadow( spotShadowMap[ i ]",
+          (desk ? "getDeskShadow" : "getDenseShadow") + "( spotShadowMap[ i ]"
+        );
+      }
+      if (lattice) {
+        body = body.replace("getShadow( directionalShadowMap[ i ]", "getLatticeShadow( directionalShadowMap[ i ]");
+      } else if (room || noDirShadow) {
+        body = body.replace(
+          "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )",
+          "0"
+        );
+      }
+      shader.fragmentShader = body;
     };
     material.customProgramCacheKey = () => (priorKey ? priorKey() : "std") +
-      (lattice ? "|lattice-penumbra" : desk ? "|desk-penumbra" : "|dense-penumbra");
+      (lattice ? "|lattice-penumbra" : desk ? "|desk-penumbra" : room ? "|room-penumbra" : noDirShadow ? "|dense-nodir" : "|dense-penumbra");
   }
 
   function traceStock(ctx, outline, cuts) {
@@ -1012,15 +1074,18 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     const ctx = canvas.getContext("2d");
     const width = FRAME_WIDTH + .10;
     const height = FRAME_HEIGHT + .10;
-    const paper = ctx.createLinearGradient(0, size * .18, size, size * .85);
-    paper.addColorStop(0, "#dfcba5");
-    paper.addColorStop(.29, "#f4e7ca");
-    paper.addColorStop(.62, "#e4d8be");
-    paper.addColorStop(1, "#d0b68e");
+    const paper = ctx.createLinearGradient(0, size * .14, size, size * .88);
+    paper.addColorStop(0, "#ede0c4");
+    paper.addColorStop(.32, "#e5d3b2");
+    paper.addColorStop(.68, "#d8c39f");
+    paper.addColorStop(1, "#c4a880");
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, size, size);
+    // Subtle laid-paper horizontal wire lines so the stock feels like thick cotton board even at full frame.
+    ctx.fillStyle = "rgba(96, 68, 38, .032)";
+    for (let y = 0; y < size; y += 5) ctx.fillRect(0, y, size, 1);
     ctx.globalCompositeOperation = "soft-light";
-    ctx.globalAlpha = .26;
+    ctx.globalAlpha = .34;
     for (let y = 0; y < 2; y++) {
       for (let x = 0; x < 2; x++) {
         ctx.drawImage(tooth.image, x * size / 2, y * size / 2, size / 2, size / 2);
@@ -1031,28 +1096,136 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     ctx.setTransform(size / width, 0, 0, -size / height, size / 2, size * (1 - .05 / height));
     traceStock(ctx, outline, cuts);
     ctx.clip("evenodd");
-    // Raking light catches one lip of each cut and leaves the opposite wall recessed.
-    // Bake the relief into the shared stock finish so all four leaves use the same material program.
-    ctx.lineJoin = "round";
-    ctx.save();
-    ctx.translate(-.007, -.010);
-    traceStock(ctx, outline, cuts);
-    const edgeTones = [
-      [.052, "rgba(105, 73, 43, .12)"],
-      [.027, "rgba(103, 63, 34, .24)"],
-      [.010, "rgba(74, 46, 29, .24)"]
-    ];
-    for (const [lineWidth, strokeStyle] of edgeTones) {
-      ctx.lineWidth = lineWidth;
-      ctx.strokeStyle = strokeStyle;
+    const tracePoly = points => {
+      ctx.moveTo(...points[0]);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+      ctx.closePath();
+    };
+    const traceCut = cut => tracePoly(Array.isArray(cut[0]) ? cut :
+      [[cut[0],cut[1]], [cut[0],cut[3]], [cut[2],cut[3]], [cut[2],cut[1]]]);
+    const mainWindow = cuts[0];
+    const joints = [];
+    const pinholes = [];
+    for (let i = 1; i < cuts.length; i++) {
+      const c = cuts[i];
+      if (Array.isArray(c[0]) && c.length > 4) joints.push(c);
+      else pinholes.push(c);
+    }
+    // Break the solid perimeter and inner window rim with fine blind-debossed paper rabbet creases
+    // so the frame reads as thin precision-scored laminated card rather than a chunky UI picture border.
+    ctx.lineJoin = "miter";
+    const xOut = FRAME_WIDTH / 2, hOut = FRAME_HEIGHT;
+    const halfWin = WINDOW_WIDTH / 2, winBot = WINDOW_CENTER - halfWin, winTop = WINDOW_CENTER + halfWin;
+    const strokeRabbet = (inset, lw, shadowCol, hiCol) => {
+      const bx = xOut - inset, bh = hOut - inset;
+      const step = .10;
+      const pts = [[-bx, inset], [bx, inset], [bx, bh - step], [bx - step, bh - step],
+        [bx - step, bh], [-bx + step, bh], [-bx + step, bh - step], [-bx, bh - step]];
+      ctx.save();
+      ctx.translate(-.003, -.004);
+      ctx.beginPath(); tracePoly(pts);
+      ctx.lineWidth = lw; ctx.strokeStyle = shadowCol; ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(.0025, .0035);
+      ctx.beginPath(); tracePoly(pts);
+      ctx.lineWidth = lw * .72; ctx.strokeStyle = hiCol; ctx.stroke();
+      ctx.restore();
+    };
+    strokeRabbet(.019, .008, "rgba(88, 56, 30, .28)", "rgba(255, 250, 232, .56)");
+    strokeRabbet(.036, .0055, "rgba(96, 62, 34, .20)", "rgba(255, 250, 234, .44)");
+    for (const [exp, lw, sh, hi] of [
+      [.015, .0085, "rgba(76, 46, 24, .34)", "rgba(255, 251, 236, .66)"],
+      [.031, .0055, "rgba(92, 58, 30, .22)", "rgba(255, 250, 234, .46)"]
+    ]) {
+      const r = [[-halfWin - exp, winBot - exp], [halfWin + exp, winBot - exp],
+        [halfWin + exp, winTop + exp], [-halfWin - exp, winTop + exp]];
+      ctx.save();
+      ctx.translate(-.003, -.004);
+      ctx.beginPath(); tracePoly(r);
+      ctx.lineWidth = lw; ctx.strokeStyle = sh; ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(.0025, .0035);
+      ctx.beginPath(); tracePoly(r);
+      ctx.lineWidth = lw * .72; ctx.strokeStyle = hi; ctx.stroke();
+      ctx.restore();
+    }
+    // Blind-debossed orthogonal Bubujin joinery hairlines tying the locked 3x11 and 10x2 cells together.
+    const scoreGrid = (gx, gy, gw, gh, cols, rows) => {
+      const dx = gw / cols, dy = gh / rows;
+      ctx.beginPath();
+      for (let c = 0; c <= cols; c++) {
+        ctx.moveTo(gx + c * dx, gy); ctx.lineTo(gx + c * dx, gy + gh);
+      }
+      for (let r = 0; r <= rows; r++) {
+        ctx.moveTo(gx, gy + r * dy); ctx.lineTo(gx + gw, gy + r * dy);
+      }
+      ctx.save();
+      ctx.translate(-.002, -.0025);
+      ctx.lineWidth = .0042;
+      ctx.strokeStyle = "rgba(88, 56, 30, .18)";
       ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(.002, .0025);
+      ctx.lineWidth = .0034;
+      ctx.strokeStyle = "rgba(255, 251, 236, .42)";
+      ctx.stroke();
+      ctx.restore();
+    };
+    const sideW = xOut - halfWin - .09;
+    scoreGrid(-xOut + .049, .055, sideW, hOut - .205, 3, 11);
+    scoreGrid(xOut - .049 - sideW, .055, sideW, hOut - .205, 3, 11);
+    scoreGrid(-halfWin + .025, .042, WINDOW_WIDTH - .05, winBot - .076, 10, 2);
+    scoreGrid(-halfWin + .025, winTop + .037, WINDOW_WIDTH - .05, hOut - winTop - .083, 10, 2);
+
+    // Raking light catches one lip of each cut and leaves the opposite wall recessed.
+    // Separate large perimeter/window strokes from crisp 工-joints and fine pinholes so the
+    // pinhole field reads densely instead of muddying into wide brown blur.
+    ctx.lineJoin = "round";
+    // 1. Outer outline + inner square window: deeper stepped paper relief
+    ctx.save();
+    ctx.translate(-.0075, -.0105);
+    ctx.beginPath(); tracePoly(outline); traceCut(mainWindow);
+    for (const [lw, col] of [[.054, "rgba(92, 60, 32, .14)"], [.026, "rgba(86, 52, 26, .26)"], [.010, "rgba(62, 38, 22, .32)"]]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
     }
     ctx.restore();
-    ctx.translate(.004, .008);
-    traceStock(ctx, outline, cuts);
-    ctx.lineWidth = .008;
-    ctx.strokeStyle = "rgba(255, 250, 227, .58)";
-    ctx.stroke();
+    ctx.save();
+    ctx.translate(.0045, .0075);
+    ctx.beginPath(); tracePoly(outline); traceCut(mainWindow);
+    ctx.lineWidth = .009; ctx.strokeStyle = "rgba(255, 251, 232, .72)"; ctx.stroke();
+    ctx.restore();
+
+    // 2. 工-joints: sharp pressed shadow + crisp bright upper-left lip
+    ctx.save();
+    ctx.translate(-.0055, -.0080);
+    ctx.beginPath(); for (const c of joints) traceCut(c);
+    for (const [lw, col] of [[.032, "rgba(94, 62, 34, .16)"], [.015, "rgba(84, 50, 26, .30)"], [.0065, "rgba(58, 34, 18, .34)"]]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.translate(.0035, .0055);
+    ctx.beginPath(); for (const c of joints) traceCut(c);
+    ctx.lineWidth = .0075; ctx.strokeStyle = "rgba(255, 252, 236, .78)"; ctx.stroke();
+    ctx.restore();
+
+    // 3. Pinholes & needles: tight micro-cut contrast so the entire pinhole field sparkles at distance
+    ctx.save();
+    ctx.translate(-.0032, -.0046);
+    ctx.beginPath(); for (const c of pinholes) traceCut(c);
+    for (const [lw, col] of [[.014, "rgba(84, 52, 26, .28)"], [.0058, "rgba(54, 32, 16, .38)"]]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.translate(.0024, .0038);
+    ctx.beginPath(); for (const c of pinholes) traceCut(c);
+    ctx.lineWidth = .0056; ctx.strokeStyle = "rgba(255, 252, 240, .86)"; ctx.stroke();
+    ctx.restore();
+
     const texture = configureTex(THREE, new THREE.CanvasTexture(canvas), tooth.anisotropy, true);
     texture.repeat.set(1 / width, 1 / height);
     texture.offset.set(.5, .05 / height);
@@ -1133,9 +1306,9 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
             vec2 extent = vec2(${width.toFixed(4)}, ${height.toFixed(4)});
             vec2 uv = (stock + vec2(${(width / 2).toFixed(4)}, ${pad})) / extent;
             float separation = smoothstep(.04, 2.1, travel);
-            // The short kernel preserves the register cut. A broader, low-energy
-            // kernel feathers the outside of the stock without filling the pins.
-            vec2 fine = vec2(mix(.0014, .0031, separation));
+            // The short kernel preserves the register cut and crisp pinhole field. A broader,
+            // low-energy kernel feathers the outside of the stock without filling the pins.
+            vec2 fine = vec2(mix(.0011, .0026, separation));
             float core = texture2D(latticeMask, uv).a * .44;
             core += .14 * (
               texture2D(latticeMask, uv + vec2(fine.x, 0.0)).a +
@@ -1168,11 +1341,12 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
             transmission += mix(.35, .18, separation) * rear * transmission * (1.0 - transmission);
             return 1.0 - transmission * latticePower * ${bounce ? ".80" : ".90"};
           }
-        ` + shader.fragmentShader.replace("#include <lights_fragment_begin>",
-          THREE.ShaderChunk.lights_fragment_begin.replace(
-            /getShadow\( directionalShadowMap\[ i \][^\n]*?vDirectionalShadowCoord\[ i \] \)/,
-            "projectedLattice()"
-          )
+        ` + (shader.fragmentShader.includes("#include <lights_fragment_begin>")
+          ? shader.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin)
+          : shader.fragmentShader
+        ).replace(
+          /getShadow\( directionalShadowMap\[ i \][^\n]*?vDirectionalShadowCoord\[ i \] \)/,
+          "projectedLattice()"
         );
       };
       material.customProgramCacheKey = () => priorKey() + "|page-lattice-" + side;
@@ -1435,11 +1609,12 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     const bookPose = { value: new THREE.Vector4() };
     const boardExtent = { value: new THREE.Vector2(boardWidth / 2, boardDepth / 2) };
     const leftContact = { value: 0 };
-    // Convert packed spotlight depth separation into the .442 × .263 lens aperture in UVs.
+    // Convert packed spotlight depth separation into a realistic contact-hardening aperture in UVs
+    // so the lifted cover casts a crisp silhouette near the spine and softens naturally with lift.
     const near = lampLight.shadow.camera.near;
     const range = lampLight.distance || lampLight.shadow.camera.far;
     const emitterProjection = new THREE.Vector2(.221, .1315)
-      .multiplyScalar((range - near) / (2 * range * near * Math.tan(lampLight.angle)));
+      .multiplyScalar(0.38 * (range - near) / (2 * range * near * Math.tan(lampLight.angle)));
     const updateBookPose = () => {
       const yaw = book.rotation.y;
       bookPose.value.set(book.position.x, book.position.z, Math.cos(yaw), Math.sin(yaw));
@@ -1476,29 +1651,44 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
         float boardContact(vec2 p, float fibers, float pores) {
           vec2 q = abs(p) - contactBoardExtent + .075;
           float edge = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .075;
-          float grainRelief = smoothstep(.24, .76, mix(fibers, pores, .36));
-          float seam = edge + (grainRelief - .5) * .052 + (pores - .5) * .022;
-          float core = mix(.971, .87, grainRelief) * (1. - smoothstep(-.021, .056, seam));
-          float shoulder = mix(.28, .20, grainRelief) * (1. - smoothstep(.006, .48, edge));
+          float grainRelief = smoothstep(.20, .80, mix(fibers, pores, .44));
+          // 1. Biting dark seating crevice immediately beneath the board rim.
+          float pinch = edge + (pores - .5) * .007;
+          float crevice = mix(.992, .962, grainRelief) * (1. - smoothstep(-.026, .016, pinch));
+          // 2. Tight beveled lip transition easing cleanly into the walnut surface.
+          float seam = edge + (grainRelief - .5) * .018 + (pores - .5) * .012;
+          float hug = mix(.76, .62, grainRelief) * (1. - smoothstep(-.008, .084, seam));
+          // 3. Soft near-desk ambient shoulder (smooth, no comb fringes along the spine).
+          float shoulder = mix(.28, .20, grainRelief) * (1. - smoothstep(.010, .34, edge));
+          // 4. Longer, softly feathered directional tail away from the upper-left archive lamp (+z/+x),
+          // letting the shadow dissolve gently into the walnut grain without harsh stripes.
           float front = p.y - contactBoardExtent.y;
-          float distance = max(front, 0.);
-          float roughEdge = (pores - .5) * min(distance, 1.) * .24;
-          float width = abs(p.x - .13 * distance) - contactBoardExtent.x + roughEdge;
-          float side = 1. - smoothstep(-.09, .20 + .39 * distance, width);
-          // Pores hold tone farther into the surface and the lighter fibers show through.
-          float reach = distance * mix(1.30, .67, mix(pores, fibers, .30));
-          float spread = exp(-.62 * reach - .25 * reach * reach);
-          float trailing = .51 * side * spread * mix(.65, 1.30, fibers)
-            * smoothstep(-.13, .11, front) * (1. - smoothstep(1.40, 2.99, reach));
-          return 1. - (1. - core) * (1. - shoulder) * (1. - trailing);
+          float rightSide = p.x - contactBoardExtent.x;
+          float distFront = max(front, 0.);
+          float distRight = max(rightSide, 0.);
+          float roughEdge = (pores - .5) * min(distFront, 1.0) * .12 + (fibers - .5) * .04;
+          float widthFront = abs(p.x - .20 * distFront) - contactBoardExtent.x + roughEdge;
+          float sideMask = 1. - smoothstep(-.08, .20 + .48 * distFront, widthFront);
+          float fiberHold = mix(1.16, .84, mix(pores, fibers, .42));
+          float reach = distFront * fiberHold;
+          float spread = exp(-.46 * reach - .18 * reach * reach);
+          float frontTail = .52 * sideMask * spread * mix(.86, 1.14, 1. - grainRelief)
+            * smoothstep(-.09, .09, front) * (1. - smoothstep(1.45, 3.25, reach));
+          float depthMask = 1. - smoothstep(-.08, .24 + .42 * distRight,
+            abs(p.y - .16 * distRight) - contactBoardExtent.y + (pores - .5) * .08);
+          float rightReach = distRight * fiberHold * 1.24;
+          float rightTail = .30 * depthMask * exp(-.66 * rightReach - .22 * rightReach * rightReach)
+            * mix(.88, 1.12, 1. - grainRelief) * smoothstep(-.08, .08, rightSide)
+            * (1. - smoothstep(1.05, 2.35, rightReach));
+          return 1. - (1. - crevice) * (1. - hug) * (1. - shoulder) * (1. - frontTail) * (1. - rightTail);
         }
       ` + shader.fragmentShader.replace("#include <output_fragment>", `
         vec2 deskToBook = deskContactXZ - contactBookPose.xy;
         vec2 footprint = mat2(contactBookPose.z, contactBookPose.w, -contactBookPose.w, contactBookPose.z) * deskToBook;
         outgoingLight *= contactSurfaceLight;
-        float rear = contactBoardExtent.y + .40;
-        float side = contactBoardExtent.x * 2. + 2.1;
-        if (abs(footprint.x) < side && footprint.y > -rear && footprint.y < rear + 2.9) {
+        float rear = contactBoardExtent.y + .42;
+        float side = contactBoardExtent.x * 2. + 2.4;
+        if (abs(footprint.x) < side && footprint.y > -rear && footprint.y < rear + 3.4) {
           float flow = contactGrain(deskContactXZ * vec2(1.45, 7.));
           vec2 grainSpace = deskContactXZ + vec2(0., (flow - .5) * .043);
           float fibers = contactGrain(grainSpace * vec2(9., 137.));
@@ -1506,14 +1696,14 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
           vec2 offset = vec2(contactBoardExtent.x, 0.);
           float contact = max(boardContact(footprint - offset, fibers, pores),
             contactLeft * boardContact(footprint + offset, fibers, pores));
-          float woodGrain = mix(.76, 1.28, mix(fibers, pores, .33));
-          float grainPresence = smoothstep(.045, .17, contact) * (1. - smoothstep(.79, .995, contact));
-          outgoingLight *= (1. - clamp(contact, 0., .985)) * mix(1., woodGrain, grainPresence);
+          float woodGrain = mix(.94, 1.06, mix(fibers, pores, .42));
+          float grainPresence = smoothstep(.04, .18, contact) * (1. - smoothstep(.78, .985, contact));
+          outgoingLight *= (1. - clamp(contact, 0., .992)) * mix(1., woodGrain, grainPresence);
         }
         #include <output_fragment>
       `);
     };
-    // The recessed lip receives less bounce, but the same shadow crosses the join.
+    // The recessed lip receives less bounce, and shares the exact same desk shadow/contact shader program.
     for (const [surface, surfaceLight] of [[desk, 1], [tableEdge, .48]]) {
       surface.onBeforeRender = updateBookPose;
       surface.material.customProgramCacheKey = () => "archive-desk-book-contact";
@@ -1791,41 +1981,66 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     );
     const stockFace = portfolio ? createStockFace(THREE, outline, cuts, tooth) : null;
     const edge = new THREE.MeshStandardMaterial({
-      color: portfolio ? 0xaf8967 : 0xb59568,
-      roughness: portfolio ? .74 : .83,
+      color: portfolio ? 0xb8936d : 0xb59568,
+      roughness: portfolio ? .72 : .83,
       metalness: .02,
       bumpMap: portfolio ? tooth : null,
-      bumpScale: portfolio ? .006 : 0,
+      bumpScale: portfolio ? .0065 : 0,
       emissive: portfolio ? 0x8a5a28 : 0x000000,
-      emissiveIntensity: portfolio ? .019 : 0
+      emissiveIntensity: portfolio ? .024 : 0
     });
     const registerDepth = portfolio ? ARCHIVE_REGISTER_DEPTH : .074;
     if (portfolio) {
-      // The chamfer catches the light first. The exposed core carries darker paper fibers.
+      // Raking lamp light catches the lamp-facing cut walls and front chamfer lip brightly,
+      // while the opposite wall and exposed core fall into deep warm kraft shadow so all 4 plates read at full frame.
       edge.onBeforeCompile = shader => {
-        shader.vertexShader = "varying float stockDepth;\n" + shader.vertexShader.replace(
-          "#include <begin_vertex>", "#include <begin_vertex>\nstockDepth = position.z;"
+        shader.vertexShader = "varying float stockDepth;\nvarying vec2 stockWallDir;\n" + shader.vertexShader.replace(
+          "#include <begin_vertex>", "#include <begin_vertex>\nstockDepth = position.z;\nstockWallDir = normal.xy;"
         );
-        shader.fragmentShader = "varying float stockDepth;\n" + shader.fragmentShader.replace(
+        shader.fragmentShader = "varying float stockDepth;\nvarying vec2 stockWallDir;\n" + shader.fragmentShader.replace(
           "#include <output_fragment>",
-          "float litLip = smoothstep(.005, .014, stockDepth);\n" +
-          "float returnEdge = smoothstep(.008, .014, -stockDepth);\n" +
-          "outgoingLight *= .64 + .65 * litLip + .18 * returnEdge;\n#include <output_fragment>"
+          "float litLip = smoothstep(.004, .0135, stockDepth);\n" +
+          "float returnEdge = smoothstep(.0075, .0135, -stockDepth);\n" +
+          "float wallLen = max(.001, length(stockWallDir));\n" +
+          "float raking = dot(stockWallDir / wallLen, normalize(vec2(-.78, .62)));\n" +
+          "float wallContrast = mix(.42, 1.38, smoothstep(-.75, .82, raking));\n" +
+          "float coreShade = .54 + .72 * litLip + .22 * returnEdge;\n" +
+          "outgoingLight = outgoingLight * coreShade * wallContrast + vec3(.028, .018, .009) * litLip * max(0., raking);\n#include <output_fragment>"
         );
       };
+      edge.customProgramCacheKey = () => "papercraft-cut-edge";
+      useExteriorShadow(THREE, edge);
     }
-    const colors = portfolio ? [0xcbb38d, 0xa18566, 0xc2a682, 0x9f805f] : [0xe9d9ba, 0xcbb793, 0xdcc5a2];
-    colors.forEach(color => {
+    const colors = portfolio ? [0xd8c39f, 0xbea37d, 0xa48864, 0x8a6f4e] : [0xe9d9ba, 0xcbb793, 0xdcc5a2];
+    colors.forEach((color, layerIdx) => {
       const face = new THREE.MeshStandardMaterial({
         color,
         map: stockFace,
-        roughness: portfolio ? .8 : .91,
+        roughness: portfolio ? .82 : .91,
         metalness: .02,
         bumpMap: stockFace || tooth || null,
-        bumpScale: stockFace ? .0042 : tooth ? .006 : 0,
-        envMapIntensity: portfolio ? .34 : 1
+        bumpScale: stockFace ? .0048 : tooth ? .006 : 0,
+        envMapIntensity: portfolio ? .30 : 1
       });
-      if (portfolio) useDensePenumbra(THREE, face, { lattice: true });
+      if (portfolio) {
+        const layerDepth = layerIdx / Math.max(1, colors.length - 1);
+        face.onBeforeCompile = shader => {
+          shader.uniforms.stockLayerDepth = { value: layerDepth };
+          shader.vertexShader = "varying vec2 stockLocalXY;\n" + shader.vertexShader.replace(
+            "#include <begin_vertex>", "#include <begin_vertex>\nstockLocalXY = position.xy;"
+          );
+          shader.fragmentShader = "varying vec2 stockLocalXY;\nuniform float stockLayerDepth;\n" + shader.fragmentShader.replace(
+            "#include <output_fragment>",
+            // Subtle cavity occlusion in deeper registers + warm transmitted grazing highlight near top-left lamp.
+            "float heightGrad = smoothstep(0., " + FRAME_HEIGHT.toFixed(3) + ", stockLocalXY.y);\n" +
+            "float cavity = mix(1., mix(.76, .96, heightGrad), stockLayerDepth);\n" +
+            "float warmRim = smoothstep(.18, 1., heightGrad) * smoothstep(.9, -1.1, stockLocalXY.x) * (1. - stockLayerDepth * .55);\n" +
+            "outgoingLight = outgoingLight * cavity + diffuseColor.rgb * vec3(.055, .038, .018) * warmRim;\n#include <output_fragment>"
+          );
+        };
+        face.customProgramCacheKey = () => "papercraft-stock-face";
+        useDensePenumbra(THREE, face, { lattice: true });
+      }
       const frame = new THREE.Mesh(geometry,[face,edge]);
       frame.castShadow = frame.receiveShadow = true;
       const layer = new THREE.Group();
@@ -1840,7 +2055,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     const back = new THREE.Mesh(
       portfolio ? new THREE.BoxGeometry(WINDOW_WIDTH+.054,WINDOW_WIDTH+.054,.021) : new THREE.PlaneGeometry(WINDOW_WIDTH+.025,WINDOW_WIDTH+.025),
       portfolio
-        ? new THREE.MeshStandardMaterial({color:0x9b774f,roughness:.87})
+        ? useExteriorShadow(THREE, new THREE.MeshStandardMaterial({color:0x9b774f,roughness:.87}))
         : new THREE.MeshBasicMaterial({color:new THREE.Color(0x0d100e).convertSRGBToLinear(),toneMapped:false,fog:false})
     );
     if (portfolio) back.position.z = -.018;
@@ -2057,7 +2272,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     const locateFragment = point =>
       "evidenceAperturePoint = (evidenceApertureFromWorld * modelMatrix * vec4(" + point + ", 1.)).xyz;";
     const roomMask = "if (evidenceApertureEye.z > .020 && !throughEvidenceWindow()) discard;";
-    function clipArchitecture(material, exterior = false, keepInk = false) {
+    function clipArchitecture(material, exterior = false, keepInk = false, cardGlow = null) {
       const prior = material.onBeforeCompile;
       const priorKey = material.customProgramCacheKey();
       material.onBeforeCompile = (shader, renderer) => {
@@ -2065,18 +2280,20 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
         shader.uniforms.evidenceApertureFromWorld = apertureFromWorld;
         shader.uniforms.evidenceApertureEye = apertureEye;
         shader.uniforms.evidenceApertureActive = apertureActive;
+        if (keepInk) shader.uniforms.evidenceCardGlow = cardGlow || { value: 0.05 };
         shader.vertexShader = apertureVertex + shader.vertexShader.replace("#include <project_vertex>",
           "#include <project_vertex>\n" + locateFragment("transformed"));
         const discard = exterior
           ? "if (evidenceApertureActive > .5 && throughEvidenceWindow()) discard;"
           : roomMask;
-        shader.fragmentShader = apertureFragment + shader.fragmentShader.replace("#include <clipping_planes_fragment>",
+        shader.fragmentShader = apertureFragment + (keepInk ? "uniform float evidenceCardGlow;\n" : "") +
+          shader.fragmentShader.replace("#include <clipping_planes_fragment>",
           "#include <clipping_planes_fragment>\n" + discard);
         if (keepInk) {
           shader.fragmentShader = shader.fragmentShader.replace("#include <output_fragment>", `
             vec3 luma = vec3(.2126, .7152, .0722);
             float reflectedLightLevel = dot(outgoingLight, luma) / max(.001, dot(diffuseColor.rgb, luma));
-            outgoingLight = diffuseColor.rgb * clamp(reflectedLightLevel, .54, 1.20);
+            outgoingLight = diffuseColor.rgb * clamp(reflectedLightLevel + evidenceCardGlow, .56, 1.22);
             #include <output_fragment>
           `);
         }
@@ -2092,52 +2309,6 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       { token: "200", size: 168, label: "第 4 步 · 通道 B", detail: "同一追踪号切至通道 B" },
       { token: "completed", size: 58, label: "第 6 步 · 回执", detail: "usage_source = official" }
     ];
-    const edgeMat = new THREE.MeshStandardMaterial({ color: 0xd7b48a, roughness: 0.46, metalness: 0.08 });
-    useDensePenumbra(THREE, edgeMat);
-    clipArchitecture(edgeMat);
-    const plates = beats.map(beat => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1024;
-      canvas.height = 640;
-      const ctx = canvas.getContext("2d");
-      const face = ctx.createLinearGradient(0, 0, 1024, 640);
-      face.addColorStop(0, "#f6ead6");
-      face.addColorStop(0.55, "#e7d3b4");
-      face.addColorStop(1, "#c9ae86");
-      ctx.fillStyle = face;
-      ctx.fillRect(0, 0, 1024, 640);
-      ctx.strokeStyle = "#8d6840";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(28, 24, 968, 592);
-      ctx.fillStyle = "#362619";
-      ctx.font = "700 44px " + serif;
-      ctx.textAlign = "center";
-      ctx.fillText(beat.label, 512, 118);
-      ctx.fillStyle = "#2a2118";
-      ctx.font = "700 " + beat.size + "px " + serif;
-      ctx.fillText(beat.token, 512, 318);
-      ctx.font = "700 45px " + serif;
-      ctx.fillStyle = "#281d15";
-      ctx.fillText(beat.detail, 512, 448);
-      ctx.font = "600 35px " + serif;
-      ctx.fillStyle = "#302419";
-      ctx.fillText("合成回放，非生产实况", 512, 540);
-      ctx.fillText("trace_id = demo-route-01", 512, 587);
-      const map = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true);
-      const faceMat = new THREE.MeshStandardMaterial({
-        map, color: 0xcbb69b, roughness: 0.81, metalness: 0,
-        emissiveMap: map, emissive: 0x746551, emissiveIntensity: 0.05,
-        envMapIntensity: 0.16
-      });
-      useDensePenumbra(THREE, faceMat);
-      clipArchitecture(faceMat, false, true);
-      const board = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.02), [
-        edgeMat, edgeMat, edgeMat, edgeMat, faceMat, edgeMat
-      ]);
-      board.castShadow = board.receiveShadow = true;
-      group.add(board);
-      return board;
-    });
 
     const paintRoom = (width, height, paint) => {
       const canvas = document.createElement("canvas");
@@ -2222,7 +2393,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     const tint = new THREE.Color();
     // Build the bevel and exposed core from the same irregular cut outline.
     // Batch the stationary architecture by finish so the layered silhouettes stay cheap to draw.
-    function mountBoard(size, center, colors, seed, tilt = [-Math.PI / 2, 0, 0], fray = 0.002, lap = 0, taper = 0) {
+    function mountBoardInto(targetFaces, targetCuts, size, center, colors, seed, tilt = [-Math.PI / 2, 0, 0], fray = 0.002, lap = 0, taper = 0) {
       const [width, height, thickness] = size;
       const random = paperRandom(seed);
       const bevel = Math.min(0.008, thickness * 0.21, width * 0.045, height * 0.045);
@@ -2280,7 +2451,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       geometry.applyMatrix4(matrix);
       const { position, normal, uv } = geometry.attributes;
       for (const { start, count, materialIndex } of geometry.groups) {
-        const batch = materialIndex === 0 ? faces : cuts;
+        const batch = materialIndex === 0 ? targetFaces : targetCuts;
         tint.setHex(colors[materialIndex]).multiplyScalar(0.96 + random() * 0.07);
         for (let i = start; i < start + count; i++) {
           batch.position.push(position.getX(i), position.getY(i), position.getZ(i));
@@ -2293,6 +2464,8 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       }
       geometry.dispose();
     }
+    const mountBoard = (size, center, colors, seed, tilt, fray, lap, taper) =>
+      mountBoardInto(faces, cuts, size, center, colors, seed, tilt, fray, lap, taper);
     const ground = [0x806b56, 0x65503e];
     const plaster = [0x908373, 0x726352];
     const backing = [0x7b644f, 0x604836];
@@ -2339,7 +2512,24 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
           chipboard, 37 + i + shift, [0,side * lean,.016 * side], .003, .012, side * .13);
         mountBoard([.043 - i*.005,.91 - i*.030,.019], [side * (depth-.042),-.135 + i*.014,foldEdge+.046],
           facing, 41 + i + shift, upright, .003, .009, -side * .13);
+        // Projecting orthogonal paper/plaster wing-baffles and floor-tie kerbs create staggered depth occlusion.
+        const wingZ = center + .14 - i * .06;
+        const wingW = .175 - i * .018;
+        mountBoard([wingW, 1.12 - i * .08, .026], [side * (.935 - wingW * .35), -.12 + i * .02, wingZ],
+          i === 1 ? pressedPlaster : chipboard, 141 + i + shift, [0, side * .035, side * .008], .005, .018, side * .08);
+        mountBoard([wingW * .78, .92 - i * .06, .016], [side * (.912 - wingW * .30), -.19 + i * .018, wingZ + .026],
+          facing, 145 + i + shift, [0, -side * .024, -side * .006], .004, .014, -side * .07);
+        mountBoard([wingW * .56, .68 - i * .04, .013], [side * (.888 - wingW * .24), -.30 + i * .01, wingZ - .022],
+          kraft, 149 + i + shift, upright, .004, .011, side * .05);
+        // Low stepped paper kerb tying the side wall skirting across into the central plinth edge.
+        mountBoard([.34 - i * .02, .26 + i * .03, .018], [side * (.82 - i * .015), -.788 + i * .004, wingZ + .02],
+          boardLining, 153 + i + shift, [-Math.PI / 2, 0, side * (.018 - i * .012)], .005, .008);
+        mountBoard([.28 - i * .02, .22 + i * .02, .011], [side * (.80 - i * .012), -.772 + i * .004, wingZ + .012],
+          kraft, 157 + i + shift, [-Math.PI / 2, 0, -side * (.014 + i * .008)], .005, .008);
       }
+      // Upper stepped paper soffit baffle along side ceiling margin (orthogonal paper strip, never an arch).
+      mountBoard([.28, .024, 2.38], [side * .88, .545, -1.78], pressedPlaster, 161 + shift, [0, 0, side * .018], .005, .014);
+      mountBoard([.19, .016, 2.24], [side * .84, .512, -1.82], facing, 162 + shift, [0, 0, -side * .012], .004, .012);
       mountBoard([0.106, 1.22, 0.072], [side * 0.754, -0.055, -0.53], backing, 45 + shift, upright);
       mountBoard([.082,1.205,.034], [side * .744,-.048,-.479], chipboard, 46 + shift, upright, .002, .011, side * .09);
       mountBoard([.051,1.194,.018], [side * .722,-.044,-.452], kraft, 47 + shift, upright, .004, .012, -side * .13);
@@ -2352,35 +2542,59 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     mountBoard([1.53,.82,.028], [.028,-.398,-2.852], boardLining, 72, [0,-.017,.016], .004, .035, -.06);
     mountBoard([1.326,.735,.024], [-.018,-.412,-2.825], limePaper, 73, [0,.019,-.012], .005, .031, .09);
     mountBoard([1.243,.598,.018], [.037,-.458,-2.808], pressedPlaster, 76, [0,-.012,.008], .006, .026, -.08);
-    mountBoard([1.25, 0.028, 0.085], [0.002, -0.719, -2.763], facing, 74, upright, .003, .004);
-    mountBoard([1.29, 0.017, 0.075], [-0.009, -0.746, -2.773], kraft, 75, upright, .003, .004);
+    // Flanking vertical plaster-paper framing fins & rear stepped sill framing the back wall cleanly around the caption.
+    for (const side of [-1, 1]) {
+      mountBoard([.24, 1.18, .026], [side * .78, -.16, -2.76], pressedPlaster, 171 + side, [0, -side * .045, side * .01], .005, .022, side * .07);
+      mountBoard([.15, .94, .016], [side * .71, -.26, -2.71], facing, 173 + side, [0, side * .03, -side * .008], .004, .015, -side * .06);
+    }
+    mountBoard([1.48, 0.032, 0.11], [0.008, -0.715, -2.748], facing, 74, upright, .004, .008);
+    mountBoard([1.58, 0.022, 0.13], [-0.014, -0.746, -2.762], kraft, 75, upright, .004, .008);
+    mountBoard([1.68, 0.020, 0.15], [0.012, -0.772, -2.772], backing, 77, upright, .004, .006);
 
     mountBoard([1.52, 0.22, 0.063], [0, -0.78, -0.23], backing, 81);
     mountBoard([1.49, 0.211, 0.019], [-0.004, -0.739, -0.231], chipboard, 82);
     mountBoard([1.465, 0.196, 0.012], [0.003, -0.724, -0.24], facing, 83);
-    mountBoard([1.20, 2.044, 0.039], [0.003, -0.786, -1.55], backing, 84);
-    mountBoard([1.226, 2.054, 0.013], [-0.004, -0.760, -1.55], chipboard, 85);
-    mountBoard([1.219, 2.031, 0.011], [0.002, -0.748, -1.545], kraft, 86);
-    mountBoard([1.194, 2.014, 0.010], [-0.003, -0.738, -1.554], chipboard, 87);
-    // The top is two separately cut mounts with an understated seam in the raking light.
-    mountBoard([1.169, 1.082, 0.006], [0, -0.730, -1.092], platformSkin, 88, flat, 0.006);
-    mountBoard([1.158, 0.915, 0.006], [-0.006, -0.730, -2.095],
-      [0x9c846b, 0x8b6f53], 89, [-Math.PI / 2, 0, 0.003], 0.004);
+    // Asymmetrical interlocking multi-ply paper terraces replacing neat symmetrical stacked trays.
+    mountBoard([1.36, 2.12, 0.039], [-0.022, -0.786, -1.56], backing, 84, [-Math.PI / 2, 0, .006], .005, .012);
+    mountBoard([1.27, 2.06, 0.014], [0.018, -0.760, -1.54], chipboard, 85, [-Math.PI / 2, 0, -.009], .005, .014);
+    mountBoard([1.22, 2.01, 0.011], [-0.014, -0.748, -1.56], kraft, 86, [-Math.PI / 2, 0, .007], .006, .015);
+    mountBoard([1.18, 1.98, 0.010], [0.009, -0.738, -1.545], chipboard, 87, [-Math.PI / 2, 0, -.005], .005, .012);
+    // Side offset paper-stock ledges tying plinth into wall bays asymmetrically.
+    mountBoard([.58, .88, .013], [-0.46, -0.752, -1.32], boardLining, 181, [-Math.PI / 2, 0, .028], .006, .014);
+    mountBoard([.52, .82, .008], [-0.44, -0.741, -1.30], facing, 182, [-Math.PI / 2, 0, .019], .006, .012);
+    mountBoard([.62, .94, .012], [0.47, -0.750, -1.82], pressedPlaster, 183, [-Math.PI / 2, 0, -.024], .006, .014);
+    mountBoard([.54, .84, .008], [0.45, -0.739, -1.80], kraft, 184, [-Math.PI / 2, 0, -.016], .006, .012);
+    // The top is three overlapping deckled rag-paper sheets with staggered seams in the raking light.
+    mountBoard([1.155, 1.06, 0.006], [-0.018, -0.730, -1.075], platformSkin, 88, [-Math.PI / 2, 0, -.006], 0.007, 0.012);
+    mountBoard([1.14, 0.94, 0.006], [0.022, -0.730, -2.075],
+      [0x9c846b, 0x8b6f53], 89, [-Math.PI / 2, 0, 0.012], 0.006, 0.010);
+    mountBoard([.86, .58, .006], [0.06, -0.724, -1.62], limePaper, 185, [-Math.PI / 2, 0, -.018], 0.007, 0.011);
 
     const stack = (width, depth, thickness, x, y, z, angle, color, seed) =>
       mountBoard([width, depth, thickness], [x, y, z], color, seed,
-        [-Math.PI / 2, 0, angle], 0.005);
-    stack(0.34, 0.23, 0.009, -0.37, -0.722, -0.71, -0.10, backing, 91);
-    stack(0.329, 0.222, 0.007, -0.386, -0.714, -0.716, -0.094, kraft, 92);
-    stack(0.318, 0.214, 0.006, -0.390, -0.708, -0.721, -0.112, facing, 93);
-    stack(0.306, 0.196, 0.006, -0.382, -0.702, -0.735, -0.038, chipboard, 94);
-    stack(0.295, 0.181, 0.006, -0.375, -0.696, -0.746, -0.027, tissue, 95);
-    stack(0.269, 0.158, 0.006, -0.358, -0.690, -0.766, 0.065, kraft, 96);
-    stack(0.727, 0.428, 0.011, 0.030, -0.721, -1.01, 0, chipboard, 97);
-    stack(0.709, 0.412, 0.006, 0.032, -0.712, -1.012, -0.008, kraft, 98);
-    stack(0.677, 0.402, 0.007, 0.035, -0.706, -1.015, 0.004, facing, 99);
+        [-Math.PI / 2, 0, angle], 0.006, 0.009);
+    // Front-left staggered archival rag-paper swatch stack.
+    stack(0.35, 0.24, 0.008, -0.375, -0.722, -0.71, -0.11, backing, 91);
+    stack(0.332, 0.224, 0.006, -0.392, -0.715, -0.718, -0.075, kraft, 92);
+    stack(0.316, 0.212, 0.005, -0.386, -0.709, -0.725, -0.132, facing, 93);
+    stack(0.302, 0.194, 0.005, -0.376, -0.703, -0.738, -0.028, chipboard, 94);
+    stack(0.286, 0.178, 0.005, -0.368, -0.697, -0.750, 0.042, tissue, 95);
+    stack(0.256, 0.152, 0.004, -0.352, -0.692, -0.768, 0.095, kraft, 96);
+    // Stepped asymmetrical card plinth riser under the foreground card.
+    stack(0.76, 0.45, 0.011, 0.022, -0.721, -1.005, -0.014, chipboard, 97);
+    stack(0.718, 0.422, 0.007, 0.038, -0.712, -1.018, 0.018, kraft, 98);
+    stack(0.668, 0.394, 0.006, 0.026, -0.706, -1.012, -0.009, facing, 99);
+    // Rear-right low paper-stock swatch stack balancing the deep bay organically.
+    stack(0.34, 0.26, 0.008, 0.42, -0.722, -1.86, 0.09, backing, 191);
+    stack(0.31, 0.23, 0.006, 0.405, -0.715, -1.875, 0.03, chipboard, 192);
+    stack(0.28, 0.20, 0.005, 0.418, -0.709, -1.89, -0.05, facing, 193);
+    stack(0.24, 0.17, 0.004, 0.395, -0.704, -1.905, 0.07, tissue, 194);
 
-    for (const [batch, map, bumpScale] of [[faces, paperSkin, 0.0038], [cuts, paperCut, 0.002]]) {
+    const roomArchMeshes = [];
+    const roomArchMats = [
+      [faces, paperSkin, 0.0042],
+      [cuts, paperCut, 0.0024]
+    ].map(([batch, map, bumpScale]) => {
       const geometry = new THREE.BufferGeometry();
       for (const [key, data] of Object.entries(batch)) {
         geometry.setAttribute(key, new THREE.Float32BufferAttribute(data, key === "uv" ? 2 : 3));
@@ -2389,8 +2603,113 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
         map, bumpMap: map, bumpScale, vertexColors: true, roughness: 0.95,
         metalness: 0, envMapIntensity: 0.14
       }));
-      group.add(new THREE.Mesh(geometry, material));
+      const mesh = new THREE.Mesh(geometry, material);
+      roomArchMeshes.push(mesh);
+      group.add(mesh);
+      return material;
+    });
+    const [roomFaceMat, roomCutMat] = roomArchMats;
+    const cardMaps = [];
+    let firstCardBoard = null;
+    let firstCardFaceMat = null;
+
+    // Handmade multi-ply rag-paper cards: keep the 4-beat typography razor-sharp while mounting
+    // each card onto staggered hand-cut chipboard plies and a stepped base cleat.
+    const cardBoxGeo = new THREE.BoxGeometry(0.66, 0.42, 0.016);
+    const cardColors = new Float32Array(cardBoxGeo.attributes.position.count * 3);
+    for (let i = 0; i < cardColors.length; i += 3) {
+      cardColors[i] = 0.80; cardColors[i + 1] = 0.68; cardColors[i + 2] = 0.54;
     }
+    cardBoxGeo.setAttribute("color", new THREE.BufferAttribute(cardColors, 3));
+    const plates = beats.map((beat, idx) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1024;
+      canvas.height = 640;
+      const ctx = canvas.getContext("2d");
+      const face = ctx.createLinearGradient(0, 0, 1024, 640);
+      face.addColorStop(0, "#f5ead6");
+      face.addColorStop(0.55, "#e8d5b8");
+      face.addColorStop(1, "#cdb38c");
+      ctx.fillStyle = face;
+      ctx.fillRect(0, 0, 1024, 640);
+      // Subtle rag-paper texture & soft hand-toned deckle margin (leaves center crisp for typography).
+      ctx.globalAlpha = 0.13;
+      ctx.drawImage(paperSkin.image, 0, 0, 1024, 640);
+      ctx.globalAlpha = 1;
+      const edgeGrad = ctx.createRadialGradient(512, 320, 260, 512, 320, 620);
+      edgeGrad.addColorStop(0, "rgba(110, 78, 46, 0)");
+      edgeGrad.addColorStop(1, "rgba(86, 58, 32, 0.16)");
+      ctx.fillStyle = edgeGrad;
+      ctx.fillRect(0, 0, 1024, 640);
+      // Fine blind-debossed double archival mount hairline with corner registration ticks.
+      ctx.strokeStyle = "rgba(136, 98, 58, 0.72)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(24, 22, 976, 596);
+      ctx.strokeStyle = "rgba(136, 98, 58, 0.34)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(36, 34, 952, 572);
+      ctx.fillStyle = "rgba(128, 90, 52, 0.64)";
+      for (const [cx, cy, sx, sy] of [[24, 22, 1, 1], [1000, 22, -1, 1], [24, 618, 1, -1], [1000, 618, -1, -1]]) {
+        ctx.fillRect(cx, cy, sx * 22, sy * 3);
+        ctx.fillRect(cx, cy, sx * 3, sy * 22);
+      }
+      ctx.fillStyle = "#362619";
+      ctx.font = "700 44px " + serif;
+      ctx.textAlign = "center";
+      ctx.fillText(beat.label, 512, 118);
+      ctx.fillStyle = "#2a2118";
+      ctx.font = "700 " + beat.size + "px " + serif;
+      ctx.fillText(beat.token, 512, 318);
+      ctx.font = "700 45px " + serif;
+      ctx.fillStyle = "#281d15";
+      ctx.fillText(beat.detail, 512, 448);
+      ctx.font = "600 35px " + serif;
+      ctx.fillStyle = "#302419";
+      ctx.fillText("合成回放，非生产实况", 512, 540);
+      ctx.fillText("trace_id = demo-route-01", 512, 587);
+      const map = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true);
+      cardMaps.push(map);
+      const glow = { value: 0.05 };
+      const faceMat = new THREE.MeshStandardMaterial({
+        map, color: 0xcbb69b, roughness: 0.83, metalness: 0,
+        envMapIntensity: 0.14
+      });
+      useDensePenumbra(THREE, faceMat, { room: true });
+      clipArchitecture(faceMat, false, true, glow);
+      const holder = new THREE.Group();
+      const board = new THREE.Mesh(cardBoxGeo, [
+        roomCutMat, roomCutMat, roomCutMat, roomCutMat, faceMat, roomCutMat
+      ]);
+      board.castShadow = board.receiveShadow = true;
+      if (!firstCardBoard) {
+        firstCardBoard = board;
+        firstCardFaceMat = faceMat;
+      }
+      holder.add(board);
+      // Staggered multi-ply hand-cut backing boards + stepped base cleat sharing roomFaceMat/roomCutMat.
+      const pFaces = makeBatch(), pCuts = makeBatch();
+      const sign = idx % 2 === 0 ? 1 : -1;
+      mountBoardInto(pFaces, pCuts, [0.705, 0.452, 0.012], [sign * 0.014, -0.008, -0.016],
+        chipboard, 211 + idx * 7, [0, 0, sign * 0.012], 0.005, 0.008);
+      mountBoardInto(pFaces, pCuts, [0.648, 0.464, 0.010], [-sign * 0.018, 0.005, -0.029],
+        kraft, 212 + idx * 7, [0, 0, -sign * 0.016], 0.005, 0.009);
+      mountBoardInto(pFaces, pCuts, [0.56, 0.036, 0.068], [sign * 0.008, -0.220, -0.008],
+        backing, 213 + idx * 7, upright, 0.004, 0.005);
+      mountBoardInto(pFaces, pCuts, [0.61, 0.018, 0.092], [-sign * 0.006, -0.244, -0.004],
+        facing, 214 + idx * 7, upright, 0.004, 0.006);
+      for (const [bData, bMat] of [[pFaces, roomFaceMat], [pCuts, roomCutMat]]) {
+        const bGeo = new THREE.BufferGeometry();
+        for (const [k, v] of Object.entries(bData)) {
+          bGeo.setAttribute(k, new THREE.Float32BufferAttribute(v, k === "uv" ? 2 : 3));
+        }
+        const bMesh = new THREE.Mesh(bGeo, bMat);
+        bMesh.castShadow = true;
+        holder.add(bMesh);
+      }
+      holder.userData.cardGlow = glow;
+      group.add(holder);
+      return holder;
+    });
     const contactMap = paintRoom(256, 256, (ctx, w, h) => {
       const pixels = ctx.createImageData(w, h);
       for (let y = 0; y < h; y++) {
@@ -2410,15 +2729,19 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     const contactMat = clipArchitecture(new THREE.MeshBasicMaterial({
       map: contactMap, transparent: true, depthWrite: false, toneMapped: false
     }));
+    let firstContactMesh = null;
     for (const [w, d, x, y, z, angle] of [
       [1.36, 2.17, 0.014, -0.808, -1.521, 0],
       [1.63, 0.28, 0.012, -0.808, -0.214, 0],
       [0.405, 0.275, -0.357, -0.726, -0.697, -0.10],
-      [0.825, 0.498, 0.045, -0.726, -0.989, 0]
+      [0.825, 0.498, 0.045, -0.726, -0.989, 0],
+      [0.39, 0.30, 0.41, -0.726, -1.88, 0.06],
+      [1.04, 0.72, 0.08, -0.726, -1.48, -0.02]
     ]) {
       const contact = new THREE.Mesh(new THREE.PlaneGeometry(w, d), contactMat);
       contact.rotation.set(-Math.PI / 2, 0, angle);
       contact.position.set(x, y, z);
+      if (!firstContactMesh) firstContactMesh = contact;
       group.add(contact);
     }
 
@@ -2449,7 +2772,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
             ${roomMask}
             float facing = max(0., dot(normalize(eye), normalize(surfaceNormal)));
             float fade = smoothstep(0., .38, lightUv.y) * (1. - smoothstep(.88, 1., lightUv.y));
-            gl_FragColor = vec4(.83, .55, .29, pow(facing, 1.8) * fade * .13);
+            gl_FragColor = vec4(.83, .56, .30, pow(facing, 2.2) * fade * .115);
             #include <encodings_fragment>
           }`
       }));
@@ -2457,7 +2780,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), lightAxis.normalize());
     group.add(shaft);
 
-    const dustPositions = new Float32Array(120 * 3);
+    const dustPositions = new Float32Array(170 * 3);
     let dustSeed = 90210;
     for (let i = 0; i < dustPositions.length; i += 3) {
       dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
@@ -2466,9 +2789,9 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       const b = dustSeed / 4294967296;
       dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
       const c = dustSeed / 4294967296;
-      dustPositions[i] = (a - 0.5) * 1.15;
-      dustPositions[i + 1] = -0.25 + b * 0.7;
-      dustPositions[i + 2] = -0.45 - c * 1.9;
+      dustPositions[i] = (a - 0.5) * 1.25;
+      dustPositions[i + 1] = -0.34 + b * 0.84;
+      dustPositions[i + 2] = -0.45 - c * 2.05;
     }
     const dustMap = paintRoom(32, 32, (ctx, w, h) => {
       const falloff = ctx.createRadialGradient(w * 0.5, h * 0.5, 1, w * 0.5, h * 0.5, w * 0.46);
@@ -2481,7 +2804,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     const dust = new THREE.Points(
       new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(dustPositions, 3)),
       clipArchitecture(new THREE.PointsMaterial({
-        map: dustMap, color: 0xf3ddb8, size: 0.014, transparent: true, opacity: 0.48,
+        map: dustMap, color: 0xf3ddb8, size: 0.0095, transparent: true, opacity: 0.44,
         depthWrite: false, sizeAttenuation: true
       }))
     );
@@ -2522,6 +2845,8 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     // The root rig keeps the room's transform when its lamps turn on.
     const lighting = new THREE.Group();
     lighting.matrixAutoUpdate = false;
+    lighting.matrix.makeTranslation(0, -40, 0);
+    lighting.matrixWorldNeedsUpdate = true;
     lighting.add(spot, spot.target);
     const fill = new THREE.PointLight(0xfff1d2, 0, 3.2, 1.5);
     fill.position.set(0.58, 0.04, -2.42);
@@ -2557,7 +2882,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
         const abs = Math.abs(offset);
         plate.position.set(offset * 0.28, -0.502 - abs * 0.042, -0.92 - abs * 0.355);
         plate.rotation.set(WINDOW_TILT * 0.68, -offset * 0.2, 0);
-        plate.material[4].emissiveIntensity = 0.03 + Math.max(0, 1 - abs) * 0.1;
+        plate.userData.cardGlow.value = 0.03 + Math.max(0, 1 - abs) * 0.1;
       });
     }
     pose(0);
@@ -2566,12 +2891,29 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       pose,
       get focus() { return lastFocus; },
       shadow: spot.shadow,
+      warmTargets: {
+        facesMesh: roomArchMeshes[0],
+        roomFaceMat,
+        roomCutMat,
+        cardBoard: firstCardBoard,
+        cardFaceMat: firstCardFaceMat,
+        cardMaps,
+        miscMaps: [paperSkin, paperCut, contactMap, dustMap, captionMesh.material.map],
+        miscMeshes: [firstContactMesh, shaft, dust, captionMesh]
+      },
       clipExterior: material => clipArchitecture(material,true),
       setVisible(active) {
         group.visible = active;
         apertureActive.value = active ? 1 : 0;
         spot.intensity = active ? 3.5 : 0;
         fill.intensity = active ? 0.64 : 0;
+        if (active) {
+          group.updateWorldMatrix(true, false);
+          lighting.matrix.copy(group.matrixWorld);
+        } else {
+          lighting.matrix.makeTranslation(0, -40, 0);
+        }
+        lighting.matrixWorldNeedsUpdate = true;
       },
       dispose() { spot.shadow.dispose(); }
     };
@@ -2617,6 +2959,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       canvas: ui.context?.canvas, context: ui.context,
       antialias: true, powerPreference: "high-performance"
     });
+    if (edition === "portfolio") renderer.debug.checkShaderErrors = false;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.shadowMap.enabled = true;
@@ -2720,28 +3063,31 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     desk.receiveShadow = true;
     scene.add(desk);
 
-    /* Beveled obsidian leather archive blotter mat with inlaid gilt hairline border */
-    var blotterBase = new THREE.Mesh(
-      createRoundedRectGeo(THREE, 8.2, 6.4, 0.028, 0.16, 0.008),
-      new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.72, metalness: 0.12, envMapIntensity: 0.6 })
-    );
-    blotterBase.position.set(-0.18, -0.012, -0.46);
-    blotterBase.receiveShadow = true;
-    scene.add(blotterBase);
+    /* Beveled obsidian leather archive blotter mat (platform edition only; skipped on portfolio startup). */
+    let blotterBase = null, blotterTop = null;
+    if (edition === "platform") {
+      blotterBase = new THREE.Mesh(
+        createRoundedRectGeo(THREE, 8.2, 6.4, 0.028, 0.16, 0.008),
+        new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.72, metalness: 0.12, envMapIntensity: 0.6 })
+      );
+      blotterBase.position.set(-0.18, -0.012, -0.46);
+      blotterBase.receiveShadow = true;
+      scene.add(blotterBase);
 
-    var blotterTop = new THREE.Mesh(
-      new THREE.PlaneGeometry(7.96, 6.16),
-      new THREE.MeshStandardMaterial({
-        map: createBlotterTexture(THREE, maxAniso),
-        roughness: 0.82,
-        metalness: 0.08,
-        envMapIntensity: 0.55
-      })
-    );
-    blotterTop.rotation.x = -Math.PI / 2;
-    blotterTop.position.set(-0.18, 0.003, -0.46);
-    blotterTop.receiveShadow = true;
-    scene.add(blotterTop);
+      blotterTop = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.96, 6.16),
+        new THREE.MeshStandardMaterial({
+          map: createBlotterTexture(THREE, maxAniso),
+          roughness: 0.82,
+          metalness: 0.08,
+          envMapIntensity: 0.55
+        })
+      );
+      blotterTop.rotation.x = -Math.PI / 2;
+      blotterTop.position.set(-0.18, 0.003, -0.46);
+      blotterTop.receiveShadow = true;
+      scene.add(blotterTop);
+    }
 
     /* Platform reading desk ambient occlusion. The portfolio shades its walnut surface directly. */
     let bookAO;
@@ -2771,8 +3117,11 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     }
 
     let tableEdge;
+    let whitePixelTex = null;
     if (edition === "portfolio") {
-      blotterBase.visible = blotterTop.visible = false;
+      whitePixelTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+      whitePixelTex.encoding = THREE.sRGBEncoding;
+      whitePixelTex.needsUpdate = true;
       desk.position.set(0, -0.034, 0.2);
       desk.material.color.set(0xffffff);
       desk.material.roughness = 0.44;
@@ -2780,7 +3129,9 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       desk.material.envMapIntensity = 0.42;
       tableEdge = new THREE.Mesh(
         new THREE.BoxGeometry(9.2, 0.07, 0.16),
-        new THREE.MeshStandardMaterial({ color: 0x161311, roughness: 0.28, metalness: 0.24, envMapIntensity: 0.4 })
+        new THREE.MeshStandardMaterial({
+          map: whitePixelTex, color: 0x161311, roughness: 0.28, metalness: 0.24, envMapIntensity: 0.4
+        })
       );
       tableEdge.position.set(0, -0.055, 2.05);
       tableEdge.scale.set(1.35, 0.7, 1);
@@ -2794,9 +3145,20 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       ? buildArchiveLamp(THREE, scene, keySpot, renderer.getPixelRatio(), desk.position.y)
       : buildReadingLamp(THREE, scene, keySpot);
 
-    /* ---------- Two-Layer CSS-Driven Scene & Theme Palette ---------- */
+    /* ---------- Two-Layer CSS-Driven Scene & Theme Palette (cached to prevent mid-motion style recalc) ---------- */
     let palette;
-    function readPalette() {
+    const paletteCache = new Map();
+    const paletteKey = () => {
+      const s = stageShell.dataset.scene || "";
+      const bucket = s === "entrance" || s === "lamp-on" || s === "book-open" ? s : "default";
+      return (document.documentElement.dataset.theme || "") + ":" + bucket;
+    };
+    function readPalette(force = false) {
+      const key = paletteKey();
+      if (!force && paletteCache.has(key)) {
+        palette = paletteCache.get(key);
+        return;
+      }
       const style = getComputedStyle(stageShell);
       const value = name => style.getPropertyValue(name).trim();
       const num = (name, fallback) => {
@@ -2814,11 +3176,28 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
         dust: new THREE.Color(value("--dust") || "#ffe7bc"),
         surround: new THREE.Color(value("--gallery-black") || "#0a0a0c")
       };
+      paletteCache.set(key, palette);
     }
-    const watcher = new MutationObserver(readPalette);
+    const watcher = new MutationObserver(records => {
+      const themeChanged = records.some(r => r.attributeName === "data-theme");
+      if (themeChanged) paletteCache.clear();
+      readPalette(themeChanged);
+    });
     watcher.observe(stageShell, { attributes: true, attributeFilter: ["data-scene"] });
     watcher.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    readPalette();
+    // Pre-cache all 4 CSS scene buckets once before motion so scene transitions never force style recalc.
+    if (edition === "portfolio") {
+      const initialScene = stageShell.dataset.scene;
+      for (const s of ["loading", "entrance", "lamp-on", "book-open"]) {
+        stageShell.dataset.scene = s;
+        readPalette(true);
+      }
+      if (initialScene !== undefined) stageShell.dataset.scene = initialScene;
+      else delete stageShell.dataset.scene;
+      readPalette();
+    } else {
+      readPalette(true);
+    }
     keySpot.intensity = palette.power;
     keySpot.color.copy(palette.key);
     scene.background.copy(palette.surround);
@@ -2910,12 +3289,16 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     });
     var pageEdgeMat = new THREE.MeshStandardMaterial({
       map: pageEdgeTex,
+      bumpMap: edition === "portfolio" ? paperTooth : null,
+      bumpScale: 0,
       roughness: 0.88,
       metalness: 0.02,
       envMapIntensity: 0.35
     });
     var endpaperMat = new THREE.MeshStandardMaterial({
       map: endpaperTex,
+      bumpMap: edition === "portfolio" ? paperTooth : null,
+      bumpScale: edition === "portfolio" ? 0.0008 : 0,
       roughness: 0.82,
       metalness: 0.08,
       envMapIntensity: 0.55
@@ -2932,6 +3315,9 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     });
 
     /* Beveled Back Hardcover Board */
+    if (edition === "portfolio") {
+      [coverClothMat, goldFoilMat, pageEdgeMat, endpaperMat, frontCoverFaceMat].forEach(m => useExteriorShadow(THREE, m));
+    }
     var backBoardGeo = createBeveledBoardGeo(THREE, BOARD_W, BOARD_H, COVER_T, 0.075, 0.015);
     var backBoard = new THREE.Mesh(backBoardGeo, coverClothMat);
     backBoard.position.set(0, COVER_T / 2, 0);
@@ -2971,6 +3357,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       var band = new THREE.Mesh(bandGeo, goldFoilMat);
       band.position.set(0, 0, bz);
       band.scale.x = 0.695;
+      band.receiveShadow = edition === "portfolio";
       spineGroup.add(band);
     });
 
@@ -2984,8 +3371,10 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     var ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 20, 0.016, 8, false);
     ribbonGeo.scale(1.6, 0.25, 1.0);
     var ribbonMat = new THREE.MeshStandardMaterial({ color: 0xb88b3a, roughness: 0.42, metalness: 0.58, envMapIntensity: 1.1 });
+    if (edition === "portfolio") useExteriorShadow(THREE, ribbonMat);
     var ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
     ribbonMesh.castShadow = true;
+    ribbonMesh.receiveShadow = edition === "portfolio";
     bookGroup.add(ribbonMesh);
 
     /* Right Page Stack (physical striated page edges + subtly arched printed top surface!) */
@@ -3069,6 +3458,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     if (edition === "portfolio") {
       shadeDeskBookContact(THREE, desk, tableEdge, bookGroup, coverPivot, BOARD_W, BOARD_H, keySpot);
       useDensePenumbra(THREE, deskMat, { desk: true });
+      useDensePenumbra(THREE, tableEdge.material, { desk: true });
     }
 
     var frontCoverBoard = new THREE.Mesh(
@@ -3102,13 +3492,30 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     coverPivot.add(endpaperFace);
 
     let coverFlyleaf = null;
+    let coverEdge = null;
+    const coverGuards = [];
     const coverInk = { value: null };
     const turnInkFront = { value: null, chapter: 0 };
     const turnInkBack = { value: null, chapter: 0 };
+    const stagedInkCanvases = new Map();
+
+    function paintMovingInkCached(chapter, side) {
+      if (!ui.paintMovingInk) return null;
+      const key = chapter + ":" + side;
+      let canvas = stagedInkCanvases.get(key);
+      if (!canvas) {
+        canvas = ui.paintMovingInk(chapter, side);
+        stagedInkCanvases.set(key, canvas);
+      }
+      return canvas;
+    }
 
     function uploadMovingInk(ink, chapter, side) {
       if (!ui.paintMovingInk || ink.chapter === chapter) return;
-      const tex = configureTex(THREE, new THREE.CanvasTexture(ui.paintMovingInk(chapter, side)), maxAniso, false);
+      const key = chapter + ":" + side;
+      const canvas = stagedInkCanvases.get(key) || ui.paintMovingInk(chapter, side);
+      stagedInkCanvases.delete(key);
+      const tex = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, false);
       renderer.initTexture(tex);
       ink.value?.dispose();
       ink.value = tex;
@@ -3141,9 +3548,9 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
           arc[col] = length;
         }
         for (let col = 0; col <= segmentsX; col++) {
-          // Share the strain along the paper. Keep a little of the original mapping
-          // so the warp never pulls the ink dramatically across the binding.
-          const printed = THREE.MathUtils.lerp(col / segmentsX, arc[col] / length, .72);
+          // Track physical arc length closely along the steep roll so narrow Songti
+          // glyphs resist horizontal compression while keeping a light margin anchor.
+          const printed = THREE.MathUtils.lerp(col / segmentsX, arc[col] / length, .93);
           for (let row = 0; row <= segmentsZ; row++) {
             coordinates.setX(row * stride + col, printed);
             if (mirrored) mirrored.setX(row * stride + segmentsX - col, 1 - printed);
@@ -3158,26 +3565,29 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
 
     function shadeMovingInk(shader, ink, left, right, bottom, top, reverse = false) {
       shader.uniforms.movingInk = ink;
-      shader.vertexShader = "attribute float inkU;\nvarying vec2 inkUv;\n" + shader.vertexShader.replace(
+      shader.uniforms.movingInkBounds = {
+        value: new THREE.Vector4(left, 1 / (right - left), bottom, 1 / (top - bottom))
+      };
+      shader.vertexShader = "attribute float inkU;\nuniform vec4 movingInkBounds;\nvarying vec2 inkUv;\n" + shader.vertexShader.replace(
         "#include <begin_vertex>", `#include <begin_vertex>
-        inkUv = vec2((inkU - ${left.toFixed(7)}) / ${(right-left).toFixed(7)},
-          (uv.y - ${bottom.toFixed(7)}) / ${(top-bottom).toFixed(7)});`
+        inkUv = vec2((inkU - movingInkBounds.x) * movingInkBounds.y,
+          (uv.y - movingInkBounds.z) * movingInkBounds.w);`
       );
       shader.fragmentShader = "varying vec2 inkUv;\nuniform sampler2D movingInk;\n" +
         shader.fragmentShader.replace("#include <output_fragment>", `
           // Compare the projected footprint with a square of the same area. At
-          // oblique angles, lean toward the finer mip level before the narrow
-          // Songti strokes lose coverage along the compressed axis.
+          // steep oblique angles, sample a finer mip level and preserve thin
+          // Songti stroke coverage along the compressed axis.
           vec2 inkAspect = vec2(1., 1060. / 820.);
           vec2 inkDx = dFdx(inkUv) * inkAspect;
           vec2 inkDy = dFdy(inkUv) * inkAspect;
           float inkArea = abs(inkDx.x * inkDy.y - inkDx.y * inkDy.x);
           float inkStretch = (dot(inkDx, inkDx) + dot(inkDy, inkDy)) / max(2. * inkArea, 1.e-10);
-          float inkOblique = smoothstep(1.45, 3.7, inkStretch);
-          vec4 ink = texture2D(movingInk, inkUv, -.58 * inkOblique);
+          float inkOblique = smoothstep(1.35, 3.4, inkStretch);
+          vec4 ink = texture2D(movingInk, inkUv, -.72 * inkOblique);
           vec2 inkInside = step(vec2(0.), inkUv) * step(inkUv, vec2(1.));
           float inkCoverage = ink.a * inkInside.x * inkInside.y;
-          inkCoverage += .18 * inkOblique * inkCoverage * (1. - inkCoverage);
+          inkCoverage += .24 * inkOblique * inkCoverage * (1. - inkCoverage);
           ${reverse ? "inkCoverage *= gl_FrontFacing ? 0. : 1.;" : ""}
           outgoingLight *= mix(vec3(1.), .045 + .17 * ink.rgb, inkCoverage);
           #include <output_fragment>`);
@@ -3223,7 +3633,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
         shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_begin>", lighting);
       };
       flyMat.customProgramCacheKey = () => "cover-curl";
-      useDensePenumbra(THREE, flyMat);
+      useDensePenumbra(THREE, flyMat, { noDirShadow: true });
       coverFlyleaf = new THREE.Mesh(flyleafGeo, flyMat);
       coverFlyleaf.castShadow = coverFlyleaf.receiveShadow = true;
       coverFlyleaf.visible = false;
@@ -3236,7 +3646,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       backGeo.setAttribute("inkU", flyleafGeo.attributes.inkU);
       const backLeaf = new THREE.Mesh(backGeo, flyMat);
       backLeaf.castShadow = true;
-      backLeaf.receiveShadow = false;
+      backLeaf.receiveShadow = true;
       const perimeter = [];
       for (let col = 0; col < segsX; col++) perimeter.push(col);
       for (let row = 0; row < segsZ; row++) perimeter.push(row * flyStride + segsX);
@@ -3268,11 +3678,12 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       const bendBounds = new THREE.Sphere(new THREE.Vector3(BOARD_W / 2, -.25, 0),
         Math.hypot(BOARD_W / 2 + .12, .55, BOARD_H / 2 + .04));
       for (const geometry of [flyleafGeo, backGeo, edgeGeo]) geometry.boundingSphere = bendBounds;
-      const coverEdge = new THREE.Mesh(edgeGeo, new THREE.MeshStandardMaterial({
+      coverEdge = new THREE.Mesh(edgeGeo, useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
         color: 0xe6d2b6, roughness: 0.74, metalness: 0.02,
         emissive: 0xa88862, emissiveIntensity: 0.04, side: THREE.DoubleSide
-      }));
+      })));
       coverEdge.castShadow = true;
+      coverEdge.receiveShadow = true;
       coverFlyleaf.add(backLeaf, coverEdge);
       const edgeFront = new THREE.Vector3(), edgeBack = new THREE.Vector3(), edgePoint = new THREE.Vector3();
       const edgeNormal = new THREE.Vector3();
@@ -3368,6 +3779,8 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       const guard = new THREE.Mesh(guardGeometry, goldFoilMat);
       guard.position.set(BOARD_W - .006, 0, side * (BOARD_H / 2 - .006));
       guard.scale.z = side;
+      guard.receiveShadow = edition === "portfolio";
+      coverGuards.push(guard);
       coverPivot.add(guard);
     }
 
@@ -3406,11 +3819,11 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     leafBackGeo.setAttribute("ridgeDistance",backRidge);
     const ridgePositions = new Float32Array(leafSegsZ+1);
     if (edition === "portfolio") {
+      const zeroPrint = { value: 0 };
       for (const material of [leafFrontMat, leafBackMat]) {
+        const isFront = material === leafFrontMat;
         material.onBeforeCompile = shader => {
-          if (material === leafFrontMat) {
-            shadeBindingPrint(shader, bindingPrint, leafRightPrint);
-          }
+          shadeBindingPrint(shader, bindingPrint, isFront ? leafRightPrint : zeroPrint);
           shader.uniforms.leafLight = leafLight;
           shader.vertexShader = "attribute float ridgeDistance;\nvarying vec2 paperRidge;\n" + shader.vertexShader.replace(
             "#include <begin_vertex>",
@@ -3424,14 +3837,15 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
             "outgoingLight += diffuseColor.rgb * vec3(1.08, .86, .58) * (0.48 * crest + 1.85 * core) * leafLight.y;\n" +
             "#include <output_fragment>"
           );
-          if (material === leafFrontMat) {
+          if (isFront) {
             shadeMovingInk(shader, turnInkFront, 0, 1, 0, 1);
           } else {
             shadeMovingInk(shader, turnInkBack, .16 / PAGE_W, 1 - .21 / PAGE_W, .17 / PAGE_H, 1 - .17 / PAGE_H);
           }
         };
+        material.customProgramCacheKey = () => "leaf-wash-binding-print";
+        useExteriorShadow(THREE, material);
       }
-      leafFrontMat.customProgramCacheKey = () => "leaf-wash-binding-print";
     }
     var leafFrontMesh = new THREE.Mesh(leafFrontGeo, leafFrontMat);
     var leafBackMesh = new THREE.Mesh(leafBackGeo, leafBackMat);
@@ -3462,12 +3876,14 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     }
     leafEdge.setAttribute("position", new THREE.BufferAttribute(edgePositions, 3));
     leafEdge.setIndex(edgeIndices);
-    const edgeMesh = new THREE.Mesh(leafEdge, new THREE.MeshStandardMaterial({
+    const edgeMeshMat = new THREE.MeshStandardMaterial({
       color: edition === "portfolio" ? 0xf6e6cc : 0xdac29e,
       roughness: edition === "portfolio" ? 0.4 : 0.67,
       metalness: edition === "portfolio" ? 0.07 : 0,
       side: THREE.DoubleSide
-    }));
+    });
+    if (edition === "portfolio") useExteriorShadow(THREE, edgeMeshMat);
+    const edgeMesh = new THREE.Mesh(leafEdge, edgeMeshMat);
     edgeMesh.castShadow = edgeMesh.receiveShadow = edition === "portfolio";
     edgeMesh.frustumCulled = false;
     turnPivot.add(edgeMesh);
@@ -3499,71 +3915,68 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     turnPivot.visible = false;
     bookGroup.add(turnPivot);
 
+    const leafFrontNorm = leafFrontGeo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+    const leafBackNorm = leafBackGeo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+    const leafNrm = new THREE.Vector3();
     function applyLeafBend(bendAmount, travel = 0) {
       const fp = leafFrontGeo.attributes.position;
       const bp = leafBackGeo.attributes.position;
       const crownDirection = edition === "portfolio" ? Math.cos(turnPivot.rotation.z) : 0;
       const crestU = THREE.MathUtils.lerp(0.9, 0.12, THREE.MathUtils.clamp(travel, 0, 1));
       const sigma = 0.145;
+      const crestX = PAGE_W * crestU;
       for (let col = 0; col <= leafSegsX; col++) {
         const u = col / leafSegsX;
         let x = PAGE_W * u;
+        let dx = PAGE_W;
         let curl;
+        let dCurlDu = 0;
         if (edition === "portfolio") {
           const d = (u - crestU) / sigma;
           const bell = Math.exp(-d * d);
+          const lean = Math.tanh(d);
           curl = bendAmount * bell;
-          x -= bendAmount * 0.22 * bell * Math.tanh(d);
+          x -= bendAmount * 0.22 * bell * lean;
+          dx = PAGE_W - bendAmount * 0.22 * bell / sigma * (1 - lean * lean - 2 * d * lean);
+          dCurlDu = -2 * d * curl / sigma;
         } else {
           x = PAGE_W * u - Math.abs(bendAmount) * u * u * .14;
           curl = (Math.sin(u * Math.PI) + Math.sin(u * Math.PI * 2) * .14) * bendAmount;
         }
         const crown = pageCrown(u) * crownDirection;
+        const uClamped = Math.max(0.004, u);
+        const dCrownDu = edition === "portfolio"
+          ? crownDirection * .044 * Math.cos(Math.pow(uClamped, .78) * Math.PI) * Math.PI * .78 * Math.pow(uClamped, -.22)
+          : 0;
+        const dyDz = edition === "portfolio" ? curl * .05 / PAGE_H : 0;
         for (let row = 0; row <= leafSegsZ; row++) {
           const front = row*stride + col;
           const back = row*stride + leafSegsX - col;
-          const twist = edition === "portfolio" ? curl * .05 * frontBase[front*3+2] / PAGE_H : 0;
-          const y = curl + crown + twist;
+          const z = frontBase[front*3+2];
+          const twistScale = edition === "portfolio" ? 1 + .05 * z / PAGE_H : 1;
+          const y = curl * twistScale + crown;
           fp.setXY(front, x, frontBase[front*3+1] + y);
           bp.setXY(back, x, backBase[back*3+1] + y);
-        }
-      }
-      if (edition === "portfolio") {
-        for (let row=0;row<=leafSegsZ;row++) {
-          const start = row*stride;
-          let crest = start;
-          for (let col=1;col<=leafSegsX;col++) {
-            if (fp.getY(start+col) > fp.getY(crest)) crest = start+col;
-          }
-          ridgePositions[row] = fp.getX(crest);
-        }
-        const smoothRidge = new Float32Array(leafSegsZ + 1);
-        for (let row=0;row<=leafSegsZ;row++) {
-          let sum = 0, weight = 0;
-          for (let k=-4;k<=4;k++) {
-            const sample = row+k;
-            if (sample<0 || sample>leafSegsZ) continue;
-            const w = 5-Math.abs(k);
-            sum += ridgePositions[sample]*w;
-            weight += w;
-          }
-          smoothRidge[row] = sum/weight;
-        }
-        for (let row=0;row<=leafSegsZ;row++) {
-          const start = row*stride;
-          const ridge = smoothRidge[row];
-          for (let col=0;col<=leafSegsX;col++) {
-            const distance = fp.getX(start+col)-ridge;
-            frontRidge.setX(start+col,distance);
-            backRidge.setX(start+leafSegsX-col,distance);
+          if (edition === "portfolio") {
+            const dyDu = dCurlDu * twistScale + dCrownDu;
+            leafNrm.set(-dyDu, dx, -dx * dyDz).normalize();
+            leafFrontNorm.setXYZ(front, leafNrm.x, leafNrm.y, leafNrm.z);
+            leafBackNorm.setXYZ(back, -leafNrm.x, -leafNrm.y, -leafNrm.z);
+            const distance = x - crestX;
+            frontRidge.setX(front, distance);
+            backRidge.setX(back, distance);
           }
         }
-        frontRidge.needsUpdate = backRidge.needsUpdate = true;
-        projectLeafInkArc();
       }
       fp.needsUpdate = bp.needsUpdate = true;
-      leafFrontGeo.computeVertexNormals();
-      leafBackGeo.computeVertexNormals();
+      if (edition === "portfolio") {
+        frontRidge.needsUpdate = backRidge.needsUpdate = true;
+        leafFrontNorm.needsUpdate = leafBackNorm.needsUpdate = true;
+        projectLeafInkArc();
+      } else {
+        leafFrontGeo.computeVertexNormals();
+        leafBackGeo.computeVertexNormals();
+      }
       updateLeafEdge(fp,bp);
     }
     applyLeafBend(0);
@@ -3874,6 +4287,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     }
 
     function openCoverToChapter(targetIdx, onDone, instant) {
+      ensureCoverTurnReady();
       ui.isTransitioning = true;
       targetOrbitYaw = 0;
       targetOrbitPitch = 0;
@@ -4198,7 +4612,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
           p.z -= .12 * bloom * flake;
           vec4 eye=modelViewMatrix*vec4(p,1.);
           gl_Position=projectionMatrix*eye;
-          gl_PointSize=clamp((2.2+18.0*blossom*flake+4.0*bloom*flake)/max(.23,-eye.z),1.2,24.0)*ratio;
+          gl_PointSize=clamp((2.0+15.0*blossom*flake+3.6*bloom*flake)/max(.23,-eye.z),1.1,18.0)*ratio;
           ink=color;
         }`,
       fragmentShader:`
@@ -4495,6 +4909,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
 
     /* Beat 2 weighted physical cover flip driven by intro timeline (0 -> 1) */
     function setIntroCoverProgress(rawU) {
+      ensureCoverTurnReady();
       var u = Math.max(0, Math.min(1, rawU));
       var covEase = weightedCoverCurve(u);
       var openSpineScale = COVER_T / fullSpineH;
@@ -4544,6 +4959,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
 
     /* Instant clean settle into the OPEN interactive full-bleed darkroom book (used on intro finish AND skip!) */
     function snapToOpen(targetChapter, instantSig) {
+      ensureCoverTurnReady();
       var ci = targetChapter || 1;
       if (activeTween) { activeTween.kill(); activeTween = null; }
       resetPassage();
@@ -4938,9 +5354,10 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       rafId = requestAnimationFrame(tick);
       if (stageShell.hidden || document.hidden) return;
 
-      var dt = Math.min(0.15, Math.max(0, (now - previousFrame) / 1000));
+      var dt = resetClock ? 0 : Math.min(0.15, Math.max(0, (now - previousFrame) / 1000));
       var blend = 1 - Math.exp(-dt * (entranceRig.active ? 18 : 5.8));
       previousFrame = now;
+      resetClock = false;
 
       dustInk.uniforms.time.value = now * .001;
       var elapsed = (now - startT) * 0.001;
@@ -5087,6 +5504,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
 
       const bookInView = edition === "platform" || !journey || passageProgress < .84;
       if (edition === "portfolio") {
+        if (!warming) stepBackgroundWarm();
         updateArchiveShadows();
       } else if (bookInView && (ui.isTransitioning || entranceRig.active || lightWalkActive || yawDelta > 0.0006 || liftDelta > 0.0005)) {
         renderer.shadowMap.needsUpdate = true;
@@ -5100,23 +5518,285 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     }
     const afterPaint = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
     let warming = edition === "portfolio";
+    let resetClock = false;
+    let popupReady = false;
     let turnReady = false;
     let roomReady = false;
+    const wave2Prelinks = [];
+    let wave2LaunchIdx = 0;
+    let wave2Ready = false;
+    let bgWarmCooldown = 0;
+    let bgWarmStep = 0;
+
+    function ensureCoverTurnReady() {
+      if (edition !== "portfolio") return;
+      if (rightPageTop) rightPageTop.visible = true;
+      if (!coverInk.value) uploadMovingInk(coverInk, 1, "left");
+    }
+
+    function disposeWave2Prelinks() {
+      while (wave2Prelinks.length) wave2Prelinks.pop().dispose();
+    }
+
+    function startParallelPrelink(roots, includeShadowLights = true) {
+      const gl = renderer.getContext();
+      const parExt = gl.getExtension("KHR_parallel_shader_compile");
+      if (!parExt) return { isReady: () => true, dispose: () => {} };
+      const miniScene = new THREE.Scene();
+      miniScene.environment = scene.environment;
+      miniScene.fog = scene.fog;
+      if (includeShadowLights) {
+        scene.traverseVisible(o => {
+          if (!o.isLight) return;
+          const lc = o.clone();
+          lc.castShadow = o.castShadow;
+          miniScene.add(lc);
+        });
+      }
+      const seenSig = new Set();
+      const tempMats = [];
+      const addNode = obj => {
+        if (!obj.material) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!m) continue;
+          const keyFn = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => "";
+          const sig = [
+            m.type, keyFn(), Boolean(m.map), Boolean(m.bumpMap), Boolean(m.roughnessMap),
+            Boolean(m.metalnessMap), Boolean(m.emissiveMap), Boolean(m.vertexColors),
+            m.side, Boolean(m.transparent), Boolean(m.fog), Boolean(m.toneMapped),
+            Boolean(obj.receiveShadow), Boolean(obj.isPoints)
+          ].join("|");
+          if (seenSig.has(sig)) continue;
+          seenSig.add(sig);
+          const clone = m.clone();
+          clone.onBeforeCompile = m.onBeforeCompile;
+          clone.customProgramCacheKey = () => keyFn() + "|__parpre";
+          tempMats.push(clone);
+          const dummy = obj.isPoints
+            ? new THREE.Points(obj.geometry, clone)
+            : new THREE.Mesh(obj.geometry, clone);
+          dummy.receiveShadow = obj.receiveShadow;
+          dummy.castShadow = obj.castShadow;
+          miniScene.add(dummy);
+        }
+      };
+      for (const root of roots) {
+        if (!root) continue;
+        root.traverse(addNode);
+      }
+      if (!tempMats.length) return { isReady: () => true, dispose: () => {} };
+      const origGetParam = gl.getProgramParameter.bind(gl);
+      const origLink = gl.linkProgram.bind(gl);
+      const pending = [];
+      gl.linkProgram = p => { pending.push(p); return origLink(p); };
+      gl.getProgramParameter = (p, pname) => pname === gl.ACTIVE_UNIFORMS ? 0 : origGetParam(p, pname);
+      try {
+        renderer.compile(miniScene, camera);
+      } finally {
+        gl.getProgramParameter = origGetParam;
+        gl.linkProgram = origLink;
+      }
+      let cleaned = false;
+      return {
+        isReady: () => cleaned || pending.every(p => origGetParam(p, parExt.COMPLETION_STATUS_KHR)),
+        dispose: () => {
+          if (cleaned) return;
+          cleaned = true;
+          for (const m of tempMats) m.dispose();
+        }
+      };
+    }
+
+    function compileSingleMaterial(mesh, material) {
+      if (!mesh || !material) return;
+      const mini = new THREE.Scene();
+      mini.environment = scene.environment;
+      mini.fog = scene.fog;
+      scene.traverseVisible(o => {
+        if (!o.isLight) return;
+        const lc = o.clone();
+        lc.castShadow = o.castShadow;
+        mini.add(lc);
+      });
+      const dummy = mesh.isPoints
+        ? new THREE.Points(mesh.geometry, material)
+        : new THREE.Mesh(mesh.geometry, material);
+      dummy.receiveShadow = mesh.receiveShadow;
+      dummy.castShadow = mesh.castShadow;
+      mini.add(dummy);
+      renderer.compile(mini, camera);
+    }
+
+    function stepBackgroundWarm() {
+      if (disposed || (popupReady && turnReady && roomReady)) return;
+      if (bgWarmCooldown > 0) {
+        bgWarmCooldown--;
+        return;
+      }
+      const phase = stageShell.dataset.scene;
+      // Launch Wave 2 parallel prelinks in tiny 2-4 shader micro-batches during calm lamp-on
+      // (~4-6ms main-thread cost each) so there is zero launch spike and all shaders finish before blank-page.
+      if (wave2LaunchIdx < 5) {
+        if (phase !== "lamp-on" && phase !== "blank-page" && phase !== "printed" && phase !== "signature" && phase !== "book-open") return;
+        const wt = evidenceStage.warmTargets;
+        const frontMesh = papercraft.frontFrame.children[0];
+        const batches = [
+          [frontMesh],
+          [papercraft.popupArt, papercraft.back, lockDust.cloud, craftsmanSig.group],
+          [turnPivot, turnDust.cloud],
+          [wt.facesMesh, wt.cardBoard],
+          [passage, inside, ...wt.miscMeshes]
+        ];
+        wave2Prelinks.push(startParallelPrelink(batches[wave2LaunchIdx]));
+        wave2LaunchIdx++;
+        bgWarmCooldown = 3;
+        return;
+      }
+      if (!wave2Ready) {
+        if (!wave2Prelinks.every(p => p.isReady())) return;
+        disposeWave2Prelinks();
+        wave2Ready = true;
+        bgWarmCooldown = 2;
+        return;
+      }
+      // Wave 2A: strictly 1 cache-hot material / texture / shadow pass per frame during blank-page & printed.
+      if (!popupReady && (phase === "blank-page" || phase === "printed")) {
+        const frontMesh = papercraft.frontFrame.children[0];
+        const sigMeshes = [];
+        craftsmanSig.group.traverse(o => { if (o.material) sigMeshes.push(o); });
+        if (bgWarmStep === 0) {
+          const stockMap = frontMesh?.material?.[0]?.map;
+          if (stockMap) renderer.initTexture(stockMap);
+          bgWarmStep = 1; bgWarmCooldown = 2; return;
+        }
+        if (bgWarmStep === 1) {
+          compileSingleMaterial(frontMesh, frontMesh?.material?.[0]);
+          bgWarmStep = 2; bgWarmCooldown = 3; return;
+        }
+        if (bgWarmStep === 2) {
+          compileSingleMaterial(frontMesh, frontMesh?.material?.[1]);
+          bgWarmStep = 3; bgWarmCooldown = 3; return;
+        }
+        if (bgWarmStep === 3) {
+          compileSingleMaterial(papercraft.popupArt, papercraft.popupArt.material);
+          bgWarmStep = 4; bgWarmCooldown = 2; return;
+        }
+        if (bgWarmStep === 4) {
+          compileSingleMaterial(papercraft.back, papercraft.back.material);
+          bgWarmStep = 5; bgWarmCooldown = 2; return;
+        }
+        if (bgWarmStep === 5) {
+          compileSingleMaterial(lockDust.cloud, lockDust.cloud.material);
+          bgWarmStep = 6; bgWarmCooldown = 2; return;
+        }
+        if (bgWarmStep >= 6 && bgWarmStep < 6 + sigMeshes.length) {
+          const sm = sigMeshes[bgWarmStep - 6];
+          compileSingleMaterial(sm, sm.material);
+          bgWarmStep++; bgWarmCooldown = 2; return;
+        }
+        warmSurfaces([popupPivot, lockDust.cloud, craftsmanSig.group, papercraft.gate, papercraft.popupArt], false, true, { key: false, pattern: true });
+        popupReady = true;
+        bgWarmStep = 0; bgWarmCooldown = 3;
+        return;
+      }
+      // Wave 2B: strictly 1 cache-hot material / texture / shadow pass per frame during signature & idle book-open.
+      if (phase === "signature" || (phase === "book-open" && !ui.isTransitioning)) {
+        if (!turnReady) {
+          if (bgWarmStep === 0) {
+            prepareChapter(2);
+            uploadMovingInk(turnInkBack, 2, "left");
+            bgWarmStep = 1; bgWarmCooldown = 3; return;
+          }
+          if (bgWarmStep === 1) {
+            uploadMovingInk(turnInkFront, 1, "right");
+            bgWarmStep = 2; bgWarmCooldown = 3; return;
+          }
+          if (bgWarmStep === 2) {
+            compileSingleMaterial(leafFrontMesh, leafFrontMat);
+            bgWarmStep = 3; bgWarmCooldown = 3; return;
+          }
+          if (bgWarmStep === 3) {
+            compileSingleMaterial(edgeMesh, edgeMesh.material);
+            bgWarmStep = 4; bgWarmCooldown = 2; return;
+          }
+          compileSingleMaterial(turnDust.cloud, turnDust.cloud.material);
+          turnReady = true;
+          bgWarmStep = 0; bgWarmCooldown = 3;
+          return;
+        }
+        if (!roomReady) {
+          const wt = evidenceStage.warmTargets;
+          if (bgWarmStep === 0) {
+            wt.miscMaps.forEach(t => renderer.initTexture(t));
+            bgWarmStep = 1; bgWarmCooldown = 3; return;
+          }
+          if (bgWarmStep === 1) {
+            if (wt.cardMaps[0]) renderer.initTexture(wt.cardMaps[0]);
+            if (wt.cardMaps[1]) renderer.initTexture(wt.cardMaps[1]);
+            bgWarmStep = 2; bgWarmCooldown = 3; return;
+          }
+          if (bgWarmStep === 2) {
+            if (wt.cardMaps[2]) renderer.initTexture(wt.cardMaps[2]);
+            if (wt.cardMaps[3]) renderer.initTexture(wt.cardMaps[3]);
+            bgWarmStep = 3; bgWarmCooldown = 3; return;
+          }
+          if (bgWarmStep === 3) {
+            compileSingleMaterial(wt.facesMesh, wt.roomFaceMat);
+            bgWarmStep = 4; bgWarmCooldown = 3; return;
+          }
+          if (bgWarmStep === 4) {
+            compileSingleMaterial(wt.cardBoard, wt.cardFaceMat);
+            bgWarmStep = 5; bgWarmCooldown = 3; return;
+          }
+          if (bgWarmStep === 5) {
+            compileSingleMaterial(wt.cardBoard, wt.roomCutMat);
+            bgWarmStep = 6; bgWarmCooldown = 3; return;
+          }
+          if (bgWarmStep === 6) {
+            compileSingleMaterial(passage, passage.material);
+            bgWarmStep = 7; bgWarmCooldown = 2; return;
+          }
+          if (bgWarmStep === 7) {
+            compileSingleMaterial(inside, inside.material);
+            bgWarmStep = 8; bgWarmCooldown = 2; return;
+          }
+          if (bgWarmStep >= 8 && bgWarmStep < 8 + wt.miscMeshes.length) {
+            const mm = wt.miscMeshes[bgWarmStep - 8];
+            compileSingleMaterial(mm, mm.material);
+            bgWarmStep++; bgWarmCooldown = 2; return;
+          }
+          warmSurfaces([popupPivot, passage, inside], true, true, { key: false, pattern: false });
+          roomReady = true;
+          bgWarmStep = 0;
+        }
+      }
+    }
 
     function warmReadingTurn() {
       if (turnReady || disposed) return;
+      ensureCoverTurnReady();
+      if (wave2Prelinks.length && wave2Prelinks.every(p => p.isReady())) {
+        disposeWave2Prelinks();
+        wave2Ready = true;
+      }
       prepareFirstTurnInk();
-      warmSurfaces([turnPivot,turnDust.cloud], false);
+      warmSurfaces([turnPivot,turnDust.cloud], false, false, { key: false, pattern: false });
       turnReady = true;
     }
 
     function warmReadingRoom() {
       if (roomReady || disposed) return;
-      warmSurfaces([popupPivot,passage,inside], true);
+      ensureCoverTurnReady();
+      if (wave2Prelinks.length && wave2Prelinks.every(p => p.isReady())) {
+        disposeWave2Prelinks();
+        wave2Ready = true;
+      }
+      warmSurfaces([popupPivot,passage,inside], true, false, { key: false, pattern: false });
       roomReady = true;
     }
 
-    function warmSurfaces(surfaces, showRoom) {
+    function warmSurfaces(surfaces, showRoom, inTick = false, shadows = { key: true, pattern: true }) {
       const visibility = surfaces.map(surface => surface.visible);
       const roomVisible = evidenceStage.group.visible;
       const bookX = bookGroup.position.x;
@@ -5136,8 +5816,9 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
           evidenceStage.pose(0,camera.position);
           evidenceStage.shadow.needsUpdate = true;
         }
-        keySpot.shadow.needsUpdate = patternLight.shadow.needsUpdate = true;
-        renderer.shadowMap.needsUpdate = true;
+        if (shadows.key) keySpot.shadow.needsUpdate = true;
+        if (shadows.pattern) patternLight.shadow.needsUpdate = true;
+        renderer.shadowMap.needsUpdate = Boolean(showRoom || shadows.key || shadows.pattern);
         renderer.render(scene, camera);
       } finally {
         surfaces.forEach((surface,index) => { surface.visible = visibility[index]; });
@@ -5146,8 +5827,11 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
         renderer.setViewport(viewport);
         renderer.setScissor(scissor);
         renderer.setScissorTest(scissorTest);
+        // Always invalidate cached shadow-pose keys so no temporary warm caster can linger on screen.
+        lastCasterPose = null;
+        lastRoomFocus = -1;
         renderer.shadowMap.needsUpdate = true;
-        if (!warming) {
+        if (!warming && !inTick) {
           keySpot.shadow.needsUpdate = patternLight.shadow.needsUpdate = true;
           renderer.render(scene, camera);
         }
@@ -5159,47 +5843,138 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       const surfaces = [];
       const lightAxis = defaultSpotTarget.clone().sub(defaultSpotPos).normalize();
       const shadows = renderer.shadowMap.enabled;
+      const keyColor = palette.key.clone();
+      const rimColor = palette.rim.clone();
+      const bookCenterX = bookGroup.position.x + BOARD_W * 0.5;
+      const bookPoseVec = new THREE.Vector4(bookCenterX, bookGroup.position.z, BOARD_W * 0.5, BOARD_H * 0.5);
+      // Unify every visible standard surface into ONE fast PBR-matched hold shader using Three.js's
+      // exact SpotLight + Hemisphere/Fill/Rim + studio PMREM lighting math so first-visible matches closed.png.
       scene.traverseVisible(object => {
         const material = object.material;
         if (!material?.isMeshStandardMaterial) return;
         if (!paint.has(material)) {
+          const isDesk = object === desk || object === tableEdge;
+          const hasTooth = Boolean(material.bumpMap && material.bumpScale > 0);
+          const emissive = material.emissive ? material.emissive.clone().multiplyScalar(material.emissiveIntensity || 0) : new THREE.Color(0);
           const simple = new THREE.MeshBasicMaterial({
-            map: material.map, color: material.color, side: material.side,
-            vertexColors: material.vertexColors, fog: material.fog
+            map: material.map || whitePixelTex,
+            color: material.color,
+            side: material.side,
+            vertexColors: material.vertexColors,
+            fog: material.fog
           });
-          const tooth = material.bumpMap;
+          simple.extensions = { derivatives: true };
           simple.onBeforeCompile = shader => {
             shader.uniforms.holdLamp = { value: defaultSpotPos };
             shader.uniforms.holdAxis = { value: lightAxis };
             shader.uniforms.holdEye = { value: camera.position };
-            if (tooth) shader.uniforms.holdTooth = { value: tooth };
-            shader.vertexShader = `varying vec3 holdPosition, holdNormal;\n${tooth ? "varying vec2 holdUv;\n" : ""}` + shader.vertexShader.replace(
+            shader.uniforms.holdKeyColor = { value: keyColor };
+            shader.uniforms.holdRimColor = { value: rimColor };
+            shader.uniforms.holdKeyPower = { value: keySpot.intensity };
+            shader.uniforms.holdMat = { value: new THREE.Vector4(material.roughness ?? 0.7, material.metalness ?? 0.05, material.envMapIntensity ?? 0.5, isDesk ? (object === tableEdge ? 0.48 : 1.0) : 0.0) };
+            shader.uniforms.holdEmissive = { value: emissive };
+            shader.uniforms.holdGrainScale = { value: hasTooth ? 1.0 : 0.0 };
+            shader.uniforms.holdTooth = { value: hasTooth ? material.bumpMap : whitePixelTex };
+            shader.uniforms.holdBookPose = { value: bookPoseVec };
+            shader.vertexShader = "varying vec3 holdPosition, holdNormal;\nvarying vec2 holdUv;\n" + shader.vertexShader.replace(
               "#include <project_vertex>", `#include <project_vertex>
               holdPosition = (modelMatrix * vec4(transformed, 1.)).xyz;
               holdNormal = inverseTransformDirection(normalMatrix * normal, viewMatrix);
-              ${tooth ? "holdUv = uv;" : ""}`
+              holdUv = uv;`
             );
             shader.fragmentShader = `varying vec3 holdPosition, holdNormal;
-              uniform vec3 holdLamp, holdAxis, holdEye;
-              ${tooth ? "uniform sampler2D holdTooth; varying vec2 holdUv;" : ""}\n` + shader.fragmentShader.replace(
-              "#include <output_fragment>", `vec3 light = holdLamp - holdPosition;
-              float reach = length(light);
-              vec3 direction = light / max(.01, reach);
+              varying vec2 holdUv;
+              uniform vec3 holdLamp, holdAxis, holdEye, holdKeyColor, holdRimColor, holdEmissive;
+              uniform float holdKeyPower, holdGrainScale;
+              uniform vec4 holdMat, holdBookPose;
+              uniform sampler2D holdTooth;\n` + shader.fragmentShader.replace(
+              "#include <output_fragment>", `vec3 albedo = outgoingLight;
               vec3 normal = normalize(holdNormal);
-              float cone = smoothstep(.92, .986, dot(-direction, holdAxis));
-              float grain = ${tooth ? "(texture2D(holdTooth, holdUv).r - .5) * .9" : "0."};
-              float diffuse = max(.06, dot(normal, direction) + grain * .19);
-              vec3 halfRay = normalize(direction + normalize(holdEye - holdPosition));
-              float sheen = pow(max(0., dot(normal, halfRay)), 18.) * cone;
-              outgoingLight *= .23 + .15 * max(normal.y, 0.) + 4.1 * diffuse * cone / (.24 + reach);
-              outgoingLight += vec3(.28, .192, .111) * sheen * (.83 + grain);
-              ${tooth ? `vec2 spill = (holdPosition.xz - vec2(-.94, -.14)) * vec2(.84, .58);
-              float reflected = .19 + .81 * exp(-dot(spill, spill));
-              outgoingLight += vec3(.091, .065, .045) * reflected * (1. + grain * 3.2);` : ""}
+              float grain = 0.;
+              if (holdGrainScale > .5) {
+                float h = texture2D(holdTooth, holdUv).r;
+                grain = (h - .5) * 1.15;
+                vec3 pDx = dFdx(holdPosition);
+                vec3 pDy = dFdy(holdPosition);
+                float hDx = dFdx(h), hDy = dFdy(h);
+                vec3 bumpN = normalize(normal - (pDx * hDx + pDy * hDy) * 15.0);
+                normal = normalize(mix(normal, bumpN, .54));
+              }
+              vec3 viewDir = normalize(holdEye - holdPosition);
+              float ndv = max(.001, dot(normal, viewDir));
+              float rough = clamp(holdMat.x, .14, .98);
+              float metal = clamp(holdMat.y, 0., 1.);
+              float envAmt = holdMat.z;
+              vec3 F0 = mix(vec3(.04), albedo, metal);
+              vec3 diffColor = albedo * (1. - metal);
+              // Fast PBR-matched SpotLight (angle=0.4, penumbra=0.62, decay=1.45) + studio PMREM lights.
+              vec3 toLight = holdLamp - holdPosition;
+              float dist = length(toLight);
+              vec3 L = toLight / max(.01, dist);
+              float cone = smoothstep(.92106, .98847, dot(-L, holdAxis));
+              float atten = pow(clamp(1. - dist / 16., 0., 1.), 1.45);
+              float ndl = max(0., dot(normal, L));
+              vec3 H = normalize(L + viewDir);
+              float ndh = max(0., dot(normal, H));
+              float specPow = mix(96., 6., rough * rough);
+              float spotSpec = pow(ndh, specPow) * (specPow + 2.) * .072 * mix(.22, .95, 1. - rough);
+              float fres = (1. - ndv); fres *= fres; fres *= fres;
+              vec3 Fspec = F0 + (vec3(1.) - F0) * fres;
+              vec3 spotIrrad = holdKeyColor * (holdKeyPower * cone * atten);
+              vec3 spotDirect = (diffColor + Fspec * spotSpec * (1. + grain * .45)) * spotIrrad * ndl;
+              float deskSpotMask = 1.;
+              float deskAmbMask = 1.;
+              if (holdMat.w > .05) {
+                spotDirect += holdKeyColor * (holdKeyPower * cone * atten * .068 * mix(.42, 1., smoothstep(.935, .986, dot(-L, holdAxis))));
+                vec2 p = holdPosition.xz - holdBookPose.xy;
+                vec2 q = abs(p) - holdBookPose.zw + .075;
+                float edge = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .075;
+                float crevice = .985 * (1. - smoothstep(-.026, .018, edge));
+                float hug = .72 * (1. - smoothstep(-.008, .085, edge));
+                float shoulder = .26 * (1. - smoothstep(.010, .34, edge));
+                float front = max(p.y - holdBookPose.w, 0.);
+                float frontSide = 1. - smoothstep(-.08, .22 + .46 * front, abs(p.x - .20 * front) - holdBookPose.z);
+                float frontTail = .52 * frontSide * exp(-.48 * front - .18 * front * front) * smoothstep(-.09, .09, p.y - holdBookPose.w);
+                float rightCast = smoothstep(-.08, .28, p.x - holdBookPose.z)
+                  * (1. - smoothstep(-.12, .26, abs(p.y - .18 * max(0., p.x - holdBookPose.z)) - holdBookPose.w - .24 * max(0., p.x - holdBookPose.z)));
+                float contactSh = 1. - (1. - crevice) * (1. - hug) * (1. - shoulder) * (1. - frontTail);
+                deskSpotMask = (1. - rightCast) * (1. - contactSh);
+                deskAmbMask = 1. - contactSh;
+              }
+              vec3 hemiLit = mix(vec3(.004, .004, .005), vec3(.72, .63, .50), .5 + .5 * normal.y) * .072;
+              vec3 fillLit = vec3(1.0, .86, .66) * max(0., dot(normal, normalize(vec3(2.4, 5.2, 4.4)))) * .050;
+              vec3 rimLit = holdRimColor * max(0., dot(normal, normalize(vec3(5.4, 3.6, -4.6)))) * .22;
+              vec3 envWarmDir = normalize(vec3(-4.5, 6.5, -2.5));
+              vec3 envCoolDir = normalize(vec3(7.2, 4.2, -5.5));
+              vec3 envFrontDir = normalize(vec3(1.5, 2.5, 9.0));
+              vec3 R = reflect(-viewDir, normal);
+              float specSharp = mix(30., 2.4, rough);
+              vec3 envSpec = (
+                vec3(1.18, .94, .64) * pow(max(0., dot(R, envWarmDir)), specSharp) * .72 +
+                vec3(.68, .82, .94) * pow(max(0., dot(R, envCoolDir)), specSharp) * .38 +
+                vec3(.78, .60, .38) * pow(max(0., dot(R, envFrontDir)), max(1.8, specSharp * .55)) * .36 +
+                vec3(.14, .12, .10) * (.45 + .55 * max(R.y, 0.))
+              ) * envAmt;
+              vec3 envDiff = (
+                vec3(.34, .27, .20) * (.42 + .58 * max(normal.y, 0.)) +
+                vec3(.24, .19, .14) * max(0., dot(normal, envWarmDir)) +
+                vec3(.12, .14, .16) * max(0., dot(normal, envCoolDir))
+              ) * envAmt;
+              vec3 Fenv = F0 + (max(vec3(1. - rough), F0) - F0) * fres;
+              vec3 ambientLit = diffColor * (hemiLit + fillLit + rimLit + envDiff) + Fenv * envSpec;
+              if (holdMat.w > .05) ambientLit += vec3(.020, .016, .012) * holdMat.w;
+              vec3 lit = spotDirect * deskSpotMask + ambientLit * deskAmbMask;
+              if (holdGrainScale > .5) {
+                vec2 spill = (holdPosition.xz - vec2(-.94, -.14)) * vec2(.84, .58);
+                float reflected = .16 + .84 * exp(-dot(spill, spill));
+                lit += vec3(.055, .038, .024) * reflected * (1. + grain * 1.9);
+              }
+              if (holdMat.w > .05) lit *= holdMat.w;
+              outgoingLight = lit + holdEmissive;
               #include <output_fragment>`
             );
           };
-          simple.customProgramCacheKey = () => tooth ? "archive-hold-grain" : "archive-hold";
+          simple.customProgramCacheKey = () => "archive-hold-pbr";
           paint.set(material, simple);
         }
         surfaces.push([object, material]);
@@ -5211,6 +5986,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
         setRendering(false);
       } finally {
         renderer.shadowMap.enabled = shadows;
+        lastCasterPose = null;
         for (const [object, material] of surfaces) object.material = material;
         for (const material of paint.values()) material.dispose();
       }
@@ -5220,31 +5996,51 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       prepareIntroClosed();
       setCameraPose(getRestPose());
       readPalette();
-      setEntranceRig({ active: true, spotMultiplier: .72, exposure: .85, ambientScale: .7 });
+      setEntranceRig({ active: true, spotMultiplier: .96, exposure: 1.03, ambientScale: .96 });
       keySpot.intensity = palette.power * entranceRig.spotMultiplier;
       renderer.toneMappingExposure = entranceRig.exposure;
-      lamp.update(0, keySpot.intensity, palette, 1, .03, 1);
+      lamp.update(0, keySpot.intensity, palette, 1, .04, 1);
       renderOpeningHold();
 
-      // Hold the first full-size, lit WebGL frame while preparing later draws.
-      // The warm renders keep the live framebuffer's output encoding.
+      // Hold the first full-size, lit WebGL frame while parallel background shader compilation runs.
       const still = document.createElement("canvas");
       still.width = renderer.domElement.width;
       still.height = renderer.domElement.height;
       still.style.position = "absolute";
       still.style.inset = "0";
       still.getContext("2d").drawImage(renderer.domElement, 0, 0);
+      let wave1 = null;
       webglHost.appendChild(still);
       try {
         await afterPaint();
         if (disposed) return;
-        uploadMovingInk(coverInk, 1, "left");
         prepareStudioLighting();
-        warmSurfaces([leftBlock,coverFlyleaf], false);
-        await afterPaint();
+        // Wave 1: compile all 7 light-masked closed-book & cover-turn shaders in parallel across CPU cores
+        // so firstMotion starts fast (~1.3s) AND cover-turn has zero mid-motion shader stalls.
+        const lampRoot = scene.getObjectByName("archive-lamp");
+        wave1 = startParallelPrelink([
+          desk, tableEdge, backBoard, spineGroup, ribbonMesh, rightBlockGroup, leftBlock, coverPivot, lampRoot
+        ]);
+        // Pre-paint moving ink canvases on CPU while ANGLE compiles Wave 1 on background cores (0ms extra wait).
+        paintMovingInkCached(1, "left");
+        prepareChapter(2);
+        paintMovingInkCached(2, "left");
+        paintMovingInkCached(1, "right");
+        while (!disposed && !wave1.isReady()) {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        wave1.dispose();
+        wave1 = null;
         if (disposed) return;
-        warmSurfaces([popupPivot,lockDust.cloud,craftsmanSig.group,papercraft.gate,papercraft.popupArt], false);
+        uploadMovingInk(coverInk, 1, "left");
+        warmSurfaces([leftBlock, coverFlyleaf], false, true, { key: true, pattern: false });
+        // Render one clean real closed-book frame & shadow map before lifting still so Frame 0 has zero ghost shadows.
+        lastCasterPose = null;
+        keySpot.shadow.needsUpdate = true;
+        renderer.shadowMap.needsUpdate = true;
+        renderer.render(scene, camera);
       } finally {
+        wave1?.dispose();
         warming = false;
         still.remove();
       }
@@ -5253,7 +6049,10 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     function setRendering(active) {
       cancelAnimationFrame(rafId);
       rafId = active ? requestAnimationFrame(tick) : 0;
-      if (active) previousFrame = performance.now();
+      if (active) {
+        previousFrame = performance.now();
+        resetClock = true;
+      }
     }
     if (!warming) setRendering(true);
 
@@ -5348,6 +6147,8 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
       setRendering,
       dispose: function () {
         disposed = true;
+        disposeWave2Prelinks();
+        stagedInkCanvases.clear();
         setRendering(false);
         sizeObserver.disconnect();
         activeTween?.kill();
@@ -5363,6 +6164,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
           mat.dispose();
         }
         textures.add(leftPaperSheetTex);
+        if (whitePixelTex) textures.add(whitePixelTex);
         if (coverInk.value) textures.add(coverInk.value);
         if (turnInkFront.value) textures.add(turnInkFront.value);
         if (turnInkBack.value) textures.add(turnInkBack.value);
@@ -5389,15 +6191,15 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     fixture.name = "archive-lamp";
     scene.add(fixture);
 
-    const darkMetal = new T.MeshStandardMaterial({
+    const darkMetal = useExteriorShadow(T, new T.MeshStandardMaterial({
       color:0x4a3a2c, metalness:.58, roughness:.42, envMapIntensity:.55, emissive:0x6a4528
-    });
-    const copper = new T.MeshStandardMaterial({
+    }));
+    const copper = useExteriorShadow(T, new T.MeshStandardMaterial({
       color:0xb1784d, metalness:.72, roughness:.32, envMapIntensity:.68, emissive:0x8e5027
-    });
-    const reflector = new T.MeshStandardMaterial({
+    }));
+    const reflector = useExteriorShadow(T, new T.MeshStandardMaterial({
       color:0xe9b479, metalness:.54, roughness:.24, envMapIntensity:.82, emissive:0xd48532, emissiveIntensity:.24
-    });
+    }));
     const lens = new T.MeshBasicMaterial({color:0xffcf8e,toneMapped:false});
     const forward = new T.Vector3(0,-1,0);
     const direction = light.target.position.clone().sub(light.position).normalize();
@@ -5410,6 +6212,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     const addHeadPart = (width, depth, thickness, radius, bevel, y, material) => {
       const part = new T.Mesh(createRoundedRectGeo(T,width,depth,thickness,radius,bevel),material);
       part.position.y = y;
+      if (material.isMeshStandardMaterial) part.receiveShadow = true;
       head.add(part);
       return part;
     };
@@ -5426,16 +6229,18 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     addHeadPart(.442,.263,.012,.043,.003,.004,lens);
 
     const mount = new T.Vector3(-4.59, deskY, -2.17);
-    const standMetal = new T.MeshStandardMaterial({
+    const standMetal = useExteriorShadow(T, new T.MeshStandardMaterial({
       color:0x45392e,metalness:.54,roughness:.58,envMapIntensity:.50,
       emissive:0x4c3323,emissiveIntensity:.085
-    });
+    }));
     const foot = new T.Mesh(createRoundedRectGeo(T,.56,.37,.058,.081,.011),standMetal);
     foot.name = "archive-lamp-foot";
+    foot.receiveShadow = true;
     foot.position.copy(mount);
     foot.position.y += .029;
     fixture.add(foot);
     const shoe = new T.Mesh(createRoundedRectGeo(T,.213,.16,.119,.046,.012),standMetal);
+    shoe.receiveShadow = true;
     shoe.position.copy(mount);
     shoe.position.y += .109;
     fixture.add(shoe);
@@ -5454,6 +6259,7 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     const linkDirection = new T.Vector3();
     const addLink = width => {
       const bar = new T.Mesh(createRoundedRectGeo(T,width,width*.75,1,width*.26,.009),darkMetal);
+      bar.receiveShadow = true;
       fixture.add(bar);
       return bar;
     };
@@ -5470,9 +6276,11 @@ ${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
     pivot.position.copy(elbow);
     pivot.rotation.x = Math.PI / 2;
     const pin = new T.Mesh(new T.CylinderGeometry(.065,.065,.088,56),darkMetal);
+    pin.receiveShadow = true;
     pivot.add(pin);
     for (const side of [-1,1]) {
       const cap = new T.Mesh(new T.CylinderGeometry(.059,.065,.012,56),copper);
+      cap.receiveShadow = true;
       cap.position.y = .045 * side;
       cap.rotation.x = side === 1 ? 0 : Math.PI;
       pivot.add(cap);

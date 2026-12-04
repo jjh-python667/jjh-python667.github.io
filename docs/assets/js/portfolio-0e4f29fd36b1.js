@@ -1741,6 +1741,7 @@ if (!("CSSViewTransitionRule" in window)) {
   let coverSheetVisible = false;
   let pageOverlayVisible = false;
   let turnSheetVisible = false;
+  let lastClipPath = "";
   let lastInteraction = performance.now();
   const inkStyle = new WeakMap();
 
@@ -1963,14 +1964,21 @@ if (!("CSSViewTransitionRule" in window)) {
     const { leafSilhouette, windowSilhouette } = payload;
     const occluded = Boolean(leafSilhouette || windowSilhouette);
     pageInk.toggleAttribute("data-leaf-occludes", occluded);
+    let clip = "";
     if (occluded) {
-      const width = String(payload.width), height = String(payload.height);
-      for (const node of [depthMask, maskBackground]) {
-        if (node.getAttribute("width") !== width) node.setAttribute("width", width);
-        if (node.getAttribute("height") !== height) node.setAttribute("height", height);
+      let cutout = "";
+      if (leafSilhouette) {
+        const pts = leafSilhouette.split(" ");
+        if (pts.length >= 3) cutout += "M" + pts.join("L") + "Z";
       }
-      if (maskLeaf.getAttribute("points") !== (leafSilhouette || "")) maskLeaf.setAttribute("points", leafSilhouette || "");
-      if (maskWindow.getAttribute("d") !== (windowSilhouette || "")) maskWindow.setAttribute("d", windowSilhouette || "");
+      if (windowSilhouette) cutout += windowSilhouette;
+      if (cutout) {
+        clip = `path(evenodd, "M0,0 H${payload.width} V${payload.height} H0 Z ${cutout}")`;
+      }
+    }
+    if (lastClipPath !== clip) {
+      lastClipPath = clip;
+      pageInk.style.clipPath = clip;
     }
     const backVisible = renderTurnBands(turnSheet, payload.turnBack ?? payload.coverInner, "left");
     const frontVisible = renderTurnBands(turnPlate, payload.turnFront, "right");
@@ -2262,10 +2270,10 @@ if (!("CSSViewTransitionRule" in window)) {
     if (!warmed) engine.prepareIntroClosed();
 
     const rig = {
-      active: true, spotMultiplier: warmed ? .72 : 0, spotOffsetX: 0, spotOffsetZ: 0,
+      active: true, spotMultiplier: warmed ? .96 : 0, spotOffsetX: 0, spotOffsetZ: 0,
       spotPosOffsetX: 0, spotPosOffsetZ: 0, slicePower: 0, beamBoost: 0,
       sliceX: -2.9, sliceY: 1.28, sliceZ: 1.28,
-      bookYaw: 0, bookLift: 0, exposure: warmed ? .85 : .02, ambientScale: warmed ? .7 : 0
+      bookYaw: 0, bookLift: 0, exposure: warmed ? 1.03 : .02, ambientScale: warmed ? .96 : 0
     };
     const pose = engine.getRestPose();
     const book = { cover: 0 };

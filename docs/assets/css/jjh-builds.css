@@ -940,8 +940,8 @@ html.archive-active { overflow: hidden; }
   inset: 0;
   z-index: 2;
   pointer-events: none;
+  will-change: clip-path;
 }
-.archive-page-ink[data-leaf-occludes] { mask: url("#archive-leaf-mask"); }
 .archive-cover-sheet,
 .archive-page-sheet,
 .archive-plate-sheet {
@@ -1234,6 +1234,7 @@ html.archive-active { overflow: hidden; }
   position: absolute;
   inset: 0;
   z-index: 5;
+  contain: layout style;
 }
 .archive-deep-scene canvas {
   position: absolute;
