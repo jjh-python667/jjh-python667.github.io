@@ -14,11 +14,17 @@
           (!location.hash || location.hash === "#main") &&
           localStorage.getItem("jjh-motion") !== "off") {
         const probe = document.createElement("canvas");
-        const gl = probe.getContext("webgl2") || probe.getContext("webgl");
+        const options = { antialias: true, stencil: true, powerPreference: "high-performance" };
+        const gl = probe.getContext("webgl2", options) || probe.getContext("webgl", options);
         if (gl) {
-          document.documentElement.dataset.archiveLoading = "true";
-          gl.getExtension("WEBGL_lose_context")?.loseContext();
-          setTimeout(() => { delete document.documentElement.dataset.archiveLoading; }, 7500);
+          const root = document.documentElement;
+          root.archiveContext = gl;
+          root.dataset.archiveLoading = "true";
+          setTimeout(() => {
+            root.archiveContext?.getExtension("WEBGL_lose_context")?.loseContext();
+            delete root.archiveContext;
+            delete root.dataset.archiveLoading;
+          }, 7500);
         }
       }
     } catch {}
@@ -39,7 +45,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-61db6eb44a3e.css">
+  <link rel="stylesheet" href="/assets/css/site-67ddc4370ccd.css">
 
 
 
@@ -424,7 +430,7 @@
   </section>
 </dialog>
 <script src="/assets/js/vendor-gsap-9d9e0d0b8a88.js" defer></script>
-<script src="/assets/js/portfolio-f9db431f4438.js" defer></script>
+<script src="/assets/js/portfolio-654bc82174f3.js" defer></script>
 
 
 

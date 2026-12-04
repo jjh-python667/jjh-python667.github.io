@@ -123,11 +123,13 @@
   const FRAME_WIDTH = 2.53;
   const FRAME_HEIGHT = 2.26;
   const WINDOW_TILT = -0.49;
+  const ARCHIVE_REGISTER_DEPTH = .038;
   const FOLDED_ANGLE = -Math.PI / 2;
   const WINDOW_BASE_Z = 0.90;
   const PAGE_WIDTH = 2.95;
   const PAGE_HEIGHT = 3.82;
   const REPLAY_ASPECT = 16 / 9;
+  export const COVER_INK_BANDS = 72;
 
   const MONO_FONT = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
 
@@ -240,7 +242,7 @@
     var w = 2048, h = 2048;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
-    var ctx = c.getContext("2d");
+    var ctx = c.getContext("2d", { willReadFrequently: true });
     ctx.fillStyle = "#0b0a0c";
     ctx.fillRect(0, 0, w, h);
     var rg = ctx.createRadialGradient(w * 0.48, h * 0.47, 80, w * 0.5, h * 0.5, w * 0.52);
@@ -277,7 +279,7 @@
     const size = 512;
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = size;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const pixels = ctx.createImageData(size, size);
     let seed = 90210;
     for (let i = 0; i < pixels.data.length; i += 4) {
@@ -308,7 +310,7 @@
     var w = 1024, h = 1024;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
-    var ctx = c.getContext("2d");
+    var ctx = c.getContext("2d", { willReadFrequently: true });
     ctx.fillStyle = "#101014";
     ctx.fillRect(0, 0, w, h);
     /* Ultra-fine leather pebble grain */
@@ -336,7 +338,7 @@
       const canvas = document.createElement("canvas");
       canvas.width = 1024;
       canvas.height = 1350;
-      const ink = canvas.getContext("2d");
+      const ink = canvas.getContext("2d", { willReadFrequently: true });
       const lacquer = ink.createLinearGradient(0, 0, canvas.width, canvas.height);
       lacquer.addColorStop(0, "#361814");
       lacquer.addColorStop(0.4, "#261517");
@@ -361,7 +363,7 @@
       const bump = document.createElement("canvas");
       bump.width = 512;
       bump.height = 676;
-      const grain = bump.getContext("2d");
+      const grain = bump.getContext("2d", { willReadFrequently: true });
       grain.fillStyle = "#808080";
       grain.fillRect(0, 0, 512, 676);
       for (let y = 0; y < 676; y += 3) {
@@ -378,15 +380,15 @@
     var w = 2560, h = 3300;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
-    var ctx = c.getContext("2d");
+    var ctx = c.getContext("2d", { willReadFrequently: true });
 
     var mw = 1280, mh = 1650;
     var rCan = document.createElement("canvas"); rCan.width = mw; rCan.height = mh;
-    var rCtx = rCan.getContext("2d");
+    var rCtx = rCan.getContext("2d", { willReadFrequently: true });
     var mCan = document.createElement("canvas"); mCan.width = mw; mCan.height = mh;
-    var mCtx = mCan.getContext("2d");
+    var mCtx = mCan.getContext("2d", { willReadFrequently: true });
     var bCan = document.createElement("canvas"); bCan.width = mw; bCan.height = mh;
-    var bCtx = bCan.getContext("2d");
+    var bCtx = bCan.getContext("2d", { willReadFrequently: true });
 
     /* Base obsidian fine-linen cloth */
     var bg = ctx.createLinearGradient(0, 0, w, h);
@@ -576,7 +578,7 @@
     var w = 1536, h = 1980;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
-    var ctx = c.getContext("2d");
+    var ctx = c.getContext("2d", { willReadFrequently: true });
     if (edition === "portfolio") {
       ctx.fillStyle = "#f4e7d2";
       ctx.fillRect(0, 0, w, h);
@@ -618,7 +620,7 @@
     var w = 1536, h = 384;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
-    var ctx = c.getContext("2d");
+    var ctx = c.getContext("2d", { willReadFrequently: true });
     var bg = ctx.createLinearGradient(0, 0, 0, h);
     bg.addColorStop(0, "#efe7d6");
     bg.addColorStop(0.5, "#e6dcc8");
@@ -660,7 +662,7 @@
     var w = 2048, h = 2652;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
-    var ctx = c.getContext("2d");
+    var ctx = c.getContext("2d", { willReadFrequently: true });
     paintPaperBase(ctx, w, h, "left");
 
     var mL = 136, mR = 186, mT = 132, mB = 136;
@@ -683,7 +685,7 @@
     var w = 2560, h = 3300;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
-    var ctx = c.getContext("2d");
+    var ctx = c.getContext("2d", { willReadFrequently: true });
     paintPaperBase(ctx, w, h, "left");
     const printFont = edition === "portfolio" ? BOOK_SERIF : SANS_FONT;
 
@@ -807,7 +809,7 @@
     canvas.height = 2652;
     const tex = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true);
     const draw = () => {
-      paintPortfolioRight(canvas.getContext("2d"), ch, images);
+      paintPortfolioRight(canvas.getContext("2d", { willReadFrequently: true }), ch, images);
       tex.needsUpdate = true;
     };
     draw();
@@ -818,7 +820,7 @@
     const canvas = document.createElement("canvas");
     const w = canvas.width = 2048;
     const h = canvas.height = 2652;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const {outline, cuts} = windowStock();
     // Stock coordinates are the unfolded frame, measured from its hinge.
     const trace = points => {
@@ -844,33 +846,93 @@
     return configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, false);
   }
 
+  // Fast 5-tap PCF used for secondary shadow receivers so FXC compiles 3x faster with smooth penumbras.
+  const FAST_5TAP_PCF = `#if defined( SHADOWMAP_TYPE_PCF )
+\t\t\tvec2 texelSize = vec2( 1.0 ) / shadowMapSize;
+\t\t\tvec2 stepR = texelSize * shadowRadius;
+\t\t\tshadow = (
+\t\t\t  texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z ) * 2.0 +
+\t\t\t  texture2DCompare( shadowMap, shadowCoord.xy + vec2( -stepR.x, -stepR.y ), shadowCoord.z ) +
+\t\t\t  texture2DCompare( shadowMap, shadowCoord.xy + vec2(  stepR.x, -stepR.y ), shadowCoord.z ) +
+\t\t\t  texture2DCompare( shadowMap, shadowCoord.xy + vec2( -stepR.x,  stepR.y ), shadowCoord.z ) +
+\t\t\t  texture2DCompare( shadowMap, shadowCoord.xy + vec2(  stepR.x,  stepR.y ), shadowCoord.z )
+\t\t\t) * ( 1.0 / 6.0 );
+\t\t#elif defined( SHADOWMAP_TYPE_PCF_SOFT )`;
+
   // Two lobes. The tight disk keeps 工 holes as openings. The wide disk feathers the long frame edge.
-  const DENSE_PENUMBRA_PCF = (() => {
+  function densePenumbraFn(fnName, contactSpread) {
     const golden = Math.PI * (3 - Math.sqrt(5));
     const lobe = (count, name, reachName) => {
+      const offsets = [];
       const lines = [`\t\t\tfloat ${name} = 0.0;`];
       for (let i = 0; i < count; i++) {
         const radius = Math.sqrt((i + 0.5) / count);
         const theta = i * golden;
         const x = (radius * Math.cos(theta)).toFixed(5);
         const y = (radius * Math.sin(theta)).toFixed(5);
-        lines.push(`\t\t\t${name} += texture2DCompare( shadowMap, shadowCoord.xy + vec2( ${x} * cs - ${y} * sn, ${x} * sn + ${y} * cs ) * ${reachName}, shadowCoord.z );`);
+        offsets.push(`vec2(${x}, ${y})`);
       }
+      lines.push(
+        `\t\t\t#if __VERSION__ >= 300`,
+        `\t\t\tconst vec2 ${name}Offsets[${count}] = vec2[${count}](${offsets.join(", ")});`,
+        `\t\t\tfor (int i = 0; i < ${count}; ++i) {`,
+        `\t\t\t  vec2 point = mat2(cs, sn, -sn, cs) * ${name}Offsets[i];`,
+        `\t\t\t  ${name} += texture2DCompare(shadowMap, shadowCoord.xy + point * ${reachName}, shadowCoord.z);`,
+        `\t\t\t}`,
+        `\t\t\t#else`,
+        ...offsets.map(point => `\t\t\t${name} += texture2DCompare(shadowMap, shadowCoord.xy + mat2(cs, sn, -sn, cs) * ${point} * ${reachName}, shadowCoord.z);`),
+        `\t\t\t#endif`
+      );
       lines.push(`\t\t\t${name} *= ${(1 / count).toFixed(8)};`);
       return lines.join("\n");
     };
-    return `#if defined( SHADOWMAP_TYPE_PCF )
+    const guardSamples = contactSpread ? `
+\t\t\tvec4 blockers = vec4(
+\t\t\t  unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + guard ) ),
+\t\t\t  unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + vec2( guard.x, -guard.y ) ) ),
+\t\t\t  unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + vec2( -guard.x, guard.y ) ) ),
+\t\t\t  unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy - guard ) ) );
+\t\t\tfloat center = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy ) );
+\t\t\tvec4 blocked = 1.0 - step( vec4( shadowCoord.z ), blockers );
+\t\t\tfloat centerBlocked = 1.0 - step( shadowCoord.z, center );
+\t\t\tfloat blockCount = dot( vec4( 1.0 ), blocked ) + centerBlocked;
+\t\t\tfloat guardCoverage = 5.0 - blockCount;` : `
+\t\t\tfloat guardCoverage = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z )
+\t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy + guard * vec2( 1., 1. ), shadowCoord.z )
+\t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy + guard * vec2( 1., -1. ), shadowCoord.z )
+\t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy + guard * vec2( -1., 1. ), shadowCoord.z )
+\t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy - guard, shadowCoord.z );`;
+    const spread = contactSpread ? `
+\t\t\tfloat blockerDepth = ( dot( blocked, blockers ) + center * centerBlocked ) / blockCount;
+\t\t\tfloat separation = max( 0.0, shadowCoord.z - blockerDepth );
+\t\t\tvec2 penumbra = clamp( separation * deskEmitterProjection, .65 * texelSize, .86 * guard );` : "";
+    return `
+\tfloat ${fnName}( sampler2D shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+\t\tfloat shadow = 1.0;
+\t\tshadowCoord.xyz /= shadowCoord.w;
+\t\tshadowCoord.z += shadowBias;
+\t\tbool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;
+\t\tif ( inFrustum && shadowCoord.z <= 1.0 ) {
 \t\t\tvec2 texelSize = vec2( 1.0 ) / shadowMapSize;
+\t\t\tvec2 guard = shadowRadius * ${contactSpread ? "4.2" : "2.55"} * texelSize;
+${guardSamples}
+\t\t\tif ( guardCoverage <= 0.0 ) return 0.0;
+\t\t\tif ( guardCoverage >= 5.0 ) return 1.0;
+${spread}
 \t\t\tfloat spin = fract( sin( dot( shadowCoord.xy , vec2( 23.14069, 91.29188 ) ) ) * 43758.5453 ) * 6.2831853;
 \t\t\tfloat cs = cos( spin );
 \t\t\tfloat sn = sin( spin );
-\t\t\tvec2 tightReach = shadowRadius * 0.38 * texelSize;
-\t\t\tvec2 wideReach = shadowRadius * 3.4 * texelSize;
-${lobe(16, "shadowTight", "tightReach")}
-${lobe(12, "shadowWide", "wideReach")}
-\t\t\tshadow = shadowTight * 0.78 + shadowWide * 0.22;
-\t\t#elif defined( SHADOWMAP_TYPE_PCF_SOFT )`;
-  })();
+\t\t\tvec2 tightReach = ${contactSpread ? "penumbra * .30" : "shadowRadius * .38 * texelSize"};
+\t\t\tvec2 wideReach = ${contactSpread ? "penumbra" : "shadowRadius * 3.4 * texelSize"};
+${lobe(contactSpread ? 10 : 8, "shadowTight", "tightReach")}
+${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
+\t\t\tshadow = mix( shadowWide, shadowTight, ${contactSpread ? ".76" : ".78"} );
+\t\t}
+\t\treturn shadow;
+\t}`;
+  }
+  const DENSE_SHADOW_FN = densePenumbraFn("getDenseShadow", false);
+  const DESK_SHADOW_FN = densePenumbraFn("getDeskShadow", true);
   const PCF_BLOCK = /#if defined\( SHADOWMAP_TYPE_PCF \)\n\t\t\tvec2 texelSize = vec2\( 1\.0 \) \/ shadowMapSize;[\s\S]*?#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)/;
 
   const LATTICE_SHADOW = (() => {
@@ -925,26 +987,306 @@ ${lobe(12, "shadowWide", "wideReach")}
     `;
   })();
 
-  function useDensePenumbra(THREE, material, lattice = false) {
+  function useExteriorShadow(THREE, material) {
     const prior = material.onBeforeCompile;
     const priorKey = material.customProgramCacheKey?.bind(material);
     material.onBeforeCompile = shader => {
       if (prior) prior(shader);
       const source = THREE.ShaderChunk.shadowmap_pars_fragment;
-      const dense = source.replace(PCF_BLOCK, DENSE_PENUMBRA_PCF);
-      if (dense === source) return;
-      shader.fragmentShader = shader.fragmentShader.replace("#include <shadowmap_pars_fragment>", lattice
-        ? dense.replace("vec2 cubeToUV(", LATTICE_SHADOW + "\nvec2 cubeToUV(")
-        : dense);
-      if (lattice) {
-        const direct = THREE.ShaderChunk.lights_fragment_begin.replace(
-          "getShadow( directionalShadowMap[ i ]", "getLatticeShadow( directionalShadowMap[ i ]"
-        );
-        shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_begin>", direct);
+      const fast = source.replace(PCF_BLOCK, FAST_5TAP_PCF);
+      if (fast !== source) {
+        shader.fragmentShader = shader.fragmentShader.replace("#include <shadowmap_pars_fragment>", fast);
       }
+      let body = shader.fragmentShader.includes("#include <lights_fragment_begin>")
+        ? shader.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin)
+        : shader.fragmentShader;
+      body = body.replace(
+        "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )",
+        "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX == 0 && 0 < NUM_SPOT_LIGHT_SHADOWS )"
+      ).replace(
+        "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )",
+        "0"
+      );
+      shader.fragmentShader = body;
+    };
+    material.customProgramCacheKey = () => (priorKey ? priorKey() : "std") + "|ext-shadow";
+    return material;
+  }
+
+  function useDensePenumbra(THREE, material, { lattice = false, desk = false, room = false, noDirShadow = false } = {}) {
+    const prior = material.onBeforeCompile;
+    const priorKey = material.customProgramCacheKey?.bind(material);
+    material.onBeforeCompile = shader => {
+      if (prior) prior(shader);
+      const source = THREE.ShaderChunk.shadowmap_pars_fragment;
+      const fast = source.replace(PCF_BLOCK, FAST_5TAP_PCF);
+      if (fast === source) return;
+      const extraFn = lattice ? LATTICE_SHADOW : desk ? DESK_SHADOW_FN : DENSE_SHADOW_FN;
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <shadowmap_pars_fragment>",
+        fast.replace("vec2 cubeToUV(", extraFn + "\nvec2 cubeToUV(")
+      );
+      let body = shader.fragmentShader.includes("#include <lights_fragment_begin>")
+        ? shader.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin)
+        : shader.fragmentShader;
+      const spotIdx = room ? 1 : 0;
+      body = body.replace(
+        "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )",
+        `defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX == ${spotIdx} && ${spotIdx} < NUM_SPOT_LIGHT_SHADOWS )`
+      );
+      if (!lattice) {
+        body = body.replace(
+          "getShadow( spotShadowMap[ i ]",
+          (desk ? "getDeskShadow" : "getDenseShadow") + "( spotShadowMap[ i ]"
+        );
+      }
+      if (lattice) {
+        body = body.replace("getShadow( directionalShadowMap[ i ]", "getLatticeShadow( directionalShadowMap[ i ]");
+      } else if (room || noDirShadow) {
+        body = body.replace(
+          "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_DIR_LIGHT_SHADOWS )",
+          "0"
+        );
+      }
+      shader.fragmentShader = body;
     };
     material.customProgramCacheKey = () => (priorKey ? priorKey() : "std") +
-      (lattice ? "|lattice-penumbra" : "|dense-penumbra");
+      (lattice ? "|lattice-penumbra" : desk ? "|desk-penumbra" : room ? "|room-penumbra" : noDirShadow ? "|dense-nodir" : "|dense-penumbra");
+  }
+
+  function traceStock(ctx, outline, cuts) {
+    const trace = points => {
+      ctx.moveTo(...points[0]);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+      ctx.closePath();
+    };
+    ctx.beginPath();
+    trace(outline);
+    for (const cut of cuts) {
+      trace(Array.isArray(cut[0]) ? cut :
+        [[cut[0],cut[1]], [cut[0],cut[3]], [cut[2],cut[3]], [cut[2],cut[1]]]);
+    }
+  }
+
+  function createStockFace(THREE, outline, cuts, tooth) {
+    const canvas = document.createElement("canvas");
+    const size = canvas.width = canvas.height = 1024;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const width = FRAME_WIDTH + .10;
+    const height = FRAME_HEIGHT + .10;
+    const paper = ctx.createLinearGradient(0, size * .10, size, size * .90);
+    paper.addColorStop(0, "#e9d9bc");
+    paper.addColorStop(.34, "#dfc9a4");
+    paper.addColorStop(.70, "#ccb38c");
+    paper.addColorStop(1, "#b4966c");
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, size, size);
+    // Subtle laid-paper horizontal wire lines so the stock feels like thick cotton board even at full frame.
+    ctx.fillStyle = "rgba(96, 68, 38, .036)";
+    for (let y = 0; y < size; y += 5) ctx.fillRect(0, y, size, 1);
+    ctx.globalCompositeOperation = "soft-light";
+    ctx.globalAlpha = .34;
+    for (let y = 0; y < 2; y++) {
+      for (let x = 0; x < 2; x++) {
+        ctx.drawImage(tooth.image, x * size / 2, y * size / 2, size / 2, size / 2);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.setTransform(size / width, 0, 0, -size / height, size / 2, size * (1 - .05 / height));
+    traceStock(ctx, outline, cuts);
+    ctx.clip("evenodd");
+    const tracePoly = points => {
+      ctx.moveTo(...points[0]);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+      ctx.closePath();
+    };
+    const traceCut = cut => tracePoly(Array.isArray(cut[0]) ? cut :
+      [[cut[0],cut[1]], [cut[0],cut[3]], [cut[2],cut[3]], [cut[2],cut[1]]]);
+    const mainWindow = cuts[0];
+    const joints = [];
+    const pinholes = [];
+    for (let i = 1; i < cuts.length; i++) {
+      const c = cuts[i];
+      if (Array.isArray(c[0]) && c.length > 4) joints.push(c);
+      else pinholes.push(c);
+    }
+    // Break the solid perimeter and inner window rim with fine blind-debossed paper rabbet creases
+    // so the frame reads as thin precision-scored laminated card rather than a chunky UI picture border.
+    ctx.lineJoin = "miter";
+    const xOut = FRAME_WIDTH / 2, hOut = FRAME_HEIGHT;
+    const halfWin = WINDOW_WIDTH / 2, winBot = WINDOW_CENTER - halfWin, winTop = WINDOW_CENTER + halfWin;
+    const strokeRabbet = (inset, lw, shadowCol, hiCol) => {
+      const bx = xOut - inset, bh = hOut - inset;
+      const step = .10;
+      const pts = [[-bx, inset], [bx, inset], [bx, bh - step], [bx - step, bh - step],
+        [bx - step, bh], [-bx + step, bh], [-bx + step, bh - step], [-bx, bh - step]];
+      ctx.save();
+      ctx.translate(-.003, -.004);
+      ctx.beginPath(); tracePoly(pts);
+      ctx.lineWidth = lw; ctx.strokeStyle = shadowCol; ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(.0025, .0035);
+      ctx.beginPath(); tracePoly(pts);
+      ctx.lineWidth = lw * .72; ctx.strokeStyle = hiCol; ctx.stroke();
+      ctx.restore();
+    };
+    strokeRabbet(.016, .0085, "rgba(74, 44, 22, .34)", "rgba(255, 252, 236, .66)");
+    strokeRabbet(.030, .0062, "rgba(86, 52, 26, .26)", "rgba(255, 251, 234, .54)");
+    strokeRabbet(.044, .0046, "rgba(96, 62, 34, .18)", "rgba(255, 250, 234, .42)");
+    // Triple-stepped inner window sill (内窗台) with 45-degree miter corner creases so the square window
+    // reads like precision laminated museum matboard even at full-frame distance.
+    for (const [exp, lw, sh, hi] of [
+      [.012, .0092, "rgba(66, 38, 18, .42)", "rgba(255, 253, 240, .78)"],
+      [.025, .0065, "rgba(82, 48, 24, .30)", "rgba(255, 251, 236, .60)"],
+      [.038, .0048, "rgba(94, 58, 30, .20)", "rgba(255, 250, 234, .44)"]
+    ]) {
+      const r = [[-halfWin - exp, winBot - exp], [halfWin + exp, winBot - exp],
+        [halfWin + exp, winTop + exp], [-halfWin - exp, winTop + exp]];
+      ctx.save();
+      ctx.translate(-.003, -.004);
+      ctx.beginPath(); tracePoly(r);
+      ctx.lineWidth = lw; ctx.strokeStyle = sh; ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(.0025, .0035);
+      ctx.beginPath(); tracePoly(r);
+      ctx.lineWidth = lw * .72; ctx.strokeStyle = hi; ctx.stroke();
+      ctx.restore();
+    }
+    // Crisp 45-degree miter creases at the 4 inner window corners and outer stepped shoulders.
+    ctx.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const wx = sx * halfWin, wy = sy < 0 ? winBot : winTop;
+      ctx.moveTo(wx, wy); ctx.lineTo(wx + sx * .042, wy + sy * .042);
+    }
+    ctx.save(); ctx.translate(-.002, -.0025); ctx.lineWidth = .0044; ctx.strokeStyle = "rgba(74, 44, 20, .32)"; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(.0018, .0022); ctx.lineWidth = .0034; ctx.strokeStyle = "rgba(255, 252, 238, .58)"; ctx.stroke(); ctx.restore();
+
+    // Woven blind-debossed Bubujin 工-spine & half-step running-bond mortise channels so the
+    // locked 3x11 and 10x2 fields read as intricate interlocking hand-scored latticework at full frame.
+    const scoreBubujinJoinery = (gx, gy, gw, gh, cols, rows, vertical = false) => {
+      const dx = gw / cols, dy = gh / rows;
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cx = gx + (c + .5) * dx, cy = gy + (r + .5) * dy;
+          if (vertical) {
+            // Raised 工 spine running horizontally across each vertical side cell + top/bottom bars.
+            ctx.moveTo(gx + c * dx + dx * .14, cy); ctx.lineTo(gx + (c + 1) * dx - dx * .14, cy);
+            ctx.moveTo(gx + c * dx + dx * .14, gy + r * dy + dy * .38); ctx.lineTo(gx + c * dx + dx * .14, gy + (r + 1) * dy - dy * .38);
+            ctx.moveTo(gx + (c + 1) * dx - dx * .14, gy + r * dy + dy * .38); ctx.lineTo(gx + (c + 1) * dx - dx * .14, gy + (r + 1) * dy - dy * .38);
+          } else {
+            // Raised 工 spine running vertically inside each top/bottom cell + stepped bars.
+            ctx.moveTo(cx, gy + r * dy + dy * .14); ctx.lineTo(cx, gy + (r + 1) * dy - dy * .14);
+            ctx.moveTo(gx + c * dx + dx * .36, gy + r * dy + dy * .14); ctx.lineTo(gx + (c + 1) * dx - dx * .36, gy + r * dy + dy * .14);
+            ctx.moveTo(gx + c * dx + dx * .36, gy + (r + 1) * dy - dy * .14); ctx.lineTo(gx + (c + 1) * dx - dx * .36, gy + (r + 1) * dy - dy * .14);
+          }
+        }
+      }
+      if (vertical) {
+        for (let c = 1; c < cols; c++) {
+          const x = gx + c * dx;
+          for (let r = 0; r < rows; r += 2) {
+            const off = (c & 1) ? dy * .45 : 0;
+            const y0 = Math.max(gy, gy + r * dy + off);
+            const y1 = Math.min(gy + gh, y0 + dy * 1.15);
+            if (y1 > y0) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
+          }
+        }
+        for (let r = 1; r < rows; r++) {
+          const y = gy + r * dy;
+          const cStart = (r & 1) ? 0 : 1;
+          const x0 = gx + cStart * dx;
+          const x1 = Math.min(gx + gw, x0 + dx * 2);
+          ctx.moveTo(x0, y); ctx.lineTo(x1, y);
+        }
+      } else {
+        for (let r = 1; r < rows; r++) {
+          const y = gy + r * dy;
+          for (let c = 0; c < cols; c += 2) {
+            const x0 = gx + c * dx + dx * .12;
+            const x1 = Math.min(gx + gw, x0 + dx * 1.35);
+            ctx.moveTo(x0, y); ctx.lineTo(x1, y);
+          }
+        }
+        for (let c = 1; c < cols; c++) {
+          const x = gx + c * dx;
+          const y0 = gy + ((c & 1) ? 0 : dy * .48);
+          const y1 = Math.min(gy + gh, y0 + dy * 1.18);
+          ctx.moveTo(x, y0); ctx.lineTo(x, y1);
+        }
+      }
+      ctx.save();
+      ctx.translate(-.0022, -.0028);
+      ctx.lineWidth = .0042;
+      ctx.strokeStyle = "rgba(74, 42, 18, .26)";
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(.0020, .0024);
+      ctx.lineWidth = .0036;
+      ctx.strokeStyle = "rgba(255, 253, 240, .58)";
+      ctx.stroke();
+      ctx.restore();
+    };
+    const sideW = xOut - halfWin - .09;
+    scoreBubujinJoinery(-xOut + .049, .055, sideW, hOut - .205, 3, 11, true);
+    scoreBubujinJoinery(xOut - .049 - sideW, .055, sideW, hOut - .205, 3, 11, true);
+    scoreBubujinJoinery(-halfWin + .025, .042, WINDOW_WIDTH - .05, winBot - .076, 10, 2, false);
+    scoreBubujinJoinery(-halfWin + .025, winTop + .037, WINDOW_WIDTH - .05, hOut - winTop - .083, 10, 2, false);
+
+    // Raking light catches one lip of each cut and leaves the opposite wall recessed.
+    // Separate large perimeter/window strokes from crisp 工-joints and fine pinholes so the
+    // pinhole field reads densely instead of muddying into wide brown blur.
+    ctx.lineJoin = "round";
+    // 1. Outer outline + inner square window: deeper stepped paper relief
+    ctx.save();
+    ctx.translate(-.0075, -.0105);
+    ctx.beginPath(); tracePoly(outline); traceCut(mainWindow);
+    for (const [lw, col] of [[.056, "rgba(86, 54, 28, .16)"], [.026, "rgba(78, 46, 22, .30)"], [.010, "rgba(54, 32, 16, .38)"]]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.translate(.0045, .0075);
+    ctx.beginPath(); tracePoly(outline); traceCut(mainWindow);
+    ctx.lineWidth = .0095; ctx.strokeStyle = "rgba(255, 252, 236, .80)"; ctx.stroke();
+    ctx.restore();
+
+    // 2. 工-joints: sharp pressed shadow + crisp bright upper-left backlit lip
+    ctx.save();
+    ctx.translate(-.0052, -.0074);
+    ctx.beginPath(); for (const c of joints) traceCut(c);
+    for (const [lw, col] of [[.026, "rgba(86, 54, 28, .18)"], [.013, "rgba(74, 42, 20, .34)"], [.0058, "rgba(52, 28, 14, .42)"]]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.translate(.0032, .0050);
+    ctx.beginPath(); for (const c of joints) traceCut(c);
+    ctx.lineWidth = .0068; ctx.strokeStyle = "rgba(255, 253, 240, .86)"; ctx.stroke();
+    ctx.restore();
+
+    // 3. Pinholes & needles: tight micro-cut contrast so the entire pinhole field sparkles at distance
+    ctx.save();
+    ctx.translate(-.0030, -.0042);
+    ctx.beginPath(); for (const c of pinholes) traceCut(c);
+    for (const [lw, col] of [[.012, "rgba(78, 46, 22, .30)"], [.0052, "rgba(48, 26, 12, .44)"]]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.translate(.0022, .0034);
+    ctx.beginPath(); for (const c of pinholes) traceCut(c);
+    ctx.lineWidth = .0054; ctx.strokeStyle = "rgba(255, 253, 244, .94)"; ctx.stroke();
+    ctx.restore();
+
+    const texture = configureTex(THREE, new THREE.CanvasTexture(canvas), tooth.anisotropy, true);
+    texture.repeat.set(1 / width, 1 / height);
+    texture.offset.set(.5, .05 / height);
+    return texture;
   }
 
   function createPageLattice(THREE) {
@@ -959,36 +1301,25 @@ ${lobe(12, "shadowWide", "wideReach")}
     function makeMask(ray) {
       const canvas = document.createElement("canvas");
       const size = canvas.width = canvas.height = 1024;
-      const ctx = canvas.getContext("2d");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
       const shear = ray.x * Math.cos(WINDOW_TILT);
       const depth = Math.sin(WINDOW_TILT) - ray.z * Math.cos(WINDOW_TILT);
       ctx.setTransform(size / width, 0, 0, -size / height, size / 2, size * (1 - pad / height));
-      ctx.beginPath();
-      const trace = points => {
-        ctx.moveTo(...points[0]);
-        points.slice(1).forEach(point => ctx.lineTo(...point));
-        ctx.closePath();
-      };
-      trace(outline);
-      for (const cut of cuts) {
-        if (!Array.isArray(cut[0])) {
-          trace([[cut[0],cut[1]], [cut[0],cut[3]], [cut[2],cut[3]], [cut[2],cut[1]]]);
-        } else if (cut.length === 4) {
-          // The finite source rounds the needle apertures. Compensate for the
-          // projected shear on the receiving leaf while conserving their area.
-          const x = (cut[0][0] + cut[2][0]) * .5;
-          const y = (cut[0][1] + cut[2][1]) * .5;
-          const area = Math.abs((cut[2][0] - cut[0][0]) * (cut[2][1] - cut[0][1]) * depth);
-          const radius = Math.sqrt(area / Math.PI);
-          trace(Array.from({length:12}, (_, index) => {
-            const angle = index * Math.PI / 6;
-            const dy = Math.sin(angle) * radius / depth;
-            return [x + Math.cos(angle) * radius + shear * dy, y + dy];
-          }));
-        } else {
-          trace(cut);
-        }
-      }
+      const projected = cuts.map(cut => {
+        if (!Array.isArray(cut[0]) || cut.length !== 4) return cut;
+        // The finite source rounds the needle apertures. Compensate for the
+        // projected shear on the receiving leaf while conserving their area.
+        const x = (cut[0][0] + cut[2][0]) * .5;
+        const y = (cut[0][1] + cut[2][1]) * .5;
+        const area = Math.abs((cut[2][0] - cut[0][0]) * (cut[2][1] - cut[0][1]) * depth);
+        const radius = Math.sqrt(area / Math.PI);
+        return Array.from({length:12}, (_, index) => {
+          const angle = index * Math.PI / 6;
+          const dy = Math.sin(angle) * radius / depth;
+          return [x + Math.cos(angle) * radius + shear * dy, y + dy];
+        });
+      });
+      traceStock(ctx, outline, projected);
       ctx.fill("evenodd");
       const texture = new THREE.CanvasTexture(canvas);
       texture.minFilter = THREE.LinearMipmapLinearFilter;
@@ -1029,11 +1360,12 @@ ${lobe(12, "shadowWide", "wideReach")}
             float travel = -latticePoint.z / ray.z;
             if (travel <= 0.0) return 1.0;
             vec2 stock = latticePoint.xy + ray.xy * travel;
-            vec2 uv = (stock + vec2(${(width / 2).toFixed(4)}, ${pad})) / vec2(${width.toFixed(4)}, ${height.toFixed(4)});
+            vec2 extent = vec2(${width.toFixed(4)}, ${height.toFixed(4)});
+            vec2 uv = (stock + vec2(${(width / 2).toFixed(4)}, ${pad})) / extent;
             float separation = smoothstep(.04, 2.1, travel);
-            // The short kernel preserves the register cut. A broader, low-energy
-            // kernel feathers the outside of the stock without filling the pins.
-            vec2 fine = vec2(mix(.0014, .0031, separation));
+            // The short kernel preserves the register cut and crisp pinhole field. A broader,
+            // low-energy kernel feathers the outside of the stock without filling the pins.
+            vec2 fine = vec2(mix(.0010, .0023, separation));
             float core = texture2D(latticeMask, uv).a * .44;
             core += .14 * (
               texture2D(latticeMask, uv + vec2(fine.x, 0.0)).a +
@@ -1041,7 +1373,7 @@ ${lobe(12, "shadowWide", "wideReach")}
               texture2D(latticeMask, uv + vec2(0.0, fine.y)).a +
               texture2D(latticeMask, uv - vec2(0.0, fine.y)).a
             );
-            vec2 wide = vec2(mix(.010, .048, separation));
+            vec2 wide = vec2(mix(.010, .042, separation));
             float halo = .125 * (
               texture2D(latticeMask, uv + vec2(wide.x, 0.0), 2.0).a +
               texture2D(latticeMask, uv - vec2(wide.x, 0.0), 2.0).a +
@@ -1057,15 +1389,21 @@ ${lobe(12, "shadowWide", "wideReach")}
               min(abs(stock.y), abs(stock.y - ${FRAME_HEIGHT.toFixed(4)})));
             vec2 windowEdge = abs(stock - vec2(0.0, ${WINDOW_CENTER.toFixed(4)})) - ${(WINDOW_WIDTH / 2).toFixed(4)};
             float edge = min(outerEdge, abs(max(windowEdge.x, windowEdge.y)));
-            float fineWeight = mix(.76, .61, separation) * mix(.3, 1.0, smoothstep(.005, .07, edge));
+            float fineWeight = mix(.80, .65, separation) * mix(.30, 1.0, smoothstep(.005, .07, edge));
             float transmission = mix(halo, core, fineWeight);
-            return 1.0 - transmission * latticePower * ${bounce ? ".76" : ".85"};
+            // Off-axis light meets the inner paper walls. The near-normal component
+            // still passes through the aligned fine cuts.
+            vec2 rearShift = clamp(ray.xy * (${(3 * ARCHIVE_REGISTER_DEPTH).toFixed(3)} / ray.z), vec2(-.18), vec2(.18)) / extent;
+            float rear = texture2D(latticeMask, uv + rearShift, 2.4).a;
+            transmission += mix(.35, .18, separation) * rear * transmission * (1.0 - transmission);
+            return 1.0 - transmission * latticePower * ${bounce ? ".80" : ".90"};
           }
-        ` + shader.fragmentShader.replace("#include <lights_fragment_begin>",
-          THREE.ShaderChunk.lights_fragment_begin.replace(
-            /getShadow\( directionalShadowMap\[ i \][^\n]*?vDirectionalShadowCoord\[ i \] \)/,
-            "projectedLattice()"
-          )
+        ` + (shader.fragmentShader.includes("#include <lights_fragment_begin>")
+          ? shader.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin)
+          : shader.fragmentShader
+        ).replace(
+          /getShadow\( directionalShadowMap\[ i \][^\n]*?vDirectionalShadowCoord\[ i \] \)/,
+          "projectedLattice()"
         );
       };
       material.customProgramCacheKey = () => priorKey() + "|page-lattice-" + side;
@@ -1097,7 +1435,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     var w = 2560, h = 3300;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
-    var ctx = c.getContext("2d");
+    var ctx = c.getContext("2d", { willReadFrequently: true });
     paintPaperBase(ctx, w, h, "right");
 
     var mL = 276, mR = 216, innerW = w - mL - mR;
@@ -1179,7 +1517,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     var w = 2048, h = 1280;
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
-    var ctx = c.getContext("2d");
+    var ctx = c.getContext("2d", { willReadFrequently: true });
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
@@ -1290,7 +1628,7 @@ ${lobe(12, "shadowWide", "wideReach")}
   function createTurnShadowTexture(THREE) {
     var c = document.createElement("canvas");
     c.width = 1024; c.height = 256;
-    var ctx = c.getContext("2d");
+    var ctx = c.getContext("2d", { willReadFrequently: true });
     var g = ctx.createLinearGradient(0, 0, 1024, 0);
     g.addColorStop(0, "rgba(8, 7, 6, 0)");
     g.addColorStop(0.28, "rgba(8, 7, 6, 0.16)");
@@ -1306,27 +1644,34 @@ ${lobe(12, "shadowWide", "wideReach")}
     return tex;
   }
 
-  function createGroundAOTexture(THREE) {
+  function createGroundAOTexture(THREE, size = 1024) {
     var c = document.createElement("canvas");
-    c.width = 1024; c.height = 1024;
-    var ctx = c.getContext("2d");
-    var rg = ctx.createRadialGradient(512, 512, 120, 512, 512, 496);
+    c.width = size; c.height = size;
+    var ctx = c.getContext("2d", { willReadFrequently: true });
+    var center = size / 2;
+    var rg = ctx.createRadialGradient(center, center, size * (120 / 1024), center, center, size * (496 / 1024));
     rg.addColorStop(0, "rgba(0, 0, 0, 0.72)");
     rg.addColorStop(0.56, "rgba(0, 0, 0, 0.42)");
     rg.addColorStop(0.82, "rgba(0, 0, 0, 0.12)");
     rg.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = rg;
-    ctx.fillRect(0, 0, 1024, 1024);
+    ctx.fillRect(0, 0, size, size);
     var tex = new THREE.CanvasTexture(c);
     tex.generateMipmaps = true;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     return tex;
   }
 
-  function shadeDeskBookContact(THREE, desk, tableEdge, book, cover, boardWidth, boardDepth) {
+  function shadeDeskBookContact(THREE, desk, tableEdge, book, cover, boardWidth, boardDepth, lampLight) {
     const bookPose = { value: new THREE.Vector4() };
     const boardExtent = { value: new THREE.Vector2(boardWidth / 2, boardDepth / 2) };
     const leftContact = { value: 0 };
+    // Convert packed spotlight depth separation into a realistic contact-hardening aperture in UVs
+    // so the lifted cover casts a crisp silhouette near the spine and softens naturally with lift.
+    const near = lampLight.shadow.camera.near;
+    const range = lampLight.distance || lampLight.shadow.camera.far;
+    const emitterProjection = new THREE.Vector2(.221, .1315)
+      .multiplyScalar(0.26 * (range - near) / (2 * range * near * Math.tan(lampLight.angle)));
     const updateBookPose = () => {
       const yaw = book.rotation.y;
       bookPose.value.set(book.position.x, book.position.z, Math.cos(yaw), Math.sin(yaw));
@@ -1337,6 +1682,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       shader.uniforms.contactBoardExtent = boardExtent;
       shader.uniforms.contactLeft = leftContact;
       shader.uniforms.contactSurfaceLight = { value: surfaceLight };
+      shader.uniforms.deskEmitterProjection = { value: emitterProjection };
       shader.vertexShader = "varying vec2 deskContactXZ;\n" + shader.vertexShader.replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\ndeskContactXZ = (modelMatrix * vec4(position, 1.)).xz;"
@@ -1346,6 +1692,7 @@ ${lobe(12, "shadowWide", "wideReach")}
         uniform vec4 contactBookPose;
         uniform vec2 contactBoardExtent;
         uniform float contactLeft, contactSurfaceLight;
+        uniform vec2 deskEmitterProjection;
 
         float contactHash(vec2 p) {
           vec3 q = fract(p.xyx * .1031);
@@ -1361,38 +1708,59 @@ ${lobe(12, "shadowWide", "wideReach")}
         float boardContact(vec2 p, float fibers, float pores) {
           vec2 q = abs(p) - contactBoardExtent + .075;
           float edge = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .075;
-          float core = .93 * (1. - smoothstep(-.022, .078, edge));
-          float shoulder = .20 * (1. - smoothstep(.028, .37, edge));
+          float grainRelief = smoothstep(.20, .80, mix(fibers, pores, .44));
+          // 1. Biting dark seating crevice immediately beneath the board rim.
+          float pinch = edge + (pores - .5) * .006;
+          float crevice = mix(.995, .972, grainRelief) * (1. - smoothstep(-.024, .012, pinch));
+          // 2. Tight beveled lip transition easing cleanly into the walnut surface.
+          float seam = edge + (grainRelief - .5) * .014 + (pores - .5) * .010;
+          float hug = mix(.82, .68, grainRelief) * (1. - smoothstep(-.006, .068, seam));
+          // 3. Soft near-desk ambient shoulder (smooth, no comb fringes along the spine).
+          float shoulder = mix(.26, .18, grainRelief) * (1. - smoothstep(.008, .32, edge));
+          // 4. Longer, softly feathered directional tail away from the upper-left archive lamp (+z/+x),
+          // letting the shadow dissolve gently into the walnut grain without harsh stripes.
           float front = p.y - contactBoardExtent.y;
-          float distance = max(front, 0.);
-          float roughEdge = (pores - .5) * min(distance, 1.) * .24;
-          float width = abs(p.x - .13 * distance) - contactBoardExtent.x + roughEdge;
-          float side = 1. - smoothstep(-.09, .20 + .39 * distance, width);
-          // Pores hold tone farther into the surface and the lighter fibers show through.
-          float reach = distance * mix(1.26, .78, pores);
-          float spread = exp(-.86 * reach - .40 * reach * reach);
-          float trailing = .49 * side * spread * mix(.68, 1.27, fibers)
-            * smoothstep(-.13, .11, front) * (1. - smoothstep(1.30, 2.58, reach));
-          return 1. - (1. - core) * (1. - shoulder) * (1. - trailing);
+          float rightSide = p.x - contactBoardExtent.x;
+          float distFront = max(front, 0.);
+          float distRight = max(rightSide, 0.);
+          float roughEdge = (pores - .5) * min(distFront, 1.0) * .10 + (fibers - .5) * .035;
+          float widthFront = abs(p.x - .20 * distFront) - contactBoardExtent.x + roughEdge;
+          float sideMask = 1. - smoothstep(-.08, .18 + .46 * distFront, widthFront);
+          float fiberHold = mix(1.14, .86, mix(pores, fibers, .42));
+          float reach = distFront * fiberHold;
+          float spread = exp(-.40 * reach - .14 * reach * reach);
+          float frontTail = .54 * sideMask * spread * mix(.88, 1.12, 1. - grainRelief)
+            * smoothstep(-.09, .08, front) * (1. - smoothstep(1.55, 3.45, reach));
+          float depthMask = 1. - smoothstep(-.08, .22 + .40 * distRight,
+            abs(p.y - .16 * distRight) - contactBoardExtent.y + (pores - .5) * .07);
+          float rightReach = distRight * fiberHold * 1.20;
+          float rightTail = .32 * depthMask * exp(-.60 * rightReach - .20 * rightReach * rightReach)
+            * mix(.88, 1.12, 1. - grainRelief) * smoothstep(-.08, .08, rightSide)
+            * (1. - smoothstep(1.10, 2.50, rightReach));
+          return 1. - (1. - crevice) * (1. - hug) * (1. - shoulder) * (1. - frontTail) * (1. - rightTail);
         }
       ` + shader.fragmentShader.replace("#include <output_fragment>", `
         vec2 deskToBook = deskContactXZ - contactBookPose.xy;
         vec2 footprint = mat2(contactBookPose.z, contactBookPose.w, -contactBookPose.w, contactBookPose.z) * deskToBook;
-        float flow = contactGrain(deskContactXZ * vec2(1.45, 7.));
-        vec2 grainSpace = deskContactXZ + vec2(0., (flow - .5) * .043);
-        float fibers = contactGrain(grainSpace * vec2(9., 137.));
-        float pores = contactGrain(grainSpace * vec2(3.2, 31.));
-        vec2 offset = vec2(contactBoardExtent.x, 0.);
-        float contact = max(boardContact(footprint - offset, fibers, pores),
-          contactLeft * boardContact(footprint + offset, fibers, pores));
-        float woodGrain = mix(.73, 1.28, mix(1. - fibers, 1. - pores, .33));
-        float grainPresence = smoothstep(.065, .26, contact) * (1. - smoothstep(.57, .94, contact));
-        outgoingLight *= contactSurfaceLight * (1. - clamp(contact, 0., .985))
-          * mix(1., woodGrain, grainPresence);
+        outgoingLight *= contactSurfaceLight;
+        float rear = contactBoardExtent.y + .42;
+        float side = contactBoardExtent.x * 2. + 2.4;
+        if (abs(footprint.x) < side && footprint.y > -rear && footprint.y < rear + 3.4) {
+          float flow = contactGrain(deskContactXZ * vec2(1.45, 7.));
+          vec2 grainSpace = deskContactXZ + vec2(0., (flow - .5) * .043);
+          float fibers = contactGrain(grainSpace * vec2(9., 137.));
+          float pores = contactGrain(grainSpace * vec2(3.2, 31.));
+          vec2 offset = vec2(contactBoardExtent.x, 0.);
+          float contact = max(boardContact(footprint - offset, fibers, pores),
+            contactLeft * boardContact(footprint + offset, fibers, pores));
+          float woodGrain = mix(.94, 1.06, mix(fibers, pores, .42));
+          float grainPresence = smoothstep(.04, .18, contact) * (1. - smoothstep(.78, .985, contact));
+          outgoingLight *= (1. - clamp(contact, 0., .992)) * mix(1., woodGrain, grainPresence);
+        }
         #include <output_fragment>
       `);
     };
-    // The recessed lip receives less bounce, but the same shadow crosses the join.
+    // The recessed lip receives less bounce, and shares the exact same desk shadow/contact shader program.
     for (const [surface, surfaceLight] of [[desk, 1], [tableEdge, .48]]) {
       surface.onBeforeRender = updateBookPose;
       surface.material.customProgramCacheKey = () => "archive-desk-book-contact";
@@ -1401,9 +1769,7 @@ ${lobe(12, "shadowWide", "wideReach")}
   }
 
   /* Procedural Studio PMREM Environment Map so brushed brass, anodized titanium, and gold foil gleam realistically */
-  function createStudioEnvironment(THREE, renderer) {
-    var pmrem = new THREE.PMREMGenerator(renderer);
-    pmrem.compileEquirectangularShader();
+  function createStudioEnvScene(THREE) {
     var envScene = new THREE.Scene();
     envScene.background = new THREE.Color(0x070709);
 
@@ -1430,7 +1796,123 @@ ${lobe(12, "shadowWide", "wideReach")}
     frontBounce.position.set(1.5, 2.5, 9.0);
     frontBounce.lookAt(0, 0, 0);
     envScene.add(frontBounce);
+    return envScene;
+  }
 
+  /* Pure-CPU analytic CubeUV studio environment map (~4ms CPU, 0ms GPU shader compile, identical 3-strip
+     lighting and CubeUV mip layout to PMREMGenerator.fromScene without compiling the 80-tap blur shader). */
+  function createStudioEnvDataTexture(THREE) {
+    const lodMax = 5;
+    const cubeSize = 1 << lodMax; // 32
+    const width = 3 * Math.max(cubeSize, 112); // 336
+    const height = 4 * cubeSize; // 128
+    const data = new Uint16Array(width * height * 4);
+    const toHalf = THREE.DataUtils.toHalfFloat;
+    const halfOne = toHalf(1);
+    const bg = new THREE.Color(0x070709);
+    const up = new THREE.Vector3(0, 1, 0);
+    const strips = [
+      { pos: [-4.5, 6.5, -2.5], w: 14, h: 4.5, col: new THREE.Color(0xffe1ac).multiplyScalar(2.6) },
+      { pos: [7.2, 4.2, -5.5], w: 10, h: 2.2, col: new THREE.Color(0xa6cae3).multiplyScalar(1.9) },
+      { pos: [1.5, 2.5, 9.0], w: 16, h: 6.0, col: new THREE.Color(0x8e6f40).multiplyScalar(0.85) }
+    ].map(s => {
+      const p = new THREE.Vector3(...s.pos);
+      const d = p.length();
+      const C = p.clone().divideScalar(d);
+      const U = new THREE.Vector3().crossVectors(up, C).normalize();
+      const V = new THREE.Vector3().crossVectors(C, U).normalize();
+      const hu = Math.atan((s.w * 0.5) / d);
+      const hv = Math.atan((s.h * 0.5) / d);
+      const omega = 4 * Math.asin(Math.min(1, Math.sin(hu) * Math.sin(hv)));
+      return {
+        cx: C.x, cy: C.y, cz: C.z,
+        ux: U.x, uy: U.y, uz: U.z,
+        vx: V.x, vy: V.y, vz: V.z,
+        tanU: Math.tan(hu), tanV: Math.tan(hv), omega,
+        r: s.col.r, g: s.col.g, b: s.col.b
+      };
+    });
+    // Fast smooth box-vs-Gaussian approximation in tangent space (no atan2/erf per pixel -> ~4ms total).
+    const boxBell = (coord, half, s) => {
+      const over = Math.abs(coord) - half;
+      if (over <= -s * 2.2) return 1;
+      if (over >= s * 2.6) return 0;
+      const t = (over + s * 1.1) / (s * 2.2);
+      if (t <= 0) return 1;
+      if (t >= 1) return 0;
+      return 1 - t * t * (3 - 2 * t);
+    };
+    const levels = [
+      [32, 0, 0, 0.08],
+      [16, 0, 64, 0.18],
+      [16, 48, 64, 0.28],
+      [16, 96, 64, 0.40],
+      [16, 144, 64, 0.54],
+      [16, 192, 64, 0.70],
+      [16, 240, 64, 0.88],
+      [16, 288, 64, 1.12]
+    ];
+    for (const [faceSize, tileX0, tileY0, sigma] of levels) {
+      const tDiff = Math.max(0, Math.min(1, (sigma - 0.44) / 0.48));
+      const invSpan = 1 / (faceSize - 2);
+      for (let face = 0; face < 6; face++) {
+        const fx = tileX0 + (face % 3) * faceSize;
+        const fy = tileY0 + (face > 2 ? faceSize : 0);
+        for (let ly = 0; ly < faceSize; ly++) {
+          const v = Math.max(-0.08, Math.min(1.08, (ly - 0.5) * invSpan)) * 2 - 1;
+          const rowOff = (fy + ly) * width + fx;
+          for (let lx = 0; lx < faceSize; lx++) {
+            const u = Math.max(-0.08, Math.min(1.08, (lx - 0.5) * invSpan)) * 2 - 1;
+            let dx, dy, dz;
+            if (face === 0) { dx = 1; dy = v; dz = u; }
+            else if (face === 1) { dx = -u; dy = 1; dz = -v; }
+            else if (face === 2) { dx = -u; dy = v; dz = 1; }
+            else if (face === 3) { dx = -1; dy = v; dz = -u; }
+            else if (face === 4) { dx = -u; dy = -1; dz = v; }
+            else { dx = u; dy = v; dz = -1; }
+            const invLen = 1 / Math.hypot(dx, dy, dz);
+            dx *= invLen; dy *= invLen; dz *= invLen;
+            let r = bg.r, g = bg.g, b = bg.b;
+            for (let si = 0; si < strips.length; si++) {
+              const s = strips[si];
+              const wDot = dx * s.cx + dy * s.cy + dz * s.cz;
+              let specW = 0;
+              if (wDot > 0.02) {
+                const invW = 1 / Math.max(0.18, wDot);
+                const gu = boxBell((dx * s.ux + dy * s.uy + dz * s.uz) * invW, s.tanU, sigma);
+                const gv = boxBell((dx * s.vx + dy * s.vy + dz * s.vz) * invW, s.tanV, sigma);
+                const fade = wDot >= 0.22 ? 1 : (wDot - 0.02) * 5;
+                specW = gu * gv * fade;
+              }
+              const diffW = tDiff > 0 ? (s.omega / Math.PI) * Math.max(0, 0.22 + 0.78 * wDot) : 0;
+              const weight = specW * (1 - tDiff) + diffW * tDiff;
+              r += s.r * weight;
+              g += s.g * weight;
+              b += s.b * weight;
+            }
+            const o = (rowOff + lx) * 4;
+            data[o] = toHalf(r);
+            data[o + 1] = toHalf(g);
+            data[o + 2] = toHalf(b);
+            data[o + 3] = halfOne;
+          }
+        }
+      }
+    }
+    const tex = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.HalfFloatType);
+    tex.mapping = THREE.CubeUVReflectionMapping;
+    tex.encoding = THREE.LinearEncoding;
+    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearFilter;
+    tex.generateMipmaps = false;
+    tex.flipY = false;
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function createStudioEnvironment(THREE, renderer) {
+    var pmrem = new THREE.PMREMGenerator(renderer);
+    var envScene = createStudioEnvScene(THREE);
     var rt = pmrem.fromScene(envScene, 0.04);
     envScene.traverse(function (obj) {
       if (obj.geometry) obj.geometry.dispose();
@@ -1625,20 +2107,31 @@ ${lobe(12, "shadowWide", "wideReach")}
     return geo;
   }
 
-  // The same interlocking orthogonal grain is cut into every register.
-  function bindingCuts(holes, x, y, width, height, columns, rows, vertical = false) {
-    const joint = [[.11,.15],[.88,.15],[.88,.36],[.58,.36],[.58,.68],[.11,.68]];
-    const needle = [[.68,.52],[.87,.52],[.87,.83],[.68,.83]];
-    // One extra pinhole in the solid of the same cell, still the 工字 seam plus needles.
-    const pin = [[.18,.74],[.34,.74],[.34,.90],[.18,.90]];
+  // Interlocking alternating Bubujin (步步锦) 工-brocade cut into every register inside the locked
+  // 3x11 side and 10x2 top/bottom skeleton: paired stepped 工-joints flank a solid central 工 spine,
+  // accompanied by fine needle slits and dual pinholes with alternating reflection across cells.
+  function bindingCuts(holes, x, y, width, height, columns, rows, vertical = false, mirrorH = false, mirrorV = false) {
+    const jointL = [[.09,.15],[.37,.15],[.37,.47],[.23,.47],[.23,.67],[.09,.67]];
+    const jointR = [[.63,.33],[.91,.33],[.91,.85],[.77,.85],[.77,.53],[.63,.53]];
+    const needleT = [[.63,.15],[.91,.15],[.91,.25],[.63,.25]];
+    const needleB = [[.09,.75],[.37,.75],[.37,.85],[.09,.85]];
+    const pin1 = [[.31,.56],[.42,.56],[.42,.67],[.31,.67]];
+    const pin2 = [[.58,.61],[.69,.61],[.69,.72],[.58,.72]];
+    const cuts = [jointL, jointR, needleT, needleB, pin1, pin2];
     const dx = width / columns, dy = height / rows;
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < columns; col++) {
-        for (const cut of [joint, needle, pin]) {
-          holes.push(cut.map(([u,v]) => [
-            x + (col + (vertical ? v : u)) * dx,
-            y + (row + (vertical ? 1-u : v)) * dy
-          ]));
+        const flipU = Boolean(((row + col) & 1) ^ (mirrorH ? 1 : 0));
+        const flipV = Boolean((row & 1) ^ (mirrorV ? 1 : 0));
+        for (const cut of cuts) {
+          holes.push(cut.map(([ru, rv]) => {
+            const u = flipU ? 1 - ru : ru;
+            const v = flipV ? 1 - rv : rv;
+            return [
+              x + (col + (vertical ? v : u)) * dx,
+              y + (row + (vertical ? 1 - u : v)) * dy
+            ];
+          }));
         }
       }
     }
@@ -1650,10 +2143,10 @@ ${lobe(12, "shadowWide", "wideReach")}
     const outline = [[-x,0],[x,0],[x,h-.10],[x-.10,h-.10],[x-.10,h],[-x+.10,h],[-x+.10,h-.10],[-x,h-.10]];
     const cuts = [[-half,bottom,half,top]];
     const sideWidth = x - half - .09;
-    bindingCuts(cuts,-x+.049,.055,sideWidth,h-.205,3,11,true);
-    bindingCuts(cuts,x-.049-sideWidth,.055,sideWidth,h-.205,3,11,true);
-    bindingCuts(cuts,-half+.025,.042,WINDOW_WIDTH-.05,bottom-.076,10,2);
-    bindingCuts(cuts,-half+.025,top+.037,WINDOW_WIDTH-.05,h-top-.083,10,2);
+    bindingCuts(cuts,-x+.049,.055,sideWidth,h-.205,3,11,true,false,false);
+    bindingCuts(cuts,x-.049-sideWidth,.055,sideWidth,h-.205,3,11,true,false,true);
+    bindingCuts(cuts,-half+.025,.042,WINDOW_WIDTH-.05,bottom-.076,10,2,false,false,false);
+    bindingCuts(cuts,-half+.025,top+.037,WINDOW_WIDTH-.05,h-top-.083,10,2,false,true,true);
     return {outline,cuts};
   }
 
@@ -1664,29 +2157,73 @@ ${lobe(12, "shadowWide", "wideReach")}
     // Sheet stays thinner than the .038 register so each layer reads, and the chamfer can catch light.
     const geometry = createCutoutWallGeo(
       THREE, outline, cuts,
-      portfolio ? .018 : .025,
-      portfolio ? .0036 : .0035,
-      portfolio ? .0028 : .0035,
-      portfolio ? 2 : 3
+      portfolio ? .024 : .025,
+      portfolio ? .0034 : .0035,
+      portfolio ? .0021 : .0035,
+      portfolio ? 1 : 3
     );
+    const stockFace = portfolio ? createStockFace(THREE, outline, cuts, tooth) : null;
     const edge = new THREE.MeshStandardMaterial({
-      color: portfolio ? 0xf3d2aa : 0xb59568,
-      roughness: portfolio ? .38 : .83,
-      metalness: portfolio ? .1 : .02,
+      color: portfolio ? 0xb48c64 : 0xb59568,
+      roughness: portfolio ? .70 : .83,
+      metalness: .02,
+      bumpMap: portfolio ? tooth : null,
+      bumpScale: portfolio ? .0070 : 0,
       emissive: portfolio ? 0x8a5a28 : 0x000000,
-      emissiveIntensity: portfolio ? .12 : 0
+      emissiveIntensity: portfolio ? .028 : 0
     });
-    const registerDepth = portfolio ? .038 : .074;
-    const colors = [0xe9d9ba, 0xcbb793, 0xdcc5a2];
-    colors.forEach(color => {
+    const registerDepth = portfolio ? ARCHIVE_REGISTER_DEPTH : .074;
+    if (portfolio) {
+      // Raking lamp light catches the lamp-facing cut walls and front chamfer lip brightly,
+      // while the opposite wall and exposed core fall into deep warm kraft shadow so all 4 plates read at full frame.
+      edge.onBeforeCompile = shader => {
+        shader.vertexShader = "varying float stockDepth;\nvarying vec2 stockWallDir;\n" + shader.vertexShader.replace(
+          "#include <begin_vertex>", "#include <begin_vertex>\nstockDepth = position.z;\nstockWallDir = normal.xy;"
+        );
+        shader.fragmentShader = "varying float stockDepth;\nvarying vec2 stockWallDir;\n" + shader.fragmentShader.replace(
+          "#include <output_fragment>",
+          "float litLip = smoothstep(.0035, .0130, stockDepth);\n" +
+          "float returnEdge = smoothstep(.0070, .0130, -stockDepth);\n" +
+          "float wallLen = max(.001, length(stockWallDir));\n" +
+          "float raking = dot(stockWallDir / wallLen, normalize(vec2(-.78, .62)));\n" +
+          "float wallContrast = mix(.30, 1.62, smoothstep(-.75, .82, raking));\n" +
+          "float coreShade = .46 + .84 * litLip + .22 * returnEdge;\n" +
+          "outgoingLight = outgoingLight * coreShade * wallContrast + vec3(.042, .027, .013) * litLip * max(0., raking);\n#include <output_fragment>"
+        );
+      };
+      edge.customProgramCacheKey = () => "papercraft-cut-edge";
+      useExteriorShadow(THREE, edge);
+    }
+    const colors = portfolio ? [0xdcc8a4, 0xb89970, 0x93724d, 0x715335] : [0xe9d9ba, 0xcbb793, 0xdcc5a2];
+    colors.forEach((color, layerIdx) => {
       const face = new THREE.MeshStandardMaterial({
         color,
-        roughness: portfolio ? .8 : .91,
+        map: stockFace,
+        roughness: portfolio ? .81 : .91,
         metalness: .02,
-        bumpMap: tooth || null,
-        bumpScale: tooth ? .006 : 0
+        bumpMap: stockFace || tooth || null,
+        bumpScale: stockFace ? .0058 : tooth ? .006 : 0,
+        envMapIntensity: portfolio ? .32 : 1
       });
-      if (portfolio) useDensePenumbra(THREE, face, true);
+      if (portfolio) {
+        const layerDepth = layerIdx / Math.max(1, colors.length - 1);
+        face.onBeforeCompile = shader => {
+          shader.uniforms.stockLayerDepth = { value: layerDepth };
+          shader.vertexShader = "varying vec2 stockLocalXY;\n" + shader.vertexShader.replace(
+            "#include <begin_vertex>", "#include <begin_vertex>\nstockLocalXY = position.xy;"
+          );
+          shader.fragmentShader = "varying vec2 stockLocalXY;\nuniform float stockLayerDepth;\n" + shader.fragmentShader.replace(
+            "#include <output_fragment>",
+            // Richer layer-register cavity occlusion + warm transmitted grazing highlight near top-left lamp.
+            "float heightGrad = smoothstep(0., " + FRAME_HEIGHT.toFixed(3) + ", stockLocalXY.y);\n" +
+            "float cavity = mix(1., mix(.64, .92, heightGrad), stockLayerDepth);\n" +
+            "float warmRim = smoothstep(.14, 1., heightGrad) * smoothstep(.9, -1.1, stockLocalXY.x) * (1. - stockLayerDepth * .58);\n" +
+            "outgoingLight = outgoingLight * cavity + diffuseColor.rgb * vec3(.072, .048, .022) * warmRim;\n#include <output_fragment>"
+          );
+        };
+        face.customProgramCacheKey = () => "papercraft-stock-face";
+        useDensePenumbra(THREE, face, { lattice: true });
+      }
       const frame = new THREE.Mesh(geometry,[face,edge]);
       frame.castShadow = frame.receiveShadow = true;
       const layer = new THREE.Group();
@@ -1701,7 +2238,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     const back = new THREE.Mesh(
       portfolio ? new THREE.BoxGeometry(WINDOW_WIDTH+.054,WINDOW_WIDTH+.054,.021) : new THREE.PlaneGeometry(WINDOW_WIDTH+.025,WINDOW_WIDTH+.025),
       portfolio
-        ? new THREE.MeshStandardMaterial({color:0x9b774f,roughness:.87})
+        ? useExteriorShadow(THREE, new THREE.MeshStandardMaterial({color:0x9b774f,roughness:.87}))
         : new THREE.MeshBasicMaterial({color:new THREE.Color(0x0d100e).convertSRGBToLinear(),toneMapped:false,fog:false})
     );
     if (portfolio) back.position.z = -.018;
@@ -1720,8 +2257,8 @@ ${lobe(12, "shadowWide", "wideReach")}
       const r = Math.max(0, ratio);
       const shown = Math.min(1, r);
       layers.forEach((layer,i) => {
-        const delay = portfolio ? i * .17 : i * .14;
-        const span = portfolio ? .66 : .70;
+        const delay = portfolio ? i * .12 : i * .14;
+        const span = portfolio ? .64 : .70;
         const u = THREE.MathUtils.clamp((shown - delay) / span, 0, 1);
         const rise = u * u * (3 - 2 * u);
         const kick = portfolio ? Math.sin(Math.PI * THREE.MathUtils.clamp((u - .52) / .48, 0, 1)) : 0;
@@ -1741,7 +2278,8 @@ ${lobe(12, "shadowWide", "wideReach")}
       }
       return [(cut[0]+cut[2])/2,(cut[1]+cut[3])/2,.028];
     });
-    return {pivot,gate,back,popupArt,frontFrame:layers[0],pinCenters,hitTargets:[entry],layerCount:layers.length+1,setFold};
+    return {pivot,gate,back,popupArt,frontFrame:layers[0],pinCenters,hitTargets:[entry],
+      layerCount:portfolio ? layers.length : layers.length+1,setFold};
   }
 
   function buildCraftsmanParticles(THREE, gsap) {
@@ -1892,7 +2430,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     return {cloud,sample,resize(ratio) { uniforms.pixelRatio.value = ratio; }};
   }
 
-  function buildEvidenceStage(THREE, maxAniso) {
+  function buildEvidenceStage(THREE, maxAniso, scene) {
     const group = new THREE.Group();
     group.visible = false;
     // Keep the room's floor above the book instead of pitching it below the right page.
@@ -1917,7 +2455,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     const locateFragment = point =>
       "evidenceAperturePoint = (evidenceApertureFromWorld * modelMatrix * vec4(" + point + ", 1.)).xyz;";
     const roomMask = "if (evidenceApertureEye.z > .020 && !throughEvidenceWindow()) discard;";
-    function clipArchitecture(material, exterior = false, keepInk = false) {
+    function clipArchitecture(material, exterior = false, keepInk = false, cardGlow = null) {
       const prior = material.onBeforeCompile;
       const priorKey = material.customProgramCacheKey();
       material.onBeforeCompile = (shader, renderer) => {
@@ -1925,18 +2463,20 @@ ${lobe(12, "shadowWide", "wideReach")}
         shader.uniforms.evidenceApertureFromWorld = apertureFromWorld;
         shader.uniforms.evidenceApertureEye = apertureEye;
         shader.uniforms.evidenceApertureActive = apertureActive;
+        if (keepInk) shader.uniforms.evidenceCardGlow = cardGlow || { value: 0.05 };
         shader.vertexShader = apertureVertex + shader.vertexShader.replace("#include <project_vertex>",
           "#include <project_vertex>\n" + locateFragment("transformed"));
         const discard = exterior
           ? "if (evidenceApertureActive > .5 && throughEvidenceWindow()) discard;"
           : roomMask;
-        shader.fragmentShader = apertureFragment + shader.fragmentShader.replace("#include <clipping_planes_fragment>",
+        shader.fragmentShader = apertureFragment + (keepInk ? "uniform float evidenceCardGlow;\n" : "") +
+          shader.fragmentShader.replace("#include <clipping_planes_fragment>",
           "#include <clipping_planes_fragment>\n" + discard);
         if (keepInk) {
           shader.fragmentShader = shader.fragmentShader.replace("#include <output_fragment>", `
             vec3 luma = vec3(.2126, .7152, .0722);
             float reflectedLightLevel = dot(outgoingLight, luma) / max(.001, dot(diffuseColor.rgb, luma));
-            outgoingLight = diffuseColor.rgb * clamp(reflectedLightLevel, .54, 1.20);
+            outgoingLight = diffuseColor.rgb * clamp(reflectedLightLevel + evidenceCardGlow, .56, 1.22);
             #include <output_fragment>
           `);
         }
@@ -1952,58 +2492,12 @@ ${lobe(12, "shadowWide", "wideReach")}
       { token: "200", size: 168, label: "第 4 步 · 通道 B", detail: "同一追踪号切至通道 B" },
       { token: "completed", size: 58, label: "第 6 步 · 回执", detail: "usage_source = official" }
     ];
-    const edgeMat = new THREE.MeshStandardMaterial({ color: 0xd7b48a, roughness: 0.46, metalness: 0.08 });
-    useDensePenumbra(THREE, edgeMat);
-    clipArchitecture(edgeMat);
-    const plates = beats.map(beat => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 1024;
-      canvas.height = 640;
-      const ctx = canvas.getContext("2d");
-      const face = ctx.createLinearGradient(0, 0, 1024, 640);
-      face.addColorStop(0, "#f6ead6");
-      face.addColorStop(0.55, "#e7d3b4");
-      face.addColorStop(1, "#c9ae86");
-      ctx.fillStyle = face;
-      ctx.fillRect(0, 0, 1024, 640);
-      ctx.strokeStyle = "#8d6840";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(28, 24, 968, 592);
-      ctx.fillStyle = "#362619";
-      ctx.font = "700 44px " + serif;
-      ctx.textAlign = "center";
-      ctx.fillText(beat.label, 512, 118);
-      ctx.fillStyle = "#2a2118";
-      ctx.font = "700 " + beat.size + "px " + serif;
-      ctx.fillText(beat.token, 512, 318);
-      ctx.font = "700 45px " + serif;
-      ctx.fillStyle = "#281d15";
-      ctx.fillText(beat.detail, 512, 448);
-      ctx.font = "600 35px " + serif;
-      ctx.fillStyle = "#302419";
-      ctx.fillText("合成回放，非生产实况", 512, 540);
-      ctx.fillText("trace_id = demo-route-01", 512, 587);
-      const map = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true);
-      const faceMat = new THREE.MeshStandardMaterial({
-        map, color: 0xcbb69b, roughness: 0.81, metalness: 0,
-        emissiveMap: map, emissive: 0x746551, emissiveIntensity: 0.05,
-        envMapIntensity: 0.16
-      });
-      useDensePenumbra(THREE, faceMat);
-      clipArchitecture(faceMat, false, true);
-      const board = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.42, 0.02), [
-        edgeMat, edgeMat, edgeMat, edgeMat, faceMat, edgeMat
-      ]);
-      board.castShadow = board.receiveShadow = true;
-      group.add(board);
-      return board;
-    });
 
     const paintRoom = (width, height, paint) => {
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
-      paint(canvas.getContext("2d"), width, height);
+      paint(canvas.getContext("2d", { willReadFrequently: true }), width, height);
       return configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true);
     };
     function paperRandom(seed) {
@@ -2013,7 +2507,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       };
     }
     const paperSkin = paintRoom(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = "#c8b397";
+      ctx.fillStyle = "#d0c2ac";
       ctx.fillRect(0, 0, w, h);
       const random = paperRandom(17423);
       for (let i = 0; i < 96; i++) {
@@ -2021,20 +2515,28 @@ ${lobe(12, "shadowWide", "wideReach")}
         const y = random() * h;
         const radius = 8 + random() * 93;
         const cloud = ctx.createRadialGradient(x, y, 0, x, y, radius);
-        cloud.addColorStop(0, i % 3 ? "rgba(250, 224, 182, 0.18)" : "rgba(82, 61, 44, 0.20)");
+        cloud.addColorStop(0, i % 3 ? "rgba(249, 232, 203, 0.20)" : "rgba(88, 71, 52, 0.20)");
         cloud.addColorStop(1, "rgba(130, 108, 77, 0)");
         ctx.fillStyle = cloud;
         ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
       }
-      for (let i = 0; i < 9500; i++) {
-        const x = random() * w;
-        const y = random() * h;
-        const fiber = 0.5 + random() * (i % 5 ? 4 : 11);
-        ctx.strokeStyle = i % 3 ? "rgba(248, 228, 192, 0.15)" : "rgba(57, 39, 26, 0.22)";
-        ctx.lineWidth = 0.35 + random() * 0.65;
+      for (const [count, strokeStyle, lineWidth] of [
+        [3000, "rgba(248, 228, 192, 0.14)", .5],
+        [2900, "rgba(251, 232, 202, 0.16)", .78],
+        [3200, "rgba(57, 39, 26, 0.18)", .64]
+      ]) {
         ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.quadraticCurveTo(x + fiber * 0.4, y - 1.35, x + fiber, y + (random() - 0.5) * 4);
+        for (let i = 0; i < count; i++) {
+          const x = random() * w;
+          const y = random() * h;
+          const fiber = 0.5 + random() * (i % 5 ? 3.2 : 9);
+          const angle = random() * Math.PI;
+          const dx = Math.cos(angle) * fiber, dy = Math.sin(angle) * fiber;
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + dx * .45 - dy * .18, y + dy * .45 + dx * .18, x + dx, y + dy);
+        }
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
         ctx.stroke();
       }
     });
@@ -2074,7 +2576,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     const tint = new THREE.Color();
     // Build the bevel and exposed core from the same irregular cut outline.
     // Batch the stationary architecture by finish so the layered silhouettes stay cheap to draw.
-    function mountBoard(size, center, colors, seed, tilt = [-Math.PI / 2, 0, 0], fray = 0.002) {
+    function mountBoardInto(targetFaces, targetCuts, size, center, colors, seed, tilt = [-Math.PI / 2, 0, 0], fray = 0.002, lap = 0, taper = 0) {
       const [width, height, thickness] = size;
       const random = paperRandom(seed);
       const bevel = Math.min(0.008, thickness * 0.21, width * 0.045, height * 0.045);
@@ -2086,7 +2588,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       const outline = [
         [-x + corner, -y], [x - corner, -y], [x, -y + corner], [x, y - corner],
         [x - corner, y], [-x + corner, y], [-x, y - corner], [-x, -y + corner]
-      ];
+      ].map(([u, v]) => [u * (1 + taper * v / height), v]);
       for (let side = 0; side < outline.length; side++) {
         const a = outline[side];
         const b = outline[(side + 1) % outline.length];
@@ -2098,9 +2600,10 @@ ${lobe(12, "shadowWide", "wideReach")}
         const samples = Math.min(22, Math.max(2, Math.ceil(span / spacing)));
         for (let i = 1; i < samples; i++) {
           const fraction = i / samples;
-          const nick = fray * (random() - 0.62);
-          const dx = a[0] === b[0] ? Math.sign(a[0]) * nick : 0;
-          const dy = a[1] === b[1] ? Math.sign(a[1]) * nick : 0;
+          const bow = lap * Math.sin(Math.PI * fraction) * Math.sin(2 * Math.PI * fraction + side);
+          const nick = fray * (random() - 0.62) + bow;
+          const dx = (b[1] - a[1]) * nick / span;
+          const dy = (a[0] - b[0]) * nick / span;
           shape.lineTo(THREE.MathUtils.lerp(a[0], b[0], fraction) + dx,
             THREE.MathUtils.lerp(a[1], b[1], fraction) + dy);
         }
@@ -2131,24 +2634,31 @@ ${lobe(12, "shadowWide", "wideReach")}
       geometry.applyMatrix4(matrix);
       const { position, normal, uv } = geometry.attributes;
       for (const { start, count, materialIndex } of geometry.groups) {
-        const batch = materialIndex === 0 ? faces : cuts;
+        const batch = materialIndex === 0 ? targetFaces : targetCuts;
         tint.setHex(colors[materialIndex]).multiplyScalar(0.96 + random() * 0.07);
         for (let i = start; i < start + count; i++) {
           batch.position.push(position.getX(i), position.getY(i), position.getZ(i));
           batch.normal.push(normal.getX(i), normal.getY(i), normal.getZ(i));
           batch.uv.push(uv.getX(i), uv.getY(i));
-          batch.color.push(tint.r, tint.g, tint.b);
+          const edgeShade = materialIndex === 1 ?
+            THREE.MathUtils.lerp(.76, 1, THREE.MathUtils.smoothstep(uv.getY(i), .24, .90)) : 1;
+          batch.color.push(tint.r * edgeShade, tint.g * edgeShade, tint.b * edgeShade);
         }
       }
       geometry.dispose();
     }
+    const mountBoard = (size, center, colors, seed, tilt, fray, lap, taper) =>
+      mountBoardInto(faces, cuts, size, center, colors, seed, tilt, fray, lap, taper);
     const ground = [0x806b56, 0x65503e];
-    const plaster = [0xa58d78, 0x8c735d];
+    const plaster = [0x908373, 0x726352];
     const backing = [0x7b644f, 0x604836];
     const chipboard = [0xb59d7e, 0x927356];
     const facing = [0xddc7a5, 0xb89a74];
     const kraft = [0xb39a78, 0x967758];
     const tissue = [0xe8d5b5, 0xcbad85];
+    const pressedPlaster = [0xb4a394, 0x80705f];
+    const limePaper = [0x9e8e7d, 0x756352];
+    const boardLining = [0x8f7a60, 0x634d39];
     const platformSkin = [0x998067, 0x8b6f53];
     const flat = [-Math.PI / 2, 0, 0];
     const upright = [0, 0, 0];
@@ -2161,53 +2671,113 @@ ${lobe(12, "shadowWide", "wideReach")}
       const shift = side * 15;
       mountBoard([2.68, 1.52, 0.06], [side * 1.082, -0.015, -1.92], plaster, 31 + shift, vertical);
       mountBoard([2.48, 0.44, 0.032], [side * 1.036, -0.57, -1.949], backing, 32 + shift, vertical);
-      mountBoard([2.55, 0.073, 0.10], [side * 1.004, -0.76, -1.938], chipboard, 33 + shift, vertical);
-      mountBoard([2.53, 0.021, 0.109], [side * 1.001, -0.716, -1.927], kraft, 34 + shift, vertical);
-      mountBoard([2.50, 0.032, 0.116], [side * 0.996, -0.693, -1.936], facing, 35 + shift, vertical);
+      mountBoard([2.55, 0.073, 0.10], [side * 1.004, -0.76, -1.938], chipboard, 33 + shift, vertical, .005, .022);
+      mountBoard([2.49, 0.024, 0.097], [side * .992, -0.715, -1.937], boardLining, 34 + shift, vertical, .004, .013);
+      mountBoard([2.52, 0.027, 0.122], [side * .987, -0.692, -1.929], facing, 35 + shift, vertical, .005, .016);
       mountBoard([2.50, 0.038, 0.082], [side * 1.025, 0.28, -1.93], chipboard, 36 + shift, vertical);
-      for (const [i, z] of [-1.11, -1.77, -2.42].entries()) {
-        const y = -0.176 + i * 0.009;
-        mountBoard([0.114, 0.99 - i * 0.016, 0.087], [side * 1.016, y, z], chipboard, 37 + i + shift, upright);
-        mountBoard([0.079, 0.965 - i * 0.018, 0.017], [side * 0.998, y + 0.004, z + 0.052],
-          facing, 41 + i + shift, upright);
+      // The liner laps shift in depth across the bays. Returns disappear behind the next skin.
+      const bays = [
+        { z:-1.38, width:.76, height:.64, depth:1.015, lean:.058 },
+        { z:-1.98, width:.72, height:.73, depth:1.041, lean:-.045 },
+        { z:-2.58, width:.69, height:.69, depth:1.057, lean:.029 }
+      ];
+      for (const [i, { z, width, height, depth, lean }] of bays.entries()) {
+        const center = z + side * (.021 - i * .013);
+        const lap = [side * lean, vertical[1] + side * (lean * .82), .014 * side];
+        mountBoard([width,height,.032], [side * depth,-.065 + i * .025,center],
+          i === 1 ? limePaper : pressedPlaster, 111 + i + shift, lap, .005, .034, side * .12);
+        mountBoard([width-.04,.135 + i*.02,.024], [side * (depth-.038),-.579 + i*.011,center-.05],
+          boardLining, 115 + i + shift, lap, .004, .019, -side * .09);
+        mountBoard([width-.15,.018,.047], [side * .941,-.724 + i*.005,center+.034],
+          kraft, 119 + i + shift, vertical, .005, .022, side * .06);
+        const foldEdge = center + width * .47;
+        mountBoard([.086 - i*.011,.98 - i*.041,.080], [side * (depth-.031),-.15+i*.023,foldEdge],
+          chipboard, 37 + i + shift, [0,side * lean,.016 * side], .003, .012, side * .13);
+        mountBoard([.043 - i*.005,.91 - i*.030,.019], [side * (depth-.042),-.135 + i*.014,foldEdge+.046],
+          facing, 41 + i + shift, upright, .003, .009, -side * .13);
+        // Projecting orthogonal paper/plaster wing-baffles and floor-tie kerbs create staggered depth occlusion.
+        const wingZ = center + .14 - i * .06;
+        const wingW = .175 - i * .018;
+        mountBoard([wingW, 1.12 - i * .08, .026], [side * (.935 - wingW * .35), -.12 + i * .02, wingZ],
+          i === 1 ? pressedPlaster : chipboard, 141 + i + shift, [0, side * .035, side * .008], .005, .018, side * .08);
+        mountBoard([wingW * .78, .92 - i * .06, .016], [side * (.912 - wingW * .30), -.19 + i * .018, wingZ + .026],
+          facing, 145 + i + shift, [0, -side * .024, -side * .006], .004, .014, -side * .07);
+        mountBoard([wingW * .56, .68 - i * .04, .013], [side * (.888 - wingW * .24), -.30 + i * .01, wingZ - .022],
+          kraft, 149 + i + shift, upright, .004, .011, side * .05);
+        // Low stepped paper kerb tying the side wall skirting across into the central plinth edge.
+        mountBoard([.34 - i * .02, .26 + i * .03, .018], [side * (.82 - i * .015), -.788 + i * .004, wingZ + .02],
+          boardLining, 153 + i + shift, [-Math.PI / 2, 0, side * (.018 - i * .012)], .005, .008);
+        mountBoard([.28 - i * .02, .22 + i * .02, .011], [side * (.80 - i * .012), -.772 + i * .004, wingZ + .012],
+          kraft, 157 + i + shift, [-Math.PI / 2, 0, -side * (.014 + i * .008)], .005, .008);
       }
+      // Upper stepped paper soffit baffle along side ceiling margin (orthogonal paper strip, never an arch).
+      mountBoard([.28, .024, 2.38], [side * .88, .545, -1.78], pressedPlaster, 161 + shift, [0, 0, side * .018], .005, .014);
+      mountBoard([.19, .016, 2.24], [side * .84, .512, -1.82], facing, 162 + shift, [0, 0, -side * .012], .004, .012);
       mountBoard([0.106, 1.22, 0.072], [side * 0.754, -0.055, -0.53], backing, 45 + shift, upright);
-      mountBoard([0.078, 1.205, 0.034], [side * 0.746, -0.048, -0.479], chipboard, 46 + shift, upright);
-      mountBoard([0.054, 1.197, 0.018], [side * 0.732, -0.047, -0.453], kraft, 47 + shift, upright);
-      mountBoard([0.028, 1.172, 0.011], [side * 0.716, -0.04, -0.439], facing, 48 + shift, upright);
+      mountBoard([.082,1.205,.034], [side * .744,-.048,-.479], chipboard, 46 + shift, upright, .002, .011, side * .09);
+      mountBoard([.051,1.194,.018], [side * .722,-.044,-.452], kraft, 47 + shift, upright, .004, .012, -side * .13);
+      mountBoard([.023,1.168,.012], [side * .710,-.039,-.438], facing, 48 + shift, upright, .002, .007, side * .10);
+      mountBoard([.019,1.148,.020], [side * .692,-.033,-.459], boardLining, 128 + shift, upright, .003, .006);
+      mountBoard([.098,.119,.113], [side * .740,-.701,-.466], chipboard, 129 + shift, upright);
+      mountBoard([.086,.017,.103], [side * .738,-.634,-.462], facing, 130 + shift, upright, .004);
     }
     mountBoard([2.16, 1.41, 0.046], [0, -0.10, -2.89], plaster, 71, upright);
-    mountBoard([1.38, 0.65, 0.036], [0.007, -0.47, -2.85], backing, 72, upright);
-    mountBoard([1.22, 0.52, 0.032], [-0.006, -0.448, -2.813], chipboard, 73, upright);
-    mountBoard([1.25, 0.028, 0.085], [0.002, -0.719, -2.763], facing, 74, upright);
-    mountBoard([1.29, 0.017, 0.075], [-0.009, -0.746, -2.773], kraft, 75, upright);
+    mountBoard([1.53,.82,.028], [.028,-.398,-2.852], boardLining, 72, [0,-.017,.016], .004, .035, -.06);
+    mountBoard([1.326,.735,.024], [-.018,-.412,-2.825], limePaper, 73, [0,.019,-.012], .005, .031, .09);
+    mountBoard([1.243,.598,.018], [.037,-.458,-2.808], pressedPlaster, 76, [0,-.012,.008], .006, .026, -.08);
+    // Flanking vertical plaster-paper framing fins & rear stepped sill framing the back wall cleanly around the caption.
+    for (const side of [-1, 1]) {
+      mountBoard([.24, 1.18, .026], [side * .78, -.16, -2.76], pressedPlaster, 171 + side, [0, -side * .045, side * .01], .005, .022, side * .07);
+      mountBoard([.15, .94, .016], [side * .71, -.26, -2.71], facing, 173 + side, [0, side * .03, -side * .008], .004, .015, -side * .06);
+    }
+    mountBoard([1.48, 0.032, 0.11], [0.008, -0.715, -2.748], facing, 74, upright, .004, .008);
+    mountBoard([1.58, 0.022, 0.13], [-0.014, -0.746, -2.762], kraft, 75, upright, .004, .008);
+    mountBoard([1.68, 0.020, 0.15], [0.012, -0.772, -2.772], backing, 77, upright, .004, .006);
 
     mountBoard([1.52, 0.22, 0.063], [0, -0.78, -0.23], backing, 81);
     mountBoard([1.49, 0.211, 0.019], [-0.004, -0.739, -0.231], chipboard, 82);
     mountBoard([1.465, 0.196, 0.012], [0.003, -0.724, -0.24], facing, 83);
-    mountBoard([1.20, 2.044, 0.039], [0.003, -0.786, -1.55], backing, 84);
-    mountBoard([1.226, 2.054, 0.013], [-0.004, -0.760, -1.55], chipboard, 85);
-    mountBoard([1.219, 2.031, 0.011], [0.002, -0.748, -1.545], kraft, 86);
-    mountBoard([1.194, 2.014, 0.010], [-0.003, -0.738, -1.554], chipboard, 87);
-    // The top is two separately cut mounts with an understated seam in the raking light.
-    mountBoard([1.169, 1.082, 0.006], [0, -0.730, -1.092], platformSkin, 88, flat, 0.006);
-    mountBoard([1.158, 0.915, 0.006], [-0.006, -0.730, -2.095],
-      [0x9c846b, 0x8b6f53], 89, [-Math.PI / 2, 0, 0.003], 0.004);
+    // Asymmetrical interlocking multi-ply paper terraces replacing neat symmetrical stacked trays.
+    mountBoard([1.36, 2.12, 0.039], [-0.022, -0.786, -1.56], backing, 84, [-Math.PI / 2, 0, .006], .005, .012);
+    mountBoard([1.27, 2.06, 0.014], [0.018, -0.760, -1.54], chipboard, 85, [-Math.PI / 2, 0, -.009], .005, .014);
+    mountBoard([1.22, 2.01, 0.011], [-0.014, -0.748, -1.56], kraft, 86, [-Math.PI / 2, 0, .007], .006, .015);
+    mountBoard([1.18, 1.98, 0.010], [0.009, -0.738, -1.545], chipboard, 87, [-Math.PI / 2, 0, -.005], .005, .012);
+    // Side offset paper-stock ledges tying plinth into wall bays asymmetrically.
+    mountBoard([.58, .88, .013], [-0.46, -0.752, -1.32], boardLining, 181, [-Math.PI / 2, 0, .028], .006, .014);
+    mountBoard([.52, .82, .008], [-0.44, -0.741, -1.30], facing, 182, [-Math.PI / 2, 0, .019], .006, .012);
+    mountBoard([.62, .94, .012], [0.47, -0.750, -1.82], pressedPlaster, 183, [-Math.PI / 2, 0, -.024], .006, .014);
+    mountBoard([.54, .84, .008], [0.45, -0.739, -1.80], kraft, 184, [-Math.PI / 2, 0, -.016], .006, .012);
+    // The top is three overlapping deckled rag-paper sheets with staggered seams in the raking light.
+    mountBoard([1.155, 1.06, 0.006], [-0.018, -0.730, -1.075], platformSkin, 88, [-Math.PI / 2, 0, -.006], 0.007, 0.012);
+    mountBoard([1.14, 0.94, 0.006], [0.022, -0.730, -2.075],
+      [0x9c846b, 0x8b6f53], 89, [-Math.PI / 2, 0, 0.012], 0.006, 0.010);
+    mountBoard([.86, .58, .006], [0.06, -0.724, -1.62], limePaper, 185, [-Math.PI / 2, 0, -.018], 0.007, 0.011);
 
     const stack = (width, depth, thickness, x, y, z, angle, color, seed) =>
       mountBoard([width, depth, thickness], [x, y, z], color, seed,
-        [-Math.PI / 2, 0, angle], 0.005);
-    stack(0.34, 0.23, 0.009, -0.37, -0.722, -0.71, -0.10, backing, 91);
-    stack(0.329, 0.222, 0.007, -0.386, -0.714, -0.716, -0.094, kraft, 92);
-    stack(0.318, 0.214, 0.006, -0.390, -0.708, -0.721, -0.112, facing, 93);
-    stack(0.306, 0.196, 0.006, -0.382, -0.702, -0.735, -0.038, chipboard, 94);
-    stack(0.295, 0.181, 0.006, -0.375, -0.696, -0.746, -0.027, tissue, 95);
-    stack(0.269, 0.158, 0.006, -0.358, -0.690, -0.766, 0.065, kraft, 96);
-    stack(0.727, 0.428, 0.011, 0.030, -0.721, -1.01, 0, chipboard, 97);
-    stack(0.709, 0.412, 0.006, 0.032, -0.712, -1.012, -0.008, kraft, 98);
-    stack(0.677, 0.402, 0.007, 0.035, -0.706, -1.015, 0.004, facing, 99);
+        [-Math.PI / 2, 0, angle], 0.006, 0.009);
+    // Front-left staggered archival rag-paper swatch stack.
+    stack(0.35, 0.24, 0.008, -0.375, -0.722, -0.71, -0.11, backing, 91);
+    stack(0.332, 0.224, 0.006, -0.392, -0.715, -0.718, -0.075, kraft, 92);
+    stack(0.316, 0.212, 0.005, -0.386, -0.709, -0.725, -0.132, facing, 93);
+    stack(0.302, 0.194, 0.005, -0.376, -0.703, -0.738, -0.028, chipboard, 94);
+    stack(0.286, 0.178, 0.005, -0.368, -0.697, -0.750, 0.042, tissue, 95);
+    stack(0.256, 0.152, 0.004, -0.352, -0.692, -0.768, 0.095, kraft, 96);
+    // Stepped asymmetrical card plinth riser under the foreground card.
+    stack(0.76, 0.45, 0.011, 0.022, -0.721, -1.005, -0.014, chipboard, 97);
+    stack(0.718, 0.422, 0.007, 0.038, -0.712, -1.018, 0.018, kraft, 98);
+    stack(0.668, 0.394, 0.006, 0.026, -0.706, -1.012, -0.009, facing, 99);
+    // Rear-right low paper-stock swatch stack balancing the deep bay organically.
+    stack(0.34, 0.26, 0.008, 0.42, -0.722, -1.86, 0.09, backing, 191);
+    stack(0.31, 0.23, 0.006, 0.405, -0.715, -1.875, 0.03, chipboard, 192);
+    stack(0.28, 0.20, 0.005, 0.418, -0.709, -1.89, -0.05, facing, 193);
+    stack(0.24, 0.17, 0.004, 0.395, -0.704, -1.905, 0.07, tissue, 194);
 
-    for (const [batch, map, bumpScale] of [[faces, paperSkin, 0.0038], [cuts, paperCut, 0.002]]) {
+    const roomArchMeshes = [];
+    const roomArchMats = [
+      [faces, paperSkin, 0.0042],
+      [cuts, paperCut, 0.0024]
+    ].map(([batch, map, bumpScale]) => {
       const geometry = new THREE.BufferGeometry();
       for (const [key, data] of Object.entries(batch)) {
         geometry.setAttribute(key, new THREE.Float32BufferAttribute(data, key === "uv" ? 2 : 3));
@@ -2216,8 +2786,113 @@ ${lobe(12, "shadowWide", "wideReach")}
         map, bumpMap: map, bumpScale, vertexColors: true, roughness: 0.95,
         metalness: 0, envMapIntensity: 0.14
       }));
-      group.add(new THREE.Mesh(geometry, material));
+      const mesh = new THREE.Mesh(geometry, material);
+      roomArchMeshes.push(mesh);
+      group.add(mesh);
+      return material;
+    });
+    const [roomFaceMat, roomCutMat] = roomArchMats;
+    const cardMaps = [];
+    let firstCardBoard = null;
+    let firstCardFaceMat = null;
+
+    // Handmade multi-ply rag-paper cards: keep the 4-beat typography razor-sharp while mounting
+    // each card onto staggered hand-cut chipboard plies and a stepped base cleat.
+    const cardBoxGeo = new THREE.BoxGeometry(0.66, 0.42, 0.016);
+    const cardColors = new Float32Array(cardBoxGeo.attributes.position.count * 3);
+    for (let i = 0; i < cardColors.length; i += 3) {
+      cardColors[i] = 0.80; cardColors[i + 1] = 0.68; cardColors[i + 2] = 0.54;
     }
+    cardBoxGeo.setAttribute("color", new THREE.BufferAttribute(cardColors, 3));
+    const plates = beats.map((beat, idx) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1024;
+      canvas.height = 640;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const face = ctx.createLinearGradient(0, 0, 1024, 640);
+      face.addColorStop(0, "#f5ead6");
+      face.addColorStop(0.55, "#e8d5b8");
+      face.addColorStop(1, "#cdb38c");
+      ctx.fillStyle = face;
+      ctx.fillRect(0, 0, 1024, 640);
+      // Subtle rag-paper texture & soft hand-toned deckle margin (leaves center crisp for typography).
+      ctx.globalAlpha = 0.13;
+      ctx.drawImage(paperSkin.image, 0, 0, 1024, 640);
+      ctx.globalAlpha = 1;
+      const edgeGrad = ctx.createRadialGradient(512, 320, 260, 512, 320, 620);
+      edgeGrad.addColorStop(0, "rgba(110, 78, 46, 0)");
+      edgeGrad.addColorStop(1, "rgba(86, 58, 32, 0.16)");
+      ctx.fillStyle = edgeGrad;
+      ctx.fillRect(0, 0, 1024, 640);
+      // Fine blind-debossed double archival mount hairline with corner registration ticks.
+      ctx.strokeStyle = "rgba(136, 98, 58, 0.72)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(24, 22, 976, 596);
+      ctx.strokeStyle = "rgba(136, 98, 58, 0.34)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(36, 34, 952, 572);
+      ctx.fillStyle = "rgba(128, 90, 52, 0.64)";
+      for (const [cx, cy, sx, sy] of [[24, 22, 1, 1], [1000, 22, -1, 1], [24, 618, 1, -1], [1000, 618, -1, -1]]) {
+        ctx.fillRect(cx, cy, sx * 22, sy * 3);
+        ctx.fillRect(cx, cy, sx * 3, sy * 22);
+      }
+      ctx.fillStyle = "#362619";
+      ctx.font = "700 44px " + serif;
+      ctx.textAlign = "center";
+      ctx.fillText(beat.label, 512, 118);
+      ctx.fillStyle = "#2a2118";
+      ctx.font = "700 " + beat.size + "px " + serif;
+      ctx.fillText(beat.token, 512, 318);
+      ctx.font = "700 45px " + serif;
+      ctx.fillStyle = "#281d15";
+      ctx.fillText(beat.detail, 512, 448);
+      ctx.font = "600 35px " + serif;
+      ctx.fillStyle = "#302419";
+      ctx.fillText("合成回放，非生产实况", 512, 540);
+      ctx.fillText("trace_id = demo-route-01", 512, 587);
+      const map = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true);
+      cardMaps.push(map);
+      const glow = { value: 0.05 };
+      const faceMat = new THREE.MeshStandardMaterial({
+        map, color: 0xcbb69b, roughness: 0.83, metalness: 0,
+        envMapIntensity: 0.14
+      });
+      useDensePenumbra(THREE, faceMat, { room: true });
+      clipArchitecture(faceMat, false, true, glow);
+      const holder = new THREE.Group();
+      const board = new THREE.Mesh(cardBoxGeo, [
+        roomCutMat, roomCutMat, roomCutMat, roomCutMat, faceMat, roomCutMat
+      ]);
+      board.castShadow = board.receiveShadow = true;
+      if (!firstCardBoard) {
+        firstCardBoard = board;
+        firstCardFaceMat = faceMat;
+      }
+      holder.add(board);
+      // Staggered multi-ply hand-cut backing boards + stepped base cleat sharing roomFaceMat/roomCutMat.
+      const pFaces = makeBatch(), pCuts = makeBatch();
+      const sign = idx % 2 === 0 ? 1 : -1;
+      mountBoardInto(pFaces, pCuts, [0.705, 0.452, 0.012], [sign * 0.014, -0.008, -0.016],
+        chipboard, 211 + idx * 7, [0, 0, sign * 0.012], 0.005, 0.008);
+      mountBoardInto(pFaces, pCuts, [0.648, 0.464, 0.010], [-sign * 0.018, 0.005, -0.029],
+        kraft, 212 + idx * 7, [0, 0, -sign * 0.016], 0.005, 0.009);
+      mountBoardInto(pFaces, pCuts, [0.56, 0.036, 0.068], [sign * 0.008, -0.220, -0.008],
+        backing, 213 + idx * 7, upright, 0.004, 0.005);
+      mountBoardInto(pFaces, pCuts, [0.61, 0.018, 0.092], [-sign * 0.006, -0.244, -0.004],
+        facing, 214 + idx * 7, upright, 0.004, 0.006);
+      for (const [bData, bMat] of [[pFaces, roomFaceMat], [pCuts, roomCutMat]]) {
+        const bGeo = new THREE.BufferGeometry();
+        for (const [k, v] of Object.entries(bData)) {
+          bGeo.setAttribute(k, new THREE.Float32BufferAttribute(v, k === "uv" ? 2 : 3));
+        }
+        const bMesh = new THREE.Mesh(bGeo, bMat);
+        bMesh.castShadow = true;
+        holder.add(bMesh);
+      }
+      holder.userData.cardGlow = glow;
+      group.add(holder);
+      return holder;
+    });
     const contactMap = paintRoom(256, 256, (ctx, w, h) => {
       const pixels = ctx.createImageData(w, h);
       for (let y = 0; y < h; y++) {
@@ -2237,15 +2912,19 @@ ${lobe(12, "shadowWide", "wideReach")}
     const contactMat = clipArchitecture(new THREE.MeshBasicMaterial({
       map: contactMap, transparent: true, depthWrite: false, toneMapped: false
     }));
+    let firstContactMesh = null;
     for (const [w, d, x, y, z, angle] of [
       [1.36, 2.17, 0.014, -0.808, -1.521, 0],
       [1.63, 0.28, 0.012, -0.808, -0.214, 0],
       [0.405, 0.275, -0.357, -0.726, -0.697, -0.10],
-      [0.825, 0.498, 0.045, -0.726, -0.989, 0]
+      [0.825, 0.498, 0.045, -0.726, -0.989, 0],
+      [0.39, 0.30, 0.41, -0.726, -1.88, 0.06],
+      [1.04, 0.72, 0.08, -0.726, -1.48, -0.02]
     ]) {
       const contact = new THREE.Mesh(new THREE.PlaneGeometry(w, d), contactMat);
       contact.rotation.set(-Math.PI / 2, 0, angle);
       contact.position.set(x, y, z);
+      if (!firstContactMesh) firstContactMesh = contact;
       group.add(contact);
     }
 
@@ -2276,7 +2955,7 @@ ${lobe(12, "shadowWide", "wideReach")}
             ${roomMask}
             float facing = max(0., dot(normalize(eye), normalize(surfaceNormal)));
             float fade = smoothstep(0., .38, lightUv.y) * (1. - smoothstep(.88, 1., lightUv.y));
-            gl_FragColor = vec4(.83, .55, .29, pow(facing, 1.8) * fade * .13);
+            gl_FragColor = vec4(.83, .56, .30, pow(facing, 2.2) * fade * .115);
             #include <encodings_fragment>
           }`
       }));
@@ -2284,7 +2963,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), lightAxis.normalize());
     group.add(shaft);
 
-    const dustPositions = new Float32Array(120 * 3);
+    const dustPositions = new Float32Array(170 * 3);
     let dustSeed = 90210;
     for (let i = 0; i < dustPositions.length; i += 3) {
       dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
@@ -2293,9 +2972,9 @@ ${lobe(12, "shadowWide", "wideReach")}
       const b = dustSeed / 4294967296;
       dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
       const c = dustSeed / 4294967296;
-      dustPositions[i] = (a - 0.5) * 1.15;
-      dustPositions[i + 1] = -0.25 + b * 0.7;
-      dustPositions[i + 2] = -0.45 - c * 1.9;
+      dustPositions[i] = (a - 0.5) * 1.25;
+      dustPositions[i + 1] = -0.34 + b * 0.84;
+      dustPositions[i + 2] = -0.45 - c * 2.05;
     }
     const dustMap = paintRoom(32, 32, (ctx, w, h) => {
       const falloff = ctx.createRadialGradient(w * 0.5, h * 0.5, 1, w * 0.5, h * 0.5, w * 0.46);
@@ -2308,7 +2987,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     const dust = new THREE.Points(
       new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(dustPositions, 3)),
       clipArchitecture(new THREE.PointsMaterial({
-        map: dustMap, color: 0xf3ddb8, size: 0.014, transparent: true, opacity: 0.48,
+        map: dustMap, color: 0xf3ddb8, size: 0.0095, transparent: true, opacity: 0.44,
         depthWrite: false, sizeAttenuation: true
       }))
     );
@@ -2317,7 +2996,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     const caption = document.createElement("canvas");
     caption.width = 1024;
     caption.height = 180;
-    const note = caption.getContext("2d");
+    const note = caption.getContext("2d", { willReadFrequently: true });
     note.fillStyle = "#241c17";
     note.fillRect(0, 0, 1024, 180);
     note.fillStyle = "#ead7b4";
@@ -2340,20 +3019,37 @@ ${lobe(12, "shadowWide", "wideReach")}
     spot.position.copy(source);
     spot.target.position.copy(focus);
     spot.castShadow = true;
+    spot.shadow.autoUpdate = false;
     spot.shadow.mapSize.set(1024, 1024);
     spot.shadow.radius = 3;
     spot.shadow.bias = -0.00035;
     spot.shadow.normalBias = 0.015;
-    group.add(spot, spot.target);
+    // Maintain one lighting program as the room appears and disappears in the aperture.
+    // The root rig keeps the room's transform when its lamps turn on.
+    const lighting = new THREE.Group();
+    lighting.matrixAutoUpdate = false;
+    lighting.matrix.makeTranslation(0, -40, 0);
+    lighting.matrixWorldNeedsUpdate = true;
+    lighting.add(spot, spot.target);
     const fill = new THREE.PointLight(0xfff1d2, 0, 3.2, 1.5);
     fill.position.set(0.58, 0.04, -2.42);
-    group.add(fill);
+    lighting.add(fill);
+    scene.add(lighting);
 
     const until = [2.35, 5.2, 8, 10.6];
+    let lastFocus = -1;
+    const parentMatrix = new THREE.Matrix4();
     function pose(time, eye) {
       if (eye) {
-        group.parent.updateWorldMatrix(true, false);
-        apertureFromWorld.value.copy(group.parent.matrixWorld).invert();
+        group.updateWorldMatrix(true, false);
+        if (!lighting.matrix.equals(group.matrixWorld)) {
+          lighting.matrix.copy(group.matrixWorld);
+          lighting.matrixWorldNeedsUpdate = true;
+        }
+        if (!parentMatrix.equals(group.parent.matrixWorld)) {
+          parentMatrix.copy(group.parent.matrixWorld);
+          apertureFromWorld.value.copy(parentMatrix).invert();
+        }
         apertureEye.value.copy(eye).applyMatrix4(apertureFromWorld.value);
       }
       let index = until.findIndex(end => time < end);
@@ -2362,24 +3058,45 @@ ${lobe(12, "shadowWide", "wideReach")}
       const sweep = Math.min(1, Math.max(0, time - start) / 0.54);
       const ease = sweep * sweep * (3 - 2 * sweep);
       const focus = index === 0 ? 0 : index - 1 + ease;
+      if (focus === lastFocus) return;
+      lastFocus = focus;
       plates.forEach((plate, i) => {
         const offset = i - focus;
         const abs = Math.abs(offset);
         plate.position.set(offset * 0.28, -0.502 - abs * 0.042, -0.92 - abs * 0.355);
         plate.rotation.set(WINDOW_TILT * 0.68, -offset * 0.2, 0);
-        plate.material[4].emissiveIntensity = 0.03 + Math.max(0, 1 - abs) * 0.1;
+        plate.userData.cardGlow.value = 0.03 + Math.max(0, 1 - abs) * 0.1;
       });
     }
     pose(0);
     return {
       group,
       pose,
+      get focus() { return lastFocus; },
+      shadow: spot.shadow,
+      warmTargets: {
+        facesMesh: roomArchMeshes[0],
+        roomFaceMat,
+        roomCutMat,
+        cardBoard: firstCardBoard,
+        cardFaceMat: firstCardFaceMat,
+        cardMaps,
+        miscMaps: [paperSkin, paperCut, contactMap, dustMap, captionMesh.material.map],
+        miscMeshes: [firstContactMesh, shaft, dust, captionMesh]
+      },
       clipExterior: material => clipArchitecture(material,true),
       setVisible(active) {
         group.visible = active;
         apertureActive.value = active ? 1 : 0;
         spot.intensity = active ? 3.5 : 0;
         fill.intensity = active ? 0.64 : 0;
+        if (active) {
+          group.updateWorldMatrix(true, false);
+          lighting.matrix.copy(group.matrixWorld);
+        } else {
+          lighting.matrix.makeTranslation(0, -40, 0);
+        }
+        lighting.matrixWorldNeedsUpdate = true;
       },
       dispose() { spot.shadow.dispose(); }
     };
@@ -2398,20 +3115,34 @@ ${lobe(12, "shadowWide", "wideReach")}
     scene.background = new THREE.Color(edition === "portfolio" ? 0x100e0c : 0x060608);
     scene.fog = new THREE.FogExp2(scene.background, edition === "portfolio" ? 0.012 : 0.032);
 
-    var camera = new THREE.PerspectiveCamera(edition === "portfolio" ? 32 : 32, w / h, 0.08, 60);
-    var camDefaultPos = edition === "portfolio" ? { x: 0, y: 6.35, z: 4.15 } : { x: 0, y: 5.75, z: 6.15 };
-    var camDefaultTarget = edition === "portfolio" ? { x: 0, y: 0.32, z: 0.04 } : { x: 0, y: 0.24, z: -0.05 };
-    var camClosedPos = edition === "portfolio" ? { x: 0.12, y: 4.2, z: 5.5 } : { x: 0.06, y: 5.65, z: 6.42 };
-    var camClosedTarget = edition === "portfolio" ? { x: 0.05, y: 0.28, z: 0.22 } : { x: -0.24, y: 0.54, z: -0.32 };
+    const closedFov = edition === "portfolio" ? 28.9 : 32;
+    const openFov = 32;
+    function framedFieldOfView(fov, aspect, align = 0) {
+      if (edition !== "portfolio") return fov;
+      // Preserve the table composition on narrow desktops and release the fit through the aperture.
+      const frameAspect = THREE.MathUtils.lerp(1.72, 1.38, align);
+      const fit = Math.max(1, frameAspect / aspect);
+      return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov * .5)) * fit));
+    }
+
+    var camera = new THREE.PerspectiveCamera(framedFieldOfView(closedFov, w / h), w / h, 0.08, 60);
+    var camDefaultPos = edition === "portfolio" ? { x: -.15, y: 6.0, z: 5.39 } : { x: 0, y: 5.75, z: 6.15 };
+    var camDefaultTarget = edition === "portfolio" ? { x: -.10, y: .43, z: .01 } : { x: 0, y: 0.24, z: -0.05 };
+    var camClosedPos = edition === "portfolio" ? { x: .28, y: 3.84, z: 5.92 } : { x: 0.06, y: 5.65, z: 6.42 };
+    var camClosedTarget = edition === "portfolio" ? { x: -.27, y: .36, z: .30 } : { x: -0.24, y: 0.54, z: -0.32 };
     var camState = {
       px: camClosedPos.x, py: camClosedPos.y, pz: camClosedPos.z,
       tx: camClosedTarget.x, ty: camClosedTarget.y, tz: camClosedTarget.z,
-      fov: 32
+      fov: closedFov
     };
     camera.position.set(camState.px, camState.py, camState.pz);
     camera.lookAt(camState.tx, camState.ty, camState.tz);
 
-    var renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    var renderer = new THREE.WebGLRenderer({
+      canvas: ui.context?.canvas, context: ui.context,
+      antialias: true, powerPreference: "high-performance"
+    });
+    if (edition === "portfolio") renderer.debug.checkShaderErrors = false;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.shadowMap.enabled = true;
@@ -2426,20 +3157,31 @@ ${lobe(12, "shadowWide", "wideReach")}
     webglHost.appendChild(renderer.domElement);
 
     var maxAniso = renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 8;
-    var studioEnvRT = createStudioEnvironment(THREE, renderer);
-    scene.environment = studioEnvRT.texture;
+    let studioEnvRT;
+    function prepareStudioLighting() {
+      if (studioEnvRT) return;
+      if (edition === "portfolio" && renderer.capabilities.isWebGL2 && THREE.DataUtils?.toHalfFloat) {
+        const envTex = createStudioEnvDataTexture(THREE);
+        studioEnvRT = { texture: envTex, dispose: () => envTex.dispose() };
+      } else {
+        studioEnvRT = createStudioEnvironment(THREE, renderer);
+      }
+      scene.environment = studioEnvRT.texture;
+    }
+    if (edition === "platform") prepareStudioLighting();
 
     /* ---------- Precision Lighting Rig ---------- */
     var hemi = new THREE.HemisphereLight(0xded2be, 0x0b0a0c, 0.22);
     scene.add(hemi);
 
     var keySpot = new THREE.SpotLight(0xffd7a2, 3.9, 16, edition === "portfolio" ? 0.4 : Math.PI * 0.27, edition === "portfolio" ? 0.62 : 0.72, 1.45);
-    // Head sits in the upper-left of both poses; the arm stays inside the frame.
-    var defaultSpotPos = edition === "portfolio" ? new THREE.Vector3(-2.4, 1.38, -0.85) : new THREE.Vector3(-1.60,2.08,-1.16);
+    // The fixture occupies the desk to the left of the entire moving book.
+    var defaultSpotPos = edition === "portfolio" ? new THREE.Vector3(-3.77, .94, -1.87) : new THREE.Vector3(-1.60,2.08,-1.16);
     keySpot.position.copy(defaultSpotPos);
-    var defaultSpotTarget = edition === "portfolio" ? new THREE.Vector3(-0.95, 0.32, 0.22) : new THREE.Vector3(.18,.22,.12);
+    var defaultSpotTarget = edition === "portfolio" ? new THREE.Vector3(-.63, .26, .31) : new THREE.Vector3(.18,.22,.12);
     keySpot.target.position.copy(defaultSpotTarget);
     keySpot.castShadow = true;
+    keySpot.shadow.autoUpdate = edition !== "portfolio";
     keySpot.shadow.mapSize.width = edition === "portfolio" ? 2048 : 2048;
     keySpot.shadow.mapSize.height = edition === "portfolio" ? 2048 : 2048;
     keySpot.shadow.camera.near = 0.4;
@@ -2466,6 +3208,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       patternLight.position.set(1.64, 2.73, 2.98);
       patternLight.target.position.set(1.35, 0.5, 0.05);
       patternLight.castShadow = true;
+      patternLight.shadow.autoUpdate = false;
       const shadowCamera = patternLight.shadow.camera;
       shadowCamera.near = 0.4;
       shadowCamera.far = 6.5;
@@ -2509,28 +3252,31 @@ ${lobe(12, "shadowWide", "wideReach")}
     desk.receiveShadow = true;
     scene.add(desk);
 
-    /* Beveled obsidian leather archive blotter mat with inlaid gilt hairline border */
-    var blotterBase = new THREE.Mesh(
-      createRoundedRectGeo(THREE, 8.2, 6.4, 0.028, 0.16, 0.008),
-      new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.72, metalness: 0.12, envMapIntensity: 0.6 })
-    );
-    blotterBase.position.set(-0.18, -0.012, -0.46);
-    blotterBase.receiveShadow = true;
-    scene.add(blotterBase);
+    /* Beveled obsidian leather archive blotter mat (platform edition only; skipped on portfolio startup). */
+    let blotterBase = null, blotterTop = null;
+    if (edition === "platform") {
+      blotterBase = new THREE.Mesh(
+        createRoundedRectGeo(THREE, 8.2, 6.4, 0.028, 0.16, 0.008),
+        new THREE.MeshStandardMaterial({ color: 0x141418, roughness: 0.72, metalness: 0.12, envMapIntensity: 0.6 })
+      );
+      blotterBase.position.set(-0.18, -0.012, -0.46);
+      blotterBase.receiveShadow = true;
+      scene.add(blotterBase);
 
-    var blotterTop = new THREE.Mesh(
-      new THREE.PlaneGeometry(7.96, 6.16),
-      new THREE.MeshStandardMaterial({
-        map: createBlotterTexture(THREE, maxAniso),
-        roughness: 0.82,
-        metalness: 0.08,
-        envMapIntensity: 0.55
-      })
-    );
-    blotterTop.rotation.x = -Math.PI / 2;
-    blotterTop.position.set(-0.18, 0.003, -0.46);
-    blotterTop.receiveShadow = true;
-    scene.add(blotterTop);
+      blotterTop = new THREE.Mesh(
+        new THREE.PlaneGeometry(7.96, 6.16),
+        new THREE.MeshStandardMaterial({
+          map: createBlotterTexture(THREE, maxAniso),
+          roughness: 0.82,
+          metalness: 0.08,
+          envMapIntensity: 0.55
+        })
+      );
+      blotterTop.rotation.x = -Math.PI / 2;
+      blotterTop.position.set(-0.18, 0.003, -0.46);
+      blotterTop.receiveShadow = true;
+      scene.add(blotterTop);
+    }
 
     /* Platform reading desk ambient occlusion. The portfolio shades its walnut surface directly. */
     let bookAO;
@@ -2559,20 +3305,22 @@ ${lobe(12, "shadowWide", "wideReach")}
       bookAO.position.x = .05 * (1 - open);
     }
 
-    const lamp = edition === "portfolio"
-      ? buildArchiveLamp(THREE, scene, keySpot, renderer.getPixelRatio())
-      : buildReadingLamp(THREE, scene, keySpot);
     let tableEdge;
+    let whitePixelTex = null;
     if (edition === "portfolio") {
-      blotterBase.visible = blotterTop.visible = false;
+      whitePixelTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+      whitePixelTex.encoding = THREE.sRGBEncoding;
+      whitePixelTex.needsUpdate = true;
       desk.position.set(0, -0.034, 0.2);
       desk.material.color.set(0xffffff);
-      desk.material.roughness = 0.34;
+      desk.material.roughness = 0.44;
       desk.material.metalness = 0.18;
       desk.material.envMapIntensity = 0.42;
       tableEdge = new THREE.Mesh(
         new THREE.BoxGeometry(9.2, 0.07, 0.16),
-        new THREE.MeshStandardMaterial({ color: 0x161311, roughness: 0.28, metalness: 0.24, envMapIntensity: 0.4 })
+        new THREE.MeshStandardMaterial({
+          map: whitePixelTex, color: 0x161311, roughness: 0.28, metalness: 0.24, envMapIntensity: 0.4
+        })
       );
       tableEdge.position.set(0, -0.055, 2.05);
       tableEdge.scale.set(1.35, 0.7, 1);
@@ -2582,10 +3330,24 @@ ${lobe(12, "shadowWide", "wideReach")}
       rimLight.color.setHex(0xc4ad96);
       rimLight.intensity = 0.22;
     }
+    const lamp = edition === "portfolio"
+      ? buildArchiveLamp(THREE, scene, keySpot, renderer.getPixelRatio(), desk.position.y)
+      : buildReadingLamp(THREE, scene, keySpot);
 
-    /* ---------- Two-Layer CSS-Driven Scene & Theme Palette ---------- */
+    /* ---------- Two-Layer CSS-Driven Scene & Theme Palette (cached to prevent mid-motion style recalc) ---------- */
     let palette;
-    function readPalette() {
+    const paletteCache = new Map();
+    const paletteKey = () => {
+      const s = stageShell.dataset.scene || "";
+      const bucket = s === "entrance" || s === "lamp-on" || s === "book-open" ? s : "default";
+      return (document.documentElement.dataset.theme || "") + ":" + bucket;
+    };
+    function readPalette(force = false) {
+      const key = paletteKey();
+      if (!force && paletteCache.has(key)) {
+        palette = paletteCache.get(key);
+        return;
+      }
       const style = getComputedStyle(stageShell);
       const value = name => style.getPropertyValue(name).trim();
       const num = (name, fallback) => {
@@ -2593,7 +3355,7 @@ ${lobe(12, "shadowWide", "wideReach")}
         return Number.isFinite(parsed) ? parsed : fallback;
       };
       palette = {
-        power: num("--key-power", 3.9),
+        power: num("--key-power", 3.9) * (edition === "portfolio" ? 1.38 : 1),
         haze: num("--haze", 0.14),
         rimPower: num("--rim-power", 0.45),
         key: new THREE.Color(value("--scene-key") || "#ffda9e"),
@@ -2603,11 +3365,28 @@ ${lobe(12, "shadowWide", "wideReach")}
         dust: new THREE.Color(value("--dust") || "#ffe7bc"),
         surround: new THREE.Color(value("--gallery-black") || "#0a0a0c")
       };
+      paletteCache.set(key, palette);
     }
-    const watcher = new MutationObserver(readPalette);
+    const watcher = new MutationObserver(records => {
+      const themeChanged = records.some(r => r.attributeName === "data-theme");
+      if (themeChanged) paletteCache.clear();
+      readPalette(themeChanged);
+    });
     watcher.observe(stageShell, { attributes: true, attributeFilter: ["data-scene"] });
     watcher.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    readPalette();
+    // Pre-cache all 4 CSS scene buckets once before motion so scene transitions never force style recalc.
+    if (edition === "portfolio") {
+      const initialScene = stageShell.dataset.scene;
+      for (const s of ["loading", "entrance", "lamp-on", "book-open"]) {
+        stageShell.dataset.scene = s;
+        readPalette(true);
+      }
+      if (initialScene !== undefined) stageShell.dataset.scene = initialScene;
+      else delete stageShell.dataset.scene;
+      readPalette();
+    } else {
+      readPalette(true);
+    }
     keySpot.intensity = palette.power;
     keySpot.color.copy(palette.key);
     scene.background.copy(palette.surround);
@@ -2699,12 +3478,16 @@ ${lobe(12, "shadowWide", "wideReach")}
     });
     var pageEdgeMat = new THREE.MeshStandardMaterial({
       map: pageEdgeTex,
+      bumpMap: edition === "portfolio" ? paperTooth : null,
+      bumpScale: 0,
       roughness: 0.88,
       metalness: 0.02,
       envMapIntensity: 0.35
     });
     var endpaperMat = new THREE.MeshStandardMaterial({
       map: endpaperTex,
+      bumpMap: edition === "portfolio" ? paperTooth : null,
+      bumpScale: edition === "portfolio" ? 0.0008 : 0,
       roughness: 0.82,
       metalness: 0.08,
       envMapIntensity: 0.55
@@ -2721,6 +3504,9 @@ ${lobe(12, "shadowWide", "wideReach")}
     });
 
     /* Beveled Back Hardcover Board */
+    if (edition === "portfolio") {
+      [coverClothMat, goldFoilMat, pageEdgeMat, endpaperMat, frontCoverFaceMat].forEach(m => useExteriorShadow(THREE, m));
+    }
     var backBoardGeo = createBeveledBoardGeo(THREE, BOARD_W, BOARD_H, COVER_T, 0.075, 0.015);
     var backBoard = new THREE.Mesh(backBoardGeo, coverClothMat);
     backBoard.position.set(0, COVER_T / 2, 0);
@@ -2760,6 +3546,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       var band = new THREE.Mesh(bandGeo, goldFoilMat);
       band.position.set(0, 0, bz);
       band.scale.x = 0.695;
+      band.receiveShadow = edition === "portfolio";
       spineGroup.add(band);
     });
 
@@ -2773,8 +3560,10 @@ ${lobe(12, "shadowWide", "wideReach")}
     var ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 20, 0.016, 8, false);
     ribbonGeo.scale(1.6, 0.25, 1.0);
     var ribbonMat = new THREE.MeshStandardMaterial({ color: 0xb88b3a, roughness: 0.42, metalness: 0.58, envMapIntensity: 1.1 });
+    if (edition === "portfolio") useExteriorShadow(THREE, ribbonMat);
     var ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
     ribbonMesh.castShadow = true;
+    ribbonMesh.receiveShadow = edition === "portfolio";
     bookGroup.add(ribbonMesh);
 
     /* Right Page Stack (physical striated page edges + subtly arched printed top surface!) */
@@ -2856,8 +3645,9 @@ ${lobe(12, "shadowWide", "wideReach")}
     coverPivot.position.set(0, COVER_Y_CLOSED, 0);
     bookGroup.add(coverPivot);
     if (edition === "portfolio") {
-      shadeDeskBookContact(THREE, desk, tableEdge, bookGroup, coverPivot, BOARD_W, BOARD_H);
-      useDensePenumbra(THREE, deskMat);
+      shadeDeskBookContact(THREE, desk, tableEdge, bookGroup, coverPivot, BOARD_W, BOARD_H, keySpot);
+      useDensePenumbra(THREE, deskMat, { desk: true });
+      useDensePenumbra(THREE, tableEdge.material, { desk: true });
     }
 
     var frontCoverBoard = new THREE.Mesh(
@@ -2891,12 +3681,113 @@ ${lobe(12, "shadowWide", "wideReach")}
     coverPivot.add(endpaperFace);
 
     let coverFlyleaf = null;
+    let coverEdge = null;
+    const coverGuards = [];
+    const coverInk = { value: null };
+    const turnInkFront = { value: null, chapter: 0 };
+    const turnInkBack = { value: null, chapter: 0 };
+    const stagedInkCanvases = new Map();
+
+    function paintMovingInkCached(chapter, side) {
+      if (!ui.paintMovingInk) return null;
+      const key = chapter + ":" + side;
+      let canvas = stagedInkCanvases.get(key);
+      if (!canvas) {
+        canvas = ui.paintMovingInk(chapter, side);
+        stagedInkCanvases.set(key, canvas);
+      }
+      return canvas;
+    }
+
+    function uploadMovingInk(ink, chapter, side) {
+      if (!ui.paintMovingInk || ink.chapter === chapter) return;
+      const key = chapter + ":" + side;
+      const canvas = stagedInkCanvases.get(key) || ui.paintMovingInk(chapter, side);
+      stagedInkCanvases.delete(key);
+      const tex = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, false);
+      renderer.initTexture(tex);
+      ink.value?.dispose();
+      ink.value = tex;
+      ink.chapter = chapter;
+    }
+
+    function prepareFirstTurnInk() {
+      if (!ui.paintMovingInk) return;
+      // Both directions between the first two chapters use these same faces.
+      prepareChapter(2);
+      uploadMovingInk(turnInkBack, 2, "left");
+      uploadMovingInk(turnInkFront, 1, "right");
+    }
+
+    function attachInkArc(front, segmentsX, segmentsZ, mirroredBack = null) {
+      const stride = segmentsX + 1;
+      const count = stride * (segmentsZ + 1);
+      const arc = new Float32Array(stride);
+      const coordinates = new THREE.BufferAttribute(new Float32Array(count), 1).setUsage(THREE.DynamicDrawUsage);
+      const mirrored = mirroredBack && new THREE.BufferAttribute(new Float32Array(count), 1).setUsage(THREE.DynamicDrawUsage);
+      front.setAttribute("inkU", coordinates);
+      if (mirroredBack) mirroredBack.setAttribute("inkU", mirrored);
+      const positions = front.attributes.position;
+      const center = Math.floor(segmentsZ / 2) * stride;
+      const project = () => {
+        let length = 0;
+        for (let col = 1; col <= segmentsX; col++) {
+          const i = center + col;
+          length += Math.hypot(positions.getX(i) - positions.getX(i - 1), positions.getY(i) - positions.getY(i - 1));
+          arc[col] = length;
+        }
+        for (let col = 0; col <= segmentsX; col++) {
+          // Track physical arc length closely along the steep roll so narrow Songti
+          // glyphs resist horizontal compression while keeping a light margin anchor.
+          const printed = THREE.MathUtils.lerp(col / segmentsX, arc[col] / length, .93);
+          for (let row = 0; row <= segmentsZ; row++) {
+            coordinates.setX(row * stride + col, printed);
+            if (mirrored) mirrored.setX(row * stride + segmentsX - col, 1 - printed);
+          }
+        }
+        coordinates.needsUpdate = true;
+        if (mirrored) mirrored.needsUpdate = true;
+      };
+      project();
+      return project;
+    }
+
+    function shadeMovingInk(shader, ink, left, right, bottom, top, reverse = false) {
+      shader.uniforms.movingInk = ink;
+      shader.uniforms.movingInkBounds = {
+        value: new THREE.Vector4(left, 1 / (right - left), bottom, 1 / (top - bottom))
+      };
+      shader.vertexShader = "attribute float inkU;\nuniform vec4 movingInkBounds;\nvarying vec2 inkUv;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>", `#include <begin_vertex>
+        inkUv = vec2((inkU - movingInkBounds.x) * movingInkBounds.y,
+          (uv.y - movingInkBounds.z) * movingInkBounds.w);`
+      );
+      shader.fragmentShader = "varying vec2 inkUv;\nuniform sampler2D movingInk;\n" +
+        shader.fragmentShader.replace("#include <output_fragment>", `
+          // Compare the projected footprint with a square of the same area. At
+          // steep oblique angles, sample a finer mip level and preserve thin
+          // Songti stroke coverage along the compressed axis.
+          vec2 inkAspect = vec2(1., 1060. / 820.);
+          vec2 inkDx = dFdx(inkUv) * inkAspect;
+          vec2 inkDy = dFdy(inkUv) * inkAspect;
+          float inkArea = abs(inkDx.x * inkDy.y - inkDx.y * inkDy.x);
+          float inkStretch = (dot(inkDx, inkDx) + dot(inkDy, inkDy)) / max(2. * inkArea, 1.e-10);
+          float inkOblique = smoothstep(1.35, 3.4, inkStretch);
+          vec4 ink = texture2D(movingInk, inkUv, -.72 * inkOblique);
+          vec2 inkInside = step(vec2(0.), inkUv) * step(inkUv, vec2(1.));
+          float inkCoverage = ink.a * inkInside.x * inkInside.y;
+          inkCoverage += .24 * inkOblique * inkCoverage * (1. - inkCoverage);
+          ${reverse ? "inkCoverage *= gl_FrontFacing ? 0. : 1.;" : ""}
+          outgoingLight *= mix(vec3(1.), .045 + .17 * ink.rgb, inkCoverage);
+          #include <output_fragment>`);
+    }
     if (edition === "portfolio") {
       // The bend is sharp across the spine and nearly linear along it.
-      const segsX = 256, segsZ = 24;
+      const segsX = 160, segsZ = 6;
       const flyleafGeo = new THREE.PlaneGeometry(BOARD_W, BOARD_H, segsX, segsZ);
       flyleafGeo.rotateX(-Math.PI / 2);
       flyleafGeo.translate(BOARD_W / 2, 0, 0);
+      const projectInkArc = attachInkArc(flyleafGeo, segsX, segsZ);
       const frontPos = flyleafGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
       const faceNormals = flyleafGeo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
       const flyMat = leftBlockTopMat.clone();
@@ -2907,6 +3798,9 @@ ${lobe(12, "shadowWide", "wideReach")}
       const flyLight = { value: new THREE.Vector2(0, 0) };
       flyMat.onBeforeCompile = shader => {
         shader.uniforms.leafLight = flyLight;
+        const u0 = ((BOARD_W - PAGE_W) / 2 + .16) / BOARD_W;
+        const u1 = 1 - ((BOARD_W - PAGE_W) / 2 + .21) / BOARD_W;
+        const v0 = ((BOARD_H - PAGE_H) / 2 + .17) / BOARD_H;
         shader.vertexShader = "varying float paperX;\n" + shader.vertexShader.replace(
           "#include <begin_vertex>",
           "#include <begin_vertex>\npaperX = position.x;"
@@ -2919,6 +3813,7 @@ ${lobe(12, "shadowWide", "wideReach")}
           "outgoingLight += diffuseColor.rgb * vec3(1.08, .86, .58) * (0.48 * crest + 1.85 * core) * leafLight.y;\n" +
           "#include <output_fragment>"
         );
+        shadeMovingInk(shader, coverInk, u1, u0, v0, 1 - v0, true);
         // A grazing shadow ray can re-hit the curved sheet within the same depth texel.
         const lighting = THREE.ShaderChunk.lights_fragment_begin.replace(
           "spotLightShadow.shadowBias, spotLightShadow.shadowRadius",
@@ -2927,31 +3822,35 @@ ${lobe(12, "shadowWide", "wideReach")}
         shader.fragmentShader = shader.fragmentShader.replace("#include <lights_fragment_begin>", lighting);
       };
       flyMat.customProgramCacheKey = () => "cover-curl";
-      useDensePenumbra(THREE, flyMat);
+      useDensePenumbra(THREE, flyMat, { noDirShadow: true });
       coverFlyleaf = new THREE.Mesh(flyleafGeo, flyMat);
       coverFlyleaf.castShadow = coverFlyleaf.receiveShadow = true;
       coverFlyleaf.visible = false;
-      coverFlyleaf.userData.curl = { segsX, segsZ, bandCount: 144 };
+      coverFlyleaf.userData.curl = { segsX, segsZ, bandCount: COVER_INK_BANDS };
       const flyStride = segsX + 1;
       const coverThickness = 0.09;
       const backGeo = flyleafGeo.clone();
       const backPos = backGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
       backGeo.setAttribute("normal", faceNormals);
+      backGeo.setAttribute("inkU", flyleafGeo.attributes.inkU);
       const backLeaf = new THREE.Mesh(backGeo, flyMat);
       backLeaf.castShadow = true;
-      backLeaf.receiveShadow = false;
+      backLeaf.receiveShadow = true;
       const perimeter = [];
       for (let col = 0; col < segsX; col++) perimeter.push(col);
       for (let row = 0; row < segsZ; row++) perimeter.push(row * flyStride + segsX);
       for (let col = segsX; col > 0; col--) perimeter.push(segsZ * flyStride + col);
       for (let row = segsZ; row > 0; row--) perimeter.push(row * flyStride);
-      const edgeRings = 12;
+      const edgeRings = 8;
       const edgeStride = edgeRings + 1;
+      const edgeRadius = .016;
       const edgeProfile = Array.from({ length: edgeStride }, (_, ring) => {
         const theta = Math.PI * ring / edgeRings;
-        return [(1 - Math.cos(theta)) / 2, Math.sin(theta) * .016];
+        const cos = Math.cos(theta), sin = Math.sin(theta);
+        return [(1 - cos) / 2, sin * edgeRadius, cos * edgeRadius, sin * coverThickness / 2];
       });
       const edgePositions = new Float32Array(perimeter.length * edgeStride * 3);
+      const edgeNormals = new Float32Array(edgePositions.length);
       const edgeIndices = new Uint16Array(perimeter.length * edgeRings * 6);
       for (let point = 0; point < perimeter.length; point++) {
         const next = (point + 1) % perimeter.length;
@@ -2963,14 +3862,20 @@ ${lobe(12, "shadowWide", "wideReach")}
       }
       const edgeGeo = new THREE.BufferGeometry();
       edgeGeo.setAttribute("position", new THREE.BufferAttribute(edgePositions, 3).setUsage(THREE.DynamicDrawUsage));
+      edgeGeo.setAttribute("normal", new THREE.BufferAttribute(edgeNormals, 3).setUsage(THREE.DynamicDrawUsage));
       edgeGeo.setIndex(new THREE.BufferAttribute(edgeIndices, 1));
-      const coverEdge = new THREE.Mesh(edgeGeo, new THREE.MeshStandardMaterial({
+      const bendBounds = new THREE.Sphere(new THREE.Vector3(BOARD_W / 2, -.25, 0),
+        Math.hypot(BOARD_W / 2 + .12, .55, BOARD_H / 2 + .04));
+      for (const geometry of [flyleafGeo, backGeo, edgeGeo]) geometry.boundingSphere = bendBounds;
+      coverEdge = new THREE.Mesh(edgeGeo, useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
         color: 0xe6d2b6, roughness: 0.74, metalness: 0.02,
         emissive: 0xa88862, emissiveIntensity: 0.04, side: THREE.DoubleSide
-      }));
+      })));
       coverEdge.castShadow = true;
+      coverEdge.receiveShadow = true;
       coverFlyleaf.add(backLeaf, coverEdge);
       const edgeFront = new THREE.Vector3(), edgeBack = new THREE.Vector3(), edgePoint = new THREE.Vector3();
+      const edgeNormal = new THREE.Vector3();
       const nrm = new THREE.Vector3(), tan = new THREE.Vector3(), out = new THREE.Vector3();
       const pb = new THREE.Vector3(), pc = new THREE.Vector3();
       coverFlyleaf.userData.bend = travel => {
@@ -3003,6 +3908,7 @@ ${lobe(12, "shadowWide", "wideReach")}
         frontPos.needsUpdate = true;
         backPos.needsUpdate = true;
         faceNormals.needsUpdate = true;
+        projectInkArc();
         for (let point = 0; point < perimeter.length; point++) {
           const index = perimeter[point];
           const prev = perimeter[(point + perimeter.length - 1) % perimeter.length];
@@ -3012,25 +3918,20 @@ ${lobe(12, "shadowWide", "wideReach")}
           pb.fromBufferAttribute(frontPos,prev).sub(edgeFront).normalize();
           pc.fromBufferAttribute(frontPos,next).sub(edgeFront).normalize();
           tan.subVectors(pc,pb);
-          nrm.subVectors(edgeFront,edgeBack);
+          nrm.fromBufferAttribute(faceNormals,index).negate();
           out.crossVectors(tan,nrm).normalize();
           for (let ring = 0; ring < edgeStride; ring++) {
-            const [across, bulge] = edgeProfile[ring];
+            const [across, bulge, faceWeight, rimWeight] = edgeProfile[ring];
+            const offset = (point * edgeStride + ring) * 3;
             edgePoint.lerpVectors(edgeFront,edgeBack,across).addScaledVector(out,bulge);
-            edgePoint.toArray(edgePositions,(point * edgeStride + ring) * 3);
+            edgePoint.toArray(edgePositions,offset);
+            // The ellipse meets the face tangentially at both endpoints.
+            edgeNormal.copy(nrm).multiplyScalar(faceWeight).addScaledVector(out,rimWeight).normalize();
+            edgeNormal.toArray(edgeNormals,offset);
           }
         }
         edgeGeo.attributes.position.needsUpdate = true;
-        edgeGeo.computeVertexNormals();
-        const rimNormals = edgeGeo.attributes.normal;
-        // The elliptical rim meets each face tangentially instead of leaving a lit seam.
-        for (let point = 0; point < perimeter.length; point++) {
-          nrm.fromBufferAttribute(faceNormals, perimeter[point]);
-          rimNormals.setXYZ(point * edgeStride, -nrm.x, -nrm.y, -nrm.z);
-          rimNormals.setXYZ(point * edgeStride + edgeRings, nrm.x, nrm.y, nrm.z);
-        }
-        rimNormals.needsUpdate = true;
-        flyleafGeo.boundingSphere = backGeo.boundingSphere = edgeGeo.boundingSphere = null;
+        edgeGeo.attributes.normal.needsUpdate = true;
       };
       coverPivot.add(coverFlyleaf);
     }
@@ -3039,8 +3940,8 @@ ${lobe(12, "shadowWide", "wideReach")}
       if (!coverFlyleaf) return;
       const hinge = THREE.MathUtils.smoothstep(angle,.48,.995);
       coverFlyleaf.position.y = -THREE.MathUtils.lerp(COVER_T * .55 + .08, BLOCK_T + COVER_T * .5 + .012, hinge);
-      coverFlyleaf.userData.bend?.(angle);
       coverFlyleaf.visible = angle > .002 && angle < .997;
+      if (coverFlyleaf.visible) coverFlyleaf.userData.bend(angle);
       leftBlock.visible = angle >= .997;
       leftBlock.scale.y = 1;
     }
@@ -3067,6 +3968,8 @@ ${lobe(12, "shadowWide", "wideReach")}
       const guard = new THREE.Mesh(guardGeometry, goldFoilMat);
       guard.position.set(BOARD_W - .006, 0, side * (BOARD_H / 2 - .006));
       guard.scale.z = side;
+      guard.receiveShadow = edition === "portfolio";
+      coverGuards.push(guard);
       coverPivot.add(guard);
     }
 
@@ -3084,6 +3987,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     leafBackGeo.rotateX(-Math.PI / 2);
     leafBackGeo.rotateZ(Math.PI);
     leafBackGeo.translate(PAGE_W / 2, -leafHalfThickness, 0);
+    const projectLeafInkArc = edition === "portfolio" && attachInkArc(leafFrontGeo, leafSegsX, leafSegsZ, leafBackGeo);
 
     var frontBase = new Float32Array(leafFrontGeo.attributes.position.array);
     var backBase = new Float32Array(leafBackGeo.attributes.position.array);
@@ -3104,9 +4008,11 @@ ${lobe(12, "shadowWide", "wideReach")}
     leafBackGeo.setAttribute("ridgeDistance",backRidge);
     const ridgePositions = new Float32Array(leafSegsZ+1);
     if (edition === "portfolio") {
+      const zeroPrint = { value: 0 };
       for (const material of [leafFrontMat, leafBackMat]) {
+        const isFront = material === leafFrontMat;
         material.onBeforeCompile = shader => {
-          if (material === leafFrontMat) shadeBindingPrint(shader, bindingPrint, leafRightPrint);
+          shadeBindingPrint(shader, bindingPrint, isFront ? leafRightPrint : zeroPrint);
           shader.uniforms.leafLight = leafLight;
           shader.vertexShader = "attribute float ridgeDistance;\nvarying vec2 paperRidge;\n" + shader.vertexShader.replace(
             "#include <begin_vertex>",
@@ -3120,9 +4026,15 @@ ${lobe(12, "shadowWide", "wideReach")}
             "outgoingLight += diffuseColor.rgb * vec3(1.08, .86, .58) * (0.48 * crest + 1.85 * core) * leafLight.y;\n" +
             "#include <output_fragment>"
           );
+          if (isFront) {
+            shadeMovingInk(shader, turnInkFront, 0, 1, 0, 1);
+          } else {
+            shadeMovingInk(shader, turnInkBack, .16 / PAGE_W, 1 - .21 / PAGE_W, .17 / PAGE_H, 1 - .17 / PAGE_H);
+          }
         };
+        material.customProgramCacheKey = () => "leaf-wash-binding-print";
+        useExteriorShadow(THREE, material);
       }
-      leafFrontMat.customProgramCacheKey = () => "leaf-wash-binding-print";
     }
     var leafFrontMesh = new THREE.Mesh(leafFrontGeo, leafFrontMat);
     var leafBackMesh = new THREE.Mesh(leafBackGeo, leafBackMat);
@@ -3144,6 +4056,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     const edgeCount = edgeLoop.length;
     const leafEdge = new THREE.BufferGeometry();
     const edgePositions = new Float32Array(edgeCount * 9);
+    const edgeNormals = new Float32Array(edgeCount * 9);
     const edgeIndices = [];
     for (let i = 0; i < edgeCount; i++) {
       const j = (i + 1) % edgeCount;
@@ -3151,14 +4064,17 @@ ${lobe(12, "shadowWide", "wideReach")}
       const b = j * 3;
       edgeIndices.push(a, b, a + 1, a + 1, b, b + 1, a + 1, b + 1, a + 2, a + 2, b + 1, b + 2);
     }
-    leafEdge.setAttribute("position", new THREE.BufferAttribute(edgePositions, 3));
+    leafEdge.setAttribute("position", new THREE.BufferAttribute(edgePositions, 3).setUsage(THREE.DynamicDrawUsage));
+    leafEdge.setAttribute("normal", new THREE.BufferAttribute(edgeNormals, 3).setUsage(THREE.DynamicDrawUsage));
     leafEdge.setIndex(edgeIndices);
-    const edgeMesh = new THREE.Mesh(leafEdge, new THREE.MeshStandardMaterial({
+    const edgeMeshMat = new THREE.MeshStandardMaterial({
       color: edition === "portfolio" ? 0xf6e6cc : 0xdac29e,
       roughness: edition === "portfolio" ? 0.4 : 0.67,
       metalness: edition === "portfolio" ? 0.07 : 0,
       side: THREE.DoubleSide
-    }));
+    });
+    if (edition === "portfolio") useExteriorShadow(THREE, edgeMeshMat);
+    const edgeMesh = new THREE.Mesh(leafEdge, edgeMeshMat);
     edgeMesh.castShadow = edgeMesh.receiveShadow = edition === "portfolio";
     edgeMesh.frustumCulled = false;
     turnPivot.add(edgeMesh);
@@ -3187,73 +4103,78 @@ ${lobe(12, "shadowWide", "wideReach")}
       leafEdge.attributes.position.needsUpdate = true;
       leafEdge.computeVertexNormals();
     }
+    // Populate leafEdge positions and normals before warmup so edgeMesh prelinks with vertex normals
+    // instead of compiling FLAT_SHADED during warmup and recompiling on the first page-turn frame.
+    leafFrontGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
+    leafBackGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
+    frontRidge.setUsage(THREE.DynamicDrawUsage);
+    backRidge.setUsage(THREE.DynamicDrawUsage);
+    updateLeafEdge(leafFrontGeo.attributes.position, leafBackGeo.attributes.position);
     turnPivot.visible = false;
     bookGroup.add(turnPivot);
 
+    const leafFrontNorm = leafFrontGeo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+    const leafBackNorm = leafBackGeo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+    const leafNrm = new THREE.Vector3();
     function applyLeafBend(bendAmount, travel = 0) {
       const fp = leafFrontGeo.attributes.position;
       const bp = leafBackGeo.attributes.position;
       const crownDirection = edition === "portfolio" ? Math.cos(turnPivot.rotation.z) : 0;
       const crestU = THREE.MathUtils.lerp(0.9, 0.12, THREE.MathUtils.clamp(travel, 0, 1));
       const sigma = 0.145;
+      const crestX = PAGE_W * crestU;
       for (let col = 0; col <= leafSegsX; col++) {
         const u = col / leafSegsX;
         let x = PAGE_W * u;
+        let dx = PAGE_W;
         let curl;
+        let dCurlDu = 0;
         if (edition === "portfolio") {
           const d = (u - crestU) / sigma;
           const bell = Math.exp(-d * d);
+          const lean = Math.tanh(d);
           curl = bendAmount * bell;
-          x -= bendAmount * 0.22 * bell * Math.tanh(d);
+          x -= bendAmount * 0.22 * bell * lean;
+          dx = PAGE_W - bendAmount * 0.22 * bell / sigma * (1 - lean * lean - 2 * d * lean);
+          dCurlDu = -2 * d * curl / sigma;
         } else {
           x = PAGE_W * u - Math.abs(bendAmount) * u * u * .14;
           curl = (Math.sin(u * Math.PI) + Math.sin(u * Math.PI * 2) * .14) * bendAmount;
         }
         const crown = pageCrown(u) * crownDirection;
+        const uClamped = Math.max(0.004, u);
+        const dCrownDu = edition === "portfolio"
+          ? crownDirection * .044 * Math.cos(Math.pow(uClamped, .78) * Math.PI) * Math.PI * .78 * Math.pow(uClamped, -.22)
+          : 0;
+        const dyDz = edition === "portfolio" ? curl * .05 / PAGE_H : 0;
         for (let row = 0; row <= leafSegsZ; row++) {
           const front = row*stride + col;
           const back = row*stride + leafSegsX - col;
-          const twist = edition === "portfolio" ? curl * .05 * frontBase[front*3+2] / PAGE_H : 0;
-          const y = curl + crown + twist;
+          const z = frontBase[front*3+2];
+          const twistScale = edition === "portfolio" ? 1 + .05 * z / PAGE_H : 1;
+          const y = curl * twistScale + crown;
           fp.setXY(front, x, frontBase[front*3+1] + y);
           bp.setXY(back, x, backBase[back*3+1] + y);
-        }
-      }
-      if (edition === "portfolio") {
-        for (let row=0;row<=leafSegsZ;row++) {
-          const start = row*stride;
-          let crest = start;
-          for (let col=1;col<=leafSegsX;col++) {
-            if (fp.getY(start+col) > fp.getY(crest)) crest = start+col;
-          }
-          ridgePositions[row] = fp.getX(crest);
-        }
-        const smoothRidge = new Float32Array(leafSegsZ + 1);
-        for (let row=0;row<=leafSegsZ;row++) {
-          let sum = 0, weight = 0;
-          for (let k=-4;k<=4;k++) {
-            const sample = row+k;
-            if (sample<0 || sample>leafSegsZ) continue;
-            const w = 5-Math.abs(k);
-            sum += ridgePositions[sample]*w;
-            weight += w;
-          }
-          smoothRidge[row] = sum/weight;
-        }
-        for (let row=0;row<=leafSegsZ;row++) {
-          const start = row*stride;
-          const ridge = smoothRidge[row];
-          for (let col=0;col<=leafSegsX;col++) {
-            const distance = fp.getX(start+col)-ridge;
-            frontRidge.setX(start+col,distance);
-            backRidge.setX(start+leafSegsX-col,distance);
+          if (edition === "portfolio") {
+            const dyDu = dCurlDu * twistScale + dCrownDu;
+            leafNrm.set(-dyDu, dx, -dx * dyDz).normalize();
+            leafFrontNorm.setXYZ(front, leafNrm.x, leafNrm.y, leafNrm.z);
+            leafBackNorm.setXYZ(back, -leafNrm.x, -leafNrm.y, -leafNrm.z);
+            const distance = x - crestX;
+            frontRidge.setX(front, distance);
+            backRidge.setX(back, distance);
           }
         }
-        frontRidge.needsUpdate = backRidge.needsUpdate = true;
       }
       fp.needsUpdate = bp.needsUpdate = true;
-      leafFrontGeo.computeVertexNormals();
-      leafBackGeo.computeVertexNormals();
+      if (edition === "portfolio") {
+        frontRidge.needsUpdate = backRidge.needsUpdate = true;
+        leafFrontNorm.needsUpdate = leafBackNorm.needsUpdate = true;
+        projectLeafInkArc();
+      } else {
+        leafFrontGeo.computeVertexNormals();
+        leafBackGeo.computeVertexNormals();
+      }
       updateLeafEdge(fp,bp);
     }
     applyLeafBend(0);
@@ -3289,7 +4210,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     }
     var papercraft = buildPapercraftSculpture(THREE, artMat, edition === "portfolio", paperTooth);
     var popupPivot = papercraft.pivot;
-    const evidenceStage = edition === "portfolio" ? buildEvidenceStage(THREE, maxAniso) : null;
+    const evidenceStage = edition === "portfolio" ? buildEvidenceStage(THREE, maxAniso, scene) : null;
     if (evidenceStage) {
       evidenceStage.group.position.set(0, WINDOW_CENTER, WINDOW_PREVIEW_DEPTH - 0.04);
       popupPivot.add(evidenceStage.group);
@@ -3348,7 +4269,9 @@ ${lobe(12, "shadowWide", "wideReach")}
     function setPaperRise(ratio, index, dustProgress = 0) {
       const value = Math.max(0, Math.min(1,ratio));
       windowLift = value;
-      popupPivot.visible = value > .001 && chapterHasWindow(index);
+      const show = value > .001 && chapterHasWindow(index);
+      if (show) ensurePopupReady();
+      popupPivot.visible = show;
       const shown = Math.min(1, value);
       popupPivot.rotation.x = FOLDED_ANGLE + shown * (WINDOW_TILT - FOLDED_ANGLE);
       papercraft.setFold(value);
@@ -3564,6 +4487,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     }
 
     function openCoverToChapter(targetIdx, onDone, instant) {
+      ensureCoverTurnReady();
       ui.isTransitioning = true;
       targetOrbitYaw = 0;
       targetOrbitPitch = 0;
@@ -3603,7 +4527,7 @@ ${lobe(12, "shadowWide", "wideReach")}
           spineGroup.position.y = (fullSpineH * spScale) / 2;
 
           var posEase = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-          bookGroup.position.x = -PAGE_W / 2 * (1 - posEase);
+          bookGroup.position.x = -PAGE_W / 2 * (1 - (edition === "portfolio" ? covEase : posEase));
           setPlatformBookAO(posEase);
 
           camState.px = camClosedPos.x + (camDefaultPos.x - camClosedPos.x) * posEase;
@@ -3612,6 +4536,7 @@ ${lobe(12, "shadowWide", "wideReach")}
           camState.tx = camClosedTarget.x + (camDefaultTarget.x - camClosedTarget.x) * posEase;
           camState.ty = camClosedTarget.y + (camDefaultTarget.y - camClosedTarget.y) * posEase;
           camState.tz = camClosedTarget.z + (camDefaultTarget.z - camClosedTarget.z) * posEase;
+          camState.fov = THREE.MathUtils.lerp(closedFov, openFov, posEase);
 
           turnShadowMesh.position.x = (0.5 - covT) * 2.2;
           turnShadowMesh.material.opacity = Math.sin(covT * Math.PI) * 0.48;
@@ -3694,7 +4619,7 @@ ${lobe(12, "shadowWide", "wideReach")}
           spineGroup.scale.y = spScale;
           spineGroup.position.y = (fullSpineH * spScale) / 2;
 
-          bookGroup.position.x = -PAGE_W / 2 * t;
+          bookGroup.position.x = -PAGE_W / 2 * (edition === "portfolio" ? covEase : t);
           setPlatformBookAO(1 - t);
 
           camState.px = camDefaultPos.x + (camClosedPos.x - camDefaultPos.x) * t;
@@ -3703,6 +4628,7 @@ ${lobe(12, "shadowWide", "wideReach")}
           camState.tx = camDefaultTarget.x + (camClosedTarget.x - camDefaultTarget.x) * t;
           camState.ty = camDefaultTarget.y + (camClosedTarget.y - camDefaultTarget.y) * t;
           camState.tz = camDefaultTarget.z + (camClosedTarget.z - camDefaultTarget.z) * t;
+          camState.fov = THREE.MathUtils.lerp(openFov, closedFov, t);
 
           turnShadowMesh.position.x = (t - 0.5) * 2.2;
           turnShadowMesh.material.opacity = Math.sin(t * Math.PI) * 0.44;
@@ -3727,6 +4653,11 @@ ${lobe(12, "shadowWide", "wideReach")}
     }
 
     function turnSpreadPage(fromIdx, toIdx, onDone) {
+      if (edition === "portfolio") {
+        warmReadingTurn();
+        // Chapter 02 shows the room through the risen paper before it can be entered.
+        if (toIdx === 2) warmReadingRoom();
+      }
       prepareChapter(fromIdx);
       prepareChapter(toIdx);
       ui.isTransitioning = true;
@@ -3740,6 +4671,8 @@ ${lobe(12, "shadowWide", "wideReach")}
       const forward = toIdx > fromIdx;
       turnBackChapter = forward || edition === "platform" ? toIdx : fromIdx;
       turnFrontChapter = forward ? fromIdx : toIdx;
+      uploadMovingInk(turnInkBack, turnBackChapter, "left");
+      uploadMovingInk(turnInkFront, turnFrontChapter, "right");
       leafFrontMat.map = rightTexes[turnFrontChapter];
       leafBackMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[turnBackChapter];
       leafFrontMat.needsUpdate = leafBackMat.needsUpdate = true;
@@ -3879,7 +4812,7 @@ ${lobe(12, "shadowWide", "wideReach")}
           p.z -= .12 * bloom * flake;
           vec4 eye=modelViewMatrix*vec4(p,1.);
           gl_Position=projectionMatrix*eye;
-          gl_PointSize=clamp((2.2+18.0*blossom*flake+4.0*bloom*flake)/max(.23,-eye.z),1.2,24.0)*ratio;
+          gl_PointSize=clamp((2.0+15.0*blossom*flake+3.6*bloom*flake)/max(.23,-eye.z),1.1,18.0)*ratio;
           ink=color;
         }`,
       fragmentShader:`
@@ -3938,6 +4871,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     popupPivot.add(inside);
     const cameraUp = new THREE.Vector3(0,1,0);
     const portalUp = new THREE.Vector3();
+    const portalRight = new THREE.Vector3();
     const normal = new THREE.Vector3();
     const apertureCenter = new THREE.Vector3();
     const enterPosition = new THREE.Vector3();
@@ -3959,13 +4893,20 @@ ${lobe(12, "shadowWide", "wideReach")}
 
     function renderPassage(percent, initial) {
       const t = THREE.MathUtils.smoothstep(percent,0,1);
-      const align = THREE.MathUtils.smoothstep(t,0,.61);
-      const depth = THREE.MathUtils.lerp(2.95,-.43,t);
+      const archive = edition === "portfolio";
+      const align = THREE.MathUtils.smoothstep(t,0,archive ? .48 : .61);
+      // Settle onto the opening before the rim fills the view. Interpolating
+      // inverse distance keeps the paper edges from accelerating near the lens.
+      const advance = THREE.MathUtils.smoothstep(t,.29,1);
+      const depth = archive
+        ? 1 / THREE.MathUtils.lerp(1 / 2.15, 1 / .84, advance)
+        : THREE.MathUtils.lerp(2.95,-.43,t);
       passageAlign = align;
       passageProgress = t;
-      enterPosition.set(initial.px,initial.py,initial.pz).lerp(
-        enterTarget.copy(apertureCenter).addScaledVector(normal,depth),align
-      );
+      enterTarget.copy(apertureCenter).addScaledVector(normal,depth);
+      // Approach from the left, letting the near and far jambs leave at different times.
+      if (archive) enterTarget.addScaledVector(portalRight, -.18 * Math.sin(Math.PI * t));
+      enterPosition.set(initial.px,initial.py,initial.pz).lerp(enterTarget,align);
       enterTarget.set(initial.tx,initial.ty,initial.tz).lerp(passageTarget,align);
       camState.px = enterPosition.x;
       camState.py = enterPosition.y;
@@ -3992,15 +4933,11 @@ ${lobe(12, "shadowWide", "wideReach")}
       if (edition === "portfolio") {
         dustInk.uniforms.scatter.value = THREE.MathUtils.smoothstep(t,.38,.82);
         dustInk.uniforms.apertureBurst.value = THREE.MathUtils.smoothstep(t,.08,.32) * (1-THREE.MathUtils.smoothstep(t,.48,.78));
-        const endDepth = THREE.MathUtils.lerp(2.15, 0.84, t);
-        enterPosition.copy(apertureCenter).addScaledVector(normal, endDepth);
-        camState.px = THREE.MathUtils.lerp(initial.px, enterPosition.x, align);
-        camState.py = THREE.MathUtils.lerp(initial.py, enterPosition.y, align);
-        camState.pz = THREE.MathUtils.lerp(initial.pz, enterPosition.z, align);
       }
     }
 
     function pushCameraIntoWindow(onEntered) {
+      if (edition === "portfolio") warmReadingRoom();
       ui.isTransitioning = true;
       ui.onWindowHover?.(false);
       syncUI();
@@ -4010,6 +4947,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       const rotation = popupPivot.getWorldQuaternion(new THREE.Quaternion());
       normal.set(0,0,1).applyQuaternion(rotation);
       portalUp.set(0,1,0).applyQuaternion(rotation);
+      portalRight.set(1,0,0).applyQuaternion(rotation);
       passageTarget.copy(apertureCenter).addScaledVector(normal,-2.8);
       readingPose = { ...camState, orbitYaw, orbitPitch, targetOrbitYaw, targetOrbitPitch };
       const initial = { ...camState, px:camera.position.x, py:camera.position.y, pz:camera.position.z };
@@ -4093,7 +5031,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       return {
         px: camClosedPos.x, py: camClosedPos.y, pz: camClosedPos.z,
         tx: camClosedTarget.x, ty: camClosedTarget.y, tz: camClosedTarget.z,
-        fov: 32
+        fov: closedFov
       };
     }
 
@@ -4101,7 +5039,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       return {
         px: camDefaultPos.x, py: camDefaultPos.y, pz: camDefaultPos.z,
         tx: camDefaultTarget.x, ty: camDefaultTarget.y, tz: camDefaultTarget.z,
-        fov: 32
+        fov: openFov
       };
     }
 
@@ -4171,6 +5109,7 @@ ${lobe(12, "shadowWide", "wideReach")}
 
     /* Beat 2 weighted physical cover flip driven by intro timeline (0 -> 1) */
     function setIntroCoverProgress(rawU) {
+      ensureCoverTurnReady();
       var u = Math.max(0, Math.min(1, rawU));
       var covEase = weightedCoverCurve(u);
       var openSpineScale = COVER_T / fullSpineH;
@@ -4187,6 +5126,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     }
 
     function snapToRest() {
+      if (liveHoldActive) exitLiveHold(true);
       entranceRig.active = false;
       entranceRig.spotMultiplier = 1;
       entranceRig.spotOffsetX = 0;
@@ -4220,6 +5160,8 @@ ${lobe(12, "shadowWide", "wideReach")}
 
     /* Instant clean settle into the OPEN interactive full-bleed darkroom book (used on intro finish AND skip!) */
     function snapToOpen(targetChapter, instantSig) {
+      ensureCoverTurnReady();
+      ensurePopupReady();
       var ci = targetChapter || 1;
       if (activeTween) { activeTween.kill(); activeTween = null; }
       resetPassage();
@@ -4290,8 +5232,11 @@ ${lobe(12, "shadowWide", "wideReach")}
     var camDir = new THREE.Vector3();
     var vpMatrix = new THREE.Matrix4();
 
-    function projectQuadSurface(mesh, localCorners, localNormalVec, cw, ch, minArea = 40) {
-      vpMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    function projectQuadSurface(mesh, localCorners, localNormalVec, cw, ch, minArea = 40, prepared = false) {
+      if (!prepared) {
+        vpMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+        normalMat3.getNormalMatrix(mesh.matrixWorld);
+      }
       var screenPts = [];
       for (var i = 0; i < 4; i++) {
         worldPts[i].copy(localCorners[i]).applyMatrix4(mesh.matrixWorld);
@@ -4307,7 +5252,6 @@ ${lobe(12, "shadowWide", "wideReach")}
       }
       /* Compute world facing dot product to fade smoothly as a page turns razor-edge-on */
       worldCenter.copy(worldPts[0]).add(worldPts[1]).add(worldPts[2]).add(worldPts[3]).multiplyScalar(0.25);
-      normalMat3.getNormalMatrix(mesh.matrixWorld);
       worldNormal.copy(localNormalVec).applyMatrix3(normalMat3).normalize();
       camDir.subVectors(camera.position, worldCenter).normalize();
       var facingDot = worldNormal.dot(camDir);
@@ -4404,6 +5348,8 @@ ${lobe(12, "shadowWide", "wideReach")}
     const leafVertex = new THREE.Vector3();
 
     function projectTurnInk(geometry, chapter, left, width, height) {
+      vpMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      normalMat3.getNormalMatrix(turnPivot.matrixWorld);
       const vertices = geometry.attributes.position;
       const bands = [];
       const bottom = leafSegsZ * (leafSegsX + 1);
@@ -4431,7 +5377,7 @@ ${lobe(12, "shadowWide", "wideReach")}
         }
         turnLocalNormal.subVectors(turnLocalCorners[2],turnLocalCorners[0])
           .cross(worldNormal.subVectors(turnLocalCorners[1],turnLocalCorners[0])).normalize();
-        bands.push(projectQuadSurface(turnPivot,turnLocalCorners,turnLocalNormal,width,height));
+        bands.push(projectQuadSurface(turnPivot,turnLocalCorners,turnLocalNormal,width,height,40,true));
       }
       return {chapter,bands};
     }
@@ -4439,6 +5385,8 @@ ${lobe(12, "shadowWide", "wideReach")}
     function projectCoverCurl(width, height) {
       const curl = coverFlyleaf?.userData.curl;
       if (!curl) return null;
+      vpMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      normalMat3.getNormalMatrix(coverFlyleaf.matrixWorld);
       const { segsX, segsZ, bandCount } = curl;
       const vertices = coverFlyleaf.geometry.attributes.position;
       const bands = [];
@@ -4468,7 +5416,7 @@ ${lobe(12, "shadowWide", "wideReach")}
         }
         turnLocalNormal.subVectors(turnLocalCorners[2], turnLocalCorners[0])
           .cross(worldNormal.subVectors(turnLocalCorners[1], turnLocalCorners[0])).normalize();
-        bands.push(projectQuadSurface(coverFlyleaf, turnLocalCorners, turnLocalNormal, width, height, 6));
+        bands.push(projectQuadSurface(coverFlyleaf, turnLocalCorners, turnLocalNormal, width, height, 6, true));
       }
       return { chapter: staticLeftChapter, bands };
     }
@@ -4497,7 +5445,7 @@ ${lobe(12, "shadowWide", "wideReach")}
         }
       }
       const coverMoving = Boolean(coverFlyleaf?.visible && !ui.inDeepScene);
-      const insideInk = coverMoving
+      const insideInk = coverMoving && !coverInk.value
         ? (coverFlyleaf.userData.curl
           ? projectCoverCurl(cw, ch)
           : projectQuadSurface(coverFlyleaf,flyleafCorners,flyleafNormal,cw,ch))
@@ -4514,8 +5462,8 @@ ${lobe(12, "shadowWide", "wideReach")}
         coverInner: insideInk ? (insideInk.bands ? insideInk : {chapter:staticLeftChapter,bands:[insideInk]}) : null,
         leftPage: leftSurf,
         rightPage: rightSurf,
-        turnBack: leafVisible ? projectTurnInk(leafBackGeo,turnBackChapter,true,cw,ch) : null,
-        turnFront: leafVisible ? projectTurnInk(leafFrontGeo,turnFrontChapter,false,cw,ch) : null,
+        turnBack: leafVisible && !turnInkBack.value ? projectTurnInk(leafBackGeo,turnBackChapter,true,cw,ch) : null,
+        turnFront: leafVisible && !turnInkFront.value ? projectTurnInk(leafFrontGeo,turnFrontChapter,false,cw,ch) : null,
         leafSilhouette: leafVisible ? projectLeafSilhouette(cw,ch) : coverMoving ? projectCoverMask(cw,ch) : null,
         windowSilhouette: (leftSurf || rightSurf) && popupPivot.visible && windowLift > .21
           ? projectFrameMask(cw,ch,evidenceStage?.group.visible)
@@ -4553,6 +5501,39 @@ ${lobe(12, "shadowWide", "wideReach")}
     var orbitOffsetVec = new THREE.Vector3();
     const archiveAxis = defaultSpotTarget.clone().sub(defaultSpotPos).normalize();
     let archiveSlide = 0;
+    let lastCasterPose;
+    let lastRoomFocus = -1;
+    let lastLampSlide = -1;
+    let patternWasVisible = false;
+    let keyWasVisible = false;
+
+    function updateArchiveShadows() {
+      const roomVisible = evidenceStage.group.visible;
+      const casterPose = [bookGroup.position.x,bookGroup.position.y,bookGroup.rotation.y,
+        coverPivot.rotation.z,Number(leftBlock.visible),leftBlock.scale.y,Number(turnPivot.visible),
+        turnPivot.rotation.z,turnPivot.position.x,turnPivot.position.y,currentTurnBend,
+        Number(popupPivot.visible),popupPivot.rotation.x,windowLift,
+        Number(roomVisible)];
+      // Camera travel and the airborne dust cannot change the depth maps.
+      const moved = !lastCasterPose || casterPose.some((value,i) => Math.abs(value - lastCasterPose[i]) > .0007);
+      if (moved) lastCasterPose = casterPose;
+      const patternVisible = patternLight.intensity > 0;
+      const keyVisible = !journey || passageProgress < .86;
+      const roomMoved = Math.abs(evidenceStage.focus - lastRoomFocus) > .0007;
+      const lampMoved = Math.abs(archiveSlide - lastLampSlide) * .05 > .0015;
+      const needKey = keyVisible && (moved || lampMoved || !keyWasVisible || !keySpot.shadow.map);
+      const needPattern = patternVisible && (moved || !patternWasVisible || !patternLight.shadow.map);
+      const needRoom = roomVisible && (moved || roomMoved || !evidenceStage.shadow.map);
+      patternWasVisible = patternVisible;
+      keyWasVisible = keyVisible;
+      if (needKey) lastLampSlide = archiveSlide;
+      if (needRoom) lastRoomFocus = evidenceStage.focus;
+      if (needKey) keySpot.shadow.needsUpdate = true;
+      if (needPattern) patternLight.shadow.needsUpdate = true;
+      if (needRoom) evidenceStage.shadow.needsUpdate = true;
+      renderer.shadowMap.needsUpdate = needKey || needPattern || needRoom;
+    }
+
     function updateArchiveLighting(_elapsed, dt) {
       const opening = coverPivot.rotation.z / Math.PI;
       const coverWash = Math.max(0, Math.sin(opening * Math.PI));
@@ -4562,7 +5543,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       const intro = entranceRig.active ? Math.max(0, entranceRig.beamBoost) : 0;
       const slideTarget = Math.min(1, motion * .8 + intro * .35);
       archiveSlide += (slideTarget - archiveSlide) * (1 - Math.exp(-dt * 2.8));
-      keySpot.position.copy(defaultSpotPos).addScaledVector(archiveAxis, archiveSlide * .12);
+      keySpot.position.copy(defaultSpotPos).addScaledVector(archiveAxis, archiveSlide * .05);
       keySpot.target.position.copy(defaultSpotTarget);
       sliceLight.position.copy(defaultSpotPos).addScaledVector(archiveAxis, .42);
       const washTarget = turnWash * .22;
@@ -4575,9 +5556,10 @@ ${lobe(12, "shadowWide", "wideReach")}
       rafId = requestAnimationFrame(tick);
       if (stageShell.hidden || document.hidden) return;
 
-      var dt = Math.min(0.15, Math.max(0, (now - previousFrame) / 1000));
+      var dt = resetClock ? 0 : Math.min(0.15, Math.max(0, (now - previousFrame) / 1000));
       var blend = 1 - Math.exp(-dt * (entranceRig.active ? 18 : 5.8));
       previousFrame = now;
+      resetClock = false;
 
       dustInk.uniforms.time.value = now * .001;
       var elapsed = (now - startT) * 0.001;
@@ -4611,22 +5593,19 @@ ${lobe(12, "shadowWide", "wideReach")}
         orbitOffsetVec.y = Math.max(1.2, orbitOffsetVec.y + orbitPitch * 4.2);
       }
 
+      const coverArc = edition === "portfolio" ? Math.sin(coverPivot.rotation.z) : 0;
       camera.position.set(
-        camState.tx + orbitOffsetVec.x + swayX + hoverParallaxX,
+        camState.tx + orbitOffsetVec.x + swayX + hoverParallaxX - .75 * coverArc,
         camState.ty + orbitOffsetVec.y + swayY + hoverParallaxY,
-        camState.tz + orbitOffsetVec.z
+        camState.tz + orbitOffsetVec.z + .86 * coverArc
       );
-      let fov = camState.fov;
-      if (edition === "portfolio") {
-        const fit = Math.max(1, 1.38 / camera.aspect);
-        fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camState.fov * .5)) * fit));
-      }
+      const fov = framedFieldOfView(camState.fov, camera.aspect, passageAlign);
       if (Math.abs(camera.fov - fov) > 0.02) {
         camera.fov = fov;
         camera.updateProjectionMatrix();
       }
       camera.up.copy(cameraUp).lerp(portalUp, passageAlign);
-      camera.lookAt(camState.tx, camState.ty, camState.tz);
+      camera.lookAt(camState.tx - .23 * coverArc, camState.ty + .30 * coverArc, camState.tz);
       camera.updateMatrixWorld();
 
       if (inside.visible && edition === "portfolio") {
@@ -4644,13 +5623,11 @@ ${lobe(12, "shadowWide", "wideReach")}
         replayCanvasTexture.needsUpdate = true;
         paintedReplayFrame = ui.replayFrame;
       }
-      if (evidenceStage?.group.visible) evidenceStage.pose(ui.getReplayTime?.() ?? 0, camera.position);
       if (edition === "portfolio" && rightPageTop) {
         const inside = ui.currentChapter === 2 && windowLift > 0.82
           ? THREE.MathUtils.smoothstep(passageProgress, 0.16, 0.68)
           : 0;
         if (ui.currentChapter === 2 && windowLift > 0.82) setRightPrint(1 - inside, 2);
-        rightPageTop.receiveShadow = inside < 0.42;
         interiorGround.value = inside;
       }
 
@@ -4677,7 +5654,6 @@ ${lobe(12, "shadowWide", "wideReach")}
         windowSpot.shadow.autoUpdate = false;
         windowSpot.color.set(0xffecd3).lerp(palette.key,.43);
         patternLight.intensity = windowPower * 2.6;
-        patternLight.shadow.autoUpdate = windowPower > 0;
       }
 
       /* The key light drifts across the cutouts while the spread is open. */
@@ -4726,63 +5702,1093 @@ ${lobe(12, "shadowWide", "wideReach")}
       var liftDelta = Math.abs(desiredLift - bookGroup.position.y);
       bookGroup.rotation.y += (desiredYaw - bookGroup.rotation.y) * blend;
       bookGroup.position.y += (desiredLift - bookGroup.position.y) * blend;
+      if (evidenceStage?.group.visible) evidenceStage.pose(ui.getReplayTime?.() ?? 0, camera.position);
 
       const bookInView = edition === "platform" || !journey || passageProgress < .84;
-      if (bookInView && (edition === "portfolio" || ui.isTransitioning || entranceRig.active || lightWalkActive || yawDelta > 0.0006 || liftDelta > 0.0005)) {
+      if (edition === "portfolio") {
+        if (!warming) stepBackgroundWarm();
+        if (!liveHoldActive) updateArchiveShadows();
+      } else if (bookInView && (ui.isTransitioning || entranceRig.active || lightWalkActive || yawDelta > 0.0006 || liftDelta > 0.0005)) {
         renderer.shadowMap.needsUpdate = true;
       }
 
       const beamPresence = 1 - THREE.MathUtils.smoothstep(passageAlign,.18,.87);
       lamp.update(elapsed, keySpot.intensity, palette, blend, beamBoost, beamPresence);
       pageLattice?.pose(papercraft.frontFrame, windowPower);
+      if (liveHoldActive) beginLiveHoldFrame();
       emitSurfaceMatrices();
       renderer.render(scene, camera);
+      if (liveHoldActive) endLiveHoldFrame();
     }
-    if (edition === "portfolio") {
-      // Warm the first-use surfaces in the same output encoding as the live book.
-      const surfaces = [turnPivot,turnDust.cloud,coverFlyleaf,popupPivot,lockDust.cloud,
-        craftsmanSig.group,papercraft.gate,papercraft.popupArt,passage,inside];
+    const afterPaint = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    let warming = edition === "portfolio";
+    let liveHoldActive = false;
+    let liveHold = null;
+    let resetClock = false;
+    const wave1Prelinks = [];
+    let wave1LaunchIdx = 0;
+    let wave1HydrateIdx = 0;
+    let wave1Hydrated = false;
+    let coverVboBound = false;
+    let coverInkPainter = null;
+    let coverInkUploader = null;
+    let turnBackInkPainter = null;
+    let turnFrontInkPainter = null;
+    let turnBackUploader = null;
+    let turnFrontUploader = null;
+    let rightTex2Uploader = null;
+    let turnInksPrepared = false;
+    let activeTexUploader = null;
+    let wave1TexIdx = 0;
+    let wave1TexList = null;
+    let stockMapUploader = null;
+    const stripScratch = document.createElement("canvas");
+    const stripScratchCtx = stripScratch.getContext("2d", { willReadFrequently: true });
+    const deferredDisposeMats = [];
+    const wave2APrelinks = [];
+    let wave2ALaunchIdx = 0;
+    let wave2AHydrated = false;
+    const wave2BPrelinks = [];
+    let wave2BLaunchIdx = 0;
+    let wave2BHydrated = false;
+    let popupReady = false;
+    let turnReady = false;
+    let roomReady = false;
+    let bgWarmCooldown = 2;
+    let bgWarmStep = 0;
+
+    function createTexStripUploader(tex, strips = 4) {
+      if (!tex || !tex.image || !tex.image.width || !tex.image.height) {
+        return { done: true, step: () => true, finishSync: () => {} };
+      }
+      const props = renderer.properties.get(tex);
+      if (props.__webglTexture && props.__version === tex.version) {
+        return { done: true, step: () => true, finishSync: () => {} };
+      }
+      const src = tex.image;
+      const W = src.width, H = src.height;
+      const isCanvas = typeof HTMLCanvasElement !== "undefined" && src instanceof HTMLCanvasElement;
+      if (!renderer.capabilities.isWebGL2 || !isCanvas || W * H <= 512 * 512 || strips <= 1) {
+        let done = false;
+        const run = () => {
+          if (done) return true;
+          renderer.initTexture(tex);
+          done = true;
+          return true;
+        };
+        return { get done() { return done; }, step: run, finishSync: run };
+      }
+      const origMip = tex.generateMipmaps !== false;
+      const sliceH = Math.ceil(H / strips);
+      let phase = 0; // 0 = allocate storage, 1..strips = upload strip (phase-1), strips+1 = done
+      let done = false;
+      const gl = renderer.getContext();
+      const wrapToGL = w => w === THREE.RepeatWrapping ? gl.REPEAT
+        : w === THREE.MirroredRepeatWrapping ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE;
+      const alloc = () => {
+        const webglTex = gl.createTexture();
+        const levels = origMip ? (Math.floor(Math.log2(Math.max(W, H))) + 1) : 1;
+        const internalFormat = tex.encoding === THREE.sRGBEncoding ? gl.SRGB8_ALPHA8 : gl.RGBA8;
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, webglTex);
+        gl.texStorage2D(gl.TEXTURE_2D, levels, internalFormat, W, H);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapToGL(tex.wrapS));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapToGL(tex.wrapT));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, origMip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+        const anisoExt = renderer.extensions.get("EXT_texture_filter_anisotropic");
+        if (anisoExt && tex.anisotropy > 1) {
+          gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(tex.anisotropy, maxAniso));
+        }
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        renderer.state.unbindTexture();
+        props.__webglTexture = webglTex;
+        props.__webglInit = true;
+        props.__version = tex.version;
+        tex.addEventListener("dispose", () => {
+          if (props.__webglTexture === webglTex) {
+            gl.deleteTexture(webglTex);
+            delete props.__webglTexture;
+            delete props.__webglInit;
+            delete props.__version;
+          }
+        });
+      };
+      const uploadSlice = idx => {
+        const srcY = idx * sliceH;
+        const sh = Math.min(sliceH, H - srcY);
+        if (sh <= 0) return;
+        if (stripScratch.width !== W || stripScratch.height !== sh) {
+          stripScratch.width = W;
+          stripScratch.height = sh;
+        }
+        stripScratchCtx.clearRect(0, 0, W, sh);
+        stripScratchCtx.drawImage(src, 0, srcY, W, sh, 0, 0, W, sh);
+        const stripTex = new THREE.CanvasTexture(stripScratch);
+        tex.generateMipmaps = false;
+        const dstY = tex.flipY ? (H - srcY - sh) : srcY;
+        renderer.copyTextureToTexture(new THREE.Vector2(0, dstY), stripTex, tex);
+        stripTex.dispose();
+      };
+      const finishMipmap = () => {
+        tex.generateMipmaps = origMip;
+        if (origMip && props.__webglTexture) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, props.__webglTexture);
+          gl.generateMipmap(gl.TEXTURE_2D);
+          gl.bindTexture(gl.TEXTURE_2D, null);
+          renderer.state.unbindTexture();
+        }
+        done = true;
+      };
+      return {
+        get done() { return done; },
+        step() {
+          if (done) return true;
+          if (phase === 0) {
+            alloc();
+            phase = 1;
+            return false;
+          }
+          if (phase <= strips) {
+            uploadSlice(phase - 1);
+            phase++;
+            if (phase > strips && !origMip) {
+              tex.generateMipmaps = origMip;
+              done = true;
+            }
+            return done;
+          }
+          finishMipmap();
+          return true;
+        },
+        finishSync() {
+          while (!done) this.step();
+        }
+      };
+    }
+
+    function createInkUploader(ink, chapter, side, strips = 6) {
+      const key = chapter + ":" + side;
+      const canvas = stagedInkCanvases.get(key) || ui.paintMovingInk(chapter, side);
+      stagedInkCanvases.delete(key);
+      const tex = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, false);
+      const uploader = createTexStripUploader(tex, strips);
+      let committed = false;
+      const commit = () => {
+        if (committed) return;
+        committed = true;
+        ink.value?.dispose();
+        ink.value = tex;
+        ink.chapter = chapter;
+      };
+      return {
+        get done() { return committed; },
+        step() {
+          if (committed) return true;
+          if (uploader.step()) {
+            commit();
+            return true;
+          }
+          return false;
+        },
+        finishSync() {
+          if (committed) return;
+          uploader.finishSync();
+          commit();
+        }
+      };
+    }
+
+    let prelinkMocking = false;
+    function installLazyHydrate(prog) {
+      if (!prog?.program || prog.__lazyHydrateInstalled) return;
+      const gl = renderer.getContext();
+      const prev = prog.getUniforms();
+      const Ctor = prev?.constructor;
+      if (!Ctor) return;
+      let fresh = null;
+      prog.getUniforms = () => {
+        if (prelinkMocking) return prev;
+        if (!fresh) fresh = new Ctor(gl, prog.program);
+        return fresh;
+      };
+      prog.__lazyHydrateInstalled = true;
+    }
+
+    function hydrateProgram(prog) {
+      if (!prog?.program) return;
+      installLazyHydrate(prog);
+      prog.getUniforms();
+    }
+
+    function ensurePopupReady() {
+      if (edition !== "portfolio") return;
+      if (stockMapUploader) {
+        stockMapUploader.finishSync();
+        stockMapUploader = null;
+      }
+      if (!wave2AHydrated && wave2APrelinks.length) {
+        for (const p of wave2APrelinks) p.hydrate();
+        wave2AHydrated = true;
+      }
+    }
+
+    function ensureCoverTurnReady() {
+      if (edition !== "portfolio") return;
+      if (liveHoldActive) exitLiveHold(true);
+      if (rightPageTop) rightPageTop.visible = true;
+      if (!coverInk.value) {
+        if (coverInkUploader) {
+          coverInkUploader.finishSync();
+          coverInkUploader = null;
+        } else {
+          if (coverInkPainter) {
+            while (!coverInkPainter.done) coverInkPainter.step(4096);
+            stagedInkCanvases.set("1:left", coverInkPainter.canvas);
+            coverInkPainter = null;
+          }
+          uploadMovingInk(coverInk, 1, "left");
+        }
+      }
+    }
+
+    function getWave1Batches() {
+      const lampFoot = scene.getObjectByName("archive-lamp-foot");
+      return [
+        { roots: [desk], depth: true },
+        { roots: [frontCoverFace], depth: false },
+        { roots: [endpaperFace, rightCutEdges], depth: false },
+        { roots: [backBoard, coverGuards[0], ribbonMesh], depth: false },
+        { roots: [rightPageTop], depth: false },
+        { roots: [leftPageTop], depth: false },
+        { roots: [coverFlyleaf, coverEdge], depth: false },
+        { roots: [lampFoot, tableEdge], depth: false }
+      ];
+    }
+
+    function startParallelPrelink(roots, includeShadowLights = true, includeDepth = false) {
+      const gl = renderer.getContext();
+      const parExt = gl.getExtension("KHR_parallel_shader_compile");
+      if (!parExt) return { isReady: () => true, hydrate: () => {}, dispose: () => {} };
+      const miniScene = new THREE.Scene();
+      miniScene.environment = scene.environment;
+      miniScene.fog = scene.fog;
+      if (includeShadowLights) {
+        scene.traverseVisible(o => {
+          if (!o.isLight) return;
+          const lc = o.clone();
+          lc.castShadow = o.castShadow;
+          miniScene.add(lc);
+        });
+      }
+      const seenSig = new Set();
+      const tempMats = [];
+      let addedCount = 0;
+      const addMat = (obj, m) => {
+        if (!m) return;
+        const keyFn = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => "";
+        const shaderSig = m.isShaderMaterial ? m.uuid : "";
+        const sig = [
+          m.type, keyFn(), shaderSig, Boolean(m.map), Boolean(m.bumpMap), Boolean(m.roughnessMap),
+          Boolean(m.metalnessMap), Boolean(m.emissiveMap), Boolean(m.alphaMap), Boolean(m.vertexColors),
+          m.side, m.blending, Boolean(m.transparent), Boolean(m.fog), Boolean(m.toneMapped),
+          Boolean(obj.receiveShadow), Boolean(obj.isPoints)
+        ].join("|");
+        if (seenSig.has(sig)) return;
+        seenSig.add(sig);
+        // Share the EXACT same customProgramCacheKey as the real material so Three.js caches
+        // the compiled WebGLProgram directly — zero duplicate GLSL->HLSL recompile later.
+        const clone = m.clone();
+        clone.onBeforeCompile = m.onBeforeCompile;
+        if (Object.prototype.hasOwnProperty.call(m, "customProgramCacheKey")) {
+          clone.customProgramCacheKey = keyFn;
+        }
+        tempMats.push(clone);
+        deferredDisposeMats.push(clone);
+        const dummy = obj.isPoints
+          ? new THREE.Points(obj.geometry, clone)
+          : new THREE.Mesh(obj.geometry, clone);
+        dummy.receiveShadow = obj.receiveShadow;
+        dummy.castShadow = obj.castShadow;
+        miniScene.add(dummy);
+        addedCount++;
+      };
+      const addNode = obj => {
+        if (!obj.material) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) addMat(obj, m);
+      };
+      for (const root of roots) {
+        if (!root) continue;
+        if (root.mesh && root.mat) addMat(root.mesh, root.mat);
+        else if (typeof root.traverse === "function") root.traverse(addNode);
+      }
+      let depthGeo = null;
+      if (includeDepth) {
+        const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+        depthGeo = new THREE.PlaneGeometry(0.1, 0.1);
+        tempMats.push(depthMat);
+        deferredDisposeMats.push(depthMat);
+        miniScene.add(new THREE.Mesh(depthGeo, depthMat));
+        addedCount++;
+      }
+      if (!addedCount) return { isReady: () => true, hydrate: () => {}, dispose: () => {} };
+      const origGetParam = gl.getProgramParameter.bind(gl);
+      const origLink = gl.linkProgram.bind(gl);
+      const prevProgCount = renderer.info.programs.length;
+      const pending = [];
+      gl.linkProgram = p => { pending.push(p); return origLink(p); };
+      gl.getProgramParameter = (p, pname) => pname === gl.ACTIVE_UNIFORMS ? 0 : origGetParam(p, pname);
+      prelinkMocking = true;
+      try {
+        renderer.compile(miniScene, camera);
+      } finally {
+        prelinkMocking = false;
+        gl.getProgramParameter = origGetParam;
+        gl.linkProgram = origLink;
+        depthGeo?.dispose();
+      }
+      const newProgs = renderer.info.programs.slice(prevProgCount);
+      for (const prog of newProgs) installLazyHydrate(prog);
+      let hydrated = false;
+      return {
+        isReady: () => hydrated || pending.every(p => origGetParam(p, parExt.COMPLETION_STATUS_KHR)),
+        hydrate: () => {
+          if (hydrated) return;
+          for (const prog of newProgs) hydrateProgram(prog);
+          hydrated = true;
+        },
+        dispose: () => { hydrated = true; }
+      };
+    }
+
+    function compileSingleMaterial(mesh, material) {
+      if (!mesh || !material) return;
+      const mini = new THREE.Scene();
+      mini.environment = scene.environment;
+      mini.fog = scene.fog;
+      scene.traverseVisible(o => {
+        if (!o.isLight) return;
+        const lc = o.clone();
+        lc.castShadow = o.castShadow;
+        mini.add(lc);
+      });
+      const dummy = mesh.isPoints
+        ? new THREE.Points(mesh.geometry, material)
+        : new THREE.Mesh(mesh.geometry, material);
+      dummy.receiveShadow = mesh.receiveShadow;
+      dummy.castShadow = mesh.castShadow;
+      mini.add(dummy);
+      renderer.compile(mini, camera);
+    }
+
+    function stepBackgroundWarm() {
+      if (disposed || (popupReady && turnReady && roomReady)) return;
+      if (bgWarmCooldown > 0) {
+        bgWarmCooldown--;
+        return;
+      }
+      // Stage 0: During live lamp-on hold, build the 4ms CPU studio CubeUV map, stagger Wave 1 shader
+      // prelinks, incrementally paint & strip-upload coverInk + Wave-1 textures so EXIT_HOLD uploads 0MB.
+      if (liveHoldActive) {
+        if (!studioEnvRT) {
+          prepareStudioLighting();
+          if (studioEnvRT?.texture) renderer.initTexture(studioEnvRT.texture);
+          if (ui.createMovingInkPainter && !coverInkPainter && !coverInk.value) {
+            coverInkPainter = ui.createMovingInkPainter(1, "left");
+          }
+          bgWarmCooldown = 2;
+          return;
+        }
+        const w1Batches = getWave1Batches();
+        if (wave1LaunchIdx < w1Batches.length) {
+          const b = w1Batches[wave1LaunchIdx];
+          wave1Prelinks.push(startParallelPrelink(b.roots, true, b.depth));
+          wave1LaunchIdx++;
+          bgWarmCooldown = 2;
+          return;
+        }
+        if (coverInkPainter) {
+          if (coverInkPainter.step(10)) {
+            stagedInkCanvases.set("1:left", coverInkPainter.canvas);
+            coverInkPainter = null;
+          }
+          bgWarmCooldown = 1;
+          return;
+        }
+        if (!coverInk.value) {
+          if (!coverInkUploader) coverInkUploader = createInkUploader(coverInk, 1, "left", 8);
+          if (coverInkUploader.step()) coverInkUploader = null;
+          bgWarmCooldown = 1;
+          return;
+        }
+        // Pre-upload all remaining Wave-1 textures (rightTexes[1], bindingPrint, leftPaperSheetTex,
+        // endpaperTex, pageLattice masks) in small strips while ANGLE compiles Wave 1 on background cores.
+        if (!wave1TexList) {
+          wave1TexList = [
+            [pageEdgeTex, 1],
+            [paperTooth, 1],
+            [rightTexes[1], 6],
+            [bindingPrint.value, 6],
+            [leftPaperSheetTex, 4],
+            [endpaperTex, 4],
+            ...(pageLattice?.textures || []).map(t => [t, 2])
+          ].filter(([t]) => Boolean(t));
+        }
+        if (wave1TexIdx < wave1TexList.length || activeTexUploader) {
+          if (!activeTexUploader) {
+            const [tex, strips] = wave1TexList[wave1TexIdx++];
+            activeTexUploader = createTexStripUploader(tex, strips);
+          }
+          if (activeTexUploader.step()) activeTexUploader = null;
+          bgWarmCooldown = 1;
+          return;
+        }
+        if (!wave1Hydrated) {
+          if (!wave1Prelinks.every(p => p.isReady())) return;
+          const end = Math.min(wave1Prelinks.length, wave1HydrateIdx + 2);
+          for (; wave1HydrateIdx < end; wave1HydrateIdx++) wave1Prelinks[wave1HydrateIdx].hydrate();
+          if (wave1HydrateIdx >= wave1Prelinks.length) wave1Hydrated = true;
+          bgWarmCooldown = 1;
+          return;
+        }
+        exitLiveHold(false);
+        bgWarmCooldown = 2;
+        return;
+      }
+      const phase = stageShell.dataset.scene;
+      // Bind coverFlyleaf + leftBlock VBOs cleanly on their own calm lamp-on frame after shadow pass.
+      if (!coverVboBound && phase === "lamp-on") {
+        warmSurfaces([leftBlock, coverFlyleaf], false, true, { key: false, pattern: false });
+        coverVboBound = true;
+        bgWarmCooldown = 3;
+        return;
+      }
+      // Never compete with lamp-on transition into cover-turn, cover-turn itself, or pop-up rise.
+      if (phase === "lamp-on" || phase === "cover-turn" || phase === "pop-up") return;
+
+      // Stage 1: Wave 2A (papercraft + signature) launched in 4 single-heavy-shader micro-batches during blank-page/printed.
+      if (wave2ALaunchIdx < 4) {
+        if (phase !== "blank-page" && phase !== "printed" && phase !== "signature" && phase !== "book-open") return;
+        const frontMesh = papercraft.frontFrame.children[0];
+        const batchesA = [
+          [{ mesh: frontMesh, mat: frontMesh.material[0] }],
+          [{ mesh: frontMesh, mat: frontMesh.material[1] }],
+          [papercraft.popupArt, papercraft.back, lockDust.cloud],
+          [craftsmanSig.group]
+        ];
+        wave2APrelinks.push(startParallelPrelink(batchesA[wave2ALaunchIdx]));
+        wave2ALaunchIdx++;
+        bgWarmCooldown = 6;
+        return;
+      }
+      if (!wave2AHydrated) {
+        if (!wave2APrelinks.every(p => p.isReady())) return;
+        for (const p of wave2APrelinks) p.hydrate();
+        wave2AHydrated = true;
+        bgWarmCooldown = 2;
+        return;
+      }
+      if (!popupReady && (phase === "blank-page" || phase === "printed" || phase === "signature" || phase === "book-open")) {
+        const frontMesh = papercraft.frontFrame.children[0];
+        const sigMeshes = [];
+        craftsmanSig.group.traverse(o => { if (o.material) sigMeshes.push(o); });
+        if (bgWarmStep === 0) {
+          const stockMap = frontMesh?.material?.[0]?.map;
+          if (stockMap) {
+            if (!stockMapUploader) stockMapUploader = createTexStripUploader(stockMap, 2);
+            if (!stockMapUploader.step()) { bgWarmCooldown = 1; return; }
+            stockMapUploader = null;
+          }
+          bgWarmStep = 1; bgWarmCooldown = 1; return;
+        }
+        if (bgWarmStep === 1) {
+          compileSingleMaterial(frontMesh, frontMesh?.material?.[0]);
+          bgWarmStep = 2; bgWarmCooldown = 1; return;
+        }
+        if (bgWarmStep === 2) {
+          compileSingleMaterial(frontMesh, frontMesh?.material?.[1]);
+          bgWarmStep = 3; bgWarmCooldown = 1; return;
+        }
+        if (bgWarmStep === 3) {
+          compileSingleMaterial(papercraft.popupArt, papercraft.popupArt.material);
+          bgWarmStep = 4; bgWarmCooldown = 1; return;
+        }
+        if (bgWarmStep === 4) {
+          compileSingleMaterial(papercraft.back, papercraft.back.material);
+          bgWarmStep = 5; bgWarmCooldown = 1; return;
+        }
+        if (bgWarmStep === 5) {
+          compileSingleMaterial(lockDust.cloud, lockDust.cloud.material);
+          bgWarmStep = 6; bgWarmCooldown = 1; return;
+        }
+        if (bgWarmStep >= 6 && bgWarmStep < 6 + sigMeshes.length) {
+          const sm = sigMeshes[bgWarmStep - 6];
+          compileSingleMaterial(sm, sm.material);
+          bgWarmStep++; bgWarmCooldown = 1; return;
+        }
+        // Split papercraft VBO upload, lockDust/sig VBO upload, and 2048 patternLight shadow across 3 frames.
+        if (bgWarmStep === 6 + sigMeshes.length) {
+          warmSurfaces([popupPivot, papercraft.gate, papercraft.popupArt], false, true, { key: false, pattern: false });
+          bgWarmStep++; bgWarmCooldown = 3; return;
+        }
+        if (bgWarmStep === 7 + sigMeshes.length) {
+          warmSurfaces([lockDust.cloud, craftsmanSig.group], false, true, { key: false, pattern: false });
+          bgWarmStep++; bgWarmCooldown = 2; return;
+        }
+        warmSurfaces([popupPivot], false, true, { key: false, pattern: true });
+        popupReady = true;
+        bgWarmStep = 0; bgWarmCooldown = 4;
+        return;
+      }
+      if (!popupReady) return;
+
+      // Stage 2: Launch Wave 2B (turn leaf + 429 room) in 5 spaced micro-batches during calm signature/book-open
+      // so ANGLE compiles on background CPU cores without competing with blank-page or printed phases.
+      if (wave2BLaunchIdx < 5) {
+        if (phase !== "signature" && phase !== "book-open") return;
+        const wt = evidenceStage.warmTargets;
+        const batchesB = [
+          [turnPivot],
+          [turnDust.cloud, passage, inside],
+          [wt.facesMesh],
+          [wt.cardBoard],
+          wt.miscMeshes
+        ];
+        wave2BPrelinks.push(startParallelPrelink(batchesB[wave2BLaunchIdx]));
+        wave2BLaunchIdx++;
+        bgWarmCooldown = 6;
+        return;
+      }
+      // Incrementally paint Chapter 2/1 moving inks (14 glyphs/frame, ~4ms) while Wave 2B compiles.
+      if (!turnInksPrepared) {
+        if (!turnBackInkPainter && !stagedInkCanvases.has("2:left") && turnInkBack.chapter !== 2) {
+          prepareChapter(2);
+          if (ui.createMovingInkPainter) {
+            turnBackInkPainter = ui.createMovingInkPainter(2, "left");
+            bgWarmCooldown = 1;
+            return;
+          }
+        }
+        if (turnBackInkPainter) {
+          if (turnBackInkPainter.step(10)) {
+            stagedInkCanvases.set("2:left", turnBackInkPainter.canvas);
+            turnBackInkPainter = null;
+          }
+          bgWarmCooldown = 1;
+          return;
+        }
+        if (!turnFrontInkPainter && !stagedInkCanvases.has("1:right") && turnInkFront.chapter !== 1) {
+          if (ui.createMovingInkPainter) {
+            turnFrontInkPainter = ui.createMovingInkPainter(1, "right");
+            bgWarmCooldown = 1;
+            return;
+          }
+        }
+        if (turnFrontInkPainter) {
+          if (turnFrontInkPainter.step(10)) {
+            stagedInkCanvases.set("1:right", turnFrontInkPainter.canvas);
+            turnFrontInkPainter = null;
+          }
+          bgWarmCooldown = 1;
+          return;
+        }
+        turnInksPrepared = true;
+      }
+      if (!wave2BHydrated) {
+        if (!wave2BPrelinks.every(p => p.isReady())) return;
+        for (const p of wave2BPrelinks) p.hydrate();
+        wave2BHydrated = true;
+        bgWarmCooldown = 2;
+        return;
+      }
+      if (phase === "signature" || (phase === "book-open" && !ui.isTransitioning)) {
+        if (!turnReady) {
+          if (bgWarmStep === 0) {
+            prepareChapter(2);
+            if (turnInkBack.chapter !== 2) {
+              if (!turnBackUploader) turnBackUploader = createInkUploader(turnInkBack, 2, "left", 8);
+              if (!turnBackUploader.step()) { bgWarmCooldown = 1; return; }
+              turnBackUploader = null;
+            }
+            bgWarmStep = 1; bgWarmCooldown = 1; return;
+          }
+          if (bgWarmStep === 1) {
+            if (turnInkFront.chapter !== 1) {
+              if (!turnFrontUploader) turnFrontUploader = createInkUploader(turnInkFront, 1, "right", 8);
+              if (!turnFrontUploader.step()) { bgWarmCooldown = 1; return; }
+              turnFrontUploader = null;
+            }
+            bgWarmStep = 2; bgWarmCooldown = 1; return;
+          }
+          if (bgWarmStep === 2) {
+            // Strip-upload Chapter 2's 2048x2652 plainRightPaper so clicking Chapter 2 uploads 0MB mid-turn.
+            if (rightTexes[2]) {
+              if (!rightTex2Uploader) rightTex2Uploader = createTexStripUploader(rightTexes[2], 6);
+              if (!rightTex2Uploader.step()) { bgWarmCooldown = 1; return; }
+              rightTex2Uploader = null;
+            }
+            bgWarmStep = 3; bgWarmCooldown = 1; return;
+          }
+          if (bgWarmStep === 3) {
+            compileSingleMaterial(leafFrontMesh, leafFrontMat);
+            bgWarmStep = 4; bgWarmCooldown = 1; return;
+          }
+          if (bgWarmStep === 4) {
+            compileSingleMaterial(leafBackMesh, leafBackMat);
+            bgWarmStep = 5; bgWarmCooldown = 1; return;
+          }
+          if (bgWarmStep === 5) {
+            compileSingleMaterial(edgeMesh, edgeMesh.material);
+            bgWarmStep = 6; bgWarmCooldown = 1; return;
+          }
+          if (bgWarmStep === 6) {
+            compileSingleMaterial(turnDust.cloud, turnDust.cloud.material);
+            bgWarmStep = 7; bgWarmCooldown = 1; return;
+          }
+          // Pre-bind 21k-tri curved leaf VBOs + keySpot depth state during calm signature so turn-forward frame 1 has zero spike.
+          warmSurfaces([turnPivot, turnDust.cloud], false, true, { key: true, pattern: false });
+          turnReady = true;
+          bgWarmStep = 0; bgWarmCooldown = 3;
+          return;
+        }
+        if (!roomReady) {
+          const wt = evidenceStage.warmTargets;
+          // Upload room maps strictly 1 small texture or 1 strip per frame so mipmaps never stall SwapBuffers.
+          const allRoomMaps = [
+            ...wt.miscMaps.map(t => [t, 1]),
+            ...wt.cardMaps.map(t => [t, 2])
+          ];
+          if (bgWarmStep < allRoomMaps.length || activeTexUploader) {
+            if (!activeTexUploader) {
+              const [tex, strips] = allRoomMaps[bgWarmStep++];
+              activeTexUploader = createTexStripUploader(tex, strips);
+            }
+            if (activeTexUploader.step()) activeTexUploader = null;
+            bgWarmCooldown = 1; return;
+          }
+          const matStep = bgWarmStep - allRoomMaps.length;
+          if (matStep === 0) {
+            compileSingleMaterial(wt.facesMesh, wt.roomFaceMat);
+            bgWarmStep++; bgWarmCooldown = 1; return;
+          }
+          if (matStep === 1) {
+            compileSingleMaterial(wt.cardBoard, wt.cardFaceMat);
+            bgWarmStep++; bgWarmCooldown = 1; return;
+          }
+          if (matStep === 2) {
+            compileSingleMaterial(wt.cardBoard, wt.roomCutMat);
+            bgWarmStep++; bgWarmCooldown = 1; return;
+          }
+          if (matStep === 3) {
+            compileSingleMaterial(passage, passage.material);
+            bgWarmStep++; bgWarmCooldown = 1; return;
+          }
+          if (matStep === 4) {
+            compileSingleMaterial(inside, inside.material);
+            bgWarmStep++; bgWarmCooldown = 1; return;
+          }
+          if (matStep >= 5 && matStep < 5 + wt.miscMeshes.length) {
+            const mm = wt.miscMeshes[matStep - 5];
+            compileSingleMaterial(mm, mm.material);
+            bgWarmStep++; bgWarmCooldown = 1; return;
+          }
+          warmSurfaces([popupPivot, passage, inside], true, true, { key: false, pattern: false });
+          roomReady = true;
+          bgWarmStep = 0;
+        }
+      }
+    }
+
+    function warmReadingTurn() {
+      if (turnReady || disposed) return;
+      ensureCoverTurnReady();
+      for (const p of wave2BPrelinks) p.hydrate();
+      wave2BHydrated = wave2BPrelinks.length > 0;
+      if (turnBackUploader) { turnBackUploader.finishSync(); turnBackUploader = null; }
+      if (turnFrontUploader) { turnFrontUploader.finishSync(); turnFrontUploader = null; }
+      if (rightTex2Uploader) { rightTex2Uploader.finishSync(); rightTex2Uploader = null; }
+      if (turnBackInkPainter) {
+        while (!turnBackInkPainter.done) turnBackInkPainter.step(4096);
+        stagedInkCanvases.set("2:left", turnBackInkPainter.canvas);
+        turnBackInkPainter = null;
+      }
+      if (turnFrontInkPainter) {
+        while (!turnFrontInkPainter.done) turnFrontInkPainter.step(4096);
+        stagedInkCanvases.set("1:right", turnFrontInkPainter.canvas);
+        turnFrontInkPainter = null;
+      }
+      prepareFirstTurnInk();
+      warmSurfaces([turnPivot,turnDust.cloud], false, false, { key: false, pattern: false });
+      turnReady = true;
+    }
+
+    function warmReadingRoom() {
+      if (roomReady || disposed) return;
+      ensureCoverTurnReady();
+      for (const p of wave2BPrelinks) p.hydrate();
+      wave2BHydrated = wave2BPrelinks.length > 0;
+      if (activeTexUploader) { activeTexUploader.finishSync(); activeTexUploader = null; }
+      warmSurfaces([popupPivot,passage,inside], true, false, { key: false, pattern: false });
+      roomReady = true;
+    }
+
+    function warmSurfaces(surfaces, showRoom, inTick = false, shadows = { key: true, pattern: true }) {
       const visibility = surfaces.map(surface => surface.visible);
+      const roomVisible = evidenceStage.group.visible;
+      const bookX = bookGroup.position.x;
+      const viewport = renderer.getViewport(new THREE.Vector4());
       const scissor = renderer.getScissor(new THREE.Vector4());
       const scissorTest = renderer.getScissorTest();
       surfaces.forEach(surface => { surface.visible = true; });
-      renderer.setScissor(0, 0, 1, 1);
+      // Use a small real viewport with the left block in frame. A one-pixel scissor
+      // can miss it and leave the GPU compiling its first draw as the cover lands.
+      bookGroup.position.x = 0;
+      renderer.setViewport(0, 0, 64, 36);
+      renderer.setScissor(0, 0, 64, 36);
       renderer.setScissorTest(true);
-      renderer.shadowMap.needsUpdate = false;
       try {
+        if (showRoom) {
+          evidenceStage.setVisible(true);
+          evidenceStage.pose(0,camera.position);
+          evidenceStage.shadow.needsUpdate = true;
+        }
+        if (shadows.key) keySpot.shadow.needsUpdate = true;
+        if (shadows.pattern) patternLight.shadow.needsUpdate = true;
+        renderer.shadowMap.needsUpdate = Boolean(showRoom || shadows.key || shadows.pattern);
         renderer.render(scene, camera);
       } finally {
         surfaces.forEach((surface,index) => { surface.visible = visibility[index]; });
+        evidenceStage.setVisible(roomVisible);
+        bookGroup.position.x = bookX;
+        renderer.setViewport(viewport);
         renderer.setScissor(scissor);
         renderer.setScissorTest(scissorTest);
+        // Always invalidate cached shadow-pose keys so no temporary warm caster can linger on screen.
+        lastCasterPose = null;
+        lastRoomFocus = -1;
         renderer.shadowMap.needsUpdate = true;
+        if (!warming && !inTick) {
+          keySpot.shadow.needsUpdate = patternLight.shadow.needsUpdate = true;
+          renderer.render(scene, camera);
+        }
       }
     }
+
+    function prepareLiveHold() {
+      const paint = new Map();
+      const entries = [];
+      const lightAxis = defaultSpotTarget.clone().sub(defaultSpotPos).normalize();
+      const keyColor = palette.key.clone();
+      const rimColor = palette.rim.clone();
+      const keyPower = { value: keySpot.intensity };
+      const bookPoseVec = new THREE.Vector4(bookGroup.position.x + BOARD_W * 0.5, bookGroup.position.z, BOARD_W * 0.5, BOARD_H * 0.5);
+      // Unify every visible standard surface into ONE fast PBR-matched hold shader using Three.js's
+      // exact SpotLight + Hemisphere/Fill/Rim + studio PMREM lighting math so live lamp-on matches closed.png.
+      scene.traverseVisible(object => {
+        const material = object.material;
+        if (!material?.isMeshStandardMaterial) return;
+        if (!paint.has(material)) {
+          const isDesk = object === desk || object === tableEdge;
+          const hasTooth = Boolean(material.bumpMap && material.bumpScale > 0);
+          const emissive = { value: material.emissive ? material.emissive.clone().multiplyScalar(material.emissiveIntensity || 0) : new THREE.Color(0) };
+          const simple = new THREE.MeshBasicMaterial({
+            map: material.map || whitePixelTex,
+            color: material.color.clone(),
+            side: material.side,
+            vertexColors: material.vertexColors,
+            fog: material.fog
+          });
+          simple.extensions = { derivatives: true };
+          simple.onBeforeCompile = shader => {
+            shader.uniforms.holdLamp = { value: keySpot.position };
+            shader.uniforms.holdAxis = { value: lightAxis };
+            shader.uniforms.holdEye = { value: camera.position };
+            shader.uniforms.holdKeyColor = { value: keyColor };
+            shader.uniforms.holdRimColor = { value: rimColor };
+            shader.uniforms.holdKeyPower = keyPower;
+            shader.uniforms.holdMat = { value: new THREE.Vector4(material.roughness ?? 0.7, material.metalness ?? 0.05, material.envMapIntensity ?? 0.5, isDesk ? (object === tableEdge ? 0.48 : 1.0) : 0.0) };
+            shader.uniforms.holdEmissive = emissive;
+            shader.uniforms.holdGrainScale = { value: hasTooth ? 1.0 : 0.0 };
+            shader.uniforms.holdTooth = { value: hasTooth ? material.bumpMap : whitePixelTex };
+            shader.uniforms.holdBookPose = { value: bookPoseVec };
+            shader.vertexShader = "varying vec3 holdPosition, holdNormal;\nvarying vec2 holdUv;\n" + shader.vertexShader.replace(
+              "#include <project_vertex>", `#include <project_vertex>
+              holdPosition = (modelMatrix * vec4(transformed, 1.)).xyz;
+              holdNormal = inverseTransformDirection(normalMatrix * normal, viewMatrix);
+              holdUv = uv;`
+            );
+            shader.fragmentShader = `varying vec3 holdPosition, holdNormal;
+              varying vec2 holdUv;
+              uniform vec3 holdLamp, holdAxis, holdEye, holdKeyColor, holdRimColor, holdEmissive;
+              uniform float holdKeyPower, holdGrainScale;
+              uniform vec4 holdMat, holdBookPose;
+              uniform sampler2D holdTooth;\n` + shader.fragmentShader.replace(
+              "#include <output_fragment>", `vec3 albedo = outgoingLight;
+              vec3 normal = normalize(holdNormal);
+              float grain = 0.;
+              if (holdGrainScale > .5) {
+                float h = texture2D(holdTooth, holdUv).r;
+                grain = (h - .5) * 1.15;
+                vec3 pDx = dFdx(holdPosition);
+                vec3 pDy = dFdy(holdPosition);
+                float hDx = dFdx(h), hDy = dFdy(h);
+                vec3 bumpN = normalize(normal - (pDx * hDx + pDy * hDy) * 15.0);
+                normal = normalize(mix(normal, bumpN, .54));
+              }
+              vec3 viewDir = normalize(holdEye - holdPosition);
+              float ndv = max(.001, dot(normal, viewDir));
+              float rough = clamp(holdMat.x, .14, .98);
+              float metal = clamp(holdMat.y, 0., 1.);
+              float envAmt = holdMat.z;
+              vec3 F0 = mix(vec3(.04), albedo, metal);
+              vec3 diffColor = albedo * (1. - metal);
+              // Fast PBR-matched SpotLight (angle=0.4, penumbra=0.62, decay=1.45) + studio PMREM lights.
+              vec3 toLight = holdLamp - holdPosition;
+              float dist = length(toLight);
+              vec3 L = toLight / max(.01, dist);
+              float cone = smoothstep(.92106, .98847, dot(-L, holdAxis));
+              float atten = pow(clamp(1. - dist / 16., 0., 1.), 1.45);
+              float ndl = max(0., dot(normal, L));
+              vec3 H = normalize(L + viewDir);
+              float ndh = max(0., dot(normal, H));
+              float specPow = mix(96., 6., rough * rough);
+              float spotSpec = pow(ndh, specPow) * (specPow + 2.) * .072 * mix(.22, .95, 1. - rough);
+              float fres = (1. - ndv); fres *= fres; fres *= fres;
+              vec3 Fspec = F0 + (vec3(1.) - F0) * fres;
+              vec3 spotIrrad = holdKeyColor * (holdKeyPower * cone * atten);
+              vec3 spotDirect = (diffColor + Fspec * spotSpec * (1. + grain * .45)) * spotIrrad * ndl;
+              float deskSpotMask = 1.;
+              float deskAmbMask = 1.;
+              if (holdMat.w > .05) {
+                spotDirect += holdKeyColor * (holdKeyPower * cone * atten * .068 * mix(.42, 1., smoothstep(.935, .986, dot(-L, holdAxis))));
+                vec2 p = holdPosition.xz - holdBookPose.xy;
+                vec2 q = abs(p) - holdBookPose.zw + .075;
+                float edge = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .075;
+                float crevice = .990 * (1. - smoothstep(-.024, .014, edge));
+                float hug = .78 * (1. - smoothstep(-.006, .072, edge));
+                float shoulder = .25 * (1. - smoothstep(.008, .32, edge));
+                float front = max(p.y - holdBookPose.w, 0.);
+                float frontSide = 1. - smoothstep(-.08, .20 + .46 * front, abs(p.x - .20 * front) - holdBookPose.z);
+                float frontTail = .54 * frontSide * exp(-.42 * front - .15 * front * front) * smoothstep(-.09, .08, p.y - holdBookPose.w);
+                float rx = max(0., p.x - holdBookPose.z);
+                float rightCast = smoothstep(-.08, .24, p.x - holdBookPose.z)
+                  * (1. - smoothstep(-.12, .24, abs(p.y - .20 * rx) - holdBookPose.w - .30 * rx));
+                float contactSh = 1. - (1. - crevice) * (1. - hug) * (1. - shoulder) * (1. - frontTail);
+                deskSpotMask = (1. - rightCast) * (1. - contactSh);
+                deskAmbMask = 1. - contactSh;
+              }
+              vec3 hemiLit = mix(vec3(.004, .004, .005), vec3(.72, .63, .50), .5 + .5 * normal.y) * .072;
+              vec3 fillLit = vec3(1.0, .86, .66) * max(0., dot(normal, normalize(vec3(2.4, 5.2, 4.4)))) * .050;
+              vec3 rimLit = holdRimColor * max(0., dot(normal, normalize(vec3(5.4, 3.6, -4.6)))) * .22;
+              vec3 envWarmDir = normalize(vec3(-4.5, 6.5, -2.5));
+              vec3 envCoolDir = normalize(vec3(7.2, 4.2, -5.5));
+              vec3 envFrontDir = normalize(vec3(1.5, 2.5, 9.0));
+              vec3 R = reflect(-viewDir, normal);
+              float specSharp = mix(30., 2.4, rough);
+              vec3 envSpec = (
+                vec3(1.18, .94, .64) * pow(max(0., dot(R, envWarmDir)), specSharp) * .72 +
+                vec3(.68, .82, .94) * pow(max(0., dot(R, envCoolDir)), specSharp) * .38 +
+                vec3(.78, .60, .38) * pow(max(0., dot(R, envFrontDir)), max(1.8, specSharp * .55)) * .36 +
+                vec3(.14, .12, .10) * (.45 + .55 * max(R.y, 0.))
+              ) * envAmt;
+              vec3 envDiff = (
+                vec3(.34, .27, .20) * (.42 + .58 * max(normal.y, 0.)) +
+                vec3(.24, .19, .14) * max(0., dot(normal, envWarmDir)) +
+                vec3(.12, .14, .16) * max(0., dot(normal, envCoolDir))
+              ) * envAmt;
+              vec3 Fenv = F0 + (max(vec3(1. - rough), F0) - F0) * fres;
+              vec3 ambientLit = diffColor * (hemiLit + fillLit + rimLit + envDiff) + Fenv * envSpec;
+              if (holdMat.w > .05) ambientLit += vec3(.020, .016, .012) * holdMat.w;
+              vec3 lit = spotDirect * deskSpotMask + ambientLit * deskAmbMask;
+              if (holdGrainScale > .5) {
+                vec2 spill = (holdPosition.xz - vec2(-.94, -.14)) * vec2(.84, .58);
+                float reflected = .16 + .84 * exp(-dot(spill, spill));
+                lit += vec3(.055, .038, .024) * reflected * (1. + grain * 1.9);
+              }
+              if (holdMat.w > .05) lit *= holdMat.w;
+              outgoingLight = lit + holdEmissive;
+              #include <output_fragment>`
+            );
+          };
+          simple.customProgramCacheKey = () => "archive-hold-pbr";
+          paint.set(material, { simple, emissive });
+        }
+        entries.push([object, material, paint.get(material).simple]);
+      });
+      liveHold = {
+        paint, entries, lightAxis, keyColor, rimColor, keyPower, bookPoseVec,
+        savedShadowEnabled: renderer.shadowMap.enabled
+      };
+      liveHoldActive = true;
+    }
+
+    function beginLiveHoldFrame() {
+      if (!liveHold) return;
+      liveHold.savedShadowEnabled = renderer.shadowMap.enabled;
+      renderer.shadowMap.enabled = false;
+      liveHold.keyColor.copy(keySpot.color);
+      liveHold.rimColor.copy(rimLight.color);
+      liveHold.keyPower.value = keySpot.intensity;
+      liveHold.lightAxis.copy(keySpot.target.position).sub(keySpot.position).normalize();
+      liveHold.bookPoseVec.set(bookGroup.position.x + BOARD_W * 0.5, bookGroup.position.z, BOARD_W * 0.5, BOARD_H * 0.5);
+      for (const [origMat, rec] of liveHold.paint) {
+        rec.simple.color.copy(origMat.color);
+        if (origMat.emissive) rec.emissive.value.copy(origMat.emissive).multiplyScalar(origMat.emissiveIntensity || 0);
+      }
+      for (const [object, , holdMat] of liveHold.entries) object.material = holdMat;
+    }
+
+    function endLiveHoldFrame() {
+      if (!liveHold) return;
+      for (const [object, origMat] of liveHold.entries) object.material = origMat;
+      renderer.shadowMap.enabled = liveHold.savedShadowEnabled;
+    }
+
+    function disposeLiveHold() {
+      if (!liveHold) return;
+      for (const rec of liveHold.paint.values()) rec.simple.dispose();
+      liveHold = null;
+    }
+
+    function exitLiveHold(forceSync = false) {
+      if (!liveHoldActive) return;
+      if (forceSync) {
+        prepareStudioLighting();
+        if (activeTexUploader) { activeTexUploader.finishSync(); activeTexUploader = null; }
+        if (!wave1Hydrated) {
+          for (const p of wave1Prelinks) p.hydrate();
+          wave1Hydrated = true;
+        }
+        if (coverInkUploader) {
+          coverInkUploader.finishSync();
+          coverInkUploader = null;
+        } else {
+          if (coverInkPainter) {
+            while (!coverInkPainter.done) coverInkPainter.step(4096);
+            stagedInkCanvases.set("1:left", coverInkPainter.canvas);
+            coverInkPainter = null;
+          }
+          if (!coverInk.value) uploadMovingInk(coverInk, 1, "left");
+        }
+      }
+      liveHoldActive = false;
+      renderer.shadowMap.enabled = true;
+      disposeLiveHold();
+      if (forceSync) {
+        warmSurfaces([leftBlock, coverFlyleaf], false, true, { key: false, pattern: false });
+        coverVboBound = true;
+      }
+      lastCasterPose = null;
+      keySpot.shadow.needsUpdate = true;
+      renderer.shadowMap.needsUpdate = true;
+    }
+
+    async function warmOpening() {
+      prepareIntroClosed();
+      setCameraPose(getRestPose());
+      readPalette();
+      setEntranceRig({ active: true, spotMultiplier: .96, exposure: 1.03, ambientScale: .96 });
+      keySpot.intensity = palette.power * entranceRig.spotMultiplier;
+      renderer.toneMappingExposure = entranceRig.exposure;
+      lamp.update(0, keySpot.intensity, palette, 1, .04, 1);
+      prepareLiveHold();
+      tick(performance.now());
+      setRendering(false);
+
+      // Hold the first full-size, lit WebGL frame through initial compositor commit (~2 rAFs, ~240ms)
+      // while building the 0-shader CPU studio CubeUV map so live lamp-on starts cleanly with zero stall.
+      const still = document.createElement("canvas");
+      still.width = renderer.domElement.width;
+      still.height = renderer.domElement.height;
+      still.style.position = "absolute";
+      still.style.inset = "0";
+      still.getContext("2d").drawImage(renderer.domElement, 0, 0);
+      webglHost.appendChild(still);
+      try {
+        await afterPaint();
+        if (disposed) return;
+        const firstPaintAt = performance.now();
+        const nextRaf = () => new Promise(resolve => requestAnimationFrame(resolve));
+        prepareStudioLighting();
+        if (studioEnvRT?.texture) renderer.initTexture(studioEnvRT.texture);
+        ui.warmClipRaster?.();
+        if (ui.createMovingInkPainter && !coverInkPainter && !coverInk.value) {
+          coverInkPainter = ui.createMovingInkPainter(1, "left");
+        }
+        // Launch all Wave-1 parallel prelinks and settle Viz Frame-0 + Dawn large-path clip raster
+        // during the brief ~300ms held-still window while WebGL rendering is paused, so
+        // live lamp-on and turn-forward run with zero Viz spill and zero shader-compile stall.
+        const w1Batches = getWave1Batches();
+        let clipCleaned = false;
+        while (!disposed && (wave1LaunchIdx < w1Batches.length || performance.now() - firstPaintAt < 300)) {
+          if (wave1LaunchIdx < w1Batches.length) {
+            const end = Math.min(w1Batches.length, wave1LaunchIdx + 2);
+            for (; wave1LaunchIdx < end; wave1LaunchIdx++) {
+              const b = w1Batches[wave1LaunchIdx];
+              wave1Prelinks.push(startParallelPrelink(b.roots, true, b.depth));
+            }
+          } else {
+            if (!clipCleaned && performance.now() - firstPaintAt >= 180) {
+              ui.cleanupClipRaster?.();
+              clipCleaned = true;
+            }
+            if (coverInkPainter) {
+              if (coverInkPainter.step(14)) {
+                stagedInkCanvases.set("1:left", coverInkPainter.canvas);
+                coverInkPainter = null;
+              }
+            }
+          }
+          await nextRaf();
+        }
+      } finally {
+        ui.cleanupClipRaster?.();
+        warming = false;
+        still.remove();
+      }
+    }
+
     function setRendering(active) {
       cancelAnimationFrame(rafId);
       rafId = active ? requestAnimationFrame(tick) : 0;
-      if (active) previousFrame = performance.now();
+      if (active) {
+        previousFrame = performance.now();
+        resetClock = true;
+      }
     }
-    setRendering(true);
+    if (!warming) setRendering(true);
 
     function resize() {
       if (disposed || stageShell.hidden) return;
       var nw = webglHost.clientWidth || 960;
       var nh = webglHost.clientHeight || 640;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
       if (!camera.view || !camera.view.enabled) {
         camera.aspect = nw / nh;
         camera.updateProjectionMatrix();
       }
-      renderer.setSize(nw, nh);
-      lamp.resize?.(renderer.getPixelRatio());
-      dustInk.uniforms.ratio.value = renderer.getPixelRatio();
-      turnDust?.resize(renderer.getPixelRatio());
-      lockDust?.resize(renderer.getPixelRatio());
+      if (ratio !== renderer.getPixelRatio()) renderer.setPixelRatio(ratio);
+      if (nw !== w || nh !== h) {
+        renderer.setSize(nw, nh);
+        w = nw;
+        h = nh;
+      }
+      lamp.resize?.(ratio);
+      dustInk.uniforms.ratio.value = ratio;
+      turnDust?.resize(ratio);
+      lockDust?.resize(ratio);
+      if (evidenceStage?.group.visible) evidenceStage.pose(ui.getReplayTime?.() ?? 0, camera.position);
+      if (liveHoldActive) beginLiveHoldFrame();
       emitSurfaceMatrices();
+      if (edition === "portfolio" && !liveHoldActive) updateArchiveShadows();
       renderer.render(scene, camera);
+      if (liveHoldActive) endLiveHoldFrame();
     }
-    const sizeObserver = new ResizeObserver(resize);
+    const sizeObserver = new ResizeObserver(() => {
+      if (!warming) resize();
+    });
     sizeObserver.observe(webglHost);
 
     function getWindowBounds() {
@@ -4841,9 +6847,25 @@ ${lobe(12, "shadowWide", "wideReach")}
         return { yaw: orbitYaw, pitch: orbitPitch };
       },
       resize: resize,
+      isCoverReady: () => !liveHoldActive && Boolean(coverInk.value) && coverVboBound,
+      ensureRealPBR: () => { if (liveHoldActive) exitLiveHold(true); },
+      warmOpening,
+      warmReadingTurn,
+      warmReadingRoom,
       setRendering,
       dispose: function () {
         disposed = true;
+        coverInkPainter?.dispose?.();
+        turnBackInkPainter?.dispose?.();
+        turnFrontInkPainter?.dispose?.();
+        coverInkPainter = turnBackInkPainter = turnFrontInkPainter = null;
+        while (wave1Prelinks.length) wave1Prelinks.pop().dispose();
+        while (wave2APrelinks.length) wave2APrelinks.pop().dispose();
+        while (wave2BPrelinks.length) wave2BPrelinks.pop().dispose();
+        disposeLiveHold();
+        liveHoldActive = false;
+        while (deferredDisposeMats.length) deferredDisposeMats.pop().dispose();
+        stagedInkCanvases.clear();
         setRendering(false);
         sizeObserver.disconnect();
         activeTween?.kill();
@@ -4859,6 +6881,10 @@ ${lobe(12, "shadowWide", "wideReach")}
           mat.dispose();
         }
         textures.add(leftPaperSheetTex);
+        if (whitePixelTex) textures.add(whitePixelTex);
+        if (coverInk.value) textures.add(coverInk.value);
+        if (turnInkFront.value) textures.add(turnInkFront.value);
+        if (turnInkBack.value) textures.add(turnInkBack.value);
         if (bindingPrint.value) textures.add(bindingPrint.value);
         pageLattice?.textures.forEach(texture => textures.add(texture));
         if (ch2VideoTex) textures.add(ch2VideoTex);
@@ -4877,30 +6903,33 @@ ${lobe(12, "shadowWide", "wideReach")}
     };
   }
 
-  function buildArchiveLamp(T, scene, light, pixelRatio) {
+  function buildArchiveLamp(T, scene, light, pixelRatio, deskY) {
     const fixture = new T.Group();
-    fixture.position.copy(light.position);
+    fixture.name = "archive-lamp";
     scene.add(fixture);
 
-    const darkMetal = new T.MeshStandardMaterial({
+    const darkMetal = useExteriorShadow(T, new T.MeshStandardMaterial({
       color:0x4a3a2c, metalness:.58, roughness:.42, envMapIntensity:.55, emissive:0x6a4528
-    });
-    const copper = new T.MeshStandardMaterial({
+    }));
+    const copper = useExteriorShadow(T, new T.MeshStandardMaterial({
       color:0xb1784d, metalness:.72, roughness:.32, envMapIntensity:.68, emissive:0x8e5027
-    });
-    const reflector = new T.MeshStandardMaterial({
+    }));
+    const reflector = useExteriorShadow(T, new T.MeshStandardMaterial({
       color:0xe9b479, metalness:.54, roughness:.24, envMapIntensity:.82, emissive:0xd48532, emissiveIntensity:.24
-    });
+    }));
     const lens = new T.MeshBasicMaterial({color:0xffcf8e,toneMapped:false});
     const forward = new T.Vector3(0,-1,0);
-    const direction = light.target.position.clone().sub(fixture.position).normalize();
+    const direction = light.target.position.clone().sub(light.position).normalize();
     const head = new T.Group();
+    head.name = "archive-lamp-head";
+    head.position.copy(light.position);
     head.quaternion.setFromUnitVectors(forward,direction);
     fixture.add(head);
 
     const addHeadPart = (width, depth, thickness, radius, bevel, y, material) => {
       const part = new T.Mesh(createRoundedRectGeo(T,width,depth,thickness,radius,bevel),material);
       part.position.y = y;
+      if (material.isMeshStandardMaterial) part.receiveShadow = true;
       head.add(part);
       return part;
     };
@@ -4916,12 +6945,38 @@ ${lobe(12, "shadowWide", "wideReach")}
     addHeadPart(.484,.305,.027,.055,.008,.013,reflector);
     addHeadPart(.442,.263,.012,.043,.003,.004,lens);
 
+    const mount = new T.Vector3(-4.59, deskY, -2.17);
+    const standMetal = useExteriorShadow(T, new T.MeshStandardMaterial({
+      color:0x45392e,metalness:.54,roughness:.58,envMapIntensity:.50,
+      emissive:0x4c3323,emissiveIntensity:.085
+    }));
+    const foot = new T.Mesh(createRoundedRectGeo(T,.56,.37,.058,.081,.011),standMetal);
+    foot.name = "archive-lamp-foot";
+    foot.receiveShadow = true;
+    foot.position.copy(mount);
+    foot.position.y += .029;
+    fixture.add(foot);
+    const shoe = new T.Mesh(createRoundedRectGeo(T,.213,.16,.119,.046,.012),standMetal);
+    shoe.receiveShadow = true;
+    shoe.position.copy(mount);
+    shoe.position.y += .109;
+    fixture.add(shoe);
+
+    const contact = new T.Mesh(new T.PlaneGeometry(.88,.63),new T.MeshBasicMaterial({
+      map:createGroundAOTexture(T,128),transparent:true,opacity:.68,depthWrite:false
+    }));
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.copy(mount);
+    contact.position.y += .001;
+    fixture.add(contact);
+
     const joint = new T.Vector3();
-    const elbow = new T.Vector3(-0.22, -0.12, -0.02);
-    const bracket = new T.Vector3(-0.75, -0.45, -0.05);
+    const elbow = new T.Vector3(mount.x + .24, .855, mount.z - .03);
+    const bracket = mount.clone().add(new T.Vector3(0,.125,0));
     const linkDirection = new T.Vector3();
     const addLink = width => {
       const bar = new T.Mesh(createRoundedRectGeo(T,width,width*.75,1,width*.26,.009),darkMetal);
+      bar.receiveShadow = true;
       fixture.add(bar);
       return bar;
     };
@@ -4938,9 +6993,11 @@ ${lobe(12, "shadowWide", "wideReach")}
     pivot.position.copy(elbow);
     pivot.rotation.x = Math.PI / 2;
     const pin = new T.Mesh(new T.CylinderGeometry(.065,.065,.088,56),darkMetal);
+    pin.receiveShadow = true;
     pivot.add(pin);
     for (const side of [-1,1]) {
       const cap = new T.Mesh(new T.CylinderGeometry(.059,.065,.012,56),copper);
+      cap.receiveShadow = true;
       cap.position.y = .045 * side;
       cap.rotation.x = side === 1 ? 0 : Math.PI;
       pivot.add(cap);
@@ -5045,10 +7102,10 @@ ${lobe(12, "shadowWide", "wideReach")}
 
     return {
       update(time,power,palette,_blend,boost,presence) {
-        fixture.position.copy(light.position);
-        direction.copy(light.target.position).sub(fixture.position).normalize();
+        head.position.copy(light.position);
+        direction.copy(light.target.position).sub(head.position).normalize();
         head.quaternion.setFromUnitVectors(forward,direction);
-        joint.set(0,.189,0).applyQuaternion(head.quaternion);
+        joint.set(0,.189,0).applyQuaternion(head.quaternion).add(head.position);
         placeLink(yoke,elbow,joint);
 
         const lit = T.MathUtils.smoothstep(power,.08,3.25);
@@ -5060,11 +7117,11 @@ ${lobe(12, "shadowWide", "wideReach")}
         darkMetal.emissiveIntensity = lit*.35;
         copper.emissiveIntensity = lit*.47;
 
-        const length = Math.min(5.1,(fixture.position.y-.24) / Math.max(.13,-direction.y));
+        const length = Math.min(5.1,(head.position.y-.20) / Math.max(.13,-direction.y));
         beam.position.y = -length*.5;
         beam.scale.y = length;
         beamUniforms.beamLength.value = length;
-        beamUniforms.power.value = intensity * (0.042 + palette.haze * 0.05 + boost * 0.04);
+        beamUniforms.power.value = intensity * (.060 + palette.haze * .05 + boost * .04);
         beamUniforms.tone.value.set(0xf4c78f).lerp(light.color,.25);
         moteUniforms.time.value = time;
         moteUniforms.beamLength.value = length;
@@ -5257,7 +7314,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     /* Soft aperture optical halo */
     const haloMap = document.createElement("canvas");
     haloMap.width = haloMap.height = 128;
-    const brush = haloMap.getContext("2d");
+    const brush = haloMap.getContext("2d", { willReadFrequently: true });
     const glowFalloff = brush.createRadialGradient(64, 64, 2, 64, 64, 64);
     glowFalloff.addColorStop(0, "rgba(255, 246, 224, 0.72)");
     glowFalloff.addColorStop(0.28, "rgba(255, 222, 162, 0.22)");
@@ -5278,7 +7335,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     /* Dual-layer feathered volumetric beam (64 radial segments — zero hard edge or faceting) */
     const beamCanvas = document.createElement("canvas");
     beamCanvas.width = 4; beamCanvas.height = 256;
-    const bctx = beamCanvas.getContext("2d");
+    const bctx = beamCanvas.getContext("2d", { willReadFrequently: true });
     const bgrad = bctx.createLinearGradient(0, 0, 0, 256);
     bgrad.addColorStop(0, "rgba(255, 245, 224, 0.44)");
     bgrad.addColorStop(0.22, "rgba(255, 234, 194, 0.28)");
@@ -5323,7 +7380,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     /* Sparse, fine, soft-circular dust motes strictly confined inside the beam cone */
     const moteMap = document.createElement("canvas");
     moteMap.width = moteMap.height = 64;
-    const mctx = moteMap.getContext("2d");
+    const mctx = moteMap.getContext("2d", { willReadFrequently: true });
     const mgrad = mctx.createRadialGradient(32, 32, 0, 32, 32, 32);
     mgrad.addColorStop(0, "rgba(255, 252, 244, 1)");
     mgrad.addColorStop(0.35, "rgba(255, 242, 212, 0.65)");

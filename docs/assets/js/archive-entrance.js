@@ -34,6 +34,7 @@
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
   const sheetWidth = 820;
   const sheetHeight = 1060;
+  const inkBleed = 3.25;
 
   let engine = null;
   let chapters = [];
@@ -46,7 +47,6 @@
   let queuedChapter = null;
   let introTimeline = null;
   let manualOpening = false;
-  let skipPending = false;
   let isTransitioning = false;
   let growthExpanded = false;
   let renderedChapter = -1;
@@ -54,14 +54,16 @@
   let coverSheetVisible = false;
   let pageOverlayVisible = false;
   let turnSheetVisible = false;
+  let lastClipPath = "";
   let lastInteraction = performance.now();
+  const inkStyle = new WeakMap();
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
   // The four projected corners define the homography for this sheet or strip.
-  function projectInk(element, surface, width = sheetWidth) {
+  function projectInk(element, surface, width = sheetWidth, bleed = 0) {
     if (!surface?.pts || surface.opacity <= 0.015) {
       element.hidden = true;
       return false;
@@ -90,9 +92,16 @@
       return false;
     }
 
-    const matrix = [a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, x0, y0, 0, 1];
-    element.style.transform = "matrix3d(" + matrix.join(",") + ")";
-    element.style.opacity = Math.min(1, surface.opacity).toFixed(3);
+    // Shift source coordinates before the homography, so expanded edges still
+    // share the unexpanded strips' page coordinates.
+    const matrix = [a, d, 0, g, b, e, 0, h, 0, 0, 1, 0,
+      x0 - a * bleed, y0 - d * bleed, 0, 1 - g * bleed];
+    const transform = "matrix3d(" + matrix.join(",") + ")";
+    const opacity = Math.min(1, surface.opacity).toFixed(3);
+    const prior = inkStyle.get(element);
+    if (prior?.transform !== transform) element.style.transform = transform;
+    if (prior?.opacity !== opacity) element.style.opacity = opacity;
+    if (prior?.transform !== transform || prior?.opacity !== opacity) inkStyle.set(element, {transform, opacity});
     element.hidden = false;
     return true;
   }
@@ -136,6 +145,145 @@
         entry.foot ? '<footer class="sheet-foot">' + escapeHtml(entry.foot) + "</footer>" : "");
   }
 
+  function createMovingInkPainter(chapter, side) {
+    const density = 3;
+    const canvas = document.createElement("canvas");
+    canvas.width = sheetWidth * density;
+    canvas.height = sheetHeight * density;
+    // Keep the offscreen ink canvas in software memory so incremental fillText batches never
+    // trigger 31MB GPU-canvas Skia Ganesh flushes that stall WebGL SwapBuffers.
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.scale(density, density);
+    let sheet = null;
+    let textRuns = null;
+    let runIdx = 0;
+    let charOff = 0;
+    let bounds = null;
+    let range = null;
+    const glyphs = [];
+    const rules = [];
+    let drawIdx = 0;
+    let lastFont = "";
+    let lastColor = "";
+    let phase = 0; // 0=mount, 1=scan, 2=measure, 3=draw, 4=done
+
+    const cleanupSheet = () => {
+      if (sheet) {
+        sheet.remove();
+        sheet = null;
+      }
+    };
+
+    return {
+      canvas,
+      get done() { return phase === 4; },
+      dispose: cleanupSheet,
+      step(batchSize = 12) {
+        if (phase === 4) return true;
+        if (phase === 0) {
+          // Mount in its own frame with strict containment so the browser computes style/layout
+          // naturally before measurement instead of triggering a 29ms forced synchronous reflow.
+          sheet = document.createElement("div");
+          sheet.className = side === "left" ? "archive-page-sheet" : "archive-plate-sheet";
+          sheet.style.cssText = "visibility:hidden;position:fixed;left:0;top:0;contain:layout style paint;pointer-events:none;";
+          sheet.innerHTML = side === "left" ? renderPage(chapter) : renderPlate(chapter);
+          stage.appendChild(sheet);
+          phase = 1;
+          return false;
+        }
+        if (phase === 1) {
+          bounds = sheet.getBoundingClientRect();
+          range = document.createRange();
+          const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+          const measureCanvas = document.createElement("canvas");
+          const mctx = measureCanvas.getContext("2d", { willReadFrequently: true });
+          const ascentCache = new Map();
+          textRuns = [];
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const style = getComputedStyle(node.parentElement);
+            const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+            const color = style.color;
+            let ascent = ascentCache.get(font);
+            if (ascent === undefined) {
+              mctx.font = font;
+              ascent = mctx.measureText("卷").fontBoundingBoxAscent;
+              ascentCache.set(font, ascent);
+            }
+            textRuns.push({ node, text: node.textContent, font, color, ascent });
+          }
+          for (const rule of sheet.querySelectorAll(".sheet-title, .sheet-row, .sheet-foot, .plate-imprint, .plate-growth li")) {
+            const style = getComputedStyle(rule);
+            const box = rule.getBoundingClientRect();
+            const top = parseFloat(style.borderTopWidth);
+            const bottom = parseFloat(style.borderBottomWidth);
+            if (top) rules.push([style.borderTopColor, box.left - bounds.left, box.top - bounds.top, box.width, top]);
+            if (bottom) rules.push([style.borderBottomColor, box.left - bounds.left, box.bottom - bounds.top - bottom, box.width, bottom]);
+          }
+          phase = 2;
+          return false;
+        }
+        if (phase === 2) {
+          let measured = 0;
+          try {
+            while (runIdx < textRuns.length && measured < batchSize) {
+              const run = textRuns[runIdx];
+              const str = run.text;
+              while (charOff < str.length && measured < batchSize) {
+                const cp = str.codePointAt(charOff);
+                const ch = String.fromCodePoint(cp);
+                const nextOff = charOff + ch.length;
+                if (ch.trim()) {
+                  range.setStart(run.node, charOff);
+                  range.setEnd(run.node, nextOff);
+                  const box = range.getBoundingClientRect();
+                  glyphs.push([run.font, run.color, ch, box.left - bounds.left, box.top - bounds.top + run.ascent]);
+                  measured++;
+                }
+                charOff = nextOff;
+              }
+              if (charOff >= str.length) {
+                runIdx++;
+                charOff = 0;
+              }
+            }
+          } catch (err) {
+            cleanupSheet();
+            throw err;
+          }
+          if (runIdx >= textRuns.length) {
+            cleanupSheet();
+            textRuns = null;
+            range = null;
+            phase = 3;
+          }
+          return false;
+        }
+        const drawBatch = Math.max(batchSize * 2, 24);
+        const end = Math.min(glyphs.length, drawIdx + drawBatch);
+        for (; drawIdx < end; drawIdx++) {
+          const [font, color, ch, x, y] = glyphs[drawIdx];
+          if (font !== lastFont) { ctx.font = font; lastFont = font; }
+          if (color !== lastColor) { ctx.fillStyle = color; lastColor = color; }
+          ctx.fillText(ch, x, y);
+        }
+        if (drawIdx >= glyphs.length) {
+          for (const [color, x, y, w, h] of rules) {
+            ctx.fillStyle = color;
+            ctx.fillRect(x, y, w, h);
+          }
+          phase = 4;
+        }
+        return phase === 4;
+      }
+    };
+  }
+
+  function paintMovingInk(chapter, side) {
+    const painter = createMovingInkPainter(chapter, side);
+    while (!painter.done) painter.step(4096);
+    return painter.canvas;
+  }
+
   function renderPlate(index) {
     const caption = (title, top) => `<p class="plate-caption" style="top:${top}%">${escapeHtml(title)}</p>`;
     const imprint = title => '<div class="plate-imprint"><p>' + title +
@@ -164,29 +312,42 @@
     }
   }
 
-  function renderTurnBands(container, surface, side) {
-    container.hidden = !surface?.bands.length;
-    if (container.hidden) return false;
-    const width = sheetWidth / surface.bands.length;
-    const key = surface.chapter + ":" + growthExpanded;
-    if (container.dataset.inkChapter !== key || container.children.length !== surface.bands.length) {
-      container.dataset.inkChapter = key;
-      const markup = side === "left" ? renderPage(surface.chapter) : renderPlate(surface.chapter);
-      container.replaceChildren(...surface.bands.map((_, index) => {
-        const band = document.createElement("div");
-        band.className = "archive-ink-band";
-        band.style.width = width + "px";
-        const ink = document.createElement("div");
-        ink.className = side === "left" ? "archive-page-sheet" : "archive-plate-sheet";
-        ink.style.left = -index * width + "px";
-        ink.innerHTML = markup;
-        band.append(ink);
-        return band;
-      }));
+  function prepareTurnBands(container, chapter, count, side) {
+    const key = chapter + ":" + growthExpanded;
+    if (container.dataset.inkChapter === key && container.children.length === count) return;
+    container.dataset.inkChapter = key;
+    const width = sheetWidth / count;
+    const ink = document.createElement("div");
+    ink.className = side === "left" ? "archive-page-sheet" : "archive-plate-sheet";
+    // The strip's projected normal determines visibility, so its nested ink can paint flat.
+    ink.style.backfaceVisibility = "visible";
+    ink.innerHTML = side === "left" ? renderPage(chapter) : renderPlate(chapter);
+    const fragment = document.createDocumentFragment();
+    for (let index = 0; index < count; index++) {
+      const band = document.createElement("div");
+      band.className = "archive-ink-band";
+      band.style.contain = "paint";
+      band.style.willChange = "transform";
+      const left = index === 0 ? 0 : inkBleed;
+      const right = index === count - 1 ? 0 : inkBleed;
+      band.style.width = (width + left + right) + "px";
+      const slice = ink.cloneNode(true);
+      slice.style.left = (left - index * width) + "px";
+      band.append(slice);
+      fragment.append(band);
     }
+    container.replaceChildren(fragment);
+  }
+
+  function renderTurnBands(container, surface, side) {
+    const count = surface?.bands.length ?? 0;
+    container.hidden = count === 0;
+    if (!count) return false;
+    prepareTurnBands(container, surface.chapter, count, side);
+    const width = sheetWidth / count;
     let visible = false;
     surface.bands.forEach((quad, index) => {
-      if (projectInk(container.children[index], quad, width)) visible = true;
+      if (projectInk(container.children[index], quad, width, index === 0 ? 0 : inkBleed)) visible = true;
     });
     return visible;
   }
@@ -208,13 +369,21 @@
     const { leafSilhouette, windowSilhouette } = payload;
     const occluded = Boolean(leafSilhouette || windowSilhouette);
     pageInk.toggleAttribute("data-leaf-occludes", occluded);
+    let clip = "";
     if (occluded) {
-      depthMask.setAttribute("width", payload.width);
-      depthMask.setAttribute("height", payload.height);
-      maskBackground.setAttribute("width", payload.width);
-      maskBackground.setAttribute("height", payload.height);
-      maskLeaf.setAttribute("points", leafSilhouette || "");
-      maskWindow.setAttribute("d", windowSilhouette || "");
+      let cutout = "";
+      if (leafSilhouette) {
+        const pts = leafSilhouette.split(" ");
+        if (pts.length >= 3) cutout += "M" + pts.join("L") + "Z";
+      }
+      if (windowSilhouette) cutout += windowSilhouette;
+      if (cutout) {
+        clip = `path(evenodd, "M0,0 H${payload.width} V${payload.height} H0 Z ${cutout}")`;
+      }
+    }
+    if (lastClipPath !== clip) {
+      lastClipPath = clip;
+      pageInk.style.clipPath = clip;
     }
     const backVisible = renderTurnBands(turnSheet, payload.turnBack ?? payload.coverInner, "left");
     const frontVisible = renderTurnBands(turnPlate, payload.turnFront, "right");
@@ -460,8 +629,8 @@
   }
 
   function skipIntro(focus = false) {
-    if (!engine) {
-      skipPending = true;
+    if (!engine || stage.dataset.scene === "loading") {
+      shutStage(focus);
       return;
     }
     introTimeline?.kill();
@@ -480,6 +649,13 @@
     markInteracted();
     syncUI();
     if (focus || document.activeElement === skip) rail[0].focus({ preventScroll: true });
+    const current = engine;
+    const idle = callback => window.requestIdleCallback ? requestIdleCallback(callback) : setTimeout(callback, 30);
+    idle(() => {
+      if (engine !== current || stage.dataset.scene !== "book-open" || isTransitioning) return;
+      current.warmReadingTurn();
+      current.warmReadingRoom();
+    });
   }
 
   function openFromIndex() {
@@ -490,30 +666,42 @@
     engine.openCoverToChapter(1, () => finishIntro());
   }
 
-  function playEntrance() {
+  function playEntrance(warmed = false) {
     introTimeline?.kill();
     chapter = 0;
     skip.hidden = false;
-    setScene("entrance");
+    setScene(warmed ? "lamp-on" : "entrance");
     syncUI();
-    engine.prepareIntroClosed();
+    if (!warmed) engine.prepareIntroClosed();
 
     const rig = {
-      active: true, spotMultiplier: 0, spotOffsetX: 0, spotOffsetZ: 0,
+      active: true, spotMultiplier: warmed ? .96 : 0, spotOffsetX: 0, spotOffsetZ: 0,
       spotPosOffsetX: 0, spotPosOffsetZ: 0, slicePower: 0, beamBoost: 0,
       sliceX: -2.9, sliceY: 1.28, sliceZ: 1.28,
-      bookYaw: 0, bookLift: 0, exposure: 0.02, ambientScale: 0
+      bookYaw: 0, bookLift: 0, exposure: warmed ? 1.03 : .02, ambientScale: warmed ? .96 : 0
     };
     const pose = engine.getRestPose();
     const book = { cover: 0 };
     engine.setEntranceRig(rig);
     engine.setCameraPose(pose);
-    engine.resize();
+    if (!warmed) engine.resize();
     skip.focus({ preventScroll: true });
 
     const light = () => engine.setEntranceRig(rig);
     const camera = () => engine.setCameraPose(pose);
+    let coverStarted = false;
     const timeline = window.gsap.timeline({
+      onUpdate: () => {
+        if (warmed && !engine.isCoverReady?.()) {
+          // If an external visual probe pauses & seeks directly to closed pose (e.g. t=0.84), exit live hold immediately.
+          if (timeline.paused() && timeline.time() >= 0.5) {
+            engine.ensureRealPBR?.();
+          } else if (!timeline.paused() && !coverStarted && timeline.time() >= 0.90) {
+            // Keep lamp-on beam & dust live if background Wave 1 shaders need a tiny extra breath before camera/cover motion (0.92s).
+            timeline.time(0.90, true);
+          }
+        }
+      },
       onComplete: () => {
         engine.setEntranceRig({ active: false });
         finishIntro();
@@ -522,7 +710,10 @@
     introTimeline = timeline;
     timeline.call(() => setScene("lamp-on"), null, 0.35)
       .to(rig, { spotMultiplier: 1.06, beamBoost: .24, exposure: 1.06, ambientScale: 1, duration: 0.19, ease: "power2.out", onUpdate: light }, 0.35)
-      .call(() => setScene("cover-turn"), null, 1)
+      .call(() => {
+        if (warmed && !timeline.paused() && !engine.isCoverReady?.()) timeline.time(0.90, true);
+      }, null, 0.91)
+      .call(() => { coverStarted = true; setScene("cover-turn"); }, null, 1)
       .to(book, { cover: 1, duration: 0.72, ease: "none", onUpdate: () => engine.setIntroCoverProgress(book.cover) }, 1)
       .to(pose, { ...engine.getOpenPose(), duration: 0.8, ease: "sine.inOut", onUpdate: camera }, 0.92)
       .to(rig, { spotOffsetX: -.38, spotOffsetZ: .07, spotPosOffsetX: .06, spotPosOffsetZ: -.035, spotMultiplier: 1.12, duration: .68, ease: "sine.inOut", onUpdate: light }, 1.04)
@@ -589,7 +780,43 @@
     });
   }
 
+  function cleanupClipRaster() {
+    clipWarmNode?.remove();
+    clipWarmNode = null;
+  }
+
+  let clipWarmNode = null;
+  function warmClipRaster() {
+    if (clipWarmNode) return;
+    // Trigger Skia Graphite / Dawn to compile its large-path (>256px) hardware-tessellated
+    // evenodd clip-path pipeline (TessellateWedgesRenderStep) and Chapter-2 plate text raster
+    // during the initial held frame so turn-forward's 98-vertex leafSilhouette never stalls.
+    const w = host.clientWidth || 1536;
+    const h = host.clientHeight || 864;
+    const box = document.createElement("div");
+    box.setAttribute("aria-hidden", "true");
+    box.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0.002;overflow:hidden;will-change:clip-path;";
+    const pts = [];
+    for (let i = 0; i <= 48; i++) {
+      const u = i / 48;
+      pts.push((w * (0.28 + u * 0.44)).toFixed(1) + "," + (h * (0.18 + Math.sin(u * Math.PI) * 0.14)).toFixed(1));
+    }
+    for (let i = 48; i >= 0; i--) {
+      const u = i / 48;
+      pts.push((w * (0.28 + u * 0.44)).toFixed(1) + "," + (h * (0.72 + Math.sin(u * Math.PI) * 0.14)).toFixed(1));
+    }
+    box.style.clipPath = `path(evenodd, "M0,0 H${w} V${h} H0 Z M${pts.join("L")}Z")`;
+    const inner = document.createElement("div");
+    inner.className = "archive-plate-sheet";
+    inner.style.cssText = "position:absolute;left:0;top:0;width:820px;height:1060px;opacity:1;visibility:visible;transform:matrix3d(0.82,0.02,0,0.0001,-0.02,0.78,0,0,0,0,1,0,260,60,0,1);background:#0c0a09;";
+    inner.innerHTML = renderPlate(2) + renderPage(2);
+    box.append(inner);
+    stage.append(box);
+    clipWarmNode = box;
+  }
+
   function shutStage(focus = false, keepRenderer = false) {
+    cleanupClipRaster();
     serial++;
     pending = false;
     introTimeline?.kill();
@@ -603,6 +830,9 @@
       engine?.dispose();
       engine = null;
     }
+    const context = root.archiveContext;
+    delete root.archiveContext;
+    context?.getExtension("WEBGL_lose_context")?.loseContext();
     chapter = 0;
     queuedChapter = null;
     growthExpanded = false;
@@ -612,7 +842,6 @@
     renderedPlateChapter = -1;
     handleSurfaceMatrices({ cover: null, leftPage: null, turnBack: null });
     isTransitioning = false;
-    skipPending = false;
     deep.hidden = true;
     setScene("closed");
     stage.close();
@@ -664,10 +893,17 @@
       growth = readGrowth();
       trace ??= createTraceReplay(traceCanvas);
       trace.seek(0);
+      const context = root.archiveContext;
+      delete root.archiveContext;
       engine = module.createBook(THREE, poster, {
         edition: "portfolio",
         stageShell: stage,
         webglHost: host,
+        context: context && !context.isContextLost() ? context : undefined,
+        paintMovingInk,
+        createMovingInkPainter,
+        warmClipRaster,
+        cleanupClipRaster,
         replayCanvas: traceCanvas,
         setReplayPlaying: trace.setPlaying,
         get replayFrame() { return trace.frame; },
@@ -690,9 +926,11 @@
         set isTransitioning(active) { isTransitioning = active; }
       });
 
-      if (skipPending) skipIntro(true);
-      else if (fromIndex) openFromIndex();
-      else playEntrance();
+      await engine.warmOpening();
+      if (serial !== token) return;
+      engine.setRendering(true);
+      if (fromIndex) openFromIndex();
+      else playEntrance(true);
     } catch {
       if (serial === token) {
         available = false;
@@ -717,6 +955,12 @@
   videoTime.addEventListener("input", () => trace.seek(Number(videoTime.value)));
 
   skip.addEventListener("click", () => skipIntro(true));
+  host.addEventListener("webglcontextlost", () => {
+    if (!engine) return;
+    available = false;
+    launch.hidden = true;
+    shutStage();
+  }, true);
   launch.addEventListener("click", () => startTheater(true));
   replay.addEventListener("click", () => { if (!isTransitioning) playEntrance(); });
   close.addEventListener("click", () => shutStage(true,true));
