@@ -889,14 +889,17 @@
 \t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy + guard * vec2( 1., -1. ), shadowCoord.z )
 \t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy + guard * vec2( -1., 1. ), shadowCoord.z )
 \t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy - guard, shadowCoord.z );`;
-    // The tabletop penumbra grows with the distance between a blocker and the desk.
+    // The projected aperture expands from the actual depth-map silhouette.
     const spread = contactSpread ? `
 \t\t\tfloat blockerDepth = ( dot( blocked, blockers ) + center * centerBlocked ) / blockCount;
 \t\t\tfloat separation = max( 0.0, shadowCoord.z - blockerDepth );
-\t\t\tfloat spread = mix( .24, 1.28, smoothstep( .001, .034, separation ) );` : "";
+\t\t\tvec2 penumbra = perspectiveReceiver
+\t\t\t  ? clamp( separation * deskEmitterProjection, .72 * texelSize, .9 * guard )
+\t\t\t  : shadowRadius * 3.4 * texelSize * mix( .24, 1.28, smoothstep( .001, .034, separation ) );` : "";
     return `#if defined( SHADOWMAP_TYPE_PCF )
 \t\t\tvec2 texelSize = vec2( 1.0 ) / shadowMapSize;
-\t\t\tvec2 guard = shadowRadius * 2.55 * texelSize;
+${contactSpread ? "\t\t\tbool perspectiveReceiver = abs( shadowCoord.w - 1.0 ) > .001;" : ""}
+\t\t\tvec2 guard = shadowRadius * ${contactSpread ? "( perspectiveReceiver ? 12.0 : 2.55 )" : "2.55"} * texelSize;
 ${guardSamples}
 \t\t\tif ( guardCoverage <= 0.0 ) return 0.0;
 \t\t\tif ( guardCoverage >= 5.0 ) return 1.0;
@@ -904,11 +907,11 @@ ${spread}
 \t\t\tfloat spin = fract( sin( dot( shadowCoord.xy , vec2( 23.14069, 91.29188 ) ) ) * 43758.5453 ) * 6.2831853;
 \t\t\tfloat cs = cos( spin );
 \t\t\tfloat sn = sin( spin );
-\t\t\tvec2 tightReach = shadowRadius * 0.38 * texelSize${contactSpread ? " * spread" : ""};
-\t\t\tvec2 wideReach = shadowRadius * 3.4 * texelSize${contactSpread ? " * spread" : ""};
-${lobe(16, "shadowTight", "tightReach")}
-${lobe(12, "shadowWide", "wideReach")}
-\t\t\tshadow = shadowTight * 0.78 + shadowWide * 0.22;
+\t\t\tvec2 tightReach = ${contactSpread ? "penumbra * ( perspectiveReceiver ? .39 : .38 / 3.4 )" : "shadowRadius * .38 * texelSize"};
+\t\t\tvec2 wideReach = ${contactSpread ? "penumbra" : "shadowRadius * 3.4 * texelSize"};
+${lobe(contactSpread ? 16 : 10, "shadowTight", "tightReach")}
+${lobe(contactSpread ? 12 : 7, "shadowWide", "wideReach")}
+\t\t\tshadow = mix( shadowWide, shadowTight, ${contactSpread ? "perspectiveReceiver ? .40 : .78" : ".78"} );
 \t\t#elif defined( SHADOWMAP_TYPE_PCF_SOFT )`;
   }
   const DENSE_PENUMBRA_PCF = densePenumbraPCF(false);
@@ -1009,10 +1012,11 @@ ${lobe(12, "shadowWide", "wideReach")}
     const ctx = canvas.getContext("2d");
     const width = FRAME_WIDTH + .10;
     const height = FRAME_HEIGHT + .10;
-    const paper = ctx.createLinearGradient(0, 0, size * .82, size);
-    paper.addColorStop(0, "#e8dcc1");
-    paper.addColorStop(.52, "#f6eddc");
-    paper.addColorStop(1, "#e9d9bb");
+    const paper = ctx.createLinearGradient(0, size * .18, size, size * .85);
+    paper.addColorStop(0, "#dfcba5");
+    paper.addColorStop(.29, "#f4e7ca");
+    paper.addColorStop(.62, "#e4d8be");
+    paper.addColorStop(1, "#d0b68e");
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, size, size);
     ctx.globalCompositeOperation = "soft-light";
@@ -1027,19 +1031,24 @@ ${lobe(12, "shadowWide", "wideReach")}
     ctx.setTransform(size / width, 0, 0, -size / height, size / 2, size * (1 - .05 / height));
     traceStock(ctx, outline, cuts);
     ctx.clip("evenodd");
-    // The pressed fibers roll into the actual cut. Restrict the relief to the paper side.
+    // Raking light catches one lip of each cut and leaves the opposite wall recessed.
+    // Bake the relief into the shared stock finish so all four leaves use the same material program.
     ctx.lineJoin = "round";
+    ctx.save();
+    ctx.translate(-.007, -.010);
+    traceStock(ctx, outline, cuts);
     const edgeTones = [
-      [.034, "rgba(101, 69, 41, .12)"],
-      [.016, "rgba(105, 69, 35, .23)"],
-      [.007, "rgba(77, 49, 26, .22)"]
+      [.052, "rgba(105, 73, 43, .12)"],
+      [.027, "rgba(103, 63, 34, .24)"],
+      [.010, "rgba(74, 46, 29, .24)"]
     ];
     for (const [lineWidth, strokeStyle] of edgeTones) {
       ctx.lineWidth = lineWidth;
       ctx.strokeStyle = strokeStyle;
       ctx.stroke();
     }
-    ctx.translate(.003, .007);
+    ctx.restore();
+    ctx.translate(.004, .008);
     traceStock(ctx, outline, cuts);
     ctx.lineWidth = .008;
     ctx.strokeStyle = "rgba(255, 250, 227, .58)";
@@ -1156,8 +1165,8 @@ ${lobe(12, "shadowWide", "wideReach")}
             // still passes through the aligned fine cuts.
             vec2 rearShift = clamp(ray.xy * (${(3 * ARCHIVE_REGISTER_DEPTH).toFixed(3)} / ray.z), vec2(-.18), vec2(.18)) / extent;
             float rear = texture2D(latticeMask, uv + rearShift, 2.4).a;
-            transmission += .24 * rear * transmission * (1.0 - transmission);
-            return 1.0 - transmission * latticePower * ${bounce ? ".77" : ".88"};
+            transmission += mix(.35, .18, separation) * rear * transmission * (1.0 - transmission);
+            return 1.0 - transmission * latticePower * ${bounce ? ".80" : ".90"};
           }
         ` + shader.fragmentShader.replace("#include <lights_fragment_begin>",
           THREE.ShaderChunk.lights_fragment_begin.replace(
@@ -1422,10 +1431,15 @@ ${lobe(12, "shadowWide", "wideReach")}
     return tex;
   }
 
-  function shadeDeskBookContact(THREE, desk, tableEdge, book, cover, boardWidth, boardDepth) {
+  function shadeDeskBookContact(THREE, desk, tableEdge, book, cover, boardWidth, boardDepth, lampLight) {
     const bookPose = { value: new THREE.Vector4() };
     const boardExtent = { value: new THREE.Vector2(boardWidth / 2, boardDepth / 2) };
     const leftContact = { value: 0 };
+    // Convert packed spotlight depth separation into the .442 × .263 lens aperture in UVs.
+    const near = lampLight.shadow.camera.near;
+    const range = lampLight.distance || lampLight.shadow.camera.far;
+    const emitterProjection = new THREE.Vector2(.221, .1315)
+      .multiplyScalar((range - near) / (2 * range * near * Math.tan(lampLight.angle)));
     const updateBookPose = () => {
       const yaw = book.rotation.y;
       bookPose.value.set(book.position.x, book.position.z, Math.cos(yaw), Math.sin(yaw));
@@ -1436,6 +1450,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       shader.uniforms.contactBoardExtent = boardExtent;
       shader.uniforms.contactLeft = leftContact;
       shader.uniforms.contactSurfaceLight = { value: surfaceLight };
+      shader.uniforms.deskEmitterProjection = { value: emitterProjection };
       shader.vertexShader = "varying vec2 deskContactXZ;\n" + shader.vertexShader.replace(
         "#include <begin_vertex>",
         "#include <begin_vertex>\ndeskContactXZ = (modelMatrix * vec4(position, 1.)).xz;"
@@ -1445,6 +1460,7 @@ ${lobe(12, "shadowWide", "wideReach")}
         uniform vec4 contactBookPose;
         uniform vec2 contactBoardExtent;
         uniform float contactLeft, contactSurfaceLight;
+        uniform vec2 deskEmitterProjection;
 
         float contactHash(vec2 p) {
           vec3 q = fract(p.xyx * .1031);
@@ -1460,19 +1476,20 @@ ${lobe(12, "shadowWide", "wideReach")}
         float boardContact(vec2 p, float fibers, float pores) {
           vec2 q = abs(p) - contactBoardExtent + .075;
           float edge = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .075;
-          float seam = edge + (fibers - .5) * .036 + (pores - .5) * .024;
-          float core = mix(.939, .986, pores) * (1. - smoothstep(-.017, .056, seam));
-          float shoulder = .23 * (1. - smoothstep(.012, .44, edge));
+          float grainRelief = smoothstep(.24, .76, mix(fibers, pores, .36));
+          float seam = edge + (grainRelief - .5) * .052 + (pores - .5) * .022;
+          float core = mix(.971, .87, grainRelief) * (1. - smoothstep(-.021, .056, seam));
+          float shoulder = mix(.28, .20, grainRelief) * (1. - smoothstep(.006, .48, edge));
           float front = p.y - contactBoardExtent.y;
           float distance = max(front, 0.);
           float roughEdge = (pores - .5) * min(distance, 1.) * .24;
           float width = abs(p.x - .13 * distance) - contactBoardExtent.x + roughEdge;
           float side = 1. - smoothstep(-.09, .20 + .39 * distance, width);
           // Pores hold tone farther into the surface and the lighter fibers show through.
-          float reach = distance * mix(1.26, .78, pores);
-          float spread = exp(-.69 * reach - .29 * reach * reach);
-          float trailing = .49 * side * spread * mix(.68, 1.27, fibers)
-            * smoothstep(-.13, .11, front) * (1. - smoothstep(1.30, 2.91, reach));
+          float reach = distance * mix(1.30, .67, mix(pores, fibers, .30));
+          float spread = exp(-.62 * reach - .25 * reach * reach);
+          float trailing = .51 * side * spread * mix(.65, 1.30, fibers)
+            * smoothstep(-.13, .11, front) * (1. - smoothstep(1.40, 2.99, reach));
           return 1. - (1. - core) * (1. - shoulder) * (1. - trailing);
         }
       ` + shader.fragmentShader.replace("#include <output_fragment>", `
@@ -1489,8 +1506,8 @@ ${lobe(12, "shadowWide", "wideReach")}
           vec2 offset = vec2(contactBoardExtent.x, 0.);
           float contact = max(boardContact(footprint - offset, fibers, pores),
             contactLeft * boardContact(footprint + offset, fibers, pores));
-          float woodGrain = mix(.73, 1.28, mix(1. - fibers, 1. - pores, .33));
-          float grainPresence = smoothstep(.065, .26, contact) * (1. - smoothstep(.57, .94, contact));
+          float woodGrain = mix(.76, 1.28, mix(fibers, pores, .33));
+          float grainPresence = smoothstep(.045, .17, contact) * (1. - smoothstep(.79, .995, contact));
           outgoingLight *= (1. - clamp(contact, 0., .985)) * mix(1., woodGrain, grainPresence);
         }
         #include <output_fragment>
@@ -1791,12 +1808,13 @@ ${lobe(12, "shadowWide", "wideReach")}
         );
         shader.fragmentShader = "varying float stockDepth;\n" + shader.fragmentShader.replace(
           "#include <output_fragment>",
-          "float cutEdge = smoothstep(.007, .014, abs(stockDepth));\n" +
-          "outgoingLight *= mix(.66, 1.26, cutEdge);\n#include <output_fragment>"
+          "float litLip = smoothstep(.005, .014, stockDepth);\n" +
+          "float returnEdge = smoothstep(.008, .014, -stockDepth);\n" +
+          "outgoingLight *= .64 + .65 * litLip + .18 * returnEdge;\n#include <output_fragment>"
         );
       };
     }
-    const colors = portfolio ? [0xcfb892, 0xaa9070, 0xc8ad87, 0xaa8b6a] : [0xe9d9ba, 0xcbb793, 0xdcc5a2];
+    const colors = portfolio ? [0xcbb38d, 0xa18566, 0xc2a682, 0x9f805f] : [0xe9d9ba, 0xcbb793, 0xdcc5a2];
     colors.forEach(color => {
       const face = new THREE.MeshStandardMaterial({
         color,
@@ -1805,7 +1823,7 @@ ${lobe(12, "shadowWide", "wideReach")}
         metalness: .02,
         bumpMap: stockFace || tooth || null,
         bumpScale: stockFace ? .0042 : tooth ? .006 : 0,
-        envMapIntensity: portfolio ? .43 : 1
+        envMapIntensity: portfolio ? .34 : 1
       });
       if (portfolio) useDensePenumbra(THREE, face, { lattice: true });
       const frame = new THREE.Mesh(geometry,[face,edge]);
@@ -2148,17 +2166,23 @@ ${lobe(12, "shadowWide", "wideReach")}
         ctx.fillStyle = cloud;
         ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
       }
-      for (let i = 0; i < 9500; i++) {
-        const x = random() * w;
-        const y = random() * h;
-        const fiber = 0.5 + random() * (i % 5 ? 3.2 : 9);
-        const angle = random() * Math.PI;
-        const dx = Math.cos(angle) * fiber, dy = Math.sin(angle) * fiber;
-        ctx.strokeStyle = i % 3 ? "rgba(248, 228, 192, 0.15)" : "rgba(57, 39, 26, 0.22)";
-        ctx.lineWidth = 0.35 + random() * 0.65;
+      for (const [count, strokeStyle, lineWidth] of [
+        [3000, "rgba(248, 228, 192, 0.14)", .5],
+        [2900, "rgba(251, 232, 202, 0.16)", .78],
+        [3200, "rgba(57, 39, 26, 0.18)", .64]
+      ]) {
         ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.quadraticCurveTo(x + dx * .45 - dy * .18, y + dy * .45 + dx * .18, x + dx, y + dy);
+        for (let i = 0; i < count; i++) {
+          const x = random() * w;
+          const y = random() * h;
+          const fiber = 0.5 + random() * (i % 5 ? 3.2 : 9);
+          const angle = random() * Math.PI;
+          const dx = Math.cos(angle) * fiber, dy = Math.sin(angle) * fiber;
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + dx * .45 - dy * .18, y + dy * .45 + dx * .18, x + dx, y + dy);
+        }
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
         ctx.stroke();
       }
     });
@@ -2198,7 +2222,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     const tint = new THREE.Color();
     // Build the bevel and exposed core from the same irregular cut outline.
     // Batch the stationary architecture by finish so the layered silhouettes stay cheap to draw.
-    function mountBoard(size, center, colors, seed, tilt = [-Math.PI / 2, 0, 0], fray = 0.002, lap = 0) {
+    function mountBoard(size, center, colors, seed, tilt = [-Math.PI / 2, 0, 0], fray = 0.002, lap = 0, taper = 0) {
       const [width, height, thickness] = size;
       const random = paperRandom(seed);
       const bevel = Math.min(0.008, thickness * 0.21, width * 0.045, height * 0.045);
@@ -2210,7 +2234,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       const outline = [
         [-x + corner, -y], [x - corner, -y], [x, -y + corner], [x, y - corner],
         [x - corner, y], [-x + corner, y], [-x, y - corner], [-x, -y + corner]
-      ];
+      ].map(([u, v]) => [u * (1 + taper * v / height), v]);
       for (let side = 0; side < outline.length; side++) {
         const a = outline[side];
         const b = outline[(side + 1) % outline.length];
@@ -2224,8 +2248,8 @@ ${lobe(12, "shadowWide", "wideReach")}
           const fraction = i / samples;
           const bow = lap * Math.sin(Math.PI * fraction) * Math.sin(2 * Math.PI * fraction + side);
           const nick = fray * (random() - 0.62) + bow;
-          const dx = a[0] === b[0] ? Math.sign(a[0]) * nick : 0;
-          const dy = a[1] === b[1] ? Math.sign(a[1]) * nick : 0;
+          const dx = (b[1] - a[1]) * nick / span;
+          const dy = (a[0] - b[0]) * nick / span;
           shape.lineTo(THREE.MathUtils.lerp(a[0], b[0], fraction) + dx,
             THREE.MathUtils.lerp(a[1], b[1], fraction) + dy);
         }
@@ -2270,14 +2294,15 @@ ${lobe(12, "shadowWide", "wideReach")}
       geometry.dispose();
     }
     const ground = [0x806b56, 0x65503e];
-    const plaster = [0xa59887, 0x8a7967];
+    const plaster = [0x908373, 0x726352];
     const backing = [0x7b644f, 0x604836];
     const chipboard = [0xb59d7e, 0x927356];
     const facing = [0xddc7a5, 0xb89a74];
     const kraft = [0xb39a78, 0x967758];
     const tissue = [0xe8d5b5, 0xcbad85];
-    const pressedPlaster = [0xb0a093, 0x82705d];
-    const boardLining = [0x9a856c, 0x6b523d];
+    const pressedPlaster = [0xb4a394, 0x80705f];
+    const limePaper = [0x9e8e7d, 0x756352];
+    const boardLining = [0x8f7a60, 0x634d39];
     const platformSkin = [0x998067, 0x8b6f53];
     const flat = [-Math.PI / 2, 0, 0];
     const upright = [0, 0, 0];
@@ -2290,37 +2315,43 @@ ${lobe(12, "shadowWide", "wideReach")}
       const shift = side * 15;
       mountBoard([2.68, 1.52, 0.06], [side * 1.082, -0.015, -1.92], plaster, 31 + shift, vertical);
       mountBoard([2.48, 0.44, 0.032], [side * 1.036, -0.57, -1.949], backing, 32 + shift, vertical);
-      mountBoard([2.55, 0.073, 0.10], [side * 1.004, -0.76, -1.938], chipboard, 33 + shift, vertical);
-      mountBoard([2.53, 0.021, 0.109], [side * 1.001, -0.716, -1.927], kraft, 34 + shift, vertical);
-      mountBoard([2.50, 0.032, 0.116], [side * 0.996, -0.693, -1.936], facing, 35 + shift, vertical);
+      mountBoard([2.55, 0.073, 0.10], [side * 1.004, -0.76, -1.938], chipboard, 33 + shift, vertical, .005, .022);
+      mountBoard([2.49, 0.024, 0.097], [side * .992, -0.715, -1.937], boardLining, 34 + shift, vertical, .004, .013);
+      mountBoard([2.52, 0.027, 0.122], [side * .987, -0.692, -1.929], facing, 35 + shift, vertical, .005, .016);
       mountBoard([2.50, 0.038, 0.082], [side * 1.025, 0.28, -1.93], chipboard, 36 + shift, vertical);
-      // Each lime-paper liner laps over the one behind it. The edges stay in
-      // the walls and do not carry the punched stock pattern into the room.
-      for (const [i, z] of [-1.11, -1.77, -2.42].entries()) {
-        const y = -0.176 + i * 0.009;
-        const seam = z - .307 + i * .007 + side * .014;
-        const linerWidth = [.738, .688, .701][i];
-        mountBoard([linerWidth,.588 + i * .034,.024], [side * (1.044 + i * .009),-.089+i*.011,seam],
-          pressedPlaster, 111 + i + shift, [side * .016, vertical[1] + .014, .009 * side], .005, .017);
-        mountBoard([linerWidth-.034,.127 + i*.016,.025], [side * 1.005,-.587+i*.007,seam-.031],
-          boardLining, 115 + i + shift, vertical, .004, .014);
-        mountBoard([linerWidth-.12,.018,.047], [side * .951,-.731+i*.005,seam+.025],
-          kraft, 119 + i + shift, vertical, .005, .008);
-        mountBoard([0.114, 0.99 - i * 0.016, 0.087], [side * 1.016, y, z], chipboard, 37 + i + shift, upright);
-        mountBoard([0.079, 0.965 - i * 0.018, 0.017], [side * 0.998, y + 0.004, z + 0.052],
-          facing, 41 + i + shift, upright);
+      // The liner laps shift in depth across the bays. Returns disappear behind the next skin.
+      const bays = [
+        { z:-1.38, width:.76, height:.64, depth:1.015, lean:.058 },
+        { z:-1.98, width:.72, height:.73, depth:1.041, lean:-.045 },
+        { z:-2.58, width:.69, height:.69, depth:1.057, lean:.029 }
+      ];
+      for (const [i, { z, width, height, depth, lean }] of bays.entries()) {
+        const center = z + side * (.021 - i * .013);
+        const lap = [side * lean, vertical[1] + side * (lean * .82), .014 * side];
+        mountBoard([width,height,.032], [side * depth,-.065 + i * .025,center],
+          i === 1 ? limePaper : pressedPlaster, 111 + i + shift, lap, .005, .034, side * .12);
+        mountBoard([width-.04,.135 + i*.02,.024], [side * (depth-.038),-.579 + i*.011,center-.05],
+          boardLining, 115 + i + shift, lap, .004, .019, -side * .09);
+        mountBoard([width-.15,.018,.047], [side * .941,-.724 + i*.005,center+.034],
+          kraft, 119 + i + shift, vertical, .005, .022, side * .06);
+        const foldEdge = center + width * .47;
+        mountBoard([.086 - i*.011,.98 - i*.041,.080], [side * (depth-.031),-.15+i*.023,foldEdge],
+          chipboard, 37 + i + shift, [0,side * lean,.016 * side], .003, .012, side * .13);
+        mountBoard([.043 - i*.005,.91 - i*.030,.019], [side * (depth-.042),-.135 + i*.014,foldEdge+.046],
+          facing, 41 + i + shift, upright, .003, .009, -side * .13);
       }
       mountBoard([0.106, 1.22, 0.072], [side * 0.754, -0.055, -0.53], backing, 45 + shift, upright);
-      mountBoard([0.078, 1.205, 0.034], [side * 0.746, -0.048, -0.479], chipboard, 46 + shift, upright);
-      mountBoard([0.054, 1.197, 0.018], [side * 0.732, -0.047, -0.453], kraft, 47 + shift, upright, .003, .008);
-      mountBoard([0.028, 1.172, 0.011], [side * 0.716, -0.04, -0.439], facing, 48 + shift, upright, .002, .006);
-      mountBoard([.021,1.16,.013], [side * .700,-.041,-.445], boardLining, 128 + shift, upright, .0026, .005);
+      mountBoard([.082,1.205,.034], [side * .744,-.048,-.479], chipboard, 46 + shift, upright, .002, .011, side * .09);
+      mountBoard([.051,1.194,.018], [side * .722,-.044,-.452], kraft, 47 + shift, upright, .004, .012, -side * .13);
+      mountBoard([.023,1.168,.012], [side * .710,-.039,-.438], facing, 48 + shift, upright, .002, .007, side * .10);
+      mountBoard([.019,1.148,.020], [side * .692,-.033,-.459], boardLining, 128 + shift, upright, .003, .006);
       mountBoard([.098,.119,.113], [side * .740,-.701,-.466], chipboard, 129 + shift, upright);
       mountBoard([.086,.017,.103], [side * .738,-.634,-.462], facing, 130 + shift, upright, .004);
     }
     mountBoard([2.16, 1.41, 0.046], [0, -0.10, -2.89], plaster, 71, upright);
-    mountBoard([1.38, 0.65, 0.036], [0.007, -0.47, -2.85], backing, 72, upright, .003, .014);
-    mountBoard([1.22, 0.52, 0.032], [-0.006, -0.448, -2.813], chipboard, 73, [0, .011, -.011], .005, .021);
+    mountBoard([1.53,.82,.028], [.028,-.398,-2.852], boardLining, 72, [0,-.017,.016], .004, .035, -.06);
+    mountBoard([1.326,.735,.024], [-.018,-.412,-2.825], limePaper, 73, [0,.019,-.012], .005, .031, .09);
+    mountBoard([1.243,.598,.018], [.037,-.458,-2.808], pressedPlaster, 76, [0,-.012,.008], .006, .026, -.08);
     mountBoard([1.25, 0.028, 0.085], [0.002, -0.719, -2.763], facing, 74, upright, .003, .004);
     mountBoard([1.29, 0.017, 0.075], [-0.009, -0.746, -2.773], kraft, 75, upright, .003, .004);
 
@@ -3036,7 +3067,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     coverPivot.position.set(0, COVER_Y_CLOSED, 0);
     bookGroup.add(coverPivot);
     if (edition === "portfolio") {
-      shadeDeskBookContact(THREE, desk, tableEdge, bookGroup, coverPivot, BOARD_W, BOARD_H);
+      shadeDeskBookContact(THREE, desk, tableEdge, bookGroup, coverPivot, BOARD_W, BOARD_H, keySpot);
       useDensePenumbra(THREE, deskMat, { desk: true });
     }
 
@@ -3092,18 +3123,61 @@ ${lobe(12, "shadowWide", "wideReach")}
       uploadMovingInk(turnInkFront, 1, "right");
     }
 
+    function attachInkArc(front, segmentsX, segmentsZ, mirroredBack = null) {
+      const stride = segmentsX + 1;
+      const count = stride * (segmentsZ + 1);
+      const arc = new Float32Array(stride);
+      const coordinates = new THREE.BufferAttribute(new Float32Array(count), 1).setUsage(THREE.DynamicDrawUsage);
+      const mirrored = mirroredBack && new THREE.BufferAttribute(new Float32Array(count), 1).setUsage(THREE.DynamicDrawUsage);
+      front.setAttribute("inkU", coordinates);
+      if (mirroredBack) mirroredBack.setAttribute("inkU", mirrored);
+      const positions = front.attributes.position;
+      const center = Math.floor(segmentsZ / 2) * stride;
+      const project = () => {
+        let length = 0;
+        for (let col = 1; col <= segmentsX; col++) {
+          const i = center + col;
+          length += Math.hypot(positions.getX(i) - positions.getX(i - 1), positions.getY(i) - positions.getY(i - 1));
+          arc[col] = length;
+        }
+        for (let col = 0; col <= segmentsX; col++) {
+          // Share the strain along the paper. Keep a little of the original mapping
+          // so the warp never pulls the ink dramatically across the binding.
+          const printed = THREE.MathUtils.lerp(col / segmentsX, arc[col] / length, .72);
+          for (let row = 0; row <= segmentsZ; row++) {
+            coordinates.setX(row * stride + col, printed);
+            if (mirrored) mirrored.setX(row * stride + segmentsX - col, 1 - printed);
+          }
+        }
+        coordinates.needsUpdate = true;
+        if (mirrored) mirrored.needsUpdate = true;
+      };
+      project();
+      return project;
+    }
+
     function shadeMovingInk(shader, ink, left, right, bottom, top, reverse = false) {
       shader.uniforms.movingInk = ink;
-      shader.vertexShader = "varying vec2 inkUv;\n" + shader.vertexShader.replace(
+      shader.vertexShader = "attribute float inkU;\nvarying vec2 inkUv;\n" + shader.vertexShader.replace(
         "#include <begin_vertex>", `#include <begin_vertex>
-        inkUv = vec2((uv.x - ${left.toFixed(7)}) / ${(right-left).toFixed(7)},
+        inkUv = vec2((inkU - ${left.toFixed(7)}) / ${(right-left).toFixed(7)},
           (uv.y - ${bottom.toFixed(7)}) / ${(top-bottom).toFixed(7)});`
       );
       shader.fragmentShader = "varying vec2 inkUv;\nuniform sampler2D movingInk;\n" +
         shader.fragmentShader.replace("#include <output_fragment>", `
-          vec4 ink = texture2D(movingInk, inkUv);
+          // Compare the projected footprint with a square of the same area. At
+          // oblique angles, lean toward the finer mip level before the narrow
+          // Songti strokes lose coverage along the compressed axis.
+          vec2 inkAspect = vec2(1., 1060. / 820.);
+          vec2 inkDx = dFdx(inkUv) * inkAspect;
+          vec2 inkDy = dFdy(inkUv) * inkAspect;
+          float inkArea = abs(inkDx.x * inkDy.y - inkDx.y * inkDy.x);
+          float inkStretch = (dot(inkDx, inkDx) + dot(inkDy, inkDy)) / max(2. * inkArea, 1.e-10);
+          float inkOblique = smoothstep(1.45, 3.7, inkStretch);
+          vec4 ink = texture2D(movingInk, inkUv, -.58 * inkOblique);
           vec2 inkInside = step(vec2(0.), inkUv) * step(inkUv, vec2(1.));
           float inkCoverage = ink.a * inkInside.x * inkInside.y;
+          inkCoverage += .18 * inkOblique * inkCoverage * (1. - inkCoverage);
           ${reverse ? "inkCoverage *= gl_FrontFacing ? 0. : 1.;" : ""}
           outgoingLight *= mix(vec3(1.), .045 + .17 * ink.rgb, inkCoverage);
           #include <output_fragment>`);
@@ -3114,6 +3188,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       const flyleafGeo = new THREE.PlaneGeometry(BOARD_W, BOARD_H, segsX, segsZ);
       flyleafGeo.rotateX(-Math.PI / 2);
       flyleafGeo.translate(BOARD_W / 2, 0, 0);
+      const projectInkArc = attachInkArc(flyleafGeo, segsX, segsZ);
       const frontPos = flyleafGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
       const faceNormals = flyleafGeo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
       const flyMat = leftBlockTopMat.clone();
@@ -3158,6 +3233,7 @@ ${lobe(12, "shadowWide", "wideReach")}
       const backGeo = flyleafGeo.clone();
       const backPos = backGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
       backGeo.setAttribute("normal", faceNormals);
+      backGeo.setAttribute("inkU", flyleafGeo.attributes.inkU);
       const backLeaf = new THREE.Mesh(backGeo, flyMat);
       backLeaf.castShadow = true;
       backLeaf.receiveShadow = false;
@@ -3232,6 +3308,7 @@ ${lobe(12, "shadowWide", "wideReach")}
         frontPos.needsUpdate = true;
         backPos.needsUpdate = true;
         faceNormals.needsUpdate = true;
+        projectInkArc();
         for (let point = 0; point < perimeter.length; point++) {
           const index = perimeter[point];
           const prev = perimeter[(point + perimeter.length - 1) % perimeter.length];
@@ -3308,6 +3385,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     leafBackGeo.rotateX(-Math.PI / 2);
     leafBackGeo.rotateZ(Math.PI);
     leafBackGeo.translate(PAGE_W / 2, -leafHalfThickness, 0);
+    const projectLeafInkArc = edition === "portfolio" && attachInkArc(leafFrontGeo, leafSegsX, leafSegsZ, leafBackGeo);
 
     var frontBase = new Float32Array(leafFrontGeo.attributes.position.array);
     var backBase = new Float32Array(leafBackGeo.attributes.position.array);
@@ -3481,6 +3559,7 @@ ${lobe(12, "shadowWide", "wideReach")}
           }
         }
         frontRidge.needsUpdate = backRidge.needsUpdate = true;
+        projectLeafInkArc();
       }
       fp.needsUpdate = bp.needsUpdate = true;
       leafFrontGeo.computeVertexNormals();
@@ -3960,6 +4039,11 @@ ${lobe(12, "shadowWide", "wideReach")}
     }
 
     function turnSpreadPage(fromIdx, toIdx, onDone) {
+      if (edition === "portfolio") {
+        warmReadingTurn();
+        // Chapter 02 shows the room through the risen paper before it can be entered.
+        if (toIdx === 2) warmReadingRoom();
+      }
       prepareChapter(fromIdx);
       prepareChapter(toIdx);
       ui.isTransitioning = true;
@@ -4239,6 +4323,7 @@ ${lobe(12, "shadowWide", "wideReach")}
     }
 
     function pushCameraIntoWindow(onEntered) {
+      if (edition === "portfolio") warmReadingRoom();
       ui.isTransitioning = true;
       ui.onWindowHover?.(false);
       syncUI();
@@ -5015,6 +5100,21 @@ ${lobe(12, "shadowWide", "wideReach")}
     }
     const afterPaint = () => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
     let warming = edition === "portfolio";
+    let turnReady = false;
+    let roomReady = false;
+
+    function warmReadingTurn() {
+      if (turnReady || disposed) return;
+      prepareFirstTurnInk();
+      warmSurfaces([turnPivot,turnDust.cloud], false);
+      turnReady = true;
+    }
+
+    function warmReadingRoom() {
+      if (roomReady || disposed) return;
+      warmSurfaces([popupPivot,passage,inside], true);
+      roomReady = true;
+    }
 
     function warmSurfaces(surfaces, showRoom) {
       const visibility = surfaces.map(surface => surface.visible);
@@ -5047,6 +5147,10 @@ ${lobe(12, "shadowWide", "wideReach")}
         renderer.setScissor(scissor);
         renderer.setScissorTest(scissorTest);
         renderer.shadowMap.needsUpdate = true;
+        if (!warming) {
+          keySpot.shadow.needsUpdate = patternLight.shadow.needsUpdate = true;
+          renderer.render(scene, camera);
+        }
       }
     }
 
@@ -5063,26 +5167,39 @@ ${lobe(12, "shadowWide", "wideReach")}
             map: material.map, color: material.color, side: material.side,
             vertexColors: material.vertexColors, fog: material.fog
           });
+          const tooth = material.bumpMap;
           simple.onBeforeCompile = shader => {
             shader.uniforms.holdLamp = { value: defaultSpotPos };
             shader.uniforms.holdAxis = { value: lightAxis };
-            shader.vertexShader = `varying vec3 holdPosition, holdNormal;\n` + shader.vertexShader.replace(
+            shader.uniforms.holdEye = { value: camera.position };
+            if (tooth) shader.uniforms.holdTooth = { value: tooth };
+            shader.vertexShader = `varying vec3 holdPosition, holdNormal;\n${tooth ? "varying vec2 holdUv;\n" : ""}` + shader.vertexShader.replace(
               "#include <project_vertex>", `#include <project_vertex>
               holdPosition = (modelMatrix * vec4(transformed, 1.)).xyz;
-              holdNormal = inverseTransformDirection(normalMatrix * normal, viewMatrix);`
+              holdNormal = inverseTransformDirection(normalMatrix * normal, viewMatrix);
+              ${tooth ? "holdUv = uv;" : ""}`
             );
             shader.fragmentShader = `varying vec3 holdPosition, holdNormal;
-              uniform vec3 holdLamp, holdAxis;\n` + shader.fragmentShader.replace(
+              uniform vec3 holdLamp, holdAxis, holdEye;
+              ${tooth ? "uniform sampler2D holdTooth; varying vec2 holdUv;" : ""}\n` + shader.fragmentShader.replace(
               "#include <output_fragment>", `vec3 light = holdLamp - holdPosition;
               float reach = length(light);
               vec3 direction = light / max(.01, reach);
-              float cone = smoothstep(.91, .988, dot(-direction, holdAxis));
-              float diffuse = max(.08, dot(normalize(holdNormal), direction));
-              outgoingLight *= .19 + .12 * max(holdNormal.y, 0.)
-                + 3.0 * diffuse * cone / (.24 + reach);
+              vec3 normal = normalize(holdNormal);
+              float cone = smoothstep(.92, .986, dot(-direction, holdAxis));
+              float grain = ${tooth ? "(texture2D(holdTooth, holdUv).r - .5) * .9" : "0."};
+              float diffuse = max(.06, dot(normal, direction) + grain * .19);
+              vec3 halfRay = normalize(direction + normalize(holdEye - holdPosition));
+              float sheen = pow(max(0., dot(normal, halfRay)), 18.) * cone;
+              outgoingLight *= .23 + .15 * max(normal.y, 0.) + 4.1 * diffuse * cone / (.24 + reach);
+              outgoingLight += vec3(.28, .192, .111) * sheen * (.83 + grain);
+              ${tooth ? `vec2 spill = (holdPosition.xz - vec2(-.94, -.14)) * vec2(.84, .58);
+              float reflected = .19 + .81 * exp(-dot(spill, spill));
+              outgoingLight += vec3(.091, .065, .045) * reflected * (1. + grain * 3.2);` : ""}
               #include <output_fragment>`
             );
           };
+          simple.customProgramCacheKey = () => tooth ? "archive-hold-grain" : "archive-hold";
           paint.set(material, simple);
         }
         surfaces.push([object, material]);
@@ -5126,13 +5243,7 @@ ${lobe(12, "shadowWide", "wideReach")}
         warmSurfaces([leftBlock,coverFlyleaf], false);
         await afterPaint();
         if (disposed) return;
-        warmSurfaces([turnPivot,turnDust.cloud], false);
-        await afterPaint();
-        if (disposed) return;
         warmSurfaces([popupPivot,lockDust.cloud,craftsmanSig.group,papercraft.gate,papercraft.popupArt], false);
-        await afterPaint();
-        if (!disposed) warmSurfaces([popupPivot,passage,inside], true);
-        if (!disposed) prepareFirstTurnInk();
       } finally {
         warming = false;
         still.remove();
@@ -5232,6 +5343,8 @@ ${lobe(12, "shadowWide", "wideReach")}
       },
       resize: resize,
       warmOpening,
+      warmReadingTurn,
+      warmReadingRoom,
       setRendering,
       dispose: function () {
         disposed = true;

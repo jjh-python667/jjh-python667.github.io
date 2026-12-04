@@ -549,6 +549,13 @@
     markInteracted();
     syncUI();
     if (focus || document.activeElement === skip) rail[0].focus({ preventScroll: true });
+    const current = engine;
+    const idle = callback => window.requestIdleCallback ? requestIdleCallback(callback) : setTimeout(callback, 30);
+    idle(() => {
+      if (engine !== current || stage.dataset.scene !== "book-open" || isTransitioning) return;
+      current.warmReadingTurn();
+      current.warmReadingRoom();
+    });
   }
 
   function openFromIndex() {
