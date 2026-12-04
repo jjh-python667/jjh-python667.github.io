@@ -215,13 +215,17 @@
     var grad = ctx.createLinearGradient(0, 0, w, 0);
     if (side === "left") {
       grad.addColorStop(0, "#f2ede2");
-      grad.addColorStop(0.82, "#f7f3ea");
-      grad.addColorStop(0.93, "#dfd5c3");
-      grad.addColorStop(1, "#b4a68f");
+      grad.addColorStop(0.80, "#f7f3ea");
+      grad.addColorStop(0.91, "#e5dccb");
+      grad.addColorStop(0.965, "#c5b59c");
+      grad.addColorStop(0.988, "#937f64");
+      grad.addColorStop(1, "#6d5a42");
     } else {
-      grad.addColorStop(0, "#b4a68f");
-      grad.addColorStop(0.07, "#dfd5c3");
-      grad.addColorStop(0.18, "#f7f3ea");
+      grad.addColorStop(0, "#6d5a42");
+      grad.addColorStop(0.012, "#937f64");
+      grad.addColorStop(0.035, "#c5b59c");
+      grad.addColorStop(0.09, "#e5dccb");
+      grad.addColorStop(0.20, "#f7f3ea");
       grad.addColorStop(1, "#f2ede2");
     }
     ctx.fillStyle = grad;
@@ -1074,18 +1078,24 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const width = FRAME_WIDTH + .10;
     const height = FRAME_HEIGHT + .10;
-    const paper = ctx.createLinearGradient(0, size * .10, size, size * .90);
-    paper.addColorStop(0, "#e9d9bc");
-    paper.addColorStop(.34, "#dfc9a4");
-    paper.addColorStop(.70, "#ccb38c");
-    paper.addColorStop(1, "#b4966c");
+    const paper = ctx.createLinearGradient(0, size * .06, size, size * .94);
+    paper.addColorStop(0, "#e5d2ae");
+    paper.addColorStop(.32, "#d8bf95");
+    paper.addColorStop(.68, "#c2a174");
+    paper.addColorStop(1, "#a68256");
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, size, size);
     // Subtle laid-paper horizontal wire lines so the stock feels like thick cotton board even at full frame.
-    ctx.fillStyle = "rgba(96, 68, 38, .036)";
+    ctx.fillStyle = "rgba(88, 60, 32, .046)";
     for (let y = 0; y < size; y += 5) ctx.fillRect(0, y, size, 1);
+    // Warm vertical hinge-contact crease shadow near the bottom fold (y = 0) so the sculpture grounds onto the page.
+    const hingeGrad = ctx.createLinearGradient(0, size * .88, 0, size);
+    hingeGrad.addColorStop(0, "rgba(74, 46, 22, 0)");
+    hingeGrad.addColorStop(1, "rgba(62, 36, 16, .22)");
+    ctx.fillStyle = hingeGrad;
+    ctx.fillRect(0, size * .88, size, size * .12);
     ctx.globalCompositeOperation = "soft-light";
-    ctx.globalAlpha = .34;
+    ctx.globalAlpha = .38;
     for (let y = 0; y < 2; y++) {
       for (let x = 0; x < 2; x++) {
         ctx.drawImage(tooth.image, x * size / 2, y * size / 2, size / 2, size / 2);
@@ -1132,15 +1142,15 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       ctx.lineWidth = lw * .72; ctx.strokeStyle = hiCol; ctx.stroke();
       ctx.restore();
     };
-    strokeRabbet(.016, .0085, "rgba(74, 44, 22, .34)", "rgba(255, 252, 236, .66)");
-    strokeRabbet(.030, .0062, "rgba(86, 52, 26, .26)", "rgba(255, 251, 234, .54)");
-    strokeRabbet(.044, .0046, "rgba(96, 62, 34, .18)", "rgba(255, 250, 234, .42)");
+    strokeRabbet(.015, .0092, "rgba(62, 34, 14, .44)", "rgba(255, 252, 236, .74)");
+    strokeRabbet(.029, .0066, "rgba(74, 42, 18, .34)", "rgba(255, 251, 234, .60)");
+    strokeRabbet(.043, .0048, "rgba(86, 52, 24, .24)", "rgba(255, 250, 234, .46)");
     // Triple-stepped inner window sill (内窗台) with 45-degree miter corner creases so the square window
     // reads like precision laminated museum matboard even at full-frame distance.
     for (const [exp, lw, sh, hi] of [
-      [.012, .0092, "rgba(66, 38, 18, .42)", "rgba(255, 253, 240, .78)"],
-      [.025, .0065, "rgba(82, 48, 24, .30)", "rgba(255, 251, 236, .60)"],
-      [.038, .0048, "rgba(94, 58, 30, .20)", "rgba(255, 250, 234, .44)"]
+      [.012, .0102, "rgba(56, 30, 12, .52)", "rgba(255, 253, 240, .86)"],
+      [.025, .0070, "rgba(72, 40, 18, .38)", "rgba(255, 251, 236, .66)"],
+      [.038, .0050, "rgba(86, 50, 24, .26)", "rgba(255, 250, 234, .48)"]
     ]) {
       const r = [[-halfWin - exp, winBot - exp], [halfWin + exp, winBot - exp],
         [halfWin + exp, winTop + exp], [-halfWin - exp, winTop + exp]];
@@ -1257,30 +1267,30 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
 
     // 2. 工-joints: sharp pressed shadow + crisp bright upper-left backlit lip
     ctx.save();
-    ctx.translate(-.0052, -.0074);
+    ctx.translate(-.0056, -.0078);
     ctx.beginPath(); for (const c of joints) traceCut(c);
-    for (const [lw, col] of [[.026, "rgba(86, 54, 28, .18)"], [.013, "rgba(74, 42, 20, .34)"], [.0058, "rgba(52, 28, 14, .42)"]]) {
+    for (const [lw, col] of [[.028, "rgba(76, 44, 20, .24)"], [.014, "rgba(62, 34, 14, .42)"], [.0062, "rgba(42, 22, 9, .54)"]]) {
       ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
     }
     ctx.restore();
     ctx.save();
-    ctx.translate(.0032, .0050);
+    ctx.translate(.0034, .0054);
     ctx.beginPath(); for (const c of joints) traceCut(c);
-    ctx.lineWidth = .0068; ctx.strokeStyle = "rgba(255, 253, 240, .86)"; ctx.stroke();
+    ctx.lineWidth = .0074; ctx.strokeStyle = "rgba(255, 253, 242, .92)"; ctx.stroke();
     ctx.restore();
 
     // 3. Pinholes & needles: tight micro-cut contrast so the entire pinhole field sparkles at distance
     ctx.save();
-    ctx.translate(-.0030, -.0042);
+    ctx.translate(-.0032, -.0046);
     ctx.beginPath(); for (const c of pinholes) traceCut(c);
-    for (const [lw, col] of [[.012, "rgba(78, 46, 22, .30)"], [.0052, "rgba(48, 26, 12, .44)"]]) {
+    for (const [lw, col] of [[.013, "rgba(68, 38, 16, .38)"], [.0056, "rgba(40, 20, 8, .54)"]]) {
       ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
     }
     ctx.restore();
     ctx.save();
-    ctx.translate(.0022, .0034);
+    ctx.translate(.0024, .0036);
     ctx.beginPath(); for (const c of pinholes) traceCut(c);
-    ctx.lineWidth = .0054; ctx.strokeStyle = "rgba(255, 253, 244, .94)"; ctx.stroke();
+    ctx.lineWidth = .0058; ctx.strokeStyle = "rgba(255, 254, 246, .96)"; ctx.stroke();
     ctx.restore();
 
     const texture = configureTex(THREE, new THREE.CanvasTexture(canvas), tooth.anisotropy, true);
@@ -1671,7 +1681,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     const near = lampLight.shadow.camera.near;
     const range = lampLight.distance || lampLight.shadow.camera.far;
     const emitterProjection = new THREE.Vector2(.221, .1315)
-      .multiplyScalar(0.26 * (range - near) / (2 * range * near * Math.tan(lampLight.angle)));
+      .multiplyScalar(0.21 * (range - near) / (2 * range * near * Math.tan(lampLight.angle)));
     const updateBookPose = () => {
       const yaw = book.rotation.y;
       bookPose.value.set(book.position.x, book.position.z, Math.cos(yaw), Math.sin(yaw));
@@ -1709,14 +1719,14 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
           vec2 q = abs(p) - contactBoardExtent + .075;
           float edge = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - .075;
           float grainRelief = smoothstep(.20, .80, mix(fibers, pores, .44));
-          // 1. Biting dark seating crevice immediately beneath the board rim.
-          float pinch = edge + (pores - .5) * .006;
-          float crevice = mix(.995, .972, grainRelief) * (1. - smoothstep(-.024, .012, pinch));
+          // 1. Crisp biting dark seating crevice immediately beneath the board rim.
+          float pinch = edge + (pores - .5) * .0045;
+          float crevice = mix(.998, .978, grainRelief) * (1. - smoothstep(-.018, .007, pinch));
           // 2. Tight beveled lip transition easing cleanly into the walnut surface.
-          float seam = edge + (grainRelief - .5) * .014 + (pores - .5) * .010;
-          float hug = mix(.82, .68, grainRelief) * (1. - smoothstep(-.006, .068, seam));
+          float seam = edge + (grainRelief - .5) * .011 + (pores - .5) * .008;
+          float hug = mix(.86, .72, grainRelief) * (1. - smoothstep(-.004, .048, seam));
           // 3. Soft near-desk ambient shoulder (smooth, no comb fringes along the spine).
-          float shoulder = mix(.26, .18, grainRelief) * (1. - smoothstep(.008, .32, edge));
+          float shoulder = mix(.24, .16, grainRelief) * (1. - smoothstep(.006, .27, edge));
           // 4. Longer, softly feathered directional tail away from the upper-left archive lamp (+z/+x),
           // letting the shadow dissolve gently into the walnut grain without harsh stripes.
           float front = p.y - contactBoardExtent.y;
@@ -2110,19 +2120,100 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
   // Interlocking alternating Bubujin (步步锦) 工-brocade cut into every register inside the locked
   // 3x11 side and 10x2 top/bottom skeleton: paired stepped 工-joints flank a solid central 工 spine,
   // accompanied by fine needle slits and dual pinholes with alternating reflection across cells.
-  function bindingCuts(holes, x, y, width, height, columns, rows, vertical = false, mirrorH = false, mirrorV = false) {
-    const jointL = [[.09,.15],[.37,.15],[.37,.47],[.23,.47],[.23,.67],[.09,.67]];
-    const jointR = [[.63,.33],[.91,.33],[.91,.85],[.77,.85],[.77,.53],[.63,.53]];
-    const needleT = [[.63,.15],[.91,.15],[.91,.25],[.63,.25]];
-    const needleB = [[.09,.75],[.37,.75],[.37,.85],[.09,.85]];
-    const pin1 = [[.31,.56],[.42,.56],[.42,.67],[.31,.67]];
-    const pin2 = [[.58,.61],[.69,.61],[.69,.72],[.58,.72]];
-    const cuts = [jointL, jointR, needleT, needleB, pin1, pin2];
+  // Architectural 步步锦 (Bubujin) motif grammar: 5 interlocking families sharing one strict non-touching
+  // cell margin (.08-.92) so every cell preserves crisp structural paper ribs while composing clear
+  // corner gravity, cardinal 工 medallions, inner-sill light filigree, and a counter-lattice depth layer
+  // that breaks straight-through grid monotony across the 4-layer .038 stack.
+  const BUBUJIN_MOTIFS = {
+    // A: signature paired stepped 工 joints flanking a solid central 工 paper spine + fine twin pinholes.
+    joint: [
+      [[.09,.14],[.38,.14],[.38,.46],[.23,.46],[.23,.68],[.09,.68]],
+      [[.62,.32],[.91,.32],[.91,.86],[.77,.86],[.77,.54],[.62,.54]],
+      [[.62,.14],[.91,.14],[.91,.24],[.62,.24]],
+      [[.09,.76],[.38,.76],[.38,.86],[.09,.86]],
+      [[.31,.56],[.42,.56],[.42,.67],[.31,.67]],
+      [[.58,.61],[.69,.61],[.69,.72],[.58,.72]]
+    ],
+    // B: corner-lock L-key brocade brace giving strong architectural framing at the 4 outer corners.
+    corner: [
+      [[.08,.10],[.76,.10],[.76,.26],[.26,.26],[.26,.76],[.08,.76]],
+      [[.42,.42],[.92,.42],[.92,.58],[.58,.58],[.58,.90],[.42,.90]],
+      [[.72,.70],[.90,.70],[.90,.88],[.72,.88]],
+      [[.80,.14],[.91,.14],[.91,.28],[.80,.28]],
+      [[.10,.82],[.28,.82],[.28,.91],[.10,.91]]
+    ],
+    // C: interlocked stepped 回-meander weaving continuous diagonal brocade ribbons across the mid-field.
+    meander: [
+      [[.08,.12],[.62,.12],[.62,.29],[.26,.29],[.26,.61],[.08,.61]],
+      [[.42,.45],[.92,.45],[.92,.88],[.38,.88],[.38,.71],[.74,.71],[.74,.61],[.42,.61]],
+      [[.11,.73],[.25,.73],[.25,.86],[.11,.86]],
+      [[.71,.14],[.89,.14],[.89,.31],[.71,.31]],
+      [[.34,.36],[.46,.36],[.46,.42],[.34,.42]]
+    ],
+    // D: fine inner-window light-sill filigree (higher open-void sparkle right beside the 1.55 aperture).
+    aperture: [
+      [[.09,.11],[.44,.11],[.44,.25],[.23,.25],[.23,.48],[.09,.48]],
+      [[.56,.11],[.91,.11],[.91,.25],[.56,.25]],
+      [[.76,.35],[.91,.35],[.91,.65],[.76,.65]],
+      [[.09,.75],[.44,.75],[.44,.89],[.09,.89]],
+      [[.56,.54],[.69,.54],[.69,.89],[.56,.89]],
+      [[.32,.39],[.45,.39],[.45,.52],[.32,.52]],
+      [[.32,.59],[.45,.59],[.45,.71],[.32,.71]]
+    ],
+    // E: cardinal 工-medallion anchor placed at mid-height of sides and center of top/bottom bands.
+    medallion: [
+      [[.09,.13],[.24,.13],[.24,.87],[.09,.87]],
+      [[.76,.13],[.91,.13],[.91,.87],[.76,.87]],
+      [[.32,.11],[.68,.11],[.68,.23],[.32,.23]],
+      [[.32,.77],[.68,.77],[.68,.89],[.32,.89]],
+      [[.34,.33],[.46,.33],[.46,.45],[.34,.45]],
+      [[.54,.33],[.66,.33],[.66,.45],[.54,.45]],
+      [[.34,.55],[.46,.55],[.46,.67],[.34,.67]],
+      [[.54,.55],[.66,.55],[.66,.67],[.54,.67]]
+    ],
+    // F: counter-depth structural bridge plate (Layers 1 & 3) — broad offset warm-kraft beams and paired
+    // counter-voids so looking through Layer 0's openings reveals shadowed 3D paper cavities .038 deeper.
+    counter: [
+      [[.10,.12],[.46,.12],[.46,.36],[.10,.36]],
+      [[.54,.64],[.90,.64],[.90,.88],[.54,.88]],
+      [[.62,.16],[.88,.16],[.88,.44],[.74,.44],[.74,.28],[.62,.28]],
+      [[.12,.56],[.26,.56],[.26,.72],[.38,.72],[.38,.84],[.12,.84]]
+    ]
+  };
+  function bindingCuts(holes, x, y, width, height, columns, rows, vertical = false, mirrorH = false, mirrorV = false, phase = 0, counterLayer = false) {
     const dx = width / columns, dy = height / rows;
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < columns; col++) {
-        const flipU = Boolean(((row + col) & 1) ^ (mirrorH ? 1 : 0));
-        const flipV = Boolean((row & 1) ^ (mirrorV ? 1 : 0));
+        const flipU = Boolean(((row + col + (counterLayer ? 1 : 0)) & 1) ^ (mirrorH ? 1 : 0));
+        const flipV = Boolean(((row + (counterLayer ? 1 : 0)) & 1) ^ (mirrorV ? 1 : 0));
+        let motifKey;
+        if (counterLayer) {
+          // Complementary depth layer: mostly structural counter-bridges with occasional aligned 工 medallions
+          // so light punches cleanly through focal points while oblique angles catch shadowed inter-layer walls.
+          const isMid = vertical ? (row === 5 && col === 1) : ((col === 4 || col === 5) && row === (mirrorV ? 0 : 1));
+          const isEnd = vertical ? (row === 0 || row === rows - 1) : (col === 0 || col === columns - 1);
+          motifKey = isMid ? "medallion" : isEnd ? "meander" : ((row + col + phase) % 3 === 0 ? "joint" : "counter");
+        } else if (vertical) {
+          const innerCol = mirrorV ? 0 : columns - 1;
+          const outerCol = mirrorV ? columns - 1 : 0;
+          const isCornerZone = row === 0 || row === rows - 1;
+          const isMidBand = row === 5 || (row === 4 && col === 1) || (row === 6 && col === 1);
+          if (isCornerZone && col !== innerCol) motifKey = "corner";
+          else if (row === 5 && col === 1) motifKey = "medallion";
+          else if (col === innerCol) motifKey = ((row + phase) % 3 === 0) ? "joint" : "aperture";
+          else if (isMidBand) motifKey = "joint";
+          else if (col === outerCol) motifKey = ((row + phase) % 2 === 0) ? "meander" : "joint";
+          else motifKey = ((row + col + phase) % 3 === 0) ? "medallion" : ((row + phase) % 2 === 0 ? "joint" : "meander");
+        } else {
+          const innerRow = mirrorV ? 0 : rows - 1;
+          const isEnd = col === 0 || col === columns - 1;
+          const isCenter = col === 4 || col === 5;
+          if (isEnd && row !== innerRow) motifKey = "corner";
+          else if (isCenter && row !== innerRow) motifKey = "medallion";
+          else if (row === innerRow) motifKey = ((col + phase) % 3 === 0) ? "joint" : "aperture";
+          else motifKey = ((col + phase) % 2 === 0) ? "meander" : "joint";
+        }
+        const cuts = BUBUJIN_MOTIFS[motifKey];
         for (const cut of cuts) {
           holes.push(cut.map(([ru, rv]) => {
             const u = flipU ? 1 - ru : ru;
@@ -2137,40 +2228,46 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     }
   }
 
-  function windowStock() {
+  function windowStock(counterLayer = false) {
     const x = FRAME_WIDTH / 2, h = FRAME_HEIGHT;
     const half = WINDOW_WIDTH / 2, bottom = WINDOW_CENTER - half, top = WINDOW_CENTER + half;
     const outline = [[-x,0],[x,0],[x,h-.10],[x-.10,h-.10],[x-.10,h],[-x+.10,h],[-x+.10,h-.10],[-x,h-.10]];
     const cuts = [[-half,bottom,half,top]];
     const sideWidth = x - half - .09;
-    bindingCuts(cuts,-x+.049,.055,sideWidth,h-.205,3,11,true,false,false);
-    bindingCuts(cuts,x-.049-sideWidth,.055,sideWidth,h-.205,3,11,true,false,true);
-    bindingCuts(cuts,-half+.025,.042,WINDOW_WIDTH-.05,bottom-.076,10,2,false,false,false);
-    bindingCuts(cuts,-half+.025,top+.037,WINDOW_WIDTH-.05,h-top-.083,10,2,false,true,true);
+    bindingCuts(cuts,-x+.049,.055,sideWidth,h-.205,3,11,true,false,false,0,counterLayer);
+    bindingCuts(cuts,x-.049-sideWidth,.055,sideWidth,h-.205,3,11,true,false,true,2,counterLayer);
+    bindingCuts(cuts,-half+.025,.042,WINDOW_WIDTH-.05,bottom-.076,10,2,false,false,false,1,counterLayer);
+    bindingCuts(cuts,-half+.025,top+.037,WINDOW_WIDTH-.05,h-top-.083,10,2,false,true,true,3,counterLayer);
     return {outline,cuts};
   }
 
   function buildPapercraftSculpture(THREE, artMat, portfolio, tooth) {
     const pivot = new THREE.Group();
     const layers = [];
-    const {outline,cuts} = windowStock();
+    const {outline,cuts} = windowStock(false);
     // Sheet stays thinner than the .038 register so each layer reads, and the chamfer can catch light.
-    const geometry = createCutoutWallGeo(
+    const masterGeo = createCutoutWallGeo(
       THREE, outline, cuts,
       portfolio ? .024 : .025,
       portfolio ? .0034 : .0035,
       portfolio ? .0021 : .0035,
       portfolio ? 1 : 3
     );
+    const counterStock = portfolio ? windowStock(true) : null;
+    const counterGeo = counterStock ? createCutoutWallGeo(
+      THREE, counterStock.outline, counterStock.cuts,
+      .023, .0032, .0020, 1
+    ) : masterGeo;
     const stockFace = portfolio ? createStockFace(THREE, outline, cuts, tooth) : null;
+    const stockFaceCounter = counterStock ? createStockFace(THREE, counterStock.outline, counterStock.cuts, tooth) : stockFace;
     const edge = new THREE.MeshStandardMaterial({
-      color: portfolio ? 0xb48c64 : 0xb59568,
-      roughness: portfolio ? .70 : .83,
+      color: portfolio ? 0xad8359 : 0xb59568,
+      roughness: portfolio ? .68 : .83,
       metalness: .02,
       bumpMap: portfolio ? tooth : null,
-      bumpScale: portfolio ? .0070 : 0,
-      emissive: portfolio ? 0x8a5a28 : 0x000000,
-      emissiveIntensity: portfolio ? .028 : 0
+      bumpScale: portfolio ? .0076 : 0,
+      emissive: portfolio ? 0x865624 : 0x000000,
+      emissiveIntensity: portfolio ? .026 : 0
     });
     const registerDepth = portfolio ? ARCHIVE_REGISTER_DEPTH : .074;
     if (portfolio) {
@@ -2182,28 +2279,30 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         );
         shader.fragmentShader = "varying float stockDepth;\nvarying vec2 stockWallDir;\n" + shader.fragmentShader.replace(
           "#include <output_fragment>",
-          "float litLip = smoothstep(.0035, .0130, stockDepth);\n" +
-          "float returnEdge = smoothstep(.0070, .0130, -stockDepth);\n" +
+          "float litLip = smoothstep(.0032, .0125, stockDepth);\n" +
+          "float returnEdge = smoothstep(.0065, .0125, -stockDepth);\n" +
           "float wallLen = max(.001, length(stockWallDir));\n" +
           "float raking = dot(stockWallDir / wallLen, normalize(vec2(-.78, .62)));\n" +
-          "float wallContrast = mix(.30, 1.62, smoothstep(-.75, .82, raking));\n" +
-          "float coreShade = .46 + .84 * litLip + .22 * returnEdge;\n" +
-          "outgoingLight = outgoingLight * coreShade * wallContrast + vec3(.042, .027, .013) * litLip * max(0., raking);\n#include <output_fragment>"
+          "float wallContrast = mix(.22, 1.72, smoothstep(-.72, .80, raking));\n" +
+          "float coreShade = .42 + .88 * litLip + .20 * returnEdge;\n" +
+          "outgoingLight = outgoingLight * coreShade * wallContrast + vec3(.046, .030, .014) * litLip * max(0., raking);\n#include <output_fragment>"
         );
       };
       edge.customProgramCacheKey = () => "papercraft-cut-edge";
       useExteriorShadow(THREE, edge);
     }
-    const colors = portfolio ? [0xdcc8a4, 0xb89970, 0x93724d, 0x715335] : [0xe9d9ba, 0xcbb793, 0xdcc5a2];
+    const colors = portfolio ? [0xd4bc92, 0xa8865c, 0x7d5d3c, 0x563e26] : [0xe9d9ba, 0xcbb793, 0xdcc5a2];
     colors.forEach((color, layerIdx) => {
+      const useCounter = portfolio && (layerIdx === 1 || layerIdx === 3);
+      const layerMap = useCounter ? stockFaceCounter : stockFace;
       const face = new THREE.MeshStandardMaterial({
         color,
-        map: stockFace,
-        roughness: portfolio ? .81 : .91,
+        map: layerMap,
+        roughness: portfolio ? .82 : .91,
         metalness: .02,
-        bumpMap: stockFace || tooth || null,
-        bumpScale: stockFace ? .0058 : tooth ? .006 : 0,
-        envMapIntensity: portfolio ? .32 : 1
+        bumpMap: layerMap || tooth || null,
+        bumpScale: layerMap ? .0066 : tooth ? .006 : 0,
+        envMapIntensity: portfolio ? .30 : 1
       });
       if (portfolio) {
         const layerDepth = layerIdx / Math.max(1, colors.length - 1);
@@ -2214,23 +2313,45 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
           );
           shader.fragmentShader = "varying vec2 stockLocalXY;\nuniform float stockLayerDepth;\n" + shader.fragmentShader.replace(
             "#include <output_fragment>",
-            // Richer layer-register cavity occlusion + warm transmitted grazing highlight near top-left lamp.
+            // Progressive inter-layer cavity shadow, base hinge contact AO, and warm grazing rim near top-left lamp.
             "float heightGrad = smoothstep(0., " + FRAME_HEIGHT.toFixed(3) + ", stockLocalXY.y);\n" +
-            "float cavity = mix(1., mix(.64, .92, heightGrad), stockLayerDepth);\n" +
+            "float baseAO = mix(.78, 1., smoothstep(0., .15, stockLocalXY.y));\n" +
+            "float cavity = mix(1., mix(.54, .88, heightGrad), stockLayerDepth);\n" +
             "float warmRim = smoothstep(.14, 1., heightGrad) * smoothstep(.9, -1.1, stockLocalXY.x) * (1. - stockLayerDepth * .58);\n" +
-            "outgoingLight = outgoingLight * cavity + diffuseColor.rgb * vec3(.072, .048, .022) * warmRim;\n#include <output_fragment>"
+            "outgoingLight = outgoingLight * cavity * baseAO + diffuseColor.rgb * vec3(.076, .050, .022) * warmRim;\n#include <output_fragment>"
           );
         };
         face.customProgramCacheKey = () => "papercraft-stock-face";
         useDensePenumbra(THREE, face, { lattice: true });
       }
-      const frame = new THREE.Mesh(geometry,[face,edge]);
+      const frame = new THREE.Mesh(useCounter ? counterGeo : masterGeo,[face,edge]);
       frame.castShadow = frame.receiveShadow = true;
       const layer = new THREE.Group();
       layer.add(frame);
       pivot.add(layer);
       layers.push(layer);
     });
+    // Folded paper base mounting-hinge tabs grounding the upright 4-layer stack cleanly onto the page
+    // (kept in a separate group so the 4 register layers each remain a single [face,edge] mesh).
+    let hingeTabs = null;
+    if (portfolio) {
+      hingeTabs = new THREE.Group();
+      const tabGeo = createRoundedRectGeo(THREE, .24, .052, .009, .012, .002);
+      const tabMat = edge;
+      for (const tx of [-.92, -.42, .42, .92]) {
+        const tab = new THREE.Mesh(tabGeo, tabMat);
+        tab.position.set(tx, .005, .026);
+        tab.receiveShadow = true;
+        hingeTabs.add(tab);
+      }
+      for (const tx of [-.86, .86]) {
+        const rearTab = new THREE.Mesh(tabGeo, tabMat);
+        rearTab.position.set(tx, .005, -registerDepth * 3 - .024);
+        rearTab.receiveShadow = true;
+        hingeTabs.add(rearTab);
+      }
+      pivot.add(hingeTabs);
+    }
 
     const gate = new THREE.Group();
     gate.position.set(0, WINDOW_CENTER, portfolio ? WINDOW_PREVIEW_DEPTH : -.151);
@@ -2268,6 +2389,10 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         layer.rotation.x = (FOLDED_ANGLE - pivot.rotation.x) * (1 - fold) + kick * (portfolio ? .46 : 0);
         layer.position.set(0, kick * .08, -registerDepth * i * fold);
       });
+      if (hingeTabs) {
+        hingeTabs.visible = shown > .72;
+        hingeTabs.scale.z = THREE.MathUtils.smoothstep(shown, .72, 1);
+      }
       gate.visible = shown > .9;
     }
     setFold(0);
@@ -2278,7 +2403,8 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       }
       return [(cut[0]+cut[2])/2,(cut[1]+cut[3])/2,.028];
     });
-    return {pivot,gate,back,popupArt,frontFrame:layers[0],pinCenters,hitTargets:[entry],
+    const stockMaps = [stockFace, stockFaceCounter].filter((t, i, a) => Boolean(t) && a.indexOf(t) === i);
+    return {pivot,gate,back,popupArt,frontFrame:layers[0],stockMaps,pinCenters,hitTargets:[entry],
       layerCount:portfolio ? layers.length : layers.length+1,setFold};
   }
 
@@ -2713,6 +2839,11 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       // Upper stepped paper soffit baffle along side ceiling margin (orthogonal paper strip, never an arch).
       mountBoard([.28, .024, 2.38], [side * .88, .545, -1.78], pressedPlaster, 161 + shift, [0, 0, side * .018], .005, .014);
       mountBoard([.19, .016, 2.24], [side * .84, .512, -1.82], facing, 162 + shift, [0, 0, -side * .012], .004, .012);
+      // Stepped architectural capital and plinth shoe anchoring each recessed bay pilaster to floor & soffit.
+      for (const [bi, bz] of [-1.04, -1.66, -2.28].entries()) {
+        mountBoard([.15, .046, .13], [side * .94, .475, bz], facing, 165 + bi + shift, upright, .004, .008);
+        mountBoard([.18, .054, .16], [side * .95, -.738, bz], boardLining, 168 + bi + shift, upright, .004, .008);
+      }
       mountBoard([0.106, 1.22, 0.072], [side * 0.754, -0.055, -0.53], backing, 45 + shift, upright);
       mountBoard([.082,1.205,.034], [side * .744,-.048,-.479], chipboard, 46 + shift, upright, .002, .011, side * .09);
       mountBoard([.051,1.194,.018], [side * .722,-.044,-.452], kraft, 47 + shift, upright, .004, .012, -side * .13);
@@ -2721,10 +2852,20 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       mountBoard([.098,.119,.113], [side * .740,-.701,-.466], chipboard, 129 + shift, upright);
       mountBoard([.086,.017,.103], [side * .738,-.634,-.462], facing, 130 + shift, upright, .004);
     }
+    // Orthogonal stepped paper ceiling cross-beams spanning the upper room bay (adds gallery depth, zero arch).
+    for (const [ci, cz] of [-0.98, -1.62, -2.26].entries()) {
+      mountBoard([1.88, 0.044, 0.072], [0, 0.568 - ci * 0.012, cz], chipboard, 175 + ci, upright, .004, .010);
+      mountBoard([1.74, 0.022, 0.096], [0, 0.534 - ci * 0.012, cz + 0.012], facing, 178 + ci, upright, .004, .008);
+    }
     mountBoard([2.16, 1.41, 0.046], [0, -0.10, -2.89], plaster, 71, upright);
     mountBoard([1.53,.82,.028], [.028,-.398,-2.852], boardLining, 72, [0,-.017,.016], .004, .035, -.06);
     mountBoard([1.326,.735,.024], [-.018,-.412,-2.825], limePaper, 73, [0,.019,-.012], .005, .031, .09);
     mountBoard([1.243,.598,.018], [.037,-.458,-2.808], pressedPlaster, 76, [0,-.012,.008], .006, .026, -.08);
+    // Chamfered architectural plaque frame seating the rear caption board cleanly into the back wall.
+    mountBoard([1.14, 0.024, 0.036], [0, -0.342, -2.796], facing, 186, upright, .003, .005);
+    mountBoard([1.14, 0.024, 0.036], [0, -0.538, -2.796], facing, 187, upright, .003, .005);
+    mountBoard([0.028, 0.22, 0.036], [-0.556, -0.44, -2.796], kraft, 188, upright, .003, .005);
+    mountBoard([0.028, 0.22, 0.036], [0.556, -0.44, -2.796], kraft, 189, upright, .003, .005);
     // Flanking vertical plaster-paper framing fins & rear stepped sill framing the back wall cleanly around the caption.
     for (const side of [-1, 1]) {
       mountBoard([.24, 1.18, .026], [side * .78, -.16, -2.76], pressedPlaster, 171 + side, [0, -side * .045, side * .01], .005, .022, side * .07);
@@ -2869,17 +3010,26 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         firstCardFaceMat = faceMat;
       }
       holder.add(board);
-      // Staggered multi-ply hand-cut backing boards + stepped base cleat sharing roomFaceMat/roomCutMat.
+      // Staggered multi-ply hand-cut backing boards, beveled 4-sided museum mat-frame trim,
+      // slotted display cleat, and angled paper easel prop sharing roomFaceMat/roomCutMat (0 extra shaders).
       const pFaces = makeBatch(), pCuts = makeBatch();
       const sign = idx % 2 === 0 ? 1 : -1;
-      mountBoardInto(pFaces, pCuts, [0.705, 0.452, 0.012], [sign * 0.014, -0.008, -0.016],
-        chipboard, 211 + idx * 7, [0, 0, sign * 0.012], 0.005, 0.008);
-      mountBoardInto(pFaces, pCuts, [0.648, 0.464, 0.010], [-sign * 0.018, 0.005, -0.029],
-        kraft, 212 + idx * 7, [0, 0, -sign * 0.016], 0.005, 0.009);
-      mountBoardInto(pFaces, pCuts, [0.56, 0.036, 0.068], [sign * 0.008, -0.220, -0.008],
+      mountBoardInto(pFaces, pCuts, [0.708, 0.456, 0.012], [sign * 0.014, -0.008, -0.016],
+        chipboard, 211 + idx * 7, [0, 0, sign * 0.014], 0.005, 0.008);
+      mountBoardInto(pFaces, pCuts, [0.652, 0.468, 0.010], [-sign * 0.018, 0.006, -0.029],
+        kraft, 212 + idx * 7, [0, 0, -sign * 0.018], 0.005, 0.009);
+      // 4-sided beveled archival mat-window molding framing the typography face cleanly.
+      mountBoardInto(pFaces, pCuts, [0.678, 0.022, 0.014], [0, 0.214, 0.007], facing, 215 + idx * 7, upright, 0.003, 0.004);
+      mountBoardInto(pFaces, pCuts, [0.678, 0.022, 0.014], [0, -0.214, 0.007], facing, 216 + idx * 7, upright, 0.003, 0.004);
+      mountBoardInto(pFaces, pCuts, [0.022, 0.410, 0.014], [-0.330, 0, 0.007], kraft, 217 + idx * 7, upright, 0.003, 0.004);
+      mountBoardInto(pFaces, pCuts, [0.022, 0.410, 0.014], [0.330, 0, 0.007], kraft, 218 + idx * 7, upright, 0.003, 0.004);
+      // Slotted display base cleat + rear angled easel support prop.
+      mountBoardInto(pFaces, pCuts, [0.56, 0.036, 0.072], [sign * 0.008, -0.222, -0.008],
         backing, 213 + idx * 7, upright, 0.004, 0.005);
-      mountBoardInto(pFaces, pCuts, [0.61, 0.018, 0.092], [-sign * 0.006, -0.244, -0.004],
+      mountBoardInto(pFaces, pCuts, [0.62, 0.018, 0.098], [-sign * 0.006, -0.246, -0.004],
         facing, 214 + idx * 7, upright, 0.004, 0.006);
+      mountBoardInto(pFaces, pCuts, [0.11, 0.30, 0.014], [sign * 0.09, -0.08, -0.078],
+        boardLining, 219 + idx * 7, [-0.28, sign * 0.14, 0], 0.004, 0.006);
       for (const [bData, bMat] of [[pFaces, roomFaceMat], [pCuts, roomCutMat]]) {
         const bGeo = new THREE.BufferGeometry();
         for (const [k, v] of Object.entries(bData)) {
@@ -3060,12 +3210,25 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       const focus = index === 0 ? 0 : index - 1 + ease;
       if (focus === lastFocus) return;
       lastFocus = focus;
+      const cardCadence = [
+        { dx: 0.00, dy: 0.000, dz: 0.00, yaw: -0.022, roll: -0.010 },
+        { dx: 0.02, dy: 0.014, dz: -0.03, yaw: 0.038, roll: 0.015 },
+        { dx: -0.02, dy: -0.008, dz: 0.02, yaw: -0.032, roll: -0.014 },
+        { dx: 0.01, dy: 0.012, dz: -0.02, yaw: 0.026, roll: 0.011 }
+      ];
       plates.forEach((plate, i) => {
         const offset = i - focus;
         const abs = Math.abs(offset);
-        plate.position.set(offset * 0.28, -0.502 - abs * 0.042, -0.92 - abs * 0.355);
-        plate.rotation.set(WINDOW_TILT * 0.68, -offset * 0.2, 0);
-        plate.userData.cardGlow.value = 0.03 + Math.max(0, 1 - abs) * 0.1;
+        const c = cardCadence[i] || cardCadence[0];
+        // Active card seats square for crisp reading; flanking cards show curated gallery stagger.
+        const stagger = Math.min(1, abs * 1.15);
+        plate.position.set(
+          offset * 0.295 + c.dx * stagger,
+          -0.502 - abs * 0.040 + c.dy * stagger,
+          -0.92 - abs * 0.365 + c.dz * stagger
+        );
+        plate.rotation.set(WINDOW_TILT * 0.68, -offset * 0.22 + c.yaw * stagger, c.roll * stagger);
+        plate.userData.cardGlow.value = 0.03 + Math.max(0, 1 - abs) * 0.11;
       });
     }
     pose(0);
@@ -3521,7 +3684,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     bookGroup.add(spineGroup);
 
     var spineRadius = fullSpineH / 2;
-    var spineShellGeo = new THREE.CylinderGeometry(spineRadius, spineRadius, BOARD_H - 0.02, 36, 1, false, Math.PI, Math.PI);
+    var spineShellGeo = new THREE.CylinderGeometry(spineRadius, spineRadius, BOARD_H - 0.02, 64, 1, false, Math.PI, Math.PI);
     spineShellGeo.rotateX(Math.PI / 2);
     var spineShell = new THREE.Mesh(spineShellGeo, coverClothMat);
     spineShell.scale.x = 0.68;
@@ -3539,32 +3702,142 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     spineCore.receiveShadow = true;
     spineGroup.add(spineCore);
 
-    /* 4 precision raised gilded spine bands seated flush on the curved leather spine */
+    /* 4 precision raised gilded spine bands cradled by twin blind-tooled leather cord fillets */
+    const spineFilletGeo = new THREE.TorusGeometry(spineRadius - 0.001, 0.0065, 12, 48, Math.PI);
+    spineFilletGeo.rotateZ(Math.PI / 2);
     [-1.26, -0.44, 0.44, 1.26].forEach(function (bz) {
-      var bandGeo = new THREE.TorusGeometry(spineRadius - 0.002, 0.012, 16, 40, Math.PI);
+      var bandGeo = new THREE.TorusGeometry(spineRadius - 0.002, 0.0125, 20, 56, Math.PI);
       bandGeo.rotateZ(Math.PI / 2);
       var band = new THREE.Mesh(bandGeo, goldFoilMat);
       band.position.set(0, 0, bz);
       band.scale.x = 0.695;
       band.receiveShadow = edition === "portfolio";
       spineGroup.add(band);
+      if (edition === "portfolio") {
+        for (const dz of [-0.032, 0.032]) {
+          const fillet = new THREE.Mesh(spineFilletGeo, coverClothMat);
+          fillet.position.set(0, 0, bz + dz);
+          fillet.scale.x = 0.688;
+          fillet.receiveShadow = true;
+          spineGroup.add(fillet);
+        }
+      }
     });
 
-    /* Subtle silk-gold bookmark ribbon peeking cleanly from lower spine edge */
+    /* Woven dual-tone silk headbands (堵头布) seated cleanly at top and bottom spine cavities */
+    let headbandTex = null;
+    if (edition === "portfolio") {
+      const hbCanvas = document.createElement("canvas");
+      hbCanvas.width = 64; hbCanvas.height = 32;
+      const hctx = hbCanvas.getContext("2d", { willReadFrequently: true });
+      for (let x = 0; x < 64; x += 8) {
+        hctx.fillStyle = (x / 8) % 2 === 0 ? "#7a2c24" : "#d8b064";
+        hctx.fillRect(x, 0, 8, 32);
+      }
+      hctx.fillStyle = "rgba(22, 12, 8, 0.24)";
+      for (let y = 0; y < 32; y += 4) hctx.fillRect(0, y, 64, 1);
+      headbandTex = configureTex(THREE, new THREE.CanvasTexture(hbCanvas), maxAniso, true);
+      headbandTex.wrapS = headbandTex.wrapT = THREE.RepeatWrapping;
+      headbandTex.repeat.set(3.5, 1);
+      const headbandMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+        map: headbandTex, bumpMap: paperTooth, bumpScale: paperTooth ? 0.0012 : 0,
+        roughness: 0.72, metalness: 0.14, envMapIntensity: 0.55
+      }));
+      const hbGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.16, 20);
+      hbGeo.rotateZ(Math.PI / 2);
+      for (const side of [-1, 1]) {
+        const hb = new THREE.Mesh(hbGeo, headbandMat);
+        hb.position.set(0.015, COVER_T + BLOCK_T * 0.42, side * (PAGE_H / 2 - 0.008));
+        hb.scale.set(1.0, 1.35, 0.75);
+        hb.receiveShadow = true;
+        bookGroup.add(hb);
+      }
+    }
+
+    /* Sculpted flat woven-silk bookmark ribbon with crisp V-notched swallowtail cut + open gutter strand */
+    function createFlatRibbonGeo(curve, segs, halfW, swallowtail) {
+      const cols = 4;
+      const positions = [], uvs = [], indices = [];
+      const pt = new THREE.Vector3(), tan = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        curve.getPoint(t, pt);
+        curve.getTangent(t, tan).normalize();
+        right.crossVectors(up, tan);
+        if (right.lengthSq() < 1e-5) right.set(1, 0, 0);
+        else right.normalize();
+        const wave = Math.sin(t * Math.PI * 2.2) * 0.004 * t;
+        for (let c = 0; c <= cols; c++) {
+          const s = (c / cols) * 2 - 1; // -1..1 across ribbon width
+          const crease = (1 - Math.abs(s)) * 0.0032;
+          // Crisp V-notch swallowtail cut at the tail tip (t -> 1, center pulled back along tangent)
+          const notch = swallowtail && t > 0.84
+            ? -Math.max(0, 1 - Math.abs(s)) * ((t - 0.84) / 0.16) * 0.068
+            : 0;
+          positions.push(
+            pt.x + right.x * s * halfW + tan.x * notch,
+            pt.y + crease + wave + tan.y * notch,
+            pt.z + right.z * s * halfW + tan.z * notch
+          );
+          uvs.push(c / cols, t);
+        }
+      }
+      for (let i = 0; i < segs; i++) {
+        for (let c = 0; c < cols; c++) {
+          const a = i * (cols + 1) + c, b = a + 1;
+          const d = (i + 1) * (cols + 1) + c, e = d + 1;
+          indices.push(a, d, b, b, d, e);
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      return g;
+    }
     var ribbonCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.42, COVER_T + 0.04, PAGE_H / 2 - 0.04),
-      new THREE.Vector3(0.48, COVER_T * 0.55, PAGE_H / 2 + 0.14),
-      new THREE.Vector3(0.56, 0.016, PAGE_H / 2 + 0.34),
-      new THREE.Vector3(0.64, 0.014, PAGE_H / 2 + 0.52)
+      new THREE.Vector3(0.42, COVER_T + 0.056, PAGE_H / 2 - 0.06),
+      new THREE.Vector3(0.44, COVER_T + 0.034, PAGE_H / 2 + 0.07),
+      new THREE.Vector3(0.48, COVER_T * 0.54, PAGE_H / 2 + 0.16),
+      new THREE.Vector3(0.56, 0.012, PAGE_H / 2 + 0.30),
+      new THREE.Vector3(0.64, 0.007, PAGE_H / 2 + 0.48),
+      new THREE.Vector3(0.70, 0.006, PAGE_H / 2 + 0.62)
     ]);
-    var ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 20, 0.016, 8, false);
-    ribbonGeo.scale(1.6, 0.25, 1.0);
-    var ribbonMat = new THREE.MeshStandardMaterial({ color: 0xb88b3a, roughness: 0.42, metalness: 0.58, envMapIntensity: 1.1 });
+    var ribbonGeo = edition === "portfolio"
+      ? createFlatRibbonGeo(ribbonCurve, 36, 0.036, true)
+      : (() => { const g = new THREE.TubeGeometry(ribbonCurve, 20, 0.016, 8, false); g.scale(1.6, 0.25, 1.0); return g; })();
+    var ribbonMat = new THREE.MeshStandardMaterial({
+      color: edition === "portfolio" ? 0xc29340 : 0xb88b3a,
+      roughness: edition === "portfolio" ? 0.36 : 0.42,
+      metalness: edition === "portfolio" ? 0.52 : 0.58,
+      envMapIntensity: 1.15,
+      side: THREE.DoubleSide
+    });
     if (edition === "portfolio") useExteriorShadow(THREE, ribbonMat);
     var ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
     ribbonMesh.castShadow = true;
     ribbonMesh.receiveShadow = edition === "portfolio";
     bookGroup.add(ribbonMesh);
+    // Open-book silk ribbon strand running cleanly down the center sewn gutter when spread is open.
+    let gutterRibbon = null;
+    if (edition === "portfolio") {
+      const gutterCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.01, COVER_T + BLOCK_T + 0.011, -PAGE_H / 2 + 0.04),
+        new THREE.Vector3(0.024, COVER_T + BLOCK_T + 0.007, -0.35),
+        new THREE.Vector3(0.030, COVER_T + BLOCK_T + 0.008, 0.45),
+        new THREE.Vector3(0.048, COVER_T + BLOCK_T + 0.012, PAGE_H / 2 - 0.02),
+        new THREE.Vector3(0.068, COVER_T + 0.044, PAGE_H / 2 + 0.09),
+        new THREE.Vector3(0.096, COVER_T * 0.56, PAGE_H / 2 + 0.18),
+        new THREE.Vector3(0.126, 0.011, PAGE_H / 2 + 0.34),
+        new THREE.Vector3(0.152, 0.007, PAGE_H / 2 + 0.52)
+      ]);
+      gutterRibbon = new THREE.Mesh(createFlatRibbonGeo(gutterCurve, 44, 0.032, true), ribbonMat);
+      gutterRibbon.castShadow = true;
+      gutterRibbon.receiveShadow = true;
+      gutterRibbon.visible = false;
+      bookGroup.add(gutterRibbon);
+    }
 
     /* Right Page Stack (physical striated page edges + subtly arched printed top surface!) */
     var rightBlockGroup = new THREE.Group();
@@ -3959,18 +4232,38 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     guardOutline.closePath();
     const guardDepth = COVER_T - .01;
     const guardGeometry = new THREE.ExtrudeGeometry(guardOutline, {
-      depth:guardDepth, bevelEnabled:true, bevelThickness:.009,
-      bevelSize:.007, bevelSegments:3, curveSegments:12
+      depth:guardDepth, bevelEnabled:true, bevelThickness:.0095,
+      bevelSize:.0075, bevelSegments:4, curveSegments:16
     });
     guardGeometry.rotateX(-Math.PI / 2);
     guardGeometry.translate(0, -guardDepth / 2, 0);
+    const guardPinGeo = edition === "portfolio" ? new THREE.CylinderGeometry(0.010, 0.013, 0.007, 20) : null;
     for (const side of [-1, 1]) {
       const guard = new THREE.Mesh(guardGeometry, goldFoilMat);
       guard.position.set(BOARD_W - .006, 0, side * (BOARD_H / 2 - .006));
       guard.scale.z = side;
       guard.receiveShadow = edition === "portfolio";
+      if (guardPinGeo) {
+        // guardOutline rotates -PI/2 around X, so local shape +Y maps to -Z along the side arm.
+        for (const [px, pz] of [[-0.165, -0.011], [-0.011, -0.165]]) {
+          const pin = new THREE.Mesh(guardPinGeo, goldFoilMat);
+          pin.position.set(px, guardDepth * 0.5 + 0.0085, pz);
+          pin.receiveShadow = true;
+          guard.add(pin);
+        }
+      }
       coverGuards.push(guard);
       coverPivot.add(guard);
+    }
+    /* Bookbinder French-joint spine hinge groove fillet along the front cover board */
+    if (edition === "portfolio") {
+      const hingeGroove = new THREE.Mesh(
+        createRoundedRectGeo(THREE, 0.014, BOARD_H - 0.09, 0.006, 0.005, 0.002),
+        coverClothMat
+      );
+      hingeGroove.position.set(0.096, COVER_T / 2 + 0.001, 0);
+      hingeGroove.receiveShadow = true;
+      coverPivot.add(hingeGroove);
     }
 
     var coverHitTargets = [frontCoverBoard, frontCoverFace];
@@ -4014,16 +4307,18 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         material.onBeforeCompile = shader => {
           shadeBindingPrint(shader, bindingPrint, isFront ? leafRightPrint : zeroPrint);
           shader.uniforms.leafLight = leafLight;
-          shader.vertexShader = "attribute float ridgeDistance;\nvarying vec2 paperRidge;\n" + shader.vertexShader.replace(
+          shader.vertexShader = "attribute float ridgeDistance;\nvarying vec2 paperRidge;\nvarying float leafGutter;\n" + shader.vertexShader.replace(
             "#include <begin_vertex>",
-            "#include <begin_vertex>\npaperRidge = vec2(ridgeDistance, position.z / " + PAGE_H.toFixed(3) + ");"
+            "#include <begin_vertex>\npaperRidge = vec2(ridgeDistance, position.z / " + PAGE_H.toFixed(3) + ");\nleafGutter = clamp(position.x / " + PAGE_W.toFixed(3) + ", 0., 1.);"
           );
-          shader.fragmentShader = "varying vec2 paperRidge;\nuniform vec2 leafLight;\n" + shader.fragmentShader.replace(
+          shader.fragmentShader = "varying vec2 paperRidge;\nvarying float leafGutter;\nuniform vec2 leafLight;\n" + shader.fragmentShader.replace(
             "#include <output_fragment>",
-            "float across = paperRidge.x / .055;\n" +
+            "float across = paperRidge.x / .062;\n" +
             "float crest = exp(-across * across);\n" +
             "float core = crest * crest;\n" +
-            "outgoingLight += diffuseColor.rgb * vec3(1.08, .86, .58) * (0.48 * crest + 1.85 * core) * leafLight.y;\n" +
+            "float warmHalo = exp(-paperRidge.x * paperRidge.x / .022);\n" +
+            "float gutterAO = mix(.66, 1., smoothstep(0., .11, leafGutter));\n" +
+            "outgoingLight = outgoingLight * gutterAO + diffuseColor.rgb * vec3(1.12, .88, .56) * (0.44 * crest + 1.95 * core + 0.28 * warmHalo) * leafLight.y;\n" +
             "#include <output_fragment>"
           );
           if (isFront) {
@@ -4120,49 +4415,56 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       const fp = leafFrontGeo.attributes.position;
       const bp = leafBackGeo.attributes.position;
       const crownDirection = edition === "portfolio" ? Math.cos(turnPivot.rotation.z) : 0;
-      const crestU = THREE.MathUtils.lerp(0.9, 0.12, THREE.MathUtils.clamp(travel, 0, 1));
-      const sigma = 0.145;
-      const crestX = PAGE_W * crestU;
+      const clampedTravel = THREE.MathUtils.clamp(travel, 0, 1);
+      const baseCrestU = THREE.MathUtils.lerp(0.9, 0.12, clampedTravel);
+      const sigma = 0.152;
+      // Diagonal corner-lead curl: lower outer corner (+z) initiates and leads the cardstock wave
+      // with exact analytical normals across both u and z so grazing lamp light walks silkily.
+      const diagSkew = edition === "portfolio" ? 0.085 * Math.sin(clampedTravel * Math.PI) : 0;
       for (let col = 0; col <= leafSegsX; col++) {
         const u = col / leafSegsX;
-        let x = PAGE_W * u;
-        let dx = PAGE_W;
-        let curl;
-        let dCurlDu = 0;
-        if (edition === "portfolio") {
-          const d = (u - crestU) / sigma;
-          const bell = Math.exp(-d * d);
-          const lean = Math.tanh(d);
-          curl = bendAmount * bell;
-          x -= bendAmount * 0.22 * bell * lean;
-          dx = PAGE_W - bendAmount * 0.22 * bell / sigma * (1 - lean * lean - 2 * d * lean);
-          dCurlDu = -2 * d * curl / sigma;
-        } else {
-          x = PAGE_W * u - Math.abs(bendAmount) * u * u * .14;
-          curl = (Math.sin(u * Math.PI) + Math.sin(u * Math.PI * 2) * .14) * bendAmount;
-        }
         const crown = pageCrown(u) * crownDirection;
         const uClamped = Math.max(0.004, u);
         const dCrownDu = edition === "portfolio"
           ? crownDirection * .044 * Math.cos(Math.pow(uClamped, .78) * Math.PI) * Math.PI * .78 * Math.pow(uClamped, -.22)
           : 0;
-        const dyDz = edition === "portfolio" ? curl * .05 / PAGE_H : 0;
-        for (let row = 0; row <= leafSegsZ; row++) {
-          const front = row*stride + col;
-          const back = row*stride + leafSegsX - col;
-          const z = frontBase[front*3+2];
-          const twistScale = edition === "portfolio" ? 1 + .05 * z / PAGE_H : 1;
-          const y = curl * twistScale + crown;
-          fp.setXY(front, x, frontBase[front*3+1] + y);
-          bp.setXY(back, x, backBase[back*3+1] + y);
-          if (edition === "portfolio") {
-            const dyDu = dCurlDu * twistScale + dCrownDu;
+        if (edition === "portfolio") {
+          for (let row = 0; row <= leafSegsZ; row++) {
+            const front = row * stride + col;
+            const back = row * stride + leafSegsX - col;
+            const z = frontBase[front * 3 + 2];
+            const zNorm = z / PAGE_H; // -0.5 (top) .. +0.5 (bottom corner lead)
+            const crestU = Math.max(0.08, Math.min(0.95, baseCrestU - diagSkew * zNorm));
+            const d = (u - crestU) / sigma;
+            const bell = Math.exp(-d * d);
+            const lean = Math.tanh(d);
+            const twistScale = 1 + 0.095 * zNorm;
+            const curl = bendAmount * bell * twistScale;
+            const x = PAGE_W * u - bendAmount * 0.22 * bell * lean * (1 + 0.05 * zNorm);
+            const dx = PAGE_W - bendAmount * 0.22 * bell / sigma * (1 - lean * lean - 2 * d * lean) * (1 + 0.05 * zNorm);
+            const dCurlDu = -2 * d * curl / sigma;
+            // Exact partial derivative dy/dz combining corner-lead diagonal shift + twist taper.
+            const dyDz = (2 * d * curl * (diagSkew / (sigma * PAGE_H))) + (bendAmount * bell * 0.095 / PAGE_H);
+            const y = curl + crown;
+            fp.setXY(front, x, frontBase[front * 3 + 1] + y);
+            bp.setXY(back, x, backBase[back * 3 + 1] + y);
+            const dyDu = dCurlDu + dCrownDu;
             leafNrm.set(-dyDu, dx, -dx * dyDz).normalize();
             leafFrontNorm.setXYZ(front, leafNrm.x, leafNrm.y, leafNrm.z);
             leafBackNorm.setXYZ(back, -leafNrm.x, -leafNrm.y, -leafNrm.z);
-            const distance = x - crestX;
+            const distance = x - PAGE_W * crestU;
             frontRidge.setX(front, distance);
             backRidge.setX(back, distance);
+          }
+        } else {
+          const x = PAGE_W * u - Math.abs(bendAmount) * u * u * .14;
+          const curl = (Math.sin(u * Math.PI) + Math.sin(u * Math.PI * 2) * .14) * bendAmount;
+          const y = curl + crown;
+          for (let row = 0; row <= leafSegsZ; row++) {
+            const front = row * stride + col;
+            const back = row * stride + leafSegsX - col;
+            fp.setXY(front, x, frontBase[front * 3 + 1] + y);
+            bp.setXY(back, x, backBase[back * 3 + 1] + y);
           }
         }
       }
@@ -5714,6 +6016,10 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
 
       const beamPresence = 1 - THREE.MathUtils.smoothstep(passageAlign,.18,.87);
       lamp.update(elapsed, keySpot.intensity, palette, blend, beamBoost, beamPresence);
+      if (gutterRibbon) {
+        gutterRibbon.visible = leftBlock.visible && !turnPivot.visible;
+        ribbonMesh.visible = !leftBlock.visible;
+      }
       pageLattice?.pose(papercraft.frontFrame, windowPower);
       if (liveHoldActive) beginLiveHoldFrame();
       emitSurfaceMatrices();
@@ -5742,6 +6048,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     let wave1TexIdx = 0;
     let wave1TexList = null;
     let stockMapUploader = null;
+    let stockMapIdx = 0;
     const stripScratch = document.createElement("canvas");
     const stripScratchCtx = stripScratch.getContext("2d", { willReadFrequently: true });
     const deferredDisposeMats = [];
@@ -5927,6 +6234,10 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       if (stockMapUploader) {
         stockMapUploader.finishSync();
         stockMapUploader = null;
+      }
+      const sMaps = papercraft.stockMaps || [];
+      while (stockMapIdx < sMaps.length) {
+        createTexStripUploader(sMaps[stockMapIdx++], 1).finishSync();
       }
       if (!wave2AHydrated && wave2APrelinks.length) {
         for (const p of wave2APrelinks) p.hydrate();
@@ -6129,6 +6440,8 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
           wave1TexList = [
             [pageEdgeTex, 1],
             [paperTooth, 1],
+            [headbandTex, 1],
+            [lamp.brushedTex, 1],
             [rightTexes[1], 6],
             [bindingPrint.value, 6],
             [leftPaperSheetTex, 4],
@@ -6195,11 +6508,12 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         const sigMeshes = [];
         craftsmanSig.group.traverse(o => { if (o.material) sigMeshes.push(o); });
         if (bgWarmStep === 0) {
-          const stockMap = frontMesh?.material?.[0]?.map;
-          if (stockMap) {
-            if (!stockMapUploader) stockMapUploader = createTexStripUploader(stockMap, 2);
+          const sMaps = papercraft.stockMaps || [];
+          if (stockMapIdx < sMaps.length || stockMapUploader) {
+            if (!stockMapUploader) stockMapUploader = createTexStripUploader(sMaps[stockMapIdx++], 4);
             if (!stockMapUploader.step()) { bgWarmCooldown = 1; return; }
             stockMapUploader = null;
+            if (stockMapIdx < sMaps.length) { bgWarmCooldown = 1; return; }
           }
           bgWarmStep = 1; bgWarmCooldown = 1; return;
         }
@@ -6881,6 +7195,8 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
           mat.dispose();
         }
         textures.add(leftPaperSheetTex);
+        if (headbandTex) textures.add(headbandTex);
+        if (lamp.brushedTex) textures.add(lamp.brushedTex);
         if (whitePixelTex) textures.add(whitePixelTex);
         if (coverInk.value) textures.add(coverInk.value);
         if (turnInkFront.value) textures.add(turnInkFront.value);
@@ -6908,14 +7224,33 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     fixture.name = "archive-lamp";
     scene.add(fixture);
 
+    // Subtle brushed anodized metal micro-grain so lamp housing reads as machined hardware at 2x zoom.
+    const brushCanvas = document.createElement("canvas");
+    brushCanvas.width = brushCanvas.height = 128;
+    const bctx = brushCanvas.getContext("2d", { willReadFrequently: true });
+    bctx.fillStyle = "#808080";
+    bctx.fillRect(0, 0, 128, 128);
+    let bSeed = 4099;
+    for (let y = 0; y < 128; y++) {
+      bSeed = (Math.imul(bSeed, 1664525) + 1013904223) >>> 0;
+      const v = 112 + ((bSeed >>> 24) & 31);
+      bctx.fillStyle = `rgb(${v},${v},${v})`;
+      bctx.fillRect(0, y, 128, 1);
+    }
+    const brushedTex = new T.CanvasTexture(brushCanvas);
+    brushedTex.wrapS = brushedTex.wrapT = T.RepeatWrapping;
+    brushedTex.repeat.set(2, 2);
+
     const darkMetal = useExteriorShadow(T, new T.MeshStandardMaterial({
-      color:0x4a3a2c, metalness:.58, roughness:.42, envMapIntensity:.55, emissive:0x6a4528
+      color:0x4a3a2c, metalness:.62, roughness:.38, envMapIntensity:.62, emissive:0x6a4528,
+      bumpMap:brushedTex, bumpScale:.0018
     }));
     const copper = useExteriorShadow(T, new T.MeshStandardMaterial({
-      color:0xb1784d, metalness:.72, roughness:.32, envMapIntensity:.68, emissive:0x8e5027
+      color:0xb87e51, metalness:.76, roughness:.28, envMapIntensity:.76, emissive:0x8e5027,
+      bumpMap:brushedTex, bumpScale:.0014
     }));
     const reflector = useExteriorShadow(T, new T.MeshStandardMaterial({
-      color:0xe9b479, metalness:.54, roughness:.24, envMapIntensity:.82, emissive:0xd48532, emissiveIntensity:.24
+      color:0xe9b479, metalness:.58, roughness:.22, envMapIntensity:.86, emissive:0xd48532, emissiveIntensity:.24
     }));
     const lens = new T.MeshBasicMaterial({color:0xffcf8e,toneMapped:false});
     const forward = new T.Vector3(0,-1,0);
@@ -6944,11 +7279,23 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     addHeadPart(.549,.369,.071,.072,.015,.042,copper);
     addHeadPart(.484,.305,.027,.055,.008,.013,reflector);
     addHeadPart(.442,.263,.012,.043,.003,.004,lens);
+    // Machined cooling-vent louver fins along the rear-top crown + recessed swivel collar on shade back.
+    const louverGeo = createRoundedRectGeo(T, .016, .165, .014, .005, .002);
+    for (const lx of [-.12, -.06, 0, .06, .12]) {
+      const fin = new T.Mesh(louverGeo, copper);
+      fin.position.set(lx, .232, -.005);
+      fin.receiveShadow = true;
+      head.add(fin);
+    }
+    const neckCollar = new T.Mesh(new T.CylinderGeometry(.044, .052, .052, 32), copper);
+    neckCollar.position.set(0, .248, -.018);
+    neckCollar.receiveShadow = true;
+    head.add(neckCollar);
 
     const mount = new T.Vector3(-4.59, deskY, -2.17);
     const standMetal = useExteriorShadow(T, new T.MeshStandardMaterial({
-      color:0x45392e,metalness:.54,roughness:.58,envMapIntensity:.50,
-      emissive:0x4c3323,emissiveIntensity:.085
+      color:0x45392e,metalness:.58,roughness:.52,envMapIntensity:.56,
+      emissive:0x4c3323,emissiveIntensity:.085, bumpMap:brushedTex, bumpScale:.0020
     }));
     const foot = new T.Mesh(createRoundedRectGeo(T,.56,.37,.058,.081,.011),standMetal);
     foot.name = "archive-lamp-foot";
@@ -6961,9 +7308,29 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     shoe.position.copy(mount);
     shoe.position.y += .109;
     fixture.add(shoe);
+    // Machined brass stem-ferrule collar + recessed power switch toggle strictly within foot footprint.
+    const stemCollar = new T.Mesh(new T.CylinderGeometry(.038, .046, .032, 32), copper);
+    stemCollar.position.set(mount.x, mount.y + .174, mount.z);
+    stemCollar.receiveShadow = true;
+    fixture.add(stemCollar);
+    const switchPlate = new T.Mesh(createRoundedRectGeo(T, .082, .056, .010, .014, .003), copper);
+    switchPlate.position.set(mount.x - .165, mount.y + .061, mount.z + .045);
+    switchPlate.receiveShadow = true;
+    fixture.add(switchPlate);
+    const switchToggle = new T.Mesh(createRoundedRectGeo(T, .036, .024, .016, .006, .003), darkMetal);
+    switchToggle.position.set(mount.x - .165, mount.y + .071, mount.z + .045);
+    switchToggle.rotation.z = .18;
+    switchToggle.receiveShadow = true;
+    fixture.add(switchToggle);
+    // Low-profile rear cord strain-relief bushing tucked cleanly behind the lamp plinth.
+    const grommet = new T.Mesh(new T.CylinderGeometry(.016, .021, .036, 20), darkMetal);
+    grommet.rotation.x = Math.PI / 2;
+    grommet.position.set(mount.x, mount.y + .022, mount.z - .192);
+    grommet.receiveShadow = true;
+    fixture.add(grommet);
 
     const contact = new T.Mesh(new T.PlaneGeometry(.88,.63),new T.MeshBasicMaterial({
-      map:createGroundAOTexture(T,128),transparent:true,opacity:.68,depthWrite:false
+      map:createGroundAOTexture(T,128),transparent:true,opacity:.72,depthWrite:false
     }));
     contact.rotation.x = -Math.PI / 2;
     contact.position.copy(mount);
@@ -6992,16 +7359,25 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     const pivot = new T.Group();
     pivot.position.copy(elbow);
     pivot.rotation.x = Math.PI / 2;
-    const pin = new T.Mesh(new T.CylinderGeometry(.065,.065,.088,56),darkMetal);
+    const pin = new T.Mesh(new T.CylinderGeometry(.065,.065,.088,64),darkMetal);
     pin.receiveShadow = true;
     pivot.add(pin);
     for (const side of [-1,1]) {
-      const cap = new T.Mesh(new T.CylinderGeometry(.059,.065,.012,56),copper);
+      const cap = new T.Mesh(new T.CylinderGeometry(.059,.065,.014,64),copper);
       cap.receiveShadow = true;
-      cap.position.y = .045 * side;
+      cap.position.y = .046 * side;
       cap.rotation.x = side === 1 ? 0 : Math.PI;
       pivot.add(cap);
     }
+    // Knurled brass friction-tension thumbscrew on front (+z in world, +y in rotated pivot) of elbow drum.
+    const knobStem = new T.Mesh(new T.CylinderGeometry(.016, .016, .026, 24), copper);
+    knobStem.position.y = .062;
+    knobStem.receiveShadow = true;
+    pivot.add(knobStem);
+    const knobHead = new T.Mesh(new T.CylinderGeometry(.032, .034, .018, 32), copper);
+    knobHead.position.y = .078;
+    knobHead.receiveShadow = true;
+    pivot.add(knobHead);
     fixture.add(pivot);
 
     // Lens, beam and motes share the moving optical axis of the same head.
@@ -7128,7 +7504,8 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         moteUniforms.power.value = intensity * Math.min(0.28, 0.16 + boost * 0.06);
         moteUniforms.tone.value.set(0xffedc9).lerp(palette.dust,.38);
       },
-      resize(ratio) { moteUniforms.ratio.value = ratio; }
+      resize(ratio) { moteUniforms.ratio.value = ratio; },
+      brushedTex
     };
   }
 
