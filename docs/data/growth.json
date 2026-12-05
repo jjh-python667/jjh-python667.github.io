@@ -16,6 +16,12 @@
   "done": [
     {
       "date": "2026-12-05",
+      "title": "发布 V4 纸艺造物典藏书：拉丝黄铜台灯、五层千孔激光半调与 Paper City 日晷影移",
+      "description": "重塑 64 细分拉丝黄铜圆锥台灯、暗酒红真丝书签带与红白编织堵头布；全面升级全 5 章激光半调千孔真透影花雕、蓝图→线框→实体三段式登场、高拱透光 S 型翻页、Ch 2/3/4 全章穿孔入镜与 Ch 5 Paper City 桁架摩天塔日晷移光。",
+      "href": "projects/platform-folio.html"
+    },
+    {
+      "date": "2026-12-05",
       "title": "整理多环境隔离浏览器（Rust）、VM 边界与生命周期流水线架构专题",
       "description": "把本机 12-Crate Rust 隔离浏览器原型、虚拟机快照隔离思路与六阶段环境健康调度状态机整理为脱敏架构专题页与交互沙盘，同时统一全站 15 页工匠宣纸设计、命令板模糊搜索与 WebP 资源。",
       "href": "projects/isolation-architecture.html"

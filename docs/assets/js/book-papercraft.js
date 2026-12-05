@@ -70,24 +70,23 @@ import {
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const width = FRAME_WIDTH + .10;
     const height = FRAME_HEIGHT + .10;
-    const paper = ctx.createLinearGradient(0, size * .06, size, size * .94);
-    paper.addColorStop(0, "#e5d2ae");
-    paper.addColorStop(.32, "#d8bf95");
-    paper.addColorStop(.68, "#c2a174");
-    paper.addColorStop(1, "#a68256");
+    const paper = ctx.createLinearGradient(0, size * .04, size, size * .96);
+    paper.addColorStop(0, "#fbf7ee");
+    paper.addColorStop(.36, "#f4ede0");
+    paper.addColorStop(.72, "#eadfcd");
+    paper.addColorStop(1, "#ddd0ba");
     ctx.fillStyle = paper;
     ctx.fillRect(0, 0, size, size);
-    // Subtle laid-paper horizontal wire lines so the stock feels like thick cotton board even at full frame.
-    ctx.fillStyle = "rgba(88, 60, 32, .046)";
-    for (let y = 0; y < size; y += 5) ctx.fillRect(0, y, size, 1);
-    // Warm vertical hinge-contact crease shadow near the bottom fold (y = 0) so the sculpture grounds onto the page.
-    const hingeGrad = ctx.createLinearGradient(0, size * .88, 0, size);
+    // Whisper-fine museum cotton-paper texture + subtle hinge contact crease near bottom fold (y = 0)
+    ctx.fillStyle = "rgba(116, 94, 68, .022)";
+    for (let y = 0; y < size; y += 7) ctx.fillRect(0, y, size, 1);
+    const hingeGrad = ctx.createLinearGradient(0, size * .90, 0, size);
     hingeGrad.addColorStop(0, "rgba(74, 46, 22, 0)");
-    hingeGrad.addColorStop(1, "rgba(62, 36, 16, .22)");
+    hingeGrad.addColorStop(1, "rgba(62, 36, 16, .16)");
     ctx.fillStyle = hingeGrad;
-    ctx.fillRect(0, size * .88, size, size * .12);
+    ctx.fillRect(0, size * .90, size, size * .10);
     ctx.globalCompositeOperation = "soft-light";
-    ctx.globalAlpha = .38;
+    ctx.globalAlpha = .20;
     for (let y = 0; y < 2; y++) {
       for (let x = 0; x < 2; x++) {
         ctx.drawImage(tooth, x * size / 2, y * size / 2, size / 2, size / 2);
@@ -676,13 +675,13 @@ import {
     let bindingBitmap = null;
     let bindingTaken = false;
     const edge = new THREE.MeshStandardMaterial({
-      color: portfolio ? 0xad8359 : 0xb59568,
-      roughness: portfolio ? .68 : .83,
+      color: portfolio ? 0xe7d8be : 0xb59568,
+      roughness: portfolio ? .66 : .83,
       metalness: .02,
       bumpMap: portfolio ? tooth : null,
-      bumpScale: portfolio ? .0076 : 0,
-      emissive: portfolio ? 0x865624 : 0x000000,
-      emissiveIntensity: portfolio ? .026 : 0
+      bumpScale: portfolio ? .0022 : 0,
+      emissive: portfolio ? 0x6e4e26 : 0x000000,
+      emissiveIntensity: portfolio ? .032 : 0
     });
     const registerDepth = portfolio ? ARCHIVE_REGISTER_DEPTH : .074;
     if (portfolio) {
@@ -707,16 +706,16 @@ import {
       edge.customProgramCacheKey = () => "papercraft-cut-edge";
       useExteriorShadow(THREE, edge);
     }
-    const colors = portfolio ? [0xd4bc92, 0xa8865c, 0x7d5d3c, 0x563e26] : [0xe9d9ba, 0xcbb793, 0xdcc5a2];
+    const colors = portfolio ? [0xfcf8f0, 0xf2eada, 0xe6dcc7, 0xd8cab1] : [0xe9d9ba, 0xcbb793, 0xdcc5a2];
     colors.forEach((color, layerIdx) => {
       const useCounter = portfolio && (layerIdx === 1 || layerIdx === 3);
       const face = new THREE.MeshStandardMaterial({
         color,
-        roughness: portfolio ? .82 : .91,
+        roughness: portfolio ? .78 : .91,
         metalness: .02,
         bumpMap: tooth || null,
-        bumpScale: portfolio ? .0066 : 0,
-        envMapIntensity: portfolio ? .30 : 1
+        bumpScale: portfolio ? .0016 : 0,
+        envMapIntensity: portfolio ? .34 : 1
       });
       if (portfolio) {
         const layerDepth = layerIdx / Math.max(1, colors.length - 1);
@@ -1022,10 +1021,10 @@ import {
       return s;
     };
     const extrudeOpts = {
-      depth: 0.040,
+      depth: 0.022,
       bevelEnabled: true,
-      bevelThickness: 0.0055,
-      bevelSize: 0.0042,
+      bevelThickness: 0.0032,
+      bevelSize: 0.0024,
       bevelSegments: 2,
       curveSegments: 8
     };
@@ -1051,20 +1050,20 @@ import {
     ]);
 
     const origamiFaceMatBase = new THREE.MeshStandardMaterial({
-      color: 0x6e4318,
-      roughness: 0.56,
-      metalness: 0.30,
-      envMapIntensity: 0.30,
-      emissive: 0x241104,
-      emissiveIntensity: 0.05
+      color: 0x0c0907,
+      roughness: 0.72,
+      metalness: 0.04,
+      envMapIntensity: 0.16,
+      emissive: 0x000000,
+      emissiveIntensity: 0
     });
     origamiFaceMatBase.onBeforeCompile = shader => {
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <output_fragment>",
         "vec3 oV = normalize(vViewPosition);\n" +
         "vec3 oN = normalize(normal);\n" +
-        "float oFresnel = pow(1.0 - clamp(abs(dot(oV, oN)), 0.0, 1.0), 2.1);\n" +
-        "outgoingLight = outgoingLight * 0.72 + vec3(0.42, 0.27, 0.09) * oFresnel * 0.52;\n" +
+        "float oFresnel = pow(1.0 - clamp(abs(dot(oV, oN)), 0.0, 1.0), 2.8);\n" +
+        "outgoingLight = outgoingLight * 0.42 + vec3(0.26, 0.17, 0.08) * oFresnel * 0.18;\n" +
         "#include <output_fragment>"
       );
     };
@@ -1072,17 +1071,17 @@ import {
     const origamiFaceMat = useExteriorShadow(THREE, origamiFaceMatBase);
 
     const origamiEdgeMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xdfbe84,
-      roughness: 0.58,
-      metalness: 0.14,
-      envMapIntensity: 0.42,
-      emissive: 0x5c3c16,
-      emissiveIntensity: 0.08
+      color: 0x9b8262,
+      roughness: 0.68,
+      metalness: 0.04,
+      envMapIntensity: 0.24,
+      emissive: 0x000000,
+      emissiveIntensity: 0
     }));
     const strutMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0x8f693c,
-      roughness: 0.74,
-      metalness: 0.06,
+      color: 0xdccbb0,
+      roughness: 0.72,
+      metalness: 0.04,
       side: THREE.DoubleSide
     }));
 
@@ -1213,13 +1212,17 @@ import {
           map: faceTex, alphaTest: 0.34, transparent: false, side: THREE.DoubleSide,
           roughness: 0.64, metalness: 0.18, envMapIntensity: 0.20, emissive: 0x1a0c03, emissiveIntensity: 0.04
         });
-        customResources.push(edgeMat, faceMat);
-        // Stack depth-stepped laser-cut cardstock layers so every custom glyph has true 3D thickness from any angle
+        const faceDepthMat = new THREE.MeshDepthMaterial({
+          depthPacking: THREE.RGBADepthPacking, map: faceTex, alphaTest: 0.34, side: THREE.DoubleSide
+        });
+        customResources.push(edgeMat, faceMat, faceDepthMat);
+        // Stack depth-stepped laser-cut cardstock layers so every custom glyph has true 3D thickness + crisp cast shadow
         for (let s = 0; s < depthSlices; s++) {
           const isFront = s === depthSlices - 1;
           const m = new THREE.Mesh(planeGeo, isFront ? faceMat : edgeMat);
           m.position.set(0, glyphSize * 0.48, -totalDepth * 0.5 + (s / (depthSlices - 1)) * totalDepth);
           m.castShadow = isFront;
+          if (isFront) m.customDepthMaterial = faceDepthMat;
           m.receiveShadow = true;
           hinge.add(m);
         }
@@ -1322,7 +1325,7 @@ import {
       group.visible = true;
       for (const b of activeBreeze) b.rx = b.ry = b.vx = b.vy = 0;
       material.uniforms.gather.value = instant ? 1.05 : 0;
-      signature.material.opacity = customText ? 0 : (instant ? .15 : 0);
+      signature.material.opacity = 0;
       applyOrigamiPose(instant ? 1.05 : 0);
       phase = instant ? "formed" : "forming";
       if (!instant) {
@@ -1330,7 +1333,7 @@ import {
           value:1.05,duration:1.62,ease:"power2.inOut",
           onUpdate:() => {
             const g = material.uniforms.gather.value;
-            signature.material.opacity = customText ? 0 : .15*THREE.MathUtils.smoothstep(g,.63,1.05);
+            signature.material.opacity = 0;
             applyOrigamiPose(g);
           },
           onComplete:() => {
@@ -1489,23 +1492,23 @@ import {
       };
     }
     const paperSkin = paintRoom(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = "#d0c2ac";
+      ctx.fillStyle = "#f2ebdd";
       ctx.fillRect(0, 0, w, h);
       const random = paperRandom(17423);
-      for (let i = 0; i < 96; i++) {
+      for (let i = 0; i < 84; i++) {
         const x = random() * w;
         const y = random() * h;
         const radius = 8 + random() * 93;
         const cloud = ctx.createRadialGradient(x, y, 0, x, y, radius);
-        cloud.addColorStop(0, i % 3 ? "rgba(249, 232, 203, 0.20)" : "rgba(88, 71, 52, 0.20)");
-        cloud.addColorStop(1, "rgba(130, 108, 77, 0)");
+        cloud.addColorStop(0, i % 3 ? "rgba(255, 250, 238, 0.22)" : "rgba(128, 108, 82, 0.11)");
+        cloud.addColorStop(1, "rgba(150, 130, 102, 0)");
         ctx.fillStyle = cloud;
         ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
       }
       for (const [count, strokeStyle, lineWidth] of [
-        [3000, "rgba(248, 228, 192, 0.14)", .5],
-        [2900, "rgba(251, 232, 202, 0.16)", .78],
-        [3200, "rgba(57, 39, 26, 0.18)", .64]
+        [2200, "rgba(255, 248, 232, 0.14)", .5],
+        [1800, "rgba(255, 250, 236, 0.16)", .72],
+        [2000, "rgba(92, 72, 52, 0.09)", .56]
       ]) {
         ctx.beginPath();
         for (let i = 0; i < count; i++) {
@@ -2218,154 +2221,527 @@ import {
     };
   }
 
-  // V3 Shared Helper: Real 3D extruded perforated halftone paper-cut frame (casts authentic dot-matrix shadows, 0 new PBR shaders!)
-  function makePerforatedFrameGeo(THREE, outerW, outerH, innerSpec, dots, depth = 0.026) {
-    const hw = outerW * 0.5;
-    const s = new THREE.Shape();
-    s.moveTo(-hw, 0);
-    s.lineTo(hw, 0);
-    s.lineTo(hw, outerH);
-    s.lineTo(-hw, outerH);
-    s.closePath();
+  // V4 Masterpiece Engine: High-Resolution Laser-Cut Halftone Cotton-Paper Wall + True Through-Hole Shadow Depth
+  // Generates curved-top snow-ivory cardstock with 1,000–1,800+ organic laser-cut micro-perforations,
+  // architectural hairline engraving, slim 3D edge bevel, and a synchronized Ghost Wireframe blueprint layer!
+  function createHalftonePaperWall(THREE, spec) {
+    const {
+      w = 2.08,
+      h = 1.48,
+      archRise = 0.11,
+      aperture = { type: "circle", cx: 0, cy: 0.72, r: 0.54 },
+      pattern = "radial-vortex", // "arch-lace" | "diag-band" | "radial-vortex"
+      tone = "#faf6ee",
+      edgeHex = 0xf4ece0,
+      layerTag = "L0",
+      seed = 101,
+      niches = false,
+      stars = false
+    } = spec;
 
-    const addCircleHole = (cx, cy, r, segs) => {
-      const p = new THREE.Path();
-      for (let i = 0; i < segs; i++) {
-        // Clockwise winding for interior holes inside CCW outer contour
-        const a = -(i / segs) * Math.PI * 2;
-        const x = cx + Math.cos(a) * r;
-        const y = cy + Math.sin(a) * r;
-        if (i === 0) p.moveTo(x, y);
-        else p.lineTo(x, y);
-      }
-      p.closePath();
-      s.holes.push(p);
+    const totalH = h + archRise;
+    const cw = 1024;
+    const ch = Math.round(cw * (totalH / w));
+    const canvas = document.createElement("canvas");
+    canvas.width = cw;
+    canvas.height = ch;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+    // Coordinate helpers: world (x in [-w/2, w/2], y in [0, totalH]) <-> canvas (px, py)
+    const toX = x => ((x + w * 0.5) / w) * cw;
+    const toY = y => (1 - y / totalH) * ch;
+    const scaleX = cw / w;
+    const scaleY = ch / totalH;
+    const topYAt = x => {
+      const nx = THREE.MathUtils.clamp(x / (w * 0.5), -1, 1);
+      return h + archRise * (1 - nx * nx * 0.88);
     };
 
-    // Central aperture hole (rectangular or circular)
-    if (innerSpec?.type === "circle") {
-      addCircleHole(innerSpec.cx || 0, innerSpec.cy, innerSpec.r, 32);
-    } else if (innerSpec?.type === "rect") {
-      const hole = new THREE.Path();
-      const ihw = innerSpec.w * 0.5;
-      hole.moveTo(-ihw, innerSpec.bottom);
-      hole.lineTo(ihw, innerSpec.bottom);
-      hole.lineTo(ihw, innerSpec.bottom + innerSpec.h);
-      hole.lineTo(-ihw, innerSpec.bottom + innerSpec.h);
-      hole.closePath();
-      s.holes.push(hole);
+    // 1. Snow-ivory museum cotton cardstock gradient (clips cleanly to curved-top contour)
+    const traceOuter = c => {
+      c.beginPath();
+      c.moveTo(toX(-w * 0.5), toY(0));
+      c.lineTo(toX(w * 0.5), toY(0));
+      c.lineTo(toX(w * 0.5), toY(topYAt(w * 0.5)));
+      const steps = 32;
+      for (let i = steps; i >= 0; i--) {
+        const x = -w * 0.5 + (i / steps) * w;
+        c.lineTo(toX(x), toY(topYAt(x)));
+      }
+      c.closePath();
+    };
+
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.save();
+    traceOuter(ctx);
+    ctx.clip();
+
+    const grad = ctx.createLinearGradient(0, 0, cw * 0.85, ch);
+    grad.addColorStop(0, tone);
+    grad.addColorStop(0.58, tone);
+    grad.addColorStop(1, "#ede5d6");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Subtle hinge-contact crease shadow along bottom edge + whisper cotton grain
+    const footShade = ctx.createLinearGradient(0, ch * 0.88, 0, ch);
+    footShade.addColorStop(0, "rgba(84, 62, 38, 0)");
+    footShade.addColorStop(1, "rgba(74, 52, 30, 0.14)");
+    ctx.fillStyle = footShade;
+    ctx.fillRect(0, ch * 0.88, cw, ch * 0.12);
+
+    let rng = (seed * 2654435761) >>> 0;
+    const rand = () => {
+      rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+      return rng / 4294967296;
+    };
+    ctx.fillStyle = "rgba(110, 92, 68, 0.025)";
+    for (let i = 0; i < 900; i++) {
+      ctx.fillRect(rand() * cw, rand() * ch, 1.5, 1.5);
     }
 
-    // Laser-cut circular halftone perforation matrix with strict non-overlap guards
-    const placed = [];
-    for (const [cx, cy, r] of (dots || [])) {
-      if (r < 0.008) continue;
-      if (Math.abs(cx) + r > hw - 0.024 || cy - r < 0.024 || cy + r > outerH - 0.024) continue;
-      if (innerSpec?.type === "circle") {
-        if (Math.hypot(cx - (innerSpec.cx || 0), cy - innerSpec.cy) < innerSpec.r + r + 0.024) continue;
-      } else if (innerSpec?.type === "rect") {
-        const ihw = innerSpec.w * 0.5 + r + 0.022;
-        if (Math.abs(cx) < ihw && cy > innerSpec.bottom - r - 0.022 && cy < innerSpec.bottom + innerSpec.h + r + 0.022) continue;
+    // Helper: signed distance from aperture edge (>0 outside opening, <0 inside opening)
+    const apertureDist = (x, y) => {
+      if (aperture.type === "circle") {
+        return Math.hypot(x - (aperture.cx || 0), y - aperture.cy) - aperture.r;
       }
-      let overlap = false;
-      for (const [px, py, pr] of placed) {
-        if (Math.hypot(cx - px, cy - py) < r + pr + 0.012) { overlap = true; break; }
+      if (aperture.type === "arch") {
+        const hw = aperture.w * 0.5;
+        const archCy = aperture.bottom + aperture.h - hw;
+        if (y >= archCy) {
+          return Math.hypot(x - (aperture.cx || 0), y - archCy) - hw;
+        }
+        const dx = Math.abs(x - (aperture.cx || 0)) - hw;
+        const dy = aperture.bottom - y;
+        if (dx > 0 && dy > 0) return Math.hypot(dx, dy);
+        return Math.max(dx, dy);
       }
-      if (overlap) continue;
-      placed.push([cx, cy, r]);
-      addCircleHole(cx, cy, r, 10);
+      if (aperture.type === "triple-arch") {
+        let best = 999;
+        for (const ox of [-aperture.span, 0, aperture.span]) {
+          const hw = aperture.w * 0.5;
+          const archCy = aperture.bottom + aperture.h - hw;
+          let d;
+          if (y >= archCy) {
+            d = Math.hypot(x - ox, y - archCy) - hw;
+          } else {
+            const dx = Math.abs(x - ox) - hw;
+            const dy = aperture.bottom - y;
+            d = (dx > 0 && dy > 0) ? Math.hypot(dx, dy) : Math.max(dx, dy);
+          }
+          if (d < best) best = d;
+        }
+        return best;
+      }
+      // Rounded rect aperture ("roundrect")
+      const hw = aperture.w * 0.5;
+      const hh = aperture.h * 0.5;
+      const cy = aperture.bottom + hh;
+      const cr = aperture.cr || 0.09;
+      const qx = Math.abs(x - (aperture.cx || 0)) - (hw - cr);
+      const qy = Math.abs(y - cy) - (hh - cr);
+      return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - cr;
+    };
+
+    const traceAperture = (c, expand = 0) => {
+      c.beginPath();
+      if (aperture.type === "circle") {
+        c.arc(toX(aperture.cx || 0), toY(aperture.cy), (aperture.r + expand) * scaleX, 0, Math.PI * 2);
+        c.closePath();
+      } else if (aperture.type === "arch") {
+        const cx = aperture.cx || 0;
+        const hw = aperture.w * 0.5 + expand;
+        const bot = aperture.bottom - expand;
+        const archCy = aperture.bottom + aperture.h - aperture.w * 0.5;
+        c.moveTo(toX(cx - hw), toY(bot));
+        c.lineTo(toX(cx + hw), toY(bot));
+        c.lineTo(toX(cx + hw), toY(archCy));
+        c.arc(toX(cx), toY(archCy), hw * scaleX, 0, Math.PI, true);
+        c.closePath();
+      } else if (aperture.type === "triple-arch") {
+        for (const ox of [-aperture.span, 0, aperture.span]) {
+          const hw = aperture.w * 0.5 + expand;
+          const bot = aperture.bottom - expand;
+          const archCy = aperture.bottom + aperture.h - aperture.w * 0.5;
+          c.moveTo(toX(ox - hw), toY(bot));
+          c.lineTo(toX(ox + hw), toY(bot));
+          c.lineTo(toX(ox + hw), toY(archCy));
+          c.arc(toX(ox), toY(archCy), hw * scaleX, 0, Math.PI, true);
+          c.closePath();
+        }
+      } else {
+        const cx = aperture.cx || 0;
+        const hw = aperture.w * 0.5 + expand;
+        const hh = aperture.h * 0.5 + expand;
+        const cy = aperture.bottom + aperture.h * 0.5;
+        const cr = Math.min(hw, hh, (aperture.cr || 0.09) + expand * 0.6);
+        const x0 = toX(cx - hw), x1 = toX(cx + hw);
+        const y0 = toY(cy + hh), y1 = toY(cy - hh);
+        const r = cr * scaleX;
+        c.moveTo(x0 + r, y0);
+        c.lineTo(x1 - r, y0);
+        c.quadraticCurveTo(x1, y0, x1, y0 + r);
+        c.lineTo(x1, y1 - r);
+        c.quadraticCurveTo(x1, y1, x1 - r, y1);
+        c.lineTo(x0 + r, y1);
+        c.quadraticCurveTo(x0, y1, x0, y1 - r);
+        c.lineTo(x0, y0 + r);
+        c.quadraticCurveTo(x0, y0, x0 + r, y0);
+        c.closePath();
+      }
+    };
+
+    // 2. Crisp architectural double-hairline engraving around aperture & fold margin
+    ctx.strokeStyle = "rgba(56, 44, 32, 0.44)";
+    ctx.lineWidth = 1.6;
+    traceAperture(ctx, 0.014);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(88, 70, 50, 0.24)";
+    ctx.lineWidth = 1.0;
+    traceAperture(ctx, 0.032);
+    ctx.stroke();
+
+    // Fine architectural compass ticks & layer registration mark
+    ctx.fillStyle = "rgba(92, 68, 44, 0.48)";
+    ctx.font = "600 13px ui-monospace, Consolas, monospace";
+    ctx.fillText(layerTag, toX(-w * 0.46), toY(0.055));
+    ctx.strokeStyle = "rgba(116, 86, 54, 0.22)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    ctx.moveTo(toX(-w * 0.46), toY(0.028));
+    ctx.lineTo(toX(w * 0.46), toY(0.028));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 3. Punch out the main central aperture + 1,000–1,800+ organic laser-cut halftone micro-perforations!
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.fillStyle = "#000000";
+
+    // Main window cutout
+    traceAperture(ctx, 0);
+    ctx.fill();
+
+    // Procedural organic halftone micro-dot lattice (angled 18deg printing screen for authentic museum laser-cut lace!)
+    const pitch = pattern === "diag-band" ? 0.036 : 0.039;
+    const rot = 0.31; // ~17.8 deg halftone screen angle
+    const cosR = Math.cos(rot), sinR = Math.sin(rot);
+    const maxSpan = Math.hypot(w, totalH) * 0.62;
+    const stepsN = Math.ceil(maxSpan / pitch);
+    const punchedDots = [];
+
+    for (let gy = -stepsN; gy <= stepsN; gy++) {
+      for (let gx = -stepsN; gx <= stepsN; gx++) {
+        const lx = gx * pitch;
+        const ly = gy * pitch;
+        const x = lx * cosR - ly * sinR;
+        const y = totalH * 0.48 + lx * sinR + ly * cosR;
+        if (Math.abs(x) > w * 0.5 - 0.036 || y < 0.055 || y > topYAt(x) - 0.055) continue;
+        const dAp = apertureDist(x, y);
+        if (dAp < 0.038) continue;
+
+        // Compute organic halftone dot density [0..1] based on artistic pattern
+        let density = 0;
+        const nWave = 0.5 + 0.5 * Math.sin(x * 4.2 + seed * 0.7) * Math.cos(y * 3.8 - seed * 0.4);
+        if (pattern === "arch-lace") {
+          // Dense lace cascading organically around the arch edge & side piers (ILLUMINE aesthetic)
+          const rimProx = Math.exp(-Math.pow((dAp - 0.04) / 0.24, 2));
+          const sideBand = Math.max(0, 1 - Math.abs(Math.abs(x) - (w * 0.39)) / 0.22) * (y < h * 0.88 ? 0.72 : 0.25);
+          const bottomTrim = Math.exp(-Math.pow((y - 0.095) / 0.055, 2)) * (Math.abs(x) < w * 0.36 ? 0.92 : 0);
+          density = Math.max(rimProx * (0.58 + 0.42 * nWave), sideBand * (0.45 + 0.55 * nWave), bottomTrim);
+        } else if (pattern === "diag-band") {
+          // Precision diagonal/framed halftone bands around the viewport (Nobel / FX Foundry aesthetic)
+          const rimProx = Math.exp(-Math.pow((dAp - 0.045) / 0.22, 2));
+          const topBand = Math.exp(-Math.pow((y - (h - 0.14)) / 0.11, 2)) * 0.82;
+          const botBand = Math.exp(-Math.pow((y - 0.11) / 0.075, 2)) * 0.88;
+          const sideCols = Math.exp(-Math.pow((Math.abs(x) - (w * 0.43)) / 0.11, 2)) * 0.86;
+          density = Math.max(rimProx * 0.95, topBand, botBand, sideCols) * (0.72 + 0.28 * nWave);
+        } else {
+          // "radial-vortex": Quadrant corner clouds + concentric rim fade (Shape of Learning aesthetic)
+          const rimProx = Math.exp(-Math.pow((dAp - 0.04) / 0.16, 2)) * 0.68;
+          const cornerProx = Math.max(
+            Math.exp(-Math.hypot((x - w * 0.44) * 1.15, (y - (h - 0.12)) * 1.1) * 2.2),
+            Math.exp(-Math.hypot((x + w * 0.44) * 1.15, (y - 0.14) * 1.1) * 2.1),
+            Math.exp(-Math.hypot((x - w * 0.44) * 1.2, (y - 0.14) * 1.2) * 2.5),
+            Math.exp(-Math.hypot((x + w * 0.44) * 1.2, (y - (h - 0.14)) * 1.2) * 2.5)
+          );
+          const diagSweep = Math.exp(-Math.pow((x * 0.62 - (y - totalH * 0.48) * 0.78) / 0.48, 2)) * 0.28;
+          density = Math.max(rimProx, cornerProx * 1.08, diagSweep * (0.4 + 0.6 * nWave));
+        }
+
+        if (density < 0.24) continue;
+        // Occasional organic skip near faint edges for handcrafted feathery dissipation
+        if (density < 0.36 && rand() > (density - 0.22) * 5.2) continue;
+
+        const rWorld = THREE.MathUtils.clamp((density - 0.20) * pitch * 0.48, 0.0042, pitch * 0.38);
+        const px = toX(x);
+        const py = toY(y);
+        const pr = rWorld * scaleX;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+        if (pr > 2.4) punchedDots.push([px, py, pr]);
+      }
     }
 
-    const geo = new THREE.ExtrudeGeometry(s, {
-      depth,
-      bevelEnabled: true,
-      bevelThickness: 0.0032,
-      bevelSize: 0.0024,
-      bevelSegments: 1,
-      curveSegments: 1
+    // Optional architectural micro-arch side niches (like ILLUMINE grotto Buddha niches!)
+    if (niches) {
+      const nicheSpecs = [
+        [w * 0.415, h * 0.56, 0.046, 0.095],
+        [w * 0.445, h * 0.47, 0.036, 0.072],
+        [w * 0.375, h * 0.48, 0.034, 0.068],
+        [-w * 0.415, h * 0.32, 0.036, 0.074],
+        [-w * 0.375, h * 0.74, 0.030, 0.060]
+      ];
+      for (const [nx, ny, nw, nh] of nicheSpecs) {
+        if (apertureDist(nx, ny) < 0.07) continue;
+        const hw = nw * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(toX(nx - hw), toY(ny - nh * 0.5));
+        ctx.lineTo(toX(nx + hw), toY(ny - nh * 0.5));
+        ctx.lineTo(toX(nx + hw), toY(ny + nh * 0.5 - hw));
+        ctx.arc(toX(nx), toY(ny + nh * 0.5 - hw), hw * scaleX, 0, Math.PI, true);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Optional laser-cut 4-point celestial star cutouts & vertical precision node holes (Shape of Learning / Tianwen!)
+    if (stars) {
+      for (const sx of [-w * 0.42, w * 0.42]) {
+        for (let k = 0; k < 6; k++) {
+          const ny = 0.22 + k * 0.175;
+          if (ny > h - 0.18 || apertureDist(sx, ny) < 0.06) continue;
+          ctx.beginPath();
+          ctx.arc(toX(sx), toY(ny), 0.017 * scaleX, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Delicate 4-point star piercings flanking the upper arch
+      for (const [sx, sy, sr] of [[-w * 0.36, h * 0.78, 0.024], [w * 0.36, h * 0.78, 0.024], [0, h * 0.94, 0.020]]) {
+        if (apertureDist(sx, sy) < 0.05) continue;
+        const px = toX(sx), py = toY(sy), R = sr * scaleX, r = R * 0.28;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          const rad = i % 2 === 0 ? R : r;
+          const vx = px + Math.cos(a) * rad, vy = py + Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // 4. Crisp subtle warm-charred laser-cut bevel rim around larger pinholes for tactile macro depth
+    ctx.strokeStyle = "rgba(116, 86, 56, 0.32)";
+    ctx.lineWidth = 0.85;
+    for (let i = 0; i < punchedDots.length; i += 2) {
+      const [px, py, pr] = punchedDots[i];
+      ctx.beginPath();
+      ctx.arc(px, py, pr + 0.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    const tex = configureTex(THREE, new THREE.CanvasTexture(canvas), 8, true);
+
+    // 5. Curved-top paper card geometry with exact [0..1] UV normalization
+    const outerShape = new THREE.Shape();
+    outerShape.moveTo(-w * 0.5, 0);
+    outerShape.lineTo(w * 0.5, 0);
+    outerShape.lineTo(w * 0.5, topYAt(w * 0.5));
+    const curveSteps = 32;
+    for (let i = curveSteps; i >= 0; i--) {
+      const x = -w * 0.5 + (i / curveSteps) * w;
+      outerShape.lineTo(x, topYAt(x));
+    }
+    outerShape.closePath();
+
+    const cardGeo = new THREE.ShapeGeometry(outerShape, 1);
+    const posAttr = cardGeo.attributes.position;
+    const uvArr = new Float32Array(posAttr.count * 2);
+    for (let i = 0; i < posAttr.count; i++) {
+      uvArr[i * 2] = (posAttr.getX(i) + w * 0.5) / w;
+      uvArr[i * 2 + 1] = posAttr.getY(i) / totalH;
+    }
+    cardGeo.setAttribute("uv", new THREE.BufferAttribute(uvArr, 2));
+
+    const cardMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      map: tex,
+      alphaTest: 0.45,
+      side: THREE.DoubleSide,
+      roughness: 0.72,
+      metalness: 0.02,
+      envMapIntensity: 0.38,
+      emissive: 0x766855,
+      emissiveIntensity: 0.22
+    }));
+    const depthMat = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+      map: tex,
+      alphaTest: 0.45,
+      side: THREE.DoubleSide
     });
-    geo.translate(0, 0, -depth * 0.5);
-    return geo;
+
+    const group = new THREE.Group();
+    const cardMesh = new THREE.Mesh(cardGeo, cardMat);
+    cardMesh.castShadow = true;
+    cardMesh.receiveShadow = true;
+    cardMesh.customDepthMaterial = depthMat;
+    group.add(cardMesh);
+
+    // Ultra-slim 3D edge thickness strip (0.008m) along the curved outer silhouette so oblique views feel tactile!
+    const rimPts = [];
+    const rimHalfD = 0.0045;
+    const addRimSeg = (x0, y0, x1, y1) => {
+      rimPts.push(x0, y0, -rimHalfD, x1, y1, -rimHalfD, x1, y1, rimHalfD);
+      rimPts.push(x0, y0, -rimHalfD, x1, y1, rimHalfD, x0, y0, rimHalfD);
+    };
+    const outerLoop = [[-w * 0.5, 0], [w * 0.5, 0]];
+    for (let i = curveSteps; i >= 0; i--) {
+      const x = -w * 0.5 + (i / curveSteps) * w;
+      outerLoop.push([x, topYAt(x)]);
+    }
+    for (let i = 0; i < outerLoop.length; i++) {
+      const [x0, y0] = outerLoop[i];
+      const [x1, y1] = outerLoop[(i + 1) % outerLoop.length];
+      addRimSeg(x0, y0, x1, y1);
+    }
+    const rimGeo = new THREE.BufferGeometry();
+    rimGeo.setAttribute("position", new THREE.Float32BufferAttribute(rimPts, 3));
+    rimGeo.computeVertexNormals();
+    const rimMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: edgeHex, roughness: 0.68, metalness: 0.04, side: THREE.DoubleSide, emissive: 0x453520, emissiveIntensity: 0.08
+    }));
+    const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+    rimMesh.receiveShadow = true;
+    group.add(rimMesh);
+
+    // 6. Synchronized Translucent Ghost Wireframe Blueprint Layer (rises BEFORE solid card condenses — ref_10!)
+    const wireVerts = [];
+    const pushLoop = pts => {
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        wireVerts.push(a[0], a[1], 0.006, b[0], b[1], 0.006);
+      }
+    };
+    pushLoop(outerLoop);
+    // Add inner aperture wireframe outline
+    if (aperture.type === "circle") {
+      const cPts = [];
+      for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * Math.PI * 2;
+        cPts.push([(aperture.cx || 0) + Math.cos(a) * aperture.r, aperture.cy + Math.sin(a) * aperture.r]);
+      }
+      pushLoop(cPts);
+    } else if (aperture.type === "arch") {
+      const hw = aperture.w * 0.5, cx = aperture.cx || 0;
+      const archCy = aperture.bottom + aperture.h - hw;
+      const aPts = [[cx - hw, aperture.bottom], [cx + hw, aperture.bottom]];
+      for (let i = 0; i <= 20; i++) {
+        const a = (i / 20) * Math.PI;
+        aPts.push([cx + Math.cos(a) * hw, archCy + Math.sin(a) * hw]);
+      }
+      pushLoop(aPts);
+    } else if (aperture.type === "triple-arch") {
+      for (const ox of [-aperture.span, 0, aperture.span]) {
+        const hw = aperture.w * 0.5;
+        const archCy = aperture.bottom + aperture.h - hw;
+        const aPts = [[ox - hw, aperture.bottom], [ox + hw, aperture.bottom]];
+        for (let i = 0; i <= 14; i++) {
+          const a = (i / 14) * Math.PI;
+          aPts.push([ox + Math.cos(a) * hw, archCy + Math.sin(a) * hw]);
+        }
+        pushLoop(aPts);
+      }
+    } else {
+      const hw = aperture.w * 0.5, hh = aperture.h * 0.5, cy = aperture.bottom + hh, cx = aperture.cx || 0;
+      pushLoop([[cx - hw, cy - hh], [cx + hw, cy - hh], [cx + hw, cy + hh], [cx - hw, cy + hh]]);
+    }
+    const wireGeo = new THREE.BufferGeometry();
+    wireGeo.setAttribute("position", new THREE.Float32BufferAttribute(wireVerts, 3));
+    const wireMat = new THREE.LineBasicMaterial({
+      color: 0xf7eedc, transparent: true, opacity: 0, depthWrite: false, toneMapped: false
+    });
+    const wireMesh = new THREE.LineSegments(wireGeo, wireMat);
+    wireMesh.visible = false;
+    group.add(wireMesh);
+
+    return { group, cardMesh, rimMesh, wireMesh, wireMat, cardMat, tex };
   }
 
-  // V3 Shared Mechanism: Direct-manipulation 1:1 on-page recessed vermilion pull-tab slider (`◄ ►`)
-  // Inspired by FOLIO · PAPER MACHINES. Reuses Wave-1 useExteriorShadow + MeshBasicMaterial (0 new PBR shaders!).
+  // V4 Upgraded Mechanism: Ultra-Sleek Paper Machines Recessed Pull-Tab Slider (`PULL ▸`)
   export function buildPageSliderTrack(THREE, { width = 1.54, stops = 4, label = "PULL", initial = 0 } = {}) {
     const group = new THREE.Group();
     group.name = "page-slider-" + label;
     group.visible = false;
 
-    const trackHalfSpan = width * 0.5 - 0.16;
-    const slotMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0x261c15, roughness: 0.84, metalness: 0.06, envMapIntensity: 0.22
-    }));
-    const trimMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xd9c39e, roughness: 0.78, metalness: 0.04, envMapIntensity: 0.26
-    }));
-    const brassTickMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xc99c54, roughness: 0.34, metalness: 0.72, envMapIntensity: 0.82
-    }));
-    const vermilionMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xb02e16, roughness: 0.56, metalness: 0.06, envMapIntensity: 0.28, emissive: 0x2a0903, emissiveIntensity: 0.12
-    }));
-
-    // Outer recessed cream paper collar framing the slit
-    const collar = new THREE.Mesh(new THREE.BoxGeometry(width + 0.10, 0.008, 0.165), trimMat);
-    collar.position.y = 0.004;
-    collar.receiveShadow = true;
-    group.add(collar);
-
-    // Recessed charcoal slot channel
-    const slot = new THREE.Mesh(new THREE.BoxGeometry(width - 0.04, 0.011, 0.048), slotMat);
-    slot.position.y = 0.006;
-    slot.receiveShadow = true;
-    group.add(slot);
-
-    // Fine brass vernier stop ticks along the top/bottom rails
-    const tickGeo = new THREE.BoxGeometry(0.014, 0.012, 0.026);
+    const trackHalfSpan = width * 0.5 - 0.14;
+    // Crisp engraved recessed paper track + hairline ticks + vermilion "PULL ▸" callout
+    const trackCanvas = document.createElement("canvas");
+    trackCanvas.width = 768; trackCanvas.height = 128;
+    const tctx = trackCanvas.getContext("2d", { willReadFrequently: true });
+    tctx.clearRect(0, 0, 768, 128);
+    // Hairline paper slit shadow + bevel highlight
+    tctx.fillStyle = "rgba(86, 68, 48, 0.24)";
+    tctx.fillRect(36, 56, 606, 16);
+    tctx.fillStyle = "rgba(255, 252, 244, 0.72)";
+    tctx.fillRect(36, 72, 606, 3);
+    tctx.strokeStyle = "rgba(128, 102, 72, 0.36)";
+    tctx.lineWidth = 1.5;
+    tctx.strokeRect(36, 56, 606, 16);
     const count = Math.max(2, stops);
     for (let i = 0; i < count; i++) {
-      const u = i / (count - 1);
-      const tx = THREE.MathUtils.lerp(-trackHalfSpan, trackHalfSpan, u);
-      for (const tz of [-0.054, 0.054]) {
-        const tick = new THREE.Mesh(tickGeo, brassTickMat);
-        tick.position.set(tx, 0.007, tz);
-        tick.receiveShadow = true;
-        group.add(tick);
-      }
+      const tx = 60 + (i / (count - 1)) * 558;
+      tctx.fillStyle = "rgba(138, 106, 72, 0.55)";
+      tctx.fillRect(tx - 1, 44, 2, 10);
+      tctx.fillRect(tx - 1, 74, 2, 10);
     }
+    tctx.fillStyle = "#c84828";
+    tctx.font = "700 22px ui-monospace, Consolas, monospace";
+    tctx.textBaseline = "middle";
+    tctx.fillText(label.includes("sundial") ? "SUN ▸" : "PULL ▸", 658, 64);
+    const trackTex = configureTex(THREE, new THREE.CanvasTexture(trackCanvas), 4, true);
 
-    // Crisp printed white chevron `◄  ►` face on top of the 3D vermilion cardstock pull-tab handle
-    const capCanvas = document.createElement("canvas");
-    capCanvas.width = 256; capCanvas.height = 96;
-    const cctx = capCanvas.getContext("2d", { willReadFrequently: true });
-    cctx.fillStyle = "#c44627";
-    cctx.fillRect(0, 0, 256, 96);
-    cctx.strokeStyle = "rgba(255, 236, 212, 0.42)";
-    cctx.lineWidth = 4;
-    cctx.strokeRect(8, 8, 240, 80);
-    // Crisp white tactile left/right pull chevrons + central grip bar
-    cctx.fillStyle = "#fff6e8";
-    cctx.beginPath(); cctx.moveTo(42, 48); cctx.lineTo(74, 28); cctx.lineTo(74, 68); cctx.closePath(); cctx.fill();
-    cctx.beginPath(); cctx.moveTo(214, 48); cctx.lineTo(182, 28); cctx.lineTo(182, 68); cctx.closePath(); cctx.fill();
-    cctx.fillStyle = "rgba(255, 246, 232, 0.85)";
-    cctx.fillRect(116, 28, 5, 40);
-    cctx.fillRect(135, 28, 5, 40);
-    const capTex = configureTex(THREE, new THREE.CanvasTexture(capCanvas), 4, true);
+    const trackPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(width + 0.26, 0.28),
+      new THREE.MeshBasicMaterial({ map: trackTex, transparent: true, depthWrite: false })
+    );
+    trackPlate.rotation.x = -Math.PI / 2;
+    trackPlate.position.set(0.08, 0.004, 0);
+    group.add(trackPlate);
+
+    // Sculpted rounded vermilion cardstock pull-pill handle (rich cinnabar contrast under bright brass lamp!)
+    const vermilionMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xc63218, roughness: 0.56, metalness: 0.04, envMapIntensity: 0.24, emissive: 0x000000, emissiveIntensity: 0
+    }));
+    const dotMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0x6b1e10, roughness: 0.45, metalness: 0.12
+    }));
 
     const handleGroup = new THREE.Group();
-    const handleBody = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.026, 0.115), vermilionMat);
-    handleBody.position.y = 0.020;
+    const pillGeo = createRoundedRectGeo(THREE, 0.22, 0.095, 0.022, 0.028, 0.005);
+    const handleBody = new THREE.Mesh(pillGeo, vermilionMat);
+    handleBody.position.y = 0.014;
     handleBody.castShadow = handleBody.receiveShadow = true;
     handleGroup.add(handleBody);
-    const handleTop = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.245, 0.102),
-      new THREE.MeshBasicMaterial({ map: capTex })
-    );
-    handleTop.rotation.x = -Math.PI / 2;
-    handleTop.position.y = 0.034;
-    handleGroup.add(handleTop);
+    // Centered recessed grip dimple dot
+    const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.006, 16), dotMat);
+    dot.position.y = 0.027;
+    handleGroup.add(dot);
     group.add(handleGroup);
+
+    // Generous invisible pointer hit target across the entire track
+    const hitStrip = new THREE.Mesh(
+      new THREE.PlaneGeometry(width + 0.20, 0.24),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitStrip.rotation.x = -Math.PI / 2;
+    hitStrip.position.y = 0.008;
+    group.add(hitStrip);
 
     let value = THREE.MathUtils.clamp(initial, 0, 1);
     let displayValue = value;
@@ -2378,7 +2754,7 @@ import {
     }
     syncPos();
 
-    const hitTargets = [handleBody, handleTop, slot, collar];
+    const hitTargets = [handleBody, dot, hitStrip];
 
     return {
       group,
@@ -2400,7 +2776,7 @@ import {
         const prevV = displayValue;
         const prevL = lift;
         displayValue += (value - displayValue) * step;
-        const targetLift = hovered ? 0.009 : 0;
+        const targetLift = hovered ? 0.011 : 0;
         lift += (targetLift - lift) * step;
         if (Math.abs(displayValue - prevV) > 0.0004 || Math.abs(lift - prevL) > 0.0003) {
           syncPos();
@@ -2411,123 +2787,183 @@ import {
     };
   }
 
-  // V3 NEW Chapter 1 Mechanism: Physical Rotatable 3D Cut-Paper Volvelle Sundial (`天文转盘`, 00:08–00:10)
-  // Dragging rotates the wheel 1:1 and sweeps the desk lamp & Bubujin lattice shadows across both pages!
+  // V4 Masterpiece Chapter 1 Mechanism: Large Laser-Cut Snow-Ivory Celestial Astrolabe Volvelle (`光影星盘`, t_082 + ref_03!)
+  // Pierced 4-point star cutouts + spiraling halftone constellations + crimson thumb pull-tab + turned brass center eyelet.
   export function buildCraftVolvelleDial(THREE) {
     const group = new THREE.Group();
     group.name = "craftsman-volvelle-dial";
     group.visible = false;
 
-    const creamMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xe6d6b8, roughness: 0.78, metalness: 0.04, envMapIntensity: 0.28
-    }));
     const brassMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xc99c54, roughness: 0.30, metalness: 0.78, envMapIntensity: 0.90
+      color: 0xc89642, roughness: 0.26, metalness: 0.86, envMapIntensity: 1.35
     }));
     const vermilionMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xb02e16, roughness: 0.54, metalness: 0.06, envMapIntensity: 0.28, emissive: 0x2a0903, emissiveIntensity: 0.12
+      color: 0xc43016, roughness: 0.54, metalness: 0.04, envMapIntensity: 0.24, emissive: 0x000000, emissiveIntensity: 0
     }));
 
-    // Stationary outer azimuth compass ring printed onto parchment disc
+    // Stationary outer azimuth compass ring + soft paper drop shadow + red index triangle printed cleanly on page
     const baseCanvas = document.createElement("canvas");
     baseCanvas.width = baseCanvas.height = 512;
     const bctx = baseCanvas.getContext("2d", { willReadFrequently: true });
     bctx.clearRect(0, 0, 512, 512);
-    bctx.strokeStyle = "rgba(116, 78, 42, 0.78)";
-    bctx.lineWidth = 4;
-    bctx.beginPath(); bctx.arc(256, 256, 240, 0, Math.PI * 2); bctx.stroke();
-    bctx.strokeStyle = "rgba(156, 108, 52, 0.52)";
-    bctx.lineWidth = 2;
-    bctx.beginPath(); bctx.arc(256, 256, 214, 0, Math.PI * 2); bctx.stroke();
-    for (let i = 0; i < 36; i++) {
-      const a = (i / 36) * Math.PI * 2;
-      const major = i % 3 === 0;
-      const r0 = major ? 212 : 224;
-      bctx.strokeStyle = i % 9 === 0 ? "#a6341c" : "rgba(104, 68, 36, 0.72)";
-      bctx.lineWidth = major ? 4 : 2;
+    // Soft ambient shadow rim beneath the raised rotating volvelle card
+    const shGrad = bctx.createRadialGradient(260, 260, 198, 260, 260, 232);
+    shGrad.addColorStop(0, "rgba(42, 28, 16, 0.28)");
+    shGrad.addColorStop(0.6, "rgba(42, 28, 16, 0.12)");
+    shGrad.addColorStop(1, "rgba(42, 28, 16, 0)");
+    bctx.fillStyle = shGrad;
+    bctx.beginPath(); bctx.arc(260, 260, 232, 0, Math.PI * 2); bctx.fill();
+    bctx.strokeStyle = "rgba(68, 48, 28, 0.72)";
+    bctx.lineWidth = 2.4;
+    bctx.setLineDash([7, 6]);
+    bctx.beginPath(); bctx.arc(256, 256, 232, 0, Math.PI * 2); bctx.stroke();
+    bctx.setLineDash([]);
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      const major = i % 6 === 0;
+      const r0 = major ? 214 : 224;
+      bctx.strokeStyle = i % 18 === 0 ? "#c63218" : "rgba(62, 44, 26, 0.78)";
+      bctx.lineWidth = major ? 3.2 : 1.5;
       bctx.beginPath();
       bctx.moveTo(256 + Math.cos(a) * r0, 256 + Math.sin(a) * r0);
-      bctx.lineTo(256 + Math.cos(a) * 238, 256 + Math.sin(a) * 238);
+      bctx.lineTo(256 + Math.cos(a) * 234, 256 + Math.sin(a) * 234);
       bctx.stroke();
     }
+    // Signature top vermilion alignment triangle (just like Tianwen t_082!)
+    bctx.fillStyle = "#c63218";
+    bctx.beginPath(); bctx.moveTo(256, 30); bctx.lineTo(240, 6); bctx.lineTo(272, 6); bctx.closePath(); bctx.fill();
     const baseTex = configureTex(THREE, new THREE.CanvasTexture(baseCanvas), 4, true);
     const baseRing = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.76, 0.76),
+      new THREE.PlaneGeometry(0.96, 0.96),
       new THREE.MeshBasicMaterial({ map: baseTex, transparent: true, depthWrite: false })
     );
     baseRing.rotation.x = -Math.PI / 2;
     baseRing.position.y = 0.004;
     group.add(baseRing);
 
-    // Rotating 3D die-cut cream cardstock volvelle wheel
+    // High-res laser-cut snow-ivory volvelle disc with pierced 4-point star windows + halftone starfield
     const wheelCanvas = document.createElement("canvas");
-    wheelCanvas.width = wheelCanvas.height = 512;
+    wheelCanvas.width = wheelCanvas.height = 1024;
     const wctx = wheelCanvas.getContext("2d", { willReadFrequently: true });
-    const grad = wctx.createRadialGradient(256, 256, 18, 256, 256, 252);
-    grad.addColorStop(0, "#f5ecd8");
-    grad.addColorStop(0.78, "#e6d4b3");
-    grad.addColorStop(1, "#cfb78e");
+    wctx.clearRect(0, 0, 1024, 1024);
+    const grad = wctx.createRadialGradient(512, 512, 36, 512, 512, 498);
+    grad.addColorStop(0, "#f5eee0");
+    grad.addColorStop(0.76, "#e9dfc9");
+    grad.addColorStop(1, "#d5c5a6");
     wctx.fillStyle = grad;
-    wctx.beginPath(); wctx.arc(256, 256, 250, 0, Math.PI * 2); wctx.fill();
-    wctx.strokeStyle = "#8a6234";
-    wctx.lineWidth = 6;
-    wctx.beginPath(); wctx.arc(256, 256, 240, 0, Math.PI * 2); wctx.stroke();
-    wctx.strokeStyle = "rgba(138, 98, 52, 0.56)";
-    wctx.lineWidth = 2.5;
-    wctx.beginPath(); wctx.arc(256, 256, 182, 0, Math.PI * 2); wctx.stroke();
-    wctx.beginPath(); wctx.arc(256, 256, 108, 0, Math.PI * 2); wctx.stroke();
-    // Astrolabe radial degree spokes + sun pointer arrow
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      wctx.strokeStyle = i === 0 ? "#b8381d" : "rgba(116, 78, 40, 0.45)";
-      wctx.lineWidth = i === 0 ? 5 : 2;
+    wctx.beginPath(); wctx.arc(512, 512, 494, 0, Math.PI * 2); wctx.fill();
+
+    // Precision astronomical rings & hairline graduation ticks (high crisp ink contrast)
+    wctx.strokeStyle = "rgba(44, 30, 18, 0.84)";
+    wctx.lineWidth = 4.5;
+    wctx.beginPath(); wctx.arc(512, 512, 480, 0, Math.PI * 2); wctx.stroke();
+    wctx.lineWidth = 2.2;
+    wctx.strokeStyle = "rgba(68, 48, 30, 0.66)";
+    wctx.beginPath(); wctx.arc(512, 512, 420, 0, Math.PI * 2); wctx.stroke();
+    wctx.beginPath(); wctx.arc(512, 512, 316, 0, Math.PI * 2); wctx.stroke();
+    wctx.beginPath(); wctx.arc(512, 512, 184, 0, Math.PI * 2); wctx.stroke();
+
+    for (let i = 0; i < 60; i++) {
+      const a = (i / 60) * Math.PI * 2;
+      const major = i % 5 === 0;
+      wctx.strokeStyle = i % 15 === 0 ? "#c63218" : "rgba(52, 36, 22, 0.72)";
+      wctx.lineWidth = major ? 3.5 : 1.6;
       wctx.beginPath();
-      wctx.moveTo(256 + Math.cos(a) * 52, 256 + Math.sin(a) * 52);
-      wctx.lineTo(256 + Math.cos(a) * 232, 256 + Math.sin(a) * 232);
+      wctx.moveTo(512 + Math.cos(a) * (major ? 440 : 458), 512 + Math.sin(a) * (major ? 440 : 458));
+      wctx.lineTo(512 + Math.cos(a) * 478, 512 + Math.sin(a) * 478);
       wctx.stroke();
     }
-    // Engraved vermilion index arrowhead pointing to current azimuth
-    wctx.fillStyle = "#a82a14";
-    wctx.beginPath(); wctx.moveTo(494, 256); wctx.lineTo(438, 230); wctx.lineTo(438, 282); wctx.closePath(); wctx.fill();
-    wctx.fillStyle = "#1a1008";
+    wctx.fillStyle = "#18100a";
     wctx.textAlign = "center";
     wctx.textBaseline = "middle";
-    wctx.font = "700 42px " + BOOK_SERIF;
-    wctx.fillText("光影", 256, 138);
-    wctx.fillText("转盘", 256, 374);
-    wctx.fillStyle = "#a82a14";
-    wctx.font = "700 24px ui-monospace, Consolas, monospace";
-    wctx.fillText("TURN · AZIMUTH", 256, 206);
-    const wheelTex = configureTex(THREE, new THREE.CanvasTexture(wheelCanvas), 4, true);
+    wctx.font = "700 34px ui-monospace, Consolas, monospace";
+    wctx.fillText("AZIMUTH · LIGHT", 512, 248);
+    wctx.font = "700 50px " + BOOK_SERIF;
+    wctx.fillText("光影星盘", 512, 774);
+    const marks = ["子", "卯", "午", "酉"];
+    for (let i = 0; i < 4; i++) {
+      const a = -Math.PI / 2 + i * (Math.PI / 2);
+      wctx.fillStyle = i === 0 ? "#c63218" : "#2e1f14";
+      wctx.font = "700 40px " + BOOK_SERIF;
+      wctx.fillText(marks[i], 512 + Math.cos(a) * 366, 512 + Math.sin(a) * 366);
+    }
+
+    // Punch out 12 crisp laser-cut 4-point celestial stars + spiral halftone micro-constellations
+    wctx.save();
+    wctx.globalCompositeOperation = "destination-out";
+    wctx.fillStyle = "#000000";
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + Math.PI / 12;
+      const sx = 512 + Math.cos(a) * 368;
+      const sy = 512 + Math.sin(a) * 368;
+      const R = i % 3 === 0 ? 22 : 14, r = R * 0.28;
+      wctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const ka = (k / 8) * Math.PI * 2;
+        const rad = k % 2 === 0 ? R : r;
+        const vx = sx + Math.cos(ka) * rad, vy = sy + Math.sin(ka) * rad;
+        if (k === 0) wctx.moveTo(vx, vy); else wctx.lineTo(vx, vy);
+      }
+      wctx.closePath();
+      wctx.fill();
+    }
+    // Delicate spiral halftone constellation perforations
+    for (let i = 0; i < 96; i++) {
+      const t = i / 96;
+      const a = t * Math.PI * 4.5;
+      const rad = 198 + (i % 16) * 7.2;
+      const pr = 2.4 + (1 - (i % 16) / 16) * 4.2;
+      wctx.beginPath();
+      wctx.arc(512 + Math.cos(a) * rad, 512 + Math.sin(a) * rad, pr, 0, Math.PI * 2);
+      wctx.fill();
+    }
+    wctx.restore();
+
+    const wheelTex = configureTex(THREE, new THREE.CanvasTexture(wheelCanvas), 8, true);
+    const wheelMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      map: wheelTex, alphaTest: 0.45, roughness: 0.74, metalness: 0.02, envMapIntensity: 0.30,
+      emissive: 0x3b2c1a, emissiveIntensity: 0.05, side: THREE.DoubleSide
+    }));
+    const wheelDepth = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking, map: wheelTex, alphaTest: 0.45, side: THREE.DoubleSide
+    });
 
     const wheelGroup = new THREE.Group();
-    const wheelDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.285, 0.292, 0.018, 40), creamMat);
-    wheelDisc.position.y = 0.014;
-    wheelDisc.castShadow = wheelDisc.receiveShadow = true;
-    wheelGroup.add(wheelDisc);
-
-    const wheelFace = new THREE.Mesh(
-      new THREE.CircleGeometry(0.282, 40),
-      new THREE.MeshBasicMaterial({ map: wheelTex })
-    );
+    const wheelFace = new THREE.Mesh(new THREE.CircleGeometry(0.41, 64), wheelMat);
     wheelFace.rotation.x = -Math.PI / 2;
-    wheelFace.position.y = 0.0245;
+    wheelFace.position.y = 0.018;
+    wheelFace.castShadow = wheelFace.receiveShadow = true;
+    wheelFace.customDepthMaterial = wheelDepth;
     wheelGroup.add(wheelFace);
 
-    // Tactile 3D vermilion thumb lug protruding slightly off rim (classic volvelle handle!)
-    const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.048, 0.026, 20), vermilionMat);
-    lug.position.set(0.275, 0.022, 0);
+    // Subtle ivory cardstock perimeter rim thickness
+    const rimRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.412, 0.414, 0.012, 64, 1, true),
+      useExteriorShadow(THREE, new THREE.MeshStandardMaterial({ color: 0xeae0ce, roughness: 0.72 }))
+    );
+    rimRing.position.y = 0.012;
+    wheelGroup.add(rimRing);
+
+    // Iconic crimson-vermilion scalloped thumb pull-tab sticking cleanly off bottom rim (t_082!)
+    const lug = new THREE.Mesh(createRoundedRectGeo(THREE, 0.115, 0.14, 0.018, 0.032, 0.004), vermilionMat);
+    lug.position.set(0, 0.014, 0.415);
     lug.castShadow = lug.receiveShadow = true;
     wheelGroup.add(lug);
 
-    // Turned brass center brad rivet pinning the volvelle wheel to the page
-    const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.036, 0.030, 20), brassMat);
-    rivet.position.y = 0.024;
+    // Precision turned dark-brass center eyelet grommet
+    const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.040, 0.026, 24), brassMat);
+    rivet.position.y = 0.019;
     rivet.castShadow = rivet.receiveShadow = true;
     wheelGroup.add(rivet);
+    const rivetHole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.017, 0.017, 0.028, 20),
+      useExteriorShadow(THREE, new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.6 }))
+    );
+    rivetHole.position.y = 0.020;
+    wheelGroup.add(rivetHole);
     group.add(wheelGroup);
 
-    const hitTargets = [wheelDisc, wheelFace, lug, rivet, baseRing];
+    const hitTargets = [wheelFace, lug, rivet, baseRing];
     let targetAngle = 0;
     let currentAngle = 0;
     let hovered = false;
@@ -2553,7 +2989,7 @@ import {
         const prevA = currentAngle;
         const prevL = lift;
         currentAngle += (targetAngle - currentAngle) * step;
-        lift += ((hovered ? 0.008 : 0) - lift) * step;
+        lift += ((hovered ? 0.010 : 0) - lift) * step;
         if (Math.abs(currentAngle - prevA) > 0.0005 || Math.abs(lift - prevL) > 0.0003) {
           wheelGroup.rotation.y = currentAngle;
           wheelGroup.position.y = lift;
@@ -2564,8 +3000,9 @@ import {
     };
   }
 
-  // X17 + S3 + V3: Chapter 3 5-Layer Perforated Halftone Papercraft Isolation Chamber + Continuous 0..1 Scrubbing
-  // Strictly synthetic/redacted demo (env-demo-01..03, trace_id = iso-synth-03), zero production secrets.
+  // V4 Masterpiece Chapter 3: 5-Layer Curved-Top Laser-Cut Halftone Arch Vault Isolation Chamber
+  // Surpasses ILLUMINE + FX Foundry: 1,400+ real shadow-casting micro-perforations per wall, arched micro-niches,
+  // triple-arch inner gallery, backlit luminous sandbox core + 3-stage Ghost Wireframe emergence + clickable portal!
   export function buildIsolationChamber(THREE, tooth) {
     const pivot = new THREE.Group();
     pivot.name = "isolation-chamber-pivot";
@@ -2578,164 +3015,136 @@ import {
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 512, 128);
       ctx.strokeStyle = accent;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 3;
       ctx.strokeRect(8, 8, 496, 112);
       ctx.fillStyle = fg;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = "700 34px " + BOOK_SERIF;
+      ctx.font = "700 32px " + BOOK_SERIF;
       ctx.fillText(title, 256, 48);
       ctx.fillStyle = accent;
-      ctx.font = "600 22px ui-monospace, Consolas, monospace";
+      ctx.font = "600 21px ui-monospace, Consolas, monospace";
       ctx.fillText(sub, 256, 88);
       return configureTex(THREE, new THREE.CanvasTexture(c), 4, true);
     };
 
-    // Reuse Wave-1 useExteriorShadow MeshStandardMaterial program (0 new PBR shaders!)
-    const creamMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xf4e6cc, roughness: 0.76, metalness: 0.03, envMapIntensity: 0.34, emissive: 0x45311c, emissiveIntensity: 0.16
-    }));
-    const kraftMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xd5b88e, roughness: 0.76, metalness: 0.05, envMapIntensity: 0.32, emissive: 0x332212, emissiveIntensity: 0.12
-    }));
-    const slateMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0x8e765c, roughness: 0.74, metalness: 0.10, envMapIntensity: 0.35, emissive: 0x24190e, emissiveIntensity: 0.09
-    }));
     const brassMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xd6a85a, roughness: 0.32, metalness: 0.74, envMapIntensity: 0.88, emissive: 0x422d0e, emissiveIntensity: 0.10
+      color: 0xd9ac5e, roughness: 0.28, metalness: 0.80, envMapIntensity: 1.15, emissive: 0x3b270b, emissiveIntensity: 0.08
     }));
-    const podMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xf7ecd7, roughness: 0.72, metalness: 0.04, envMapIntensity: 0.32, emissive: 0x3d2c19, emissiveIntensity: 0.14
+    const ivoryPodMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xfaf5eb, roughness: 0.68, metalness: 0.03, envMapIntensity: 0.34, emissive: 0x3b2c1a, emissiveIntensity: 0.08
+    }));
+    const deckMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xe6dbc6, roughness: 0.76, metalness: 0.04, envMapIntensity: 0.28
     }));
 
-    // Build perforated halftone corner dot arrays for authentic laser-cut paper shadow filigree
-    const l3Dots = [];
-    for (const sx of [-1, 1]) {
-      for (let row = 0; row < 7; row++) {
-        const cy = 0.16 + row * 0.18;
-        const r = (row === 0 || row === 6) ? 0.030 : (row % 2 === 0 ? 0.024 : 0.017);
-        l3Dots.push([sx * 0.93, cy, r]);
-        if (row > 0 && row < 6) l3Dots.push([sx * 0.86, cy + 0.09, 0.014]);
-      }
-    }
-    const l25Dots = [];
-    for (const sx of [-1, 1]) {
-      for (let row = 0; row < 5; row++) {
-        l25Dots.push([sx * 0.82, 0.20 + row * 0.21, 0.022]);
-      }
-    }
-    const l2Dots = [];
-    for (const sx of [-1, 1]) {
-      for (let row = 0; row < 4; row++) {
-        l2Dots.push([sx * 0.70, 0.20 + row * 0.21, 0.019]);
-      }
-    }
+    // 5 Progressive Curved-Top Laser-Cut Snow-Ivory Halftone Arch Walls (stepping slightly taller toward the rear!)
+    const wallSpecs = [
+      { w: 2.12, h: 1.44, archRise: 0.11, z: 0.00, tone: "#fcf9f2", edgeHex: 0xf7f1e5, pattern: "arch-lace", niches: true, stars: false, layerTag: "L0", seed: 301,
+        aperture: { type: "arch", cx: 0, bottom: 0.16, w: 1.24, h: 1.12 } },
+      { w: 2.04, h: 1.50, archRise: 0.12, z: -0.14, tone: "#f8f4ea", edgeHex: 0xf2eadc, pattern: "arch-lace", niches: true, stars: false, layerTag: "L1", seed: 302,
+        aperture: { type: "arch", cx: 0, bottom: 0.15, w: 1.16, h: 1.06 } },
+      { w: 1.96, h: 1.56, archRise: 0.13, z: -0.28, tone: "#f4eee2", edgeHex: 0xede4d3, pattern: "diag-band", niches: false, stars: true, layerTag: "L2", seed: 303,
+        aperture: { type: "triple-arch", bottom: 0.16, w: 0.34, h: 0.86, span: 0.40 } },
+      { w: 1.88, h: 1.62, archRise: 0.14, z: -0.42, tone: "#efe8da", edgeHex: 0xe7ddc9, pattern: "diag-band", niches: false, stars: false, layerTag: "L3", seed: 304,
+        aperture: { type: "roundrect", cx: 0, bottom: 0.18, w: 1.12, h: 0.84, cr: 0.11 } },
+      { w: 1.80, h: 1.68, archRise: 0.14, z: -0.56, tone: "#e9e1d0", edgeHex: 0xe0d5bf, pattern: "arch-lace", niches: false, stars: false, layerTag: "L4", seed: 305,
+        aperture: { type: "roundrect", cx: 0, bottom: 0.22, w: 0.96, h: 0.72, cr: 0.10 } }
+    ];
 
-    // L3 Outer Perforated Halftone Arch: Lifecycle Pipeline Bridge
-    const l3Group = new THREE.Group();
-    const l3Arch = new THREE.Mesh(
-      makePerforatedFrameGeo(THREE, 2.08, 1.46, { type: "rect", w: 1.56, h: 1.04, bottom: 0.12 }, l3Dots, 0.030),
-      creamMat
-    );
-    l3Arch.castShadow = l3Arch.receiveShadow = true;
-    l3Group.add(l3Arch);
-    const l3Header = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.42, 0.18),
-      new THREE.MeshBasicMaterial({ map: makeLabelTex("L3 · 生命周期健康流水线", "WARMUP · COOLDOWN · ROLLBACK", "#f2e7d2", "#2b1b10", "#a6341c") })
-    );
-    l3Header.position.set(0, 1.32, 0.020);
-    l3Group.add(l3Header);
-    // 6 brass-scored pipeline phase rivets along top cornice
-    const rivetGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.014, 12);
-    rivetGeo.rotateX(Math.PI / 2);
-    for (let i = 0; i < 6; i++) {
-      const r = new THREE.Mesh(rivetGeo, brassMat);
-      r.position.set(-0.75 + i * 0.30, 1.44, 0.017);
-      r.receiveShadow = true;
-      l3Group.add(r);
-    }
-    pivot.add(l3Group);
+    const walls = [];
+    const hitTargets = [];
+    const portalHitTargets = [];
 
-    // L2.5 Perforated Halftone Baffle Layer (mid-depth chiaroscuro parallax)
-    const l25Group = new THREE.Group();
-    l25Group.position.set(0, 0.01, -0.13);
-    const l25Arch = new THREE.Mesh(
-      makePerforatedFrameGeo(THREE, 1.84, 1.28, { type: "rect", w: 1.42, h: 0.92, bottom: 0.11 }, l25Dots, 0.024),
-      kraftMat
-    );
-    l25Arch.castShadow = l25Arch.receiveShadow = true;
-    l25Group.add(l25Arch);
-    pivot.add(l25Group);
-
-    // L2 Middle Bulkhead: VM Snapshot Boundary Frame (perforated)
-    const l2Group = new THREE.Group();
-    l2Group.position.set(0, 0.02, -0.26);
-    const l2Arch = new THREE.Mesh(
-      makePerforatedFrameGeo(THREE, 1.58, 1.10, { type: "rect", w: 1.24, h: 0.76, bottom: 0.10 }, l2Dots, 0.032),
-      slateMat
-    );
-    l2Arch.castShadow = l2Arch.receiveShadow = true;
-    l2Group.add(l2Arch);
-    const l2Plate = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.02, 0.14),
-      new THREE.MeshBasicMaterial({ map: makeLabelTex("L2 · 虚拟机快照边界", "SNAPSHOT #VM-BASE-01 · EGRESS ISOLATION", "#2e241c", "#f5e7cc", "#e0a955") })
-    );
-    l2Plate.position.set(0, 0.97, 0.021);
-    l2Group.add(l2Plate);
-    // Golden snapshot-restore pulse wave ring around L2 bulkhead
-    const restoreRingMat = new THREE.MeshBasicMaterial({
-      color: 0xf2c268, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false
+    wallSpecs.forEach((sp, idx) => {
+      const layer = createHalftonePaperWall(THREE, sp);
+      layer.group.position.set(0, 0.008, sp.z);
+      pivot.add(layer.group);
+      walls.push({ ...layer, baseZ: sp.z, idx });
+      hitTargets.push(layer.cardMesh);
     });
-    const restoreRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.50, 40), restoreRingMat);
-    restoreRing.position.set(0.36, 0.44, -0.02);
-    l2Group.add(restoreRing);
-    pivot.add(l2Group);
 
-    // L1 Inner Core: 3 Rust 12-Crate Process Sandbox Pods (env-demo-01..03) + warm telemetry backdrop
+    // Crisp luminous backlit telemetry backdrop inside the deepest halftone vault (casts glow through the pinholes!)
+    const backStage = new THREE.Group();
+    backStage.position.set(0, 0.016, -0.64);
+    const glowCanvas = document.createElement("canvas");
+    glowCanvas.width = 512; glowCanvas.height = 384;
+    const gctx = glowCanvas.getContext("2d", { willReadFrequently: true });
+    const bgGrad = gctx.createRadialGradient(256, 178, 16, 256, 192, 240);
+    bgGrad.addColorStop(0, "rgba(255, 248, 230, 0.96)");
+    bgGrad.addColorStop(0.45, "rgba(232, 212, 178, 0.62)");
+    bgGrad.addColorStop(0.85, "rgba(156, 134, 108, 0.22)");
+    bgGrad.addColorStop(1, "rgba(42, 34, 26, 0.0)");
+    gctx.fillStyle = bgGrad;
+    gctx.fillRect(0, 0, 512, 384);
+    // Subtle schematic grid inside the luminous chamber
+    gctx.strokeStyle = "rgba(84, 62, 42, 0.16)";
+    gctx.lineWidth = 1;
+    for (let x = 32; x < 512; x += 32) { gctx.beginPath(); gctx.moveTo(x, 0); gctx.lineTo(x, 384); gctx.stroke(); }
+    for (let y = 32; y < 384; y += 32) { gctx.beginPath(); gctx.moveTo(0, y); gctx.lineTo(512, y); gctx.stroke(); }
+    const coreGlowTex = configureTex(THREE, new THREE.CanvasTexture(glowCanvas), 4, true);
+
+    const coreGlowMat = new THREE.MeshBasicMaterial({
+      map: coreGlowTex, color: 0xffe4b8, transparent: true, opacity: 0.78, depthWrite: false, toneMapped: false
+    });
+    const coreGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.48, 1.12), coreGlowMat);
+    coreGlow.position.set(0, 0.62, 0);
+    backStage.add(coreGlow);
+
+    // Clickable portal glass plane inside the arch to dive straight through the 5 halftone layers!
+    const portalHit = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.04, 0.88),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    portalHit.position.set(0, 0.62, 0.36);
+    backStage.add(portalHit);
+    portalHitTargets.push(portalHit);
+    pivot.add(backStage);
+
+    // L1 Inner Core: 3 Sleek Sculptural Ivory & Brass Process Sandbox Modules seated between L2 and L3
     const l1Group = new THREE.Group();
-    l1Group.position.set(0, 0.04, -0.48);
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.024, 0.44), slateMat);
-    deck.position.set(0, 0.012, 0.06);
+    l1Group.position.set(0, 0.018, -0.35);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.016, 0.36), deckMat);
+    deck.position.set(0, 0.008, 0);
     deck.receiveShadow = true;
     l1Group.add(deck);
 
-    // Subtle warm backlit glowing aperture halo behind L1 pods (0 new shaders — basic toneMapped:false)
-    const coreGlowMat = new THREE.MeshBasicMaterial({
-      color: 0xd9a156, transparent: true, opacity: 0.16, depthWrite: false, toneMapped: false
+    // Golden snapshot-restore pulse wave ring expanding smoothly inside the chamber
+    const restoreRingMat = new THREE.MeshBasicMaterial({
+      color: 0xf6ca72, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false
     });
-    const coreGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.16, 0.68), coreGlowMat);
-    coreGlow.position.set(0, 0.38, -0.12);
-    l1Group.add(coreGlow);
+    const restoreRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.44, 48), restoreRingMat);
+    restoreRing.position.set(0.36, 0.48, 0.08);
+    l1Group.add(restoreRing);
 
-    const healthyColor = new THREE.Color(0x3ea87e);
-    const faultColor = new THREE.Color(0xd94b38);
-    const restoringColor = new THREE.Color(0xeab14d);
+    const healthyColor = new THREE.Color(0x42b88a);
+    const faultColor = new THREE.Color(0xe04832);
+    const restoringColor = new THREE.Color(0xf2ba54);
     const pods = [];
-    const hitTargets = [];
-    const podGeo = new THREE.BoxGeometry(0.30, 0.54, 0.18);
-    const clampGeo = new THREE.BoxGeometry(0.32, 0.032, 0.20);
-    const winGeo = new THREE.PlaneGeometry(0.20, 0.11);
+    const podGeo = createRoundedRectGeo(THREE, 0.25, 0.14, 0.50, 0.018, 0.005);
+    const clampGeo = createRoundedRectGeo(THREE, 0.27, 0.16, 0.022, 0.020, 0.004);
+    const winGeo = new THREE.PlaneGeometry(0.16, 0.075);
 
     ["env-demo-01", "env-demo-02", "env-demo-03"].forEach((id, idx) => {
       const podPivot = new THREE.Group();
-      podPivot.position.set((idx - 1) * 0.39, 0.024, 0.04);
-      const body = new THREE.Mesh(podGeo, podMat);
-      body.position.y = 0.27;
+      podPivot.position.set((idx - 1) * 0.40, 0.016, 0.02);
+      const body = new THREE.Mesh(podGeo, ivoryPodMat);
+      body.position.y = 0.25;
       body.castShadow = body.receiveShadow = true;
       podPivot.add(body);
       const clamp = new THREE.Mesh(clampGeo, brassMat);
-      clamp.position.y = 0.54;
+      clamp.position.y = 0.51;
       clamp.receiveShadow = true;
       podPivot.add(clamp);
       const ledMat = new THREE.MeshBasicMaterial({ color: healthyColor.clone(), toneMapped: false });
       const win = new THREE.Mesh(winGeo, ledMat);
-      win.position.set(0, 0.36, 0.092);
+      win.position.set(0, 0.35, 0.078);
       podPivot.add(win);
       const label = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.26, 0.08),
-        new THREE.MeshBasicMaterial({ map: makeLabelTex(id, idx === 2 ? "PULL / CLICK" : "JOBOBJECT LOCK", "#f7efe0", "#1e140c", "#a6341c") })
+        new THREE.PlaneGeometry(0.22, 0.068),
+        new THREE.MeshBasicMaterial({ map: makeLabelTex(id, idx === 2 ? "PULL / FAULT" : "SANDBOX", "#faf4e8", "#1e140c", "#b83b20") })
       );
-      label.position.set(0, 0.16, 0.092);
+      label.position.set(0, 0.16, 0.078);
       podPivot.add(label);
       l1Group.add(podPivot);
       pods.push({ id, pivot: podPivot, ledMat, targetTilt: 0, tilt: 0 });
@@ -2743,25 +3152,47 @@ import {
     });
     pivot.add(l1Group);
 
-    let mode = "healthy"; // "healthy" | "fault" | "restoring"
+    let mode = "healthy";
     let restoreTimer = 0;
     let foldLevel = 0;
+    let wireLevel = 0;
     let scrubProgress = 0;
     let layerSpread = 0;
 
     function applyDepthLayout() {
-      const spread = 1 + layerSpread * 0.28;
-      l25Group.position.z = -0.13 * foldLevel * spread;
-      l2Group.position.z = -0.26 * foldLevel * spread;
-      l1Group.position.z = -0.48 * foldLevel * spread;
+      const spread = 1 + layerSpread * 0.26;
+      const openTilt = -0.24;
+      for (let i = 0; i < walls.length; i++) {
+        const wObj = walls[i];
+        // Back-to-front harmonic cascade pop-up during reveal!
+        const delay = (walls.length - 1 - i) * 0.075;
+        const u = THREE.MathUtils.clamp((foldLevel - delay) / (1 - delay * 0.85), 0, 1);
+        const rise = u * u * (3 - 2 * u);
+        const wireU = THREE.MathUtils.clamp(Math.max(wireLevel, foldLevel * 1.35) - delay * 0.5, 0, 1);
+        const angleBase = FOLDED_ANGLE + Math.max(rise, wireU) * (openTilt - FOLDED_ANGLE);
+        wObj.group.rotation.x = angleBase;
+        wObj.group.position.z = wObj.baseZ * Math.max(rise, wireU) * spread;
+        wObj.cardMesh.visible = rise > 0.04;
+        wObj.rimMesh.visible = rise > 0.12;
+        const wireOp = Math.max(0, wireU * (1 - THREE.MathUtils.smoothstep(rise, 0.35, 0.92))) * 0.78;
+        wObj.wireMesh.visible = wireOp > 0.01;
+        wObj.wireMat.opacity = wireOp;
+      }
+      const coreVis = foldLevel > 0.32;
+      l1Group.visible = coreVis;
+      backStage.visible = foldLevel > 0.22;
+      l1Group.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
+      backStage.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
+      l1Group.position.z = -0.35 * foldLevel * spread;
+      backStage.position.z = -0.64 * foldLevel * spread;
     }
 
-    function setFold(ratio) {
+    function setFold(ratio, wireRatio = 0) {
       foldLevel = THREE.MathUtils.clamp(ratio, 0, 1);
-      pivot.visible = foldLevel > 0.002;
+      wireLevel = THREE.MathUtils.clamp(wireRatio, 0, 1);
+      pivot.visible = foldLevel > 0.002 || wireLevel > 0.002;
       if (!pivot.visible) return;
-      const openTilt = -0.34;
-      pivot.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
+      pivot.rotation.x = 0;
       applyDepthLayout();
     }
 
@@ -2769,13 +3200,13 @@ import {
       mode = "fault";
       scrubProgress = 0.66;
       restoreTimer = 0;
-      pods[2].targetTilt = -0.38;
+      pods[2].targetTilt = -0.34;
       pods[2].ledMat.color.copy(faultColor);
       pods[0].targetTilt = pods[1].targetTilt = 0;
       pods[0].ledMat.color.copy(healthyColor);
       pods[1].ledMat.color.copy(healthyColor);
-      coreGlowMat.color.setHex(0xd95638);
-      coreGlowMat.opacity = 0.26;
+      coreGlowMat.color.setHex(0xff7252);
+      coreGlowMat.opacity = 0.88;
       return getState();
     }
 
@@ -2785,12 +3216,11 @@ import {
       restoreTimer = 0.001;
       pods[2].targetTilt = 0;
       pods[2].ledMat.color.copy(restoringColor);
-      coreGlowMat.color.setHex(0xeab860);
-      coreGlowMat.opacity = 0.28;
+      coreGlowMat.color.setHex(0xffde98);
+      coreGlowMat.opacity = 0.90;
       return getState();
     }
 
-    // V3: Continuous 0..1 pipeline scrubbing linked 1:1 to Chapter 3's vermilion slider!
     function setProgress(v) {
       const prevMode = mode;
       scrubProgress = THREE.MathUtils.clamp(v, 0, 1);
@@ -2799,28 +3229,28 @@ import {
         restoreTimer = 0;
         pods[0].targetTilt = pods[1].targetTilt = pods[2].targetTilt = 0;
         pods.forEach(p => p.ledMat.color.copy(healthyColor));
-        coreGlowMat.color.setHex(0xd9a156);
-        coreGlowMat.opacity = 0.14 + scrubProgress * 0.22;
+        coreGlowMat.color.setHex(0xffe4b8);
+        coreGlowMat.opacity = 0.72 + scrubProgress * 0.24;
       } else if (scrubProgress < 0.78) {
         mode = "fault";
         restoreTimer = 0;
         const f = THREE.MathUtils.smoothstep(scrubProgress, 0.48, 0.62);
-        pods[2].targetTilt = -0.40 * f;
+        pods[2].targetTilt = -0.36 * f;
         pods[2].ledMat.color.copy(faultColor);
         pods[0].targetTilt = pods[1].targetTilt = 0;
         pods[0].ledMat.color.copy(healthyColor);
         pods[1].ledMat.color.copy(healthyColor);
-        coreGlowMat.color.setHex(0xd95638);
-        coreGlowMat.opacity = 0.26;
+        coreGlowMat.color.setHex(0xff7252);
+        coreGlowMat.opacity = 0.88;
       } else {
         const u = THREE.MathUtils.smoothstep(scrubProgress, 0.78, 0.98);
         mode = u < 0.92 ? "restoring" : "healthy";
-        pods[2].targetTilt = -0.40 * (1 - u);
+        pods[2].targetTilt = -0.36 * (1 - u);
         pods[2].ledMat.color.copy(restoringColor).lerp(healthyColor, u);
-        restoreRing.scale.setScalar(0.55 + u * 1.15);
-        restoreRingMat.opacity = Math.sin(u * Math.PI) * 0.80;
-        coreGlowMat.color.setHex(0xeab860);
-        coreGlowMat.opacity = 0.22;
+        restoreRing.scale.setScalar(0.55 + u * 1.25);
+        restoreRingMat.opacity = Math.sin(u * Math.PI) * 0.85;
+        coreGlowMat.color.setHex(0xffde98);
+        coreGlowMat.opacity = 0.86;
       }
       return { ...getState(), modeChanged: prevMode !== mode };
     }
@@ -2863,15 +3293,15 @@ import {
       } else if (mode === "restoring" && restoreTimer > 0) {
         restoreTimer += dt;
         const u = Math.min(1, restoreTimer / 0.85);
-        restoreRing.scale.setScalar(0.55 + u * 1.15);
-        restoreRingMat.opacity = Math.sin(u * Math.PI) * 0.78;
+        restoreRing.scale.setScalar(0.55 + u * 1.25);
+        restoreRingMat.opacity = Math.sin(u * Math.PI) * 0.84;
         if (u >= 1) {
           mode = "healthy";
           restoreTimer = 0;
           restoreRingMat.opacity = 0;
           pods[2].ledMat.color.copy(healthyColor);
-          coreGlowMat.color.setHex(0xd9a156);
-          coreGlowMat.opacity = 0.16;
+          coreGlowMat.color.setHex(0xffe4b8);
+          coreGlowMat.opacity = 0.78;
         }
         dirty = true;
       } else if (mode === "healthy") {
@@ -2880,7 +3310,7 @@ import {
       return dirty;
     }
 
-    return { group: pivot, hitTargets, setFold, setProgress, injectFault, restoreSnapshot, toggleFault, getState, update };
+    return { group: pivot, hitTargets, portalHitTargets, setFold, setProgress, injectFault, restoreSnapshot, toggleFault, getState, update };
   }
 
   // X13: 3D Sculpted Cinnabar Craftsman Seal Stamp + GLSL Xuan-Paper Capillary Ink-Bleed
@@ -3144,135 +3574,158 @@ import {
     return configureTex(THREE, new THREE.CanvasTexture(c), 4, true);
   }
 
-  // X10 + V3: Chapter 4 4-Layer Concentric Laser-Cut Halftone Paper Tunnel ("Shape of Learning" style)
-  // + Illuminated Focal Core + 3 Interactive Project Cards scrubbed 1:1 by the on-page vermilion slider.
-  // Reuses Wave-1 useExteriorShadow PBR program (0 new PBR shaders!).
+  // V4 Masterpiece Chapter 4: 5-Layer Eccentric Concentric Laser-Cut Halftone Tunnel ("Shape of Learning" evolved!)
+  // Curved-top snow-ivory cardstock with 1,500+ through-hole shadow pinholes, celestial backlit core + vermilion focal dot,
+  // golden neural filament web, subtle floating folio cards + 3-stage Ghost Wireframe emergence + clickable portal!
   export function buildChapter4NotebookStand(THREE) {
     const pivot = new THREE.Group();
     pivot.name = "chapter4-notebook-stand";
     pivot.visible = false;
 
-    const layerMats = [
-      [0xf5e8d0, 0x45311c, 0.16],
-      [0xdcc39b, 0x362413, 0.12],
-      [0xc09f74, 0x2b1c0e, 0.10],
-      [0x8f7152, 0x22160b, 0.08]
-    ].map(([hex, em, ei]) => useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: hex, roughness: 0.76, metalness: 0.04, envMapIntensity: 0.32, emissive: em, emissiveIntensity: ei
-    })));
+    const ivoryCardMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xfaf6ee, roughness: 0.72, metalness: 0.03, envMapIntensity: 0.30, emissive: 0x3b2c1a, emissiveIntensity: 0.06
+    }));
     const brassTabMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xd6a85a, roughness: 0.30, metalness: 0.76, envMapIntensity: 0.88, emissive: 0x3d2a0d, emissiveIntensity: 0.10
+      color: 0xd9ac5e, roughness: 0.28, metalness: 0.78, envMapIntensity: 1.05
     }));
     const vermilionMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xb02e16, roughness: 0.54, metalness: 0.06, envMapIntensity: 0.30, emissive: 0x2a0903, emissiveIntensity: 0.12
+      color: 0xe0482b, roughness: 0.48, metalness: 0.05, envMapIntensity: 0.32, emissive: 0x450e05, emissiveIntensity: 0.16
     }));
 
     const makeCardFaceTex = (num, title, line1, line2, tag) => {
       const c = document.createElement("canvas");
-      c.width = 512; c.height = 384;
+      c.width = 512; c.height = 300;
       const ctx = c.getContext("2d", { willReadFrequently: true });
-      const grad = ctx.createLinearGradient(0, 0, 512, 384);
-      grad.addColorStop(0, "#faf3e4");
-      grad.addColorStop(1, "#e8d8bc");
+      const grad = ctx.createLinearGradient(0, 0, 512, 300);
+      grad.addColorStop(0, "#fdfbf6");
+      grad.addColorStop(1, "#f2eadc");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 384);
-      ctx.strokeStyle = "#a6341c";
-      ctx.lineWidth = 5;
-      ctx.strokeRect(16, 16, 480, 352);
-      ctx.strokeStyle = "rgba(138, 98, 52, 0.28)";
-      ctx.lineWidth = 1.5;
-      for (let y = 176; y <= 316; y += 34) {
-        ctx.beginPath(); ctx.moveTo(36, y); ctx.lineTo(476, y); ctx.stroke();
+      ctx.fillRect(0, 0, 512, 300);
+      ctx.strokeStyle = "rgba(184, 58, 32, 0.72)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(14, 14, 484, 272);
+      ctx.strokeStyle = "rgba(138, 108, 72, 0.22)";
+      ctx.lineWidth = 1.2;
+      for (let y = 148; y <= 248; y += 34) {
+        ctx.beginPath(); ctx.moveTo(32, y); ctx.lineTo(480, y); ctx.stroke();
       }
-      ctx.fillStyle = "#a6341c";
-      ctx.font = "700 24px ui-monospace, Consolas, monospace";
-      ctx.fillText(num + "  ·  " + tag, 38, 62);
+      ctx.fillStyle = "#c84424";
+      ctx.font = "700 21px ui-monospace, Consolas, monospace";
+      ctx.fillText(num + "  ·  " + tag, 34, 52);
       ctx.fillStyle = "#17100a";
-      ctx.font = "700 42px " + BOOK_SERIF;
-      ctx.fillText(title, 38, 128);
+      ctx.font = "700 38px " + BOOK_SERIF;
+      ctx.fillText(title, 34, 106);
       ctx.fillStyle = "#2b1e14";
-      ctx.font = "600 26px " + BOOK_SERIF;
-      ctx.fillText(line1, 38, 208);
-      ctx.fillText(line2, 38, 254);
-      ctx.fillStyle = "rgba(116, 74, 38, 0.82)";
-      ctx.font = "700 18px ui-monospace, Consolas, monospace";
-      ctx.fillText("PULL SLIDER · 拖拽下方红签切换焦点", 38, 338);
+      ctx.font = "600 23px " + BOOK_SERIF;
+      ctx.fillText(line1, 34, 174);
+      ctx.fillText(line2, 34, 214);
+      ctx.fillStyle = "rgba(116, 82, 48, 0.78)";
+      ctx.font = "600 16px ui-monospace, Consolas, monospace";
+      ctx.fillText("PULL SLIDER · CLICK VORTEX TO ENTER", 34, 266);
       return configureTex(THREE, new THREE.CanvasTexture(c), 4, true);
     };
 
-    // Base plinth & die-cut crease apron
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.020, 0.56), layerMats[2]);
-    plinth.position.set(0, 0.010, -0.22);
-    plinth.castShadow = plinth.receiveShadow = true;
-    pivot.add(plinth);
-
     const apron = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.98, 0.24),
-      new THREE.MeshBasicMaterial({ map: makeDieCutApronTex(THREE, "HALFTONE TUNNEL - - -  ·  4-LAYER DIE-CUT 04"), transparent: true, depthWrite: false })
+      new THREE.PlaneGeometry(1.88, 0.16),
+      new THREE.MeshBasicMaterial({ map: makeDieCutApronTex(THREE, "L0–L4 CONCENTRIC HALFTONE VORTEX"), transparent: true, depthWrite: false })
     );
     apron.rotation.x = -Math.PI / 2;
-    apron.position.set(0, 0.023, 0.13);
+    apron.position.set(0, 0.012, 0.06);
     pivot.add(apron);
 
-    // 4 Concentric Circular-Arch Perforated Halftone Paper-Cut Layers
+    // 5 Curved-Top Snow-Ivory Eccentric Concentric Laser-Cut Halftone Walls (exact Shape of Learning crescent cascade!)
     const archSpecs = [
-      { w: 2.08, h: 1.44, cy: 0.72, r: 0.56, z: 0.00, dotRings: [[0.70, 16, 0.032], [0.84, 16, 0.020]] },
-      { w: 1.90, h: 1.32, cy: 0.70, r: 0.47, z: -0.14, dotRings: [[0.60, 14, 0.028], [0.74, 14, 0.018]] },
-      { w: 1.72, h: 1.20, cy: 0.68, r: 0.39, z: -0.28, dotRings: [[0.51, 12, 0.024]] },
-      { w: 1.54, h: 1.08, cy: 0.66, r: 0.32, z: -0.42, dotRings: [[0.43, 10, 0.020]] }
+      { w: 2.12, h: 1.44, archRise: 0.10, z: 0.00, tone: "#fcf9f2", edgeHex: 0xf7f1e5, layerTag: "L0", seed: 401,
+        aperture: { type: "circle", cx: 0.00, cy: 0.72, r: 0.56 } },
+      { w: 2.04, h: 1.50, archRise: 0.11, z: -0.13, tone: "#f8f4ea", edgeHex: 0xf2eadc, layerTag: "L1", seed: 402,
+        aperture: { type: "circle", cx: -0.02, cy: 0.75, r: 0.48 } },
+      { w: 1.96, h: 1.56, archRise: 0.12, z: -0.26, tone: "#f4eee2", edgeHex: 0xede4d3, layerTag: "L2", seed: 403,
+        aperture: { type: "circle", cx: -0.04, cy: 0.78, r: 0.41 } },
+      { w: 1.88, h: 1.62, archRise: 0.13, z: -0.39, tone: "#efe8da", edgeHex: 0xe7ddc9, layerTag: "L3", seed: 404,
+        aperture: { type: "circle", cx: -0.05, cy: 0.81, r: 0.34 } },
+      { w: 1.80, h: 1.68, archRise: 0.14, z: -0.52, tone: "#e9e1d0", edgeHex: 0xe0d5bf, layerTag: "L4", seed: 405,
+        aperture: { type: "circle", cx: -0.06, cy: 0.84, r: 0.27 } }
     ];
+
     const tunnelLayers = [];
     const hitTargets = [];
+    const portalHitTargets = [];
+
     archSpecs.forEach((sp, idx) => {
-      const dots = [];
-      sp.dotRings.forEach(([ringR, count, dotR], rIdx) => {
-        const phase = (idx * 0.35 + rIdx * 0.5) * (Math.PI * 2 / count);
-        for (let i = 0; i < count; i++) {
-          const a = phase + (i / count) * Math.PI * 2;
-          dots.push([Math.cos(a) * ringR, sp.cy + Math.sin(a) * ringR, dotR]);
-        }
+      const wall = createHalftonePaperWall(THREE, {
+        ...sp,
+        pattern: "radial-vortex",
+        stars: idx < 3,
+        niches: false
       });
-      // Corner halftone cascades filling the four upper/lower corners cleanly
-      for (const sx of [-1, 1]) {
-        dots.push([sx * (sp.w * 0.42), sp.h - 0.14, 0.024]);
-        dots.push([sx * (sp.w * 0.36), sp.h - 0.12, 0.016]);
-        dots.push([sx * (sp.w * 0.42), 0.16, 0.022]);
-      }
-      const grp = new THREE.Group();
-      grp.position.set(0, 0.018, sp.z);
-      const geo = makePerforatedFrameGeo(THREE, sp.w, sp.h, { type: "circle", cx: 0, cy: sp.cy, r: sp.r }, dots, 0.024);
-      const mesh = new THREE.Mesh(geo, layerMats[idx]);
-      mesh.castShadow = mesh.receiveShadow = true;
-      grp.add(mesh);
-      // Brushed-brass hairline aperture bezel on front halftone portal for sculptural contrast
-      if (idx === 0) {
-        const bezel = new THREE.Mesh(new THREE.TorusGeometry(sp.r + 0.008, 0.011, 12, 48), brassTabMat);
-        bezel.position.set(0, sp.cy, 0.014);
-        bezel.receiveShadow = true;
-        grp.add(bezel);
-      }
-      pivot.add(grp);
-      tunnelLayers.push({ group: grp, baseZ: sp.z, idx });
-      hitTargets.push(mesh);
+      wall.group.position.set(0, 0.008, sp.z);
+      pivot.add(wall.group);
+      tunnelLayers.push({ ...wall, baseZ: sp.z, baseX: sp.aperture.cx, idx });
+      hitTargets.push(wall.cardMesh);
     });
 
-    // Glowing brass-vermilion focal lantern ring seated inside the deepest circular halftone aperture
+    // Radiant pearlescent-ivory backlit celestial core + iconic vermilion focal dot (ref_07 / ref_08!)
     const lanternGroup = new THREE.Group();
-    lanternGroup.position.set(0, 0.68, -0.48);
+    lanternGroup.position.set(-0.05, 0.82, -0.58);
+    const haloCanvas = document.createElement("canvas");
+    haloCanvas.width = haloCanvas.height = 256;
+    const hctx = haloCanvas.getContext("2d", { willReadFrequently: true });
+    const hGrad = hctx.createRadialGradient(128, 128, 8, 128, 128, 124);
+    hGrad.addColorStop(0, "rgba(255, 253, 246, 1.0)");
+    hGrad.addColorStop(0.45, "rgba(255, 246, 224, 0.86)");
+    hGrad.addColorStop(0.78, "rgba(246, 226, 186, 0.34)");
+    hGrad.addColorStop(1, "rgba(246, 226, 186, 0)");
+    hctx.fillStyle = hGrad;
+    hctx.fillRect(0, 0, 256, 256);
+    const haloTex = configureTex(THREE, new THREE.CanvasTexture(haloCanvas), 4, true);
+
     const lanternBackMat = new THREE.MeshBasicMaterial({
-      color: 0xd96b34, transparent: true, opacity: 0.24, depthWrite: false, toneMapped: false
+      map: haloTex, color: 0xfff8ea, transparent: true, opacity: 0.94, depthWrite: false, toneMapped: false
     });
-    const lanternBack = new THREE.Mesh(new THREE.CircleGeometry(0.42, 36), lanternBackMat);
+    const lanternBack = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 1.18), lanternBackMat);
     lanternGroup.add(lanternBack);
+
+    // Subtle concentric golden thread ring + crisp pulsing vermilion focal dot in dead center
     const lanternRingMat = new THREE.MeshBasicMaterial({
-      color: 0xf4c672, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, toneMapped: false
+      color: 0xe6be72, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, toneMapped: false
     });
-    const lanternRing = new THREE.Mesh(new THREE.RingGeometry(0.305, 0.335, 40), lanternRingMat);
-    lanternRing.position.z = 0.01;
+    const lanternRing = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.252, 48), lanternRingMat);
+    lanternRing.position.z = 0.02;
     lanternGroup.add(lanternRing);
+
+    const focalDot = new THREE.Mesh(
+      new THREE.CircleGeometry(0.024, 24),
+      new THREE.MeshBasicMaterial({ color: 0xe33a22, toneMapped: false })
+    );
+    focalDot.position.set(0.02, 0.08, 0.04);
+    lanternGroup.add(focalDot);
+
+    // Golden neural-web optical filament arcs radiating across the vortex (brighten as slider pulls!)
+    const webPts = [];
+    for (let i = 0; i < 12; i++) {
+      const a0 = (i / 12) * Math.PI * 2;
+      const a1 = ((i + 3) / 12) * Math.PI * 2;
+      webPts.push(Math.cos(a0) * 0.26, Math.sin(a0) * 0.26, 0.05, Math.cos(a1) * 0.44, Math.sin(a1) * 0.44, 0.32);
+    }
+    const webGeo = new THREE.BufferGeometry();
+    webGeo.setAttribute("position", new THREE.Float32BufferAttribute(webPts, 3));
+    const webMat = new THREE.LineBasicMaterial({
+      color: 0xe5b864, transparent: true, opacity: 0.34, depthWrite: false, toneMapped: false
+    });
+    const neuralWeb = new THREE.LineSegments(webGeo, webMat);
+    lanternGroup.add(neuralWeb);
+
+    // Clickable circular portal zone inside the tunnel aperture
+    const portalHit = new THREE.Mesh(
+      new THREE.CircleGeometry(0.46, 32),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    portalHit.position.set(0.04, -0.06, 0.42);
+    lanternGroup.add(portalHit);
+    portalHitTargets.push(portalHit);
     pivot.add(lanternGroup);
 
-    // 3 Crisp Interactive Project Folio Cards gliding through the illuminated halftone aperture
+    // 3 Compact Feather-Thin Floating Study Folio Cards anchored gracefully in the lower half of the vortex
     const specs = [
       { num: "01", title: "星球大战练习", line1: "Python + Pygame 入门实战", line2: "暂停状态机与窗口失焦保护", tag: "PYGAME" },
       { num: "02", title: "AI 工作流笔记", line1: "连续对话与异步任务编排", line2: "多角色协作与检查点设计", tag: "WORKFLOW" },
@@ -3280,30 +3733,30 @@ import {
     ];
 
     const cards = [];
-    const cardGeo = new THREE.BoxGeometry(0.70, 0.52, 0.020);
-    const tabGeo = new THREE.BoxGeometry(0.24, 0.056, 0.024);
-    const faceGeo = new THREE.PlaneGeometry(0.66, 0.48);
+    const cardGeo = new THREE.BoxGeometry(0.62, 0.36, 0.012);
+    const tabGeo = new THREE.BoxGeometry(0.18, 0.036, 0.016);
+    const faceGeo = new THREE.PlaneGeometry(0.59, 0.34);
 
     specs.forEach((sp, idx) => {
       const holder = new THREE.Group();
-      const board = new THREE.Mesh(cardGeo, idx === 1 ? layerMats[0] : layerMats[1]);
-      board.position.y = 0.26;
+      const board = new THREE.Mesh(cardGeo, ivoryCardMat);
+      board.position.y = 0.18;
       board.castShadow = board.receiveShadow = true;
       holder.add(board);
 
       const face = new THREE.Mesh(faceGeo, new THREE.MeshBasicMaterial({
         map: makeCardFaceTex(sp.num, sp.title, sp.line1, sp.line2, sp.tag)
       }));
-      face.position.set(0, 0.26, 0.012);
+      face.position.set(0, 0.18, 0.008);
       holder.add(face);
 
       const tab = new THREE.Mesh(tabGeo, idx === 0 ? vermilionMat : brassTabMat);
-      tab.position.set((idx - 1) * 0.14, 0.54, 0);
+      tab.position.set((idx - 1) * 0.12, 0.37, 0);
       tab.castShadow = tab.receiveShadow = true;
       holder.add(tab);
 
       pivot.add(holder);
-      cards.push({ id: sp.num, title: sp.title, holder, curX: 0, curY: 0.40, curZ: -0.22, curRotY: 0 });
+      cards.push({ id: sp.num, title: sp.title, holder });
       hitTargets.push(board, face, tab);
     });
 
@@ -3311,37 +3764,52 @@ import {
     let scrubProgress = 0;
     let displayFocus = 0;
     let foldLevel = 0;
+    let wireLevel = 0;
 
     function layoutTunnelAndCards() {
-      const spread = 1 + Math.sin(scrubProgress * Math.PI) * 0.22;
+      const spread = 1 + Math.sin(scrubProgress * Math.PI) * 0.24;
+      const openTilt = -0.24;
       for (let i = 0; i < tunnelLayers.length; i++) {
         const l = tunnelLayers[i];
-        l.group.position.z = l.baseZ * foldLevel * spread;
-        l.group.position.x = (displayFocus - 1) * -0.045 * i * foldLevel;
+        const delay = (tunnelLayers.length - 1 - i) * 0.075;
+        const u = THREE.MathUtils.clamp((foldLevel - delay) / (1 - delay * 0.85), 0, 1);
+        const rise = u * u * (3 - 2 * u);
+        const wireU = THREE.MathUtils.clamp(Math.max(wireLevel, foldLevel * 1.35) - delay * 0.5, 0, 1);
+        const lift = Math.max(rise, wireU);
+        l.group.rotation.x = FOLDED_ANGLE + lift * (openTilt - FOLDED_ANGLE);
+        l.group.position.z = l.baseZ * lift * spread;
+        l.group.position.x = (displayFocus - 1) * -0.055 * i * lift;
+        l.cardMesh.visible = rise > 0.04;
+        l.rimMesh.visible = rise > 0.12;
+        const wireOp = Math.max(0, wireU * (1 - THREE.MathUtils.smoothstep(rise, 0.35, 0.92))) * 0.78;
+        l.wireMesh.visible = wireOp > 0.01;
+        l.wireMat.opacity = wireOp;
       }
-      lanternGroup.position.z = -0.48 * foldLevel * spread;
+      lanternGroup.visible = foldLevel > 0.22;
+      lanternGroup.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
+      lanternGroup.position.z = -0.58 * foldLevel * spread;
+      webMat.opacity = (0.24 + scrubProgress * 0.48) * THREE.MathUtils.smoothstep(foldLevel, 0.3, 0.9);
       for (let i = 0; i < cards.length; i++) {
         const c = cards[i];
         const offset = i - displayFocus;
         const abs = Math.abs(offset);
-        // Keep flanking cards strictly inside the outer 2.08 frame footprint (never poking past +/-1.04!)
-        c.holder.visible = abs < 1.32;
-        const tx = THREE.MathUtils.clamp(offset * 0.44, -0.54, 0.54);
-        const ty = 0.43 - abs * 0.06;
-        const tz = (-0.18 - abs * 0.16) * foldLevel * spread;
-        const sc = Math.max(0.62, 1 - abs * 0.26);
+        c.holder.visible = foldLevel > 0.36 && abs < 1.25;
+        const tx = THREE.MathUtils.clamp(offset * 0.42, -0.50, 0.50);
+        const ty = 0.26 - abs * 0.04;
+        const tz = (-0.16 - abs * 0.14) * foldLevel * spread;
+        const sc = Math.max(0.64, 1 - abs * 0.24);
         c.holder.position.set(tx, ty * foldLevel + 0.02, tz);
-        c.holder.rotation.set(0.05 * (1 - Math.min(1, abs)), -offset * 0.22, 0);
+        c.holder.rotation.set(openTilt + 0.14 * (1 - Math.min(1, abs)), -offset * 0.22, 0);
         c.holder.scale.setScalar(sc);
       }
     }
 
-    function setFold(ratio) {
+    function setFold(ratio, wireRatio = 0) {
       foldLevel = THREE.MathUtils.clamp(ratio, 0, 1);
-      pivot.visible = foldLevel > 0.002;
+      wireLevel = THREE.MathUtils.clamp(wireRatio, 0, 1);
+      pivot.visible = foldLevel > 0.002 || wireLevel > 0.002;
       if (!pivot.visible) return;
-      const openTilt = -0.32;
-      pivot.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
+      pivot.rotation.x = 0;
       layoutTunnelAndCards();
     }
 
@@ -3376,9 +3844,11 @@ import {
       const blend = 1 - Math.exp(-Math.min(dt, 0.05) * 11);
       const prev = displayFocus;
       displayFocus += (targetFocus - displayFocus) * blend;
-      const pulse = 0.22 + 0.08 * Math.sin(elapsed * 2.4);
+      const pulse = 0.88 + 0.09 * Math.sin(elapsed * 2.2);
       lanternBackMat.opacity = pulse;
-      lanternRing.scale.setScalar(1 + 0.025 * Math.sin(elapsed * 2.4));
+      lanternRing.scale.setScalar(1 + 0.03 * Math.sin(elapsed * 2.2));
+      focalDot.scale.setScalar(1 + 0.12 * Math.sin(elapsed * 3.4));
+      neuralWeb.rotation.z = elapsed * 0.08 + scrubProgress * 1.4;
       if (Math.abs(displayFocus - prev) > 0.0005) {
         layoutTunnelAndCards();
         return true;
@@ -3387,169 +3857,256 @@ import {
       return false;
     }
 
-    return { group: pivot, hitTargets, setFold, setProgress, selectCard, cycleCard, getState, update };
+    return { group: pivot, hitTargets, portalHitTargets, setFold, setProgress, selectCard, cycleCard, getState, update };
   }
 
-  // X10 + V3: Chapter 5 Stepped Origami Milestones + Perforated Filigree Spire Tower ("Paper city" style)
-  // Mounted strictly inside Ch5 left-page lower open margin with zero text overlap!
+  // V4 Masterpiece Chapter 5: "Paper City" — Slender Laser-Cut Diagonal-Truss Skyscraper + 4 Origami Architectural Pavilions
+  // Directly inspired by FOLIO PAPER MACHINES Paper City (t_500 / t_520) AND enhanced with interactive Sundial Shadow Sweep!
   export function buildChapter5TimelineSteps(THREE) {
     const pivot = new THREE.Group();
     pivot.name = "chapter5-timeline-steps";
     pivot.visible = false;
 
-    const creamMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xf4e6cc, roughness: 0.76, metalness: 0.04, envMapIntensity: 0.32, emissive: 0x422f1a, emissiveIntensity: 0.15
+    // 1. Procedural High-Resolution Laser-Cut Open X-Truss Texture (casts crisp long lattice truss shadow!)
+    function makeTrussWallTex(bays, accentTop = false) {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = Math.max(256, bays * 128);
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      // Snow-ivory paper beams + diagonal cross-bracing
+      ctx.fillStyle = "#faf6ee";
+      ctx.strokeStyle = "#faf6ee";
+      const margin = 18;
+      // Outer vertical columns
+      ctx.fillRect(0, 0, margin, c.height);
+      ctx.fillRect(c.width - margin, 0, margin, c.height);
+      const bayH = c.height / bays;
+      for (let i = 0; i <= bays; i++) {
+        const y = Math.round(i * bayH);
+        ctx.fillRect(0, Math.max(0, y - 9), c.width, 18);
+      }
+      // Crisp alternating N/X diagonal architectural paper trusses
+      ctx.lineWidth = 14;
+      ctx.lineCap = "square";
+      for (let i = 0; i < bays; i++) {
+        const y0 = i * bayH;
+        const y1 = (i + 1) * bayH;
+        ctx.beginPath();
+        if (i % 2 === 0) {
+          ctx.moveTo(margin * 0.5, y0);
+          ctx.lineTo(c.width - margin * 0.5, y1);
+          ctx.moveTo(c.width - margin * 0.5, y0);
+          ctx.lineTo(margin * 0.5, y1);
+        } else {
+          ctx.moveTo(margin * 0.5, y1);
+          ctx.lineTo(c.width - margin * 0.5, y0);
+        }
+        ctx.stroke();
+        // Fine hairline ink score down beam centers for museum blueprint precision
+        ctx.strokeStyle = "rgba(86, 68, 48, 0.34)";
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(margin, y0 + 9, c.width - margin * 2, bayH - 18);
+        ctx.strokeStyle = "#faf6ee";
+        ctx.lineWidth = 14;
+      }
+      if (accentTop) {
+        ctx.fillStyle = "#d94426";
+        ctx.fillRect(margin, 10, c.width - margin * 2, 8);
+      }
+      return configureTex(THREE, new THREE.CanvasTexture(c), 8, true);
+    }
+
+    const spireTex = makeTrussWallTex(10, true);
+    const pavTex = makeTrussWallTex(2, false);
+
+    const makeTrussMat = tex => useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      map: tex, alphaTest: 0.45, side: THREE.DoubleSide,
+      roughness: 0.72, metalness: 0.02, envMapIntensity: 0.32,
+      emissive: 0x3b2c1a, emissiveIntensity: 0.07
     }));
-    const kraftMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xd4b68c, roughness: 0.75, metalness: 0.06, envMapIntensity: 0.30, emissive: 0x302010, emissiveIntensity: 0.12
+    const makeTrussDepth = tex => new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.45, side: THREE.DoubleSide
+    });
+
+    const spireMat = makeTrussMat(spireTex);
+    const spireDepth = makeTrussDepth(spireTex);
+    const pavMat = makeTrussMat(pavTex);
+    const pavDepth = makeTrussDepth(pavTex);
+    const brassMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xd9ac5e, roughness: 0.28, metalness: 0.80, envMapIntensity: 1.1
     }));
-    const walnutMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0x8a6f54, roughness: 0.72, metalness: 0.10, envMapIntensity: 0.34, emissive: 0x22160c, emissiveIntensity: 0.09
-    }));
-    const brassCapMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xd8aa58, roughness: 0.30, metalness: 0.78, envMapIntensity: 0.90, emissive: 0x3f2b0d, emissiveIntensity: 0.10
-    }));
-    const vermilionMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xb02e16, roughness: 0.54, metalness: 0.06, envMapIntensity: 0.28, emissive: 0x2a0903, emissiveIntensity: 0.12
+    const roofMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xfbf7ee, roughness: 0.74, metalness: 0.02, side: THREE.DoubleSide,
+      emissive: 0x3b2c1a, emissiveIntensity: 0.06
     }));
 
-    const makeStepPlaqueTex = (date, label, dark = false) => {
+    // Crisp architectural Paper City ground site plan with vermilion milestone callouts printed flat on page
+    const siteCanvas = document.createElement("canvas");
+    siteCanvas.width = 1024; siteCanvas.height = 384;
+    const sctx = siteCanvas.getContext("2d", { willReadFrequently: true });
+    sctx.clearRect(0, 0, 1024, 384);
+    // Faint architectural blueprint grid + dashed fold line
+    sctx.strokeStyle = "rgba(116, 86, 54, 0.22)";
+    sctx.lineWidth = 1.2;
+    for (let x = 32; x < 1024; x += 48) { sctx.beginPath(); sctx.moveTo(x, 42); sctx.lineTo(x, 316); sctx.stroke(); }
+    for (let y = 42; y <= 316; y += 48) { sctx.beginPath(); sctx.moveTo(32, y); sctx.lineTo(992, y); sctx.stroke(); }
+    sctx.strokeStyle = "rgba(136, 98, 56, 0.56)";
+    sctx.lineWidth = 2;
+    sctx.setLineDash([12, 8]);
+    sctx.beginPath(); sctx.moveTo(32, 316); sctx.lineTo(992, 316); sctx.stroke();
+    sctx.setLineDash([]);
+    sctx.fillStyle = "rgba(104, 72, 42, 0.72)";
+    sctx.font = "600 17px ui-monospace, Consolas, monospace";
+    sctx.textAlign = "left";
+    sctx.fillText("PAPER CITY · ARCHITECTURAL MILESTONE SKYLINE", 36, 24);
+    const siteTex = configureTex(THREE, new THREE.CanvasTexture(siteCanvas), 4, true);
+    const sitePlan = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.14, 0.78),
+      new THREE.MeshBasicMaterial({ map: siteTex, transparent: true, depthWrite: false })
+    );
+    sitePlan.rotation.x = -Math.PI / 2;
+    sitePlan.position.set(0, 0.012, -0.06);
+    pivot.add(sitePlan);
+
+    // Helper: Build a crisp 4-sided open-truss architectural building + translucent ghost wireframe
+    function buildOpenTrussTower(w, d, h, mat, depthMat, withPitchedRoof = false, withFinial = false) {
+      const grp = new THREE.Group();
+      const solid = new THREE.Group();
+      const panels = [
+        [w, h, 0, h * 0.5, d * 0.5, 0],
+        [w, h, 0, h * 0.5, -d * 0.5, Math.PI],
+        [d, h, w * 0.5, h * 0.5, 0, Math.PI / 2],
+        [d, h, -w * 0.5, h * 0.5, 0, -Math.PI / 2]
+      ];
+      const meshes = [];
+      for (const [pw, ph, px, py, pz, ry] of panels) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mat);
+        m.position.set(px, py, pz);
+        m.rotation.y = ry;
+        m.castShadow = m.receiveShadow = true;
+        m.customDepthMaterial = depthMat;
+        solid.add(m);
+        meshes.push(m);
+      }
+      if (withPitchedRoof) {
+        // Origami folded A-frame gable paper roof (^) catching crisp specular light
+        const roofW = w * 1.12, roofD = d * 1.08, pitch = 0.095;
+        const slopeL = Math.hypot(roofW * 0.5, pitch);
+        const angle = Math.atan2(pitch, roofW * 0.5);
+        for (const side of [-1, 1]) {
+          const rf = new THREE.Mesh(new THREE.PlaneGeometry(slopeL, roofD), roofMat);
+          rf.position.set(side * roofW * 0.25, h + pitch * 0.5, 0);
+          rf.rotation.order = "ZXY";
+          rf.rotation.x = -Math.PI / 2;
+          rf.rotation.z = -side * angle;
+          rf.castShadow = rf.receiveShadow = true;
+          solid.add(rf);
+          meshes.push(rf);
+        }
+      }
+      if (withFinial) {
+        const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.011, 0.16, 12), brassMat);
+        needle.position.y = h + 0.08;
+        needle.castShadow = true;
+        solid.add(needle);
+        meshes.push(needle);
+      }
+      grp.add(solid);
+
+      // Synchronized Ghost Wireframe silhouette for Stage-2 blueprint emergence!
+      const boxEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d));
+      boxEdges.translate(0, h * 0.5, 0);
+      const wireMat = new THREE.LineBasicMaterial({
+        color: 0xfbf4e4, transparent: true, opacity: 0, depthWrite: false, toneMapped: false
+      });
+      const wire = new THREE.LineSegments(boxEdges, wireMat);
+      wire.visible = false;
+      grp.add(wire);
+
+      return { grp, solid, wire, wireMat, meshes };
+    }
+
+    const makeGroundCaption = (date, label) => {
       const c = document.createElement("canvas");
-      c.width = 256; c.height = 160;
+      c.width = 256; c.height = 96;
       const ctx = c.getContext("2d", { willReadFrequently: true });
-      ctx.fillStyle = dark ? "#2a1e16" : "#f7efe0";
-      ctx.fillRect(0, 0, 256, 160);
-      ctx.strokeStyle = dark ? "#dfa955" : "#a6341c";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(8, 8, 240, 144);
+      ctx.clearRect(0, 0, 256, 96);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = dark ? "#f0c87c" : "#a6341c";
-      ctx.font = "700 28px ui-monospace, Consolas, monospace";
-      ctx.fillText(date, 128, 56);
-      ctx.fillStyle = dark ? "#fbf2e1" : "#1b120b";
-      ctx.font = "700 26px " + BOOK_SERIF;
-      ctx.fillText(label, 128, 108);
+      ctx.fillStyle = "#18100a";
+      ctx.font = "700 28px " + BOOK_SERIF;
+      ctx.fillText(label, 128, 34);
+      ctx.fillStyle = "#c84424";
+      ctx.font = "700 22px ui-monospace, Consolas, monospace";
+      ctx.fillText(date, 128, 70);
       return configureTex(THREE, new THREE.CanvasTexture(c), 4, true);
     };
 
-    const apron = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.92, 0.22),
-      new THREE.MeshBasicMaterial({ map: makeDieCutApronTex(THREE, "VALLEY FOLD - - -  ·  MILESTONE SPIRE 05"), transparent: true, depthWrite: false })
-    );
-    apron.rotation.x = -Math.PI / 2;
-    apron.position.set(0, 0.022, 0.12);
-    pivot.add(apron);
-
-    const tiers = [
-      { date: "2026.09", label: "Python 启程", h: 0.22, mat: creamMat, dark: false },
-      { date: "2026.11", label: "边缘产品线", h: 0.31, mat: kraftMat, dark: false },
-      { date: "2026.12", label: "隔离架构原型", h: 0.41, mat: walnutMat, dark: true },
-      { date: "V3.0", label: "纸艺机关影院", h: 0.51, mat: walnutMat, dark: true }
+    const specs = [
+      { date: "2026.09", label: "Python 启程", x: -0.78, z: -0.02, w: 0.24, d: 0.20, h: 0.21, spire: false },
+      { date: "2026.11", label: "边缘产品线", x: -0.34, z: -0.08, w: 0.24, d: 0.20, h: 0.28, spire: false },
+      { date: "2026.12", label: "隔离架构原型", x: 0.12, z: -0.04, w: 0.26, d: 0.21, h: 0.34, spire: false },
+      { date: "V4.0", label: "造物典藏书", x: 0.82, z: -0.04, w: 0.165, d: 0.165, h: 0.94, spire: true }
     ];
 
     const steps = [];
     const hitTargets = [];
-    tiers.forEach((t, idx) => {
+    specs.forEach((sp, idx) => {
       const holder = new THREE.Group();
-      const x = -0.78 + idx * 0.40;
-      const z = -0.04 - idx * 0.035;
-      holder.position.set(x, 0, z);
-      const block = new THREE.Mesh(new THREE.BoxGeometry(0.35, t.h, 0.13), t.mat);
-      block.position.y = t.h * 0.5;
-      block.castShadow = block.receiveShadow = true;
-      holder.add(block);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.022, 0.15), idx === 3 ? vermilionMat : creamMat);
-      cap.position.y = t.h + 0.011;
-      cap.castShadow = cap.receiveShadow = true;
-      holder.add(cap);
-      const plaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.31, 0.17),
-        new THREE.MeshBasicMaterial({ map: makeStepPlaqueTex(t.date, t.label, t.dark) })
+      holder.position.set(sp.x, 0, sp.z);
+      const bld = buildOpenTrussTower(
+        sp.w, sp.d, sp.h,
+        sp.spire ? spireMat : pavMat,
+        sp.spire ? spireDepth : pavDepth,
+        !sp.spire,
+        sp.spire
       );
-      plaque.position.set(0, Math.min(t.h * 0.52, t.h - 0.10), 0.068);
-      holder.add(plaque);
-      pivot.add(holder);
-      steps.push({ date: t.date, label: t.label, holder, liftY: 0 });
-      hitTargets.push(block, cap, plaque);
-    });
+      holder.add(bld.grp);
 
-    // V3 NEW: Laser-Cut Perforated Origami Filigree Spire Tower ("Paper city" aesthetic)
-    // Placed strictly in Ch5 left-page lower-right open corner so its perforated lattice shadow sweeps cleanly across the parchment!
-    const spireGroup = new THREE.Group();
-    spireGroup.position.set(0.84, 0, -0.14);
-    const makeSpireFinGeo = () => {
-      const s = new THREE.Shape();
-      s.moveTo(-0.14, 0);
-      s.lineTo(0.14, 0);
-      s.lineTo(0.11, 0.24);
-      s.lineTo(0.13, 0.26);
-      s.lineTo(0.085, 0.48);
-      s.lineTo(0.10, 0.50);
-      s.lineTo(0.045, 0.72);
-      s.lineTo(0, 0.80);
-      s.lineTo(-0.045, 0.72);
-      s.lineTo(-0.10, 0.50);
-      s.lineTo(-0.085, 0.48);
-      s.lineTo(-0.13, 0.26);
-      s.lineTo(-0.11, 0.24);
-      s.closePath();
-      // Perforated vertical filigree dot + arch windows through the spire body
-      for (const [hx, hy, hr] of [
-        [0, 0.12, 0.036],
-        [-0.065, 0.12, 0.016], [0.065, 0.12, 0.016],
-        [0, 0.34, 0.030],
-        [-0.052, 0.34, 0.014], [0.052, 0.34, 0.014],
-        [0, 0.56, 0.022]
-      ]) {
-        const p = new THREE.Path();
-        for (let k = 0; k < 10; k++) {
-          const a = -(k / 10) * Math.PI * 2;
-          const px = hx + Math.cos(a) * hr, py = hy + Math.sin(a) * hr;
-          if (k === 0) p.moveTo(px, py); else p.lineTo(px, py);
-        }
-        p.closePath();
-        s.holes.push(p);
-      }
-      const geo = new THREE.ExtrudeGeometry(s, {
-        depth: 0.018, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.002, bevelSegments: 1, curveSegments: 1
-      });
-      geo.translate(0, 0, -0.009);
-      return geo;
-    };
-    const finGeo = makeSpireFinGeo();
-    const finA = new THREE.Mesh(finGeo, creamMat);
-    finA.castShadow = finA.receiveShadow = true;
-    spireGroup.add(finA);
-    const finB = new THREE.Mesh(finGeo, kraftMat);
-    finB.rotation.y = Math.PI / 2;
-    finB.castShadow = finB.receiveShadow = true;
-    spireGroup.add(finB);
-    // Stepped origami spire cornice rings + turned brass finial needle
-    const collar1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.018, 0.24), brassCapMat);
-    collar1.position.y = 0.25;
-    collar1.castShadow = collar1.receiveShadow = true;
-    spireGroup.add(collar1);
-    const collar2 = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.016, 0.17), vermilionMat);
-    collar2.position.y = 0.49;
-    collar2.castShadow = collar2.receiveShadow = true;
-    spireGroup.add(collar2);
-    const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.016, 0.12, 12), brassCapMat);
-    needle.position.y = 0.85;
-    needle.castShadow = true;
-    spireGroup.add(needle);
-    pivot.add(spireGroup);
-    hitTargets.push(finA, finB, collar1, collar2);
+      const cap = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.36, 0.135),
+        new THREE.MeshBasicMaterial({ map: makeGroundCaption(sp.date, sp.label), transparent: true, depthWrite: false })
+      );
+      cap.rotation.x = -Math.PI / 2;
+      cap.position.set(0, 0.016, sp.d * 0.5 + 0.085);
+      holder.add(cap);
+
+      pivot.add(holder);
+      steps.push({ date: sp.date, label: sp.label, holder, bld, liftY: 0, idx });
+      hitTargets.push(...bld.meshes, cap);
+    });
 
     let activeStep = 3;
     let foldLevel = 0;
+    let wireLevel = 0;
+    let sundialProgress = 0.35;
 
-    function setFold(ratio) {
+    function setFold(ratio, wireRatio = 0) {
       foldLevel = THREE.MathUtils.clamp(ratio, 0, 1);
-      pivot.visible = foldLevel > 0.002;
+      wireLevel = THREE.MathUtils.clamp(wireRatio, 0, 1);
+      pivot.visible = foldLevel > 0.002 || wireLevel > 0.002;
       if (!pivot.visible) return;
-      const openTilt = -0.32;
-      pivot.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
+      // Paper City rises straight vertical (0 deg) so the skyscraper casts an authentic architectural sundial shadow!
+      for (let i = 0; i < steps.length; i++) {
+        const s = steps[i];
+        const delay = i * 0.08;
+        const u = THREE.MathUtils.clamp((foldLevel - delay) / (1 - delay * 0.8), 0, 1);
+        const rise = u * u * (3 - 2 * u);
+        const wireU = THREE.MathUtils.clamp(Math.max(wireLevel, foldLevel * 1.35) - delay * 0.5, 0, 1);
+        const lift = Math.max(rise, wireU);
+        s.bld.grp.rotation.x = FOLDED_ANGLE * (1 - lift);
+        s.bld.solid.visible = rise > 0.05;
+        const wireOp = Math.max(0, wireU * (1 - THREE.MathUtils.smoothstep(rise, 0.35, 0.92))) * 0.82;
+        s.bld.wire.visible = wireOp > 0.01;
+        s.bld.wireMat.opacity = wireOp;
+      }
+    }
+
+    function setSundial(v) {
+      sundialProgress = THREE.MathUtils.clamp(v, 0, 1);
+      return sundialProgress;
     }
 
     function cycleStep() {
@@ -3559,7 +4116,7 @@ import {
 
     function getState() {
       const s = steps[activeStep];
-      return { activeIndex: activeStep, date: s.date, label: s.label, fold: Number(foldLevel.toFixed(3)) };
+      return { activeIndex: activeStep, date: s.date, label: s.label, sundial: Number(sundialProgress.toFixed(3)), fold: Number(foldLevel.toFixed(3)) };
     }
 
     function update(dt) {
@@ -3568,7 +4125,7 @@ import {
       const blend = 1 - Math.exp(-Math.min(dt, 0.05) * 10);
       for (let i = 0; i < steps.length; i++) {
         const s = steps[i];
-        const target = i === activeStep ? 0.055 : 0;
+        const target = i === activeStep ? 0.036 : 0;
         const prev = s.liftY;
         s.liftY += (target - s.liftY) * blend;
         if (Math.abs(s.liftY - prev) > 0.0005) dirty = true;
@@ -3577,5 +4134,5 @@ import {
       return dirty;
     }
 
-    return { group: pivot, hitTargets, setFold, cycleStep, getState, update };
+    return { group: pivot, hitTargets, setFold, setSundial, cycleStep, getState, update };
   }

@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-12-05",
+    "title": "发布 V4 纸艺造物典藏书：拉丝黄铜台灯、五层千孔激光半调与 Paper City 日晷影移",
+    "summary": "重构 64 细分拉丝黄铜圆锥台灯与暗酒红真丝书签带；升级 Ch 3 五层激光半调拱龛、Ch 4 偏心半调光隧、Ch 5 镂空桁架摩天塔与日晷拖签，实现千孔真实透光阴影、蓝图→线框→实体三段式登场与全章穿孔入镜。",
+    "href": "projects/platform-folio.html"
+  },
+  {
+    "date": "2026-12-05",
     "title": "公开 JJH Browser（Rust）与三层隔离执行流水线架构",
     "summary": "整理 12-Crate Rust 隔离浏览器进程监管、虚拟机快照边界与多环境生命周期调度状态机，并上线全站工匠动态工艺与统一命令检索。",
     "href": "projects/isolation-architecture.html"

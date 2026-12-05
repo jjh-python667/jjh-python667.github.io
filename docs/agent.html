@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-b200419e9458.css">
+  <link rel="stylesheet" href="/assets/css/site-a75848bae1b0.css">
 
 
 
@@ -122,7 +122,12 @@
     </div>
   </section>
   <section id="workspace-preview" class="agent-demo-section" aria-labelledby="agent-demo-title">
-    <div class="section-head"><div class="section-display" aria-hidden="true"><span class="display-inner">TRY A LITTLE.</span></div><h2 id="agent-demo-title">先体验学习的节奏</h2><p>固定示例 · 讲解、答题和反馈</p></div>
+    <div class="section-head"><div class="section-display" aria-hidden="true"><span class="display-inner">TRY A LITTLE.</span></div><h2 id="agent-demo-title">先体验学习的节奏</h2><p>3 组互动微课示例 · 讲解、出题、即时反馈与延伸</p></div>
+    <div class="agent-lesson-switcher" role="tablist" aria-label="切换互动例题">
+      <button type="button" class="agent-lesson-btn is-active" data-lesson-pick="0" aria-selected="true">01 · Python 列表索引</button>
+      <button type="button" class="agent-lesson-btn" data-lesson-pick="1" aria-selected="false">02 · 字典安全取值 .get()</button>
+      <button type="button" class="agent-lesson-btn" data-lesson-pick="2" aria-selected="false">03 · AI Prompt 结构化拆解</button>
+    </div>
     <div class="agent-demo-grid"><div class="card-cover cover-flow" data-flow-demo data-detail-href="projects/personal-learning-agent.html">
   <div class="flow-badge">流程示意</div>
   <p class="flow-title">同一例子：列表从 0 开始索引</p>
@@ -169,6 +174,110 @@
   </div>
 </footer>
   <script type="application/json" id="flow-demo-data">{"id":"list-index-0","title":"同一例子：列表从 0 开始索引","badge":"流程示意","hint":"可点步骤跳转，也可按「下一步」顺序体验 · 答错可重试 · 方向键移动焦点，Enter/空格激活","steps":[{"id":"explain","label":"讲解"},{"id":"quiz","label":"出题"},{"id":"answer","label":"答题"},{"id":"continue","label":"继续"}],"explain":{"kicker":"讲解","code":"items = [\"春\", \"夏\", \"秋\", \"冬\"]","body_html":"列表下标从 \u003cstrong>0\u003c/strong> 开始：第一个是 \u003ccode>items[0]\u003c/code>，第二个才是 \u003ccode>items[1]\u003c/code>。","next":{"step":"quiz","label":"下一步：出题"}},"quiz":{"kicker":"出题","body_html":"已知 \u003ccode>items = [\"春\", \"夏\", \"秋\", \"冬\"]\u003c/code>","question_html":"问：\u003ccode>items[1]\u003c/code> 的结果是什么？","next":{"step":"answer","label":"下一步：答题"}},"answer":{"kicker":"答题","prompt_html":"选择 \u003ccode>items[1]\u003c/code> 的结果：","choices":[{"id":"a","label":"\"春\"","correct":false,"hint":"「春」是 items[0]，下标从 0 起算。"},{"id":"b","label":"\"夏\"","correct":true,"hint":""},{"id":"c","label":"\"秋\"","correct":false,"hint":"「秋」是 items[2]，再往前看一位。"}],"ok":"对。下标 1 指向第二个元素「夏」。","bad_fallback":"再看一眼：0 是「春」，所以 1 是「夏」。"},"continue":{"kicker":"继续","body_html":"下一节可以学：用切片取出「夏、秋」——\u003ccode>items[1:3]\u003c/code>。","note_html":"真正的项目里，答完后可以说「继续」，进度会留在任务里。"},"restart_label":"重新体验","detail_label":"查看项目详情"}</script>
+  <script>
+    (function () {
+      var lessons = [
+        null,
+        {
+          title: "例题 02：字典安全取值 dict.get()",
+          explain: { code: 'cfg = {"model": "deepseek", "temp": 0.2}\nval = cfg.get("timeout", 30)', body: '直接写 <code>cfg["timeout"]</code> 在键不存在时会抛 <strong>KeyError</strong>；用 <code>.get(key, default)</code> 可在缺省时平稳返回默认值。' },
+          quiz: { body: '已知 <code>cfg = {"model": "deepseek"}</code>', question: '问：执行 <code>cfg.get("retries", 2)</code> 会发生什么？' },
+          answer: { prompt: '选择正确结果：', choices: [
+            { label: '抛出 KeyError 异常', ok: false, hint: '那是 cfg["retries"] 的行为，.get() 不会因为缺键崩溃。' },
+            { label: '返回 2（且不修改原字典）', ok: true, hint: '' },
+            { label: '返回 None', ok: false, hint: '只有未传第二个默认值参数时才会返回 None。' }
+          ], ok: '正确！dict.get("retries", 2) 安全返回默认值 2，非常适合读取外部 API 响应。' },
+          next: '下一节可以学：用 <code>setdefault()</code> 或 <code>collections.defaultdict</code> 做分组累计。'
+        },
+        {
+          title: "例题 03：AI 工作流 Prompt 结构化拆解",
+          explain: { code: '角色(Role) + 目标(Task) + 约束(Constraints) + 输出格式(Schema)', body: '与其写一句模糊的「帮我优化代码」，不如显式拆成 <strong>输入上下文、边界条件、验收格式</strong> 三段，让 Agent 减少猜测。' },
+          quiz: { body: '场景：需要 AI 帮 Python 函数补写单元测试并输出 JSON 报告', question: '问：哪一项约束最能避免模型“胡乱修改原函数签名”？' },
+          answer: { prompt: '选择最有效的工程约束：', choices: [
+            { label: '写一句「请尽量认真一点」', ok: false, hint: '泛泛的语气词无法限制改动范围。' },
+            { label: '明确「只新增 tests/ 文件，禁止改动源函数入参与返回类型」', ok: true, hint: '' },
+            { label: '让模型自由重构整个项目目录', ok: false, hint: '开放式重构会破坏既有调用方与测试契约。' }
+          ], ok: '完全正确！清晰的边界锁定 + 可机器校验的验收标准，是稳定 AI 工程工作流的核心。' },
+          next: '下一节可以学：结合 429 限流回退与确定性测试门禁，给 AI 生成改动上自动保险。'
+        }
+      ];
+      var btns = document.querySelectorAll("[data-lesson-pick]");
+      var root = document.querySelector("[data-flow-demo]");
+      if (!btns.length || !root) return;
+      var origData = JSON.parse(document.getElementById("flow-demo-data").textContent);
+      var titleEl = root.querySelector(".flow-title");
+      var panelEl = root.querySelector("[data-flow-panel]");
+      var actionsEl = root.querySelector("[data-flow-actions]");
+      var stepBtns = root.querySelectorAll("[data-flow-step]");
+      var activeLesson = 0;
+      function renderCustom(idx, step) {
+        var L = lessons[idx];
+        if (!L) return;
+        if (titleEl) titleEl.textContent = L.title;
+        stepBtns.forEach(function (b) {
+          var on = b.getAttribute("data-flow-step") === step;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        if (step === "explain") {
+          panelEl.innerHTML = '<div class="flow-kicker">讲解</div><pre class="flow-code"><code>' + L.explain.code.replace(/</g, "&lt;") + '</code></pre><p>' + L.explain.body + '</p>';
+          actionsEl.innerHTML = '<button type="button" class="btn btn-primary" data-cnext="quiz">下一步：出题</button>';
+        } else if (step === "quiz") {
+          panelEl.innerHTML = '<div class="flow-kicker">出题</div><p>' + L.quiz.body + '</p><p><strong>' + L.quiz.question + '</strong></p>';
+          actionsEl.innerHTML = '<button type="button" class="btn btn-primary" data-cnext="answer">下一步：答题</button>';
+        } else if (step === "answer") {
+          panelEl.innerHTML = '<div class="flow-kicker">答题</div><p>' + L.answer.prompt + '</p><div class="flow-choices">' +
+            L.answer.choices.map(function (c, ci) { return '<button type="button" class="flow-choice" data-cchoice="' + ci + '">' + c.label + '</button>'; }).join('') +
+            '</div><p class="flow-feedback" data-cfeed></p>';
+          actionsEl.innerHTML = '';
+        } else {
+          panelEl.innerHTML = '<div class="flow-kicker">继续</div><p>' + L.next + '</p><p class="flow-note">真实学习搭子会把每次错题与掌握度按课程隔离保存。</p>';
+          actionsEl.innerHTML = '<button type="button" class="btn btn-secondary" data-cnext="explain">重新体验</button>';
+        }
+      }
+      root.addEventListener("click", function (ev) {
+        if (activeLesson === 0) return;
+        var nextBtn = ev.target.closest("[data-cnext]");
+        if (nextBtn) { ev.stopImmediatePropagation(); renderCustom(activeLesson, nextBtn.getAttribute("data-cnext")); return; }
+        var chBtn = ev.target.closest("[data-cchoice]");
+        if (chBtn) {
+          ev.stopImmediatePropagation();
+          var L = lessons[activeLesson];
+          var item = L.answer.choices[Number(chBtn.getAttribute("data-cchoice"))];
+          var fb = panelEl.querySelector("[data-cfeed]");
+          if (item && item.ok) {
+            chBtn.classList.add("is-correct");
+            if (fb) fb.textContent = L.answer.ok;
+            actionsEl.innerHTML = '<button type="button" class="btn btn-primary" data-cnext="continue">下一步：继续</button>';
+          } else {
+            chBtn.classList.add("is-wrong");
+            if (fb) fb.textContent = (item && item.hint) || "再仔细核对一下讲解示例。";
+          }
+          return;
+        }
+        var tab = ev.target.closest("[data-flow-step]");
+        if (tab) { ev.stopImmediatePropagation(); renderCustom(activeLesson, tab.getAttribute("data-flow-step")); }
+      }, true);
+      btns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var idx = Number(btn.getAttribute("data-lesson-pick"));
+          activeLesson = idx;
+          btns.forEach(function (b) {
+            var on = Number(b.getAttribute("data-lesson-pick")) === idx;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          if (idx === 0) {
+            if (titleEl) titleEl.textContent = origData.title;
+            var firstTab = root.querySelector('[data-flow-step="explain"]');
+            if (firstTab) firstTab.click();
+          } else {
+            renderCustom(idx, "explain");
+          }
+        });
+      });
+    })();
+  </script>
 <script src="/assets/js/portfolio-0e712ec65387.js" defer></script>
 
 
