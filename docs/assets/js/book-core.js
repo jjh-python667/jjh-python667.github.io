@@ -3267,8 +3267,7 @@ class FrameBudgetScheduler {
         const webglTex = gl.createTexture();
         const levels = origMip ? (Math.floor(Math.log2(Math.max(W, H))) + 1) : 1;
         const internalFormat = tex.encoding === THREE.sRGBEncoding ? gl.SRGB8_ALPHA8 : gl.RGBA8;
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, webglTex);
+        renderer.state.bindTexture(gl.TEXTURE_2D, webglTex, gl.TEXTURE0);
         gl.texStorage2D(gl.TEXTURE_2D, levels, internalFormat, W, H);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrapToGL(tex.wrapS));
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrapToGL(tex.wrapT));
@@ -3278,7 +3277,6 @@ class FrameBudgetScheduler {
         if (anisoExt && tex.anisotropy > 1) {
           gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(tex.anisotropy, maxAniso));
         }
-        gl.bindTexture(gl.TEXTURE_2D, null);
         renderer.state.unbindTexture();
         props.__webglTexture = webglTex;
         props.__webglInit = true;
@@ -3311,10 +3309,8 @@ class FrameBudgetScheduler {
       const finishMipmap = () => {
         tex.generateMipmaps = origMip;
         if (origMip && props.__webglTexture) {
-          gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, props.__webglTexture);
+          renderer.state.bindTexture(gl.TEXTURE_2D, props.__webglTexture, gl.TEXTURE0);
           gl.generateMipmap(gl.TEXTURE_2D);
-          gl.bindTexture(gl.TEXTURE_2D, null);
           renderer.state.unbindTexture();
         }
         done = true;
