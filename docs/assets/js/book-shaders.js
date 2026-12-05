@@ -227,9 +227,73 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
         const gap = 9 + (y % 7);
         for (let x = (y * 3) % gap; x < 512; x += gap) grain.fillRect(x, y, 5, 1);
       }
+
+      // X4: Oblique-light blind-tooled gold-leaf filigree watermark mask (Bubujin corner joinery + compass ticks).
+      const foil = document.createElement("canvas");
+      foil.width = 512;
+      foil.height = 676;
+      const fctx = foil.getContext("2d", { willReadFrequently: true });
+      fctx.fillStyle = "#000000";
+      fctx.fillRect(0, 0, 512, 676);
+      fctx.strokeStyle = "#ffffff";
+      fctx.lineWidth = 2.4;
+      fctx.strokeRect(48, 44, 416, 588);
+      fctx.lineWidth = 1.25;
+      fctx.strokeStyle = "rgba(255,255,255,0.68)";
+      fctx.strokeRect(58, 54, 396, 568);
+      // Four Bubujin step-fretwork corner brackets (original Chinese joinery craft geometry)
+      const drawCornerFret = (cx, cy, sx, sy) => {
+        fctx.save();
+        fctx.translate(cx, cy);
+        fctx.scale(sx, sy);
+        fctx.strokeStyle = "#ffffff";
+        fctx.lineWidth = 2.2;
+        fctx.beginPath();
+        fctx.moveTo(0, 48); fctx.lineTo(0, 0); fctx.lineTo(48, 0);
+        fctx.moveTo(12, 36); fctx.lineTo(12, 12); fctx.lineTo(36, 12);
+        fctx.moveTo(12, 24); fctx.lineTo(24, 24); fctx.lineTo(24, 12);
+        fctx.moveTo(0, 24); fctx.lineTo(12, 24);
+        fctx.moveTo(24, 0); fctx.lineTo(24, 12);
+        fctx.stroke();
+        fctx.restore();
+      };
+      drawCornerFret(64, 60, 1, 1);
+      drawCornerFret(448, 60, -1, 1);
+      drawCornerFret(64, 616, 1, -1);
+      drawCornerFret(448, 616, -1, -1);
+      // Fine architectural vernier registration ticks along top/bottom centerlines
+      fctx.strokeStyle = "rgba(255,255,255,0.75)";
+      fctx.lineWidth = 1.4;
+      for (let i = -4; i <= 4; i++) {
+        const tx = 256 + i * 16;
+        const th = i === 0 ? 12 : (i % 2 === 0 ? 8 : 5);
+        fctx.beginPath();
+        fctx.moveTo(tx, 54); fctx.lineTo(tx, 54 + th);
+        fctx.moveTo(tx, 622); fctx.lineTo(tx, 622 - th);
+        fctx.stroke();
+      }
+      // Subtle geometric craft medallion concentric arcs centered on the cover
+      fctx.strokeStyle = "rgba(255,255,255,0.42)";
+      fctx.lineWidth = 1.3;
+      fctx.beginPath(); fctx.arc(256, 338, 126, 0, Math.PI * 2); fctx.stroke();
+      fctx.strokeStyle = "rgba(255,255,255,0.28)";
+      fctx.beginPath(); fctx.arc(256, 338, 136, 0, Math.PI * 2); fctx.stroke();
+      for (let a = 0; a < 12; a++) {
+        const ang = (a * Math.PI) / 6;
+        fctx.beginPath();
+        fctx.moveTo(256 + Math.cos(ang) * 124, 338 + Math.sin(ang) * 124);
+        fctx.lineTo(256 + Math.cos(ang) * 138, 338 + Math.sin(ang) * 138);
+        fctx.stroke();
+      }
+      // Also emboss the foil filigree lightly into the bump map for tactile surface relief
+      grain.globalAlpha = 0.28;
+      grain.drawImage(foil, 0, 0);
+      grain.globalAlpha = 1;
+
       return {
         map: configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true),
-        bumpMap: configureTex(THREE, new THREE.CanvasTexture(bump), maxAniso, false)
+        bumpMap: configureTex(THREE, new THREE.CanvasTexture(bump), maxAniso, false),
+        foilMask: configureTex(THREE, new THREE.CanvasTexture(foil), maxAniso, false)
       };
     }
     var isPortfolio = false;
@@ -923,6 +987,15 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         "float sweep = smoothstep(0.12, 0.0, vUv.y - bindingInk * 1.08);\n" +
         "float stamp = smoothstep(0.18, 0.46, bindingInk) * sweep;\n" +
         "diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.28, .19, .13), inkLine * stamp);\n#endif"
+      ).replace("#include <output_fragment>",
+        "#ifdef USE_MAP\n" +
+        "if (bindingInk > 0.18) {\n" +
+        "  float gInk = texture2D(bindingPrint, vUv).a * smoothstep(0.12, 0.0, vUv.y - bindingInk * 1.08) * smoothstep(0.18, 0.46, bindingInk);\n" +
+        "  float gView = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normalize(normal))), 0.0, 1.0), 1.9);\n" +
+        "  float gGlint = smoothstep(0.12, 0.72, gView) * gInk;\n" +
+        "  outgoingLight += vec3(0.42, 0.28, 0.10) * gGlint;\n" +
+        "}\n" +
+        "#endif\n#include <output_fragment>"
       );
   }
 
@@ -1446,10 +1519,29 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       color:0x4a3a2c, metalness:.62, roughness:.38, envMapIntensity:.62, emissive:0x6a4528,
       bumpMap:brushedTex, bumpScale:.0018
     }));
-    const copper = useExteriorShadow(T, new T.MeshStandardMaterial({
+    const lampHoverUniform = { value: 0 };
+    const copperBase = new T.MeshStandardMaterial({
       color:0xb87e51, metalness:.76, roughness:.28, envMapIntensity:.76, emissive:0x8e5027,
       bumpMap:brushedTex, bumpScale:.0014
-    }));
+    });
+    // X6: Subtle anisotropic brushed-brass highlight + X5 interactive hover gleam on lamp brass hardware.
+    copperBase.onBeforeCompile = shader => {
+      shader.uniforms.lampHover = lampHoverUniform;
+      shader.vertexShader = "varying vec3 brassLocalPos;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>", "#include <begin_vertex>\nbrassLocalPos = position;"
+      );
+      shader.fragmentShader = "varying vec3 brassLocalPos;\nuniform float lampHover;\n" + shader.fragmentShader.replace(
+        "#include <output_fragment>",
+        "vec3 bV = normalize(vViewPosition);\n" +
+        "vec3 bN = normalize(normal);\n" +
+        "float bAniso = pow(clamp(1.0 - abs(dot(bV, bN)), 0.0, 1.0), 2.4);\n" +
+        "float bStreak = 0.72 + 0.28 * sin(brassLocalPos.x * 160.0 + brassLocalPos.z * 90.0);\n" +
+        "outgoingLight += vec3(0.32, 0.21, 0.09) * bAniso * bStreak * (0.42 + 0.85 * lampHover);\n" +
+        "#include <output_fragment>"
+      );
+    };
+    copperBase.customProgramCacheKey = () => "lamp-aniso-brass";
+    const copper = useExteriorShadow(T, copperBase);
     const lensCanvas = document.createElement("canvas");
     const lensSize = lensCanvas.width = lensCanvas.height = 64;
     const lensCtx = lensCanvas.getContext("2d", { willReadFrequently: true });
@@ -1715,6 +1807,14 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     motes.frustumCulled = false;
     optics.add(motes);
 
+    const moodLensColor = new T.Color(0xffcf8e);
+    const moodBeamColor = new T.Color(0xf4c78f);
+    const moodMoteColor = new T.Color(0xffedc9);
+    const hitTargets = [shade, reflectorPanel, neckCollar, stemCollar, foot, shoe, switchPlate, switchToggle, stem, yoke, pin];
+    let targetSwitchAngle = .18;
+    let currentSwitchAngle = .18;
+    let targetHover = 0;
+
     return {
       update(time,power,palette,_blend,boost,presence) {
         head.position.copy(light.position);
@@ -1722,29 +1822,40 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         head.quaternion.setFromUnitVectors(forward,direction);
         joint.set(0,.189,0).applyQuaternion(head.quaternion).add(head.position);
         placeLink(yoke,elbow,joint);
+        currentSwitchAngle += (targetSwitchAngle - currentSwitchAngle) * .22;
+        switchToggle.rotation.z = currentSwitchAngle;
+        lampHoverUniform.value += (targetHover - lampHoverUniform.value) * .16;
 
         const lit = T.MathUtils.smoothstep(power,.08,3.25);
         const intensity = lit * presence;
         fixture.visible = lit > .006;
         optics.visible = intensity > .006;
         if (!fixture.visible) return;
-        lens.color.set(0xffcf8e).lerp(light.color,.22).multiplyScalar(.50 + .50*lit);
-        darkMetal.emissiveIntensity = lit*.35;
-        copper.emissiveIntensity = lit*.47;
+        lens.color.copy(moodLensColor).lerp(light.color,.28).multiplyScalar(.50 + .50*lit + lampHoverUniform.value*.08);
+        darkMetal.emissiveIntensity = lit*(.35 + lampHoverUniform.value*.14);
+        copper.emissiveIntensity = lit*(.47 + lampHoverUniform.value*.26);
 
         const length = Math.min(5.1,(head.position.y-.20) / Math.max(.13,-direction.y));
         beam.position.y = -length*.5;
         beam.scale.y = length;
         beamUniforms.beamLength.value = length;
         beamUniforms.power.value = intensity * (.060 + palette.haze * .05 + boost * .04);
-        beamUniforms.tone.value.set(0xf4c78f).lerp(light.color,.25);
+        beamUniforms.tone.value.copy(moodBeamColor).lerp(light.color,.32);
         moteUniforms.time.value = time;
         moteUniforms.beamLength.value = length;
         moteUniforms.power.value = intensity * Math.min(0.28, 0.16 + boost * 0.06);
-        moteUniforms.tone.value.set(0xffedc9).lerp(palette.dust,.38);
+        moteUniforms.tone.value.copy(moodMoteColor).lerp(palette.dust,.38);
       },
+      setMoodVisuals(lensHex, beamHex, moteHex, switchAngle) {
+        moodLensColor.setHex(lensHex);
+        moodBeamColor.setHex(beamHex);
+        moodMoteColor.setHex(moteHex);
+        targetSwitchAngle = switchAngle;
+      },
+      setHover(active) { targetHover = active ? 1 : 0; },
       resize(ratio) { moteUniforms.ratio.value = ratio; },
       reflector: reflectorPanel,
+      hitTargets,
       brushedTex
     };
   }

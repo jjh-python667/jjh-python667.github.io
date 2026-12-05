@@ -700,7 +700,8 @@ import {
           "float raking = dot(stockWallDir / wallLen, normalize(vec2(-.78, .62)));\n" +
           "float wallContrast = mix(.22, 1.72, smoothstep(-.72, .80, raking));\n" +
           "float coreShade = .42 + .88 * litLip + .20 * returnEdge;\n" +
-          "outgoingLight = outgoingLight * coreShade * wallContrast + vec3(.046, .030, .014) * litLip * max(0., raking);\n#include <output_fragment>"
+          "float sssRim = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normalize(normal))), 0.0, 1.0), 2.5) * smoothstep(-.2, .85, raking);\n" +
+          "outgoingLight = outgoingLight * coreShade * wallContrast + vec3(.046, .030, .014) * litLip * max(0., raking) + vec3(.14, .072, .022) * sssRim;\n#include <output_fragment>"
         );
       };
       edge.customProgramCacheKey = () => "papercraft-cut-edge";
@@ -956,7 +957,7 @@ import {
       for (let col=2; col<1074; col+=5) {
         const x = col + Math.floor(random()*5), y = row + Math.floor(random()*5);
         if (rgba[(1080*y+x)*4+3] < 96) continue;
-        end.push((x-540)*pixel, WINDOW_CENTER+(252-y)*pixel, .042+random()*.006);
+        end.push((x-540)*pixel, WINDOW_CENTER+(252-y)*pixel, .052+random()*.010);
         start.push((random()-.5)*WINDOW_WIDTH*.97, WINDOW_CENTER+(random()-.5)*WINDOW_WIDTH*.94, .04+random()*.26);
         const tone = tones[Math.floor(random()*tones.length)];
         color.push(tone.r,tone.g,tone.b);
@@ -986,7 +987,8 @@ import {
         uniform float gather;
         varying vec3 ink;
         void main() {
-          float alpha=(1.-smoothstep(.16,.51,length(gl_PointCoord-.5)))*smoothstep(0.,.16,gather)*.72;
+          float fadeOut = 1. - smoothstep(.82, 1.05, gather) * .68;
+          float alpha=(1.-smoothstep(.16,.51,length(gl_PointCoord-.5)))*smoothstep(0.,.16,gather)*.72*fadeOut;
           gl_FragColor=vec4(ink,alpha);
           #include <encodings_fragment>
         }`
@@ -994,6 +996,8 @@ import {
     const points = new THREE.Points(geometry,material);
     points.frustumCulled = false;
     group.add(points);
+
+    // Subtle soft embossed shadow backdrop behind the 3D standing letters
     ctx.globalCompositeOperation = "source-in";
     const foil = ctx.createLinearGradient(80,32,960,450);
     foil.addColorStop(0,"#ead2a1");
@@ -1006,31 +1010,224 @@ import {
       new THREE.MeshBasicMaterial({map:configureTex(THREE,new THREE.CanvasTexture(mask),4,true),
         transparent:true,opacity:0,depthWrite:false,toneMapped:false})
     );
-    signature.position.set(0,WINDOW_CENTER+12*pixel,.040);
+    signature.position.set(0,WINDOW_CENTER+12*pixel,.032);
     group.add(signature);
+
+    // X2: Sculptural 3D standing origami 「工」 & 「匠」 pop-up letters with V-fold hinges + oblique gold sheen
+    const makePolyShape = pts => {
+      const s = new THREE.Shape();
+      s.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]);
+      s.closePath();
+      return s;
+    };
+    const extrudeOpts = {
+      depth: 0.040,
+      bevelEnabled: true,
+      bevelThickness: 0.0055,
+      bevelSize: 0.0042,
+      bevelSegments: 2,
+      curveSegments: 8
+    };
+    const gongShape = makePolyShape([
+      [-0.245, 0.0], [0.245, 0.0], [0.245, 0.084],
+      [0.046, 0.084], [0.046, 0.422], [0.204, 0.422],
+      [0.228, 0.454], [0.194, 0.502], [-0.210, 0.502],
+      [-0.210, 0.422], [-0.046, 0.422], [-0.046, 0.084],
+      [-0.245, 0.084]
+    ]);
+    const jiangFrameShape = makePolyShape([
+      [-0.242, 0.0], [0.248, 0.0], [0.248, 0.076],
+      [-0.164, 0.076], [-0.164, 0.428], [0.218, 0.428],
+      [0.242, 0.460], [0.208, 0.502], [-0.242, 0.502]
+    ]);
+    const jiangAxeShape = makePolyShape([
+      [0.050, 0.072], [0.114, 0.072], [0.114, 0.228],
+      [0.220, 0.228], [0.220, 0.286], [-0.024, 0.286],
+      [-0.024, 0.336], [0.178, 0.366], [0.168, 0.410],
+      [-0.094, 0.372], [-0.094, 0.216], [-0.130, 0.112],
+      [-0.072, 0.102], [-0.032, 0.206], [-0.032, 0.228],
+      [0.050, 0.228]
+    ]);
+
+    const origamiFaceMatBase = new THREE.MeshStandardMaterial({
+      color: 0x6e4318,
+      roughness: 0.56,
+      metalness: 0.30,
+      envMapIntensity: 0.30,
+      emissive: 0x241104,
+      emissiveIntensity: 0.05
+    });
+    origamiFaceMatBase.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <output_fragment>",
+        "vec3 oV = normalize(vViewPosition);\n" +
+        "vec3 oN = normalize(normal);\n" +
+        "float oFresnel = pow(1.0 - clamp(abs(dot(oV, oN)), 0.0, 1.0), 2.1);\n" +
+        "outgoingLight = outgoingLight * 0.72 + vec3(0.42, 0.27, 0.09) * oFresnel * 0.52;\n" +
+        "#include <output_fragment>"
+      );
+    };
+    origamiFaceMatBase.customProgramCacheKey = () => "origami-gilded-face";
+    const origamiFaceMat = useExteriorShadow(THREE, origamiFaceMatBase);
+
+    const origamiEdgeMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xdfbe84,
+      roughness: 0.58,
+      metalness: 0.14,
+      envMapIntensity: 0.42,
+      emissive: 0x5c3c16,
+      emissiveIntensity: 0.08
+    }));
+    const strutMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0x8f693c,
+      roughness: 0.74,
+      metalness: 0.06,
+      side: THREE.DoubleSide
+    }));
+
+    const baseY = WINDOW_CENTER - 0.245;
+    const baseZ = 0.046;
+    const origamiRoot = new THREE.Group();
+    origamiRoot.name = "craftsman-origami-letters";
+    origamiRoot.visible = false;
+    group.add(origamiRoot);
+
+    // Fine folded cardstock baseline sill grounding both standing characters
+    const sillMesh = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.014, 0.072), strutMat);
+    sillMesh.position.set(0, baseY - 0.007, baseZ + 0.008);
+    sillMesh.receiveShadow = true;
+    origamiRoot.add(sillMesh);
+
+    const strutShape = makePolyShape([[0, 0], [0.065, 0], [0, 0.22]]);
+    const strutGeo = new THREE.ShapeGeometry(strutShape);
+
+    const buildStandingChar = (name, xPos, shapes) => {
+      const hinge = new THREE.Group();
+      hinge.name = name;
+      hinge.position.set(xPos, baseY, baseZ);
+      for (const sh of shapes) {
+        const geo = new THREE.ExtrudeGeometry(sh, extrudeOpts);
+        geo.translate(0, 0, -0.014);
+        const mesh = new THREE.Mesh(geo, [origamiFaceMat, origamiEdgeMat]);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        hinge.add(mesh);
+      }
+      // Subtle paper V-fold easel brace tucked behind each standing glyph
+      const brace = new THREE.Mesh(strutGeo, strutMat);
+      brace.rotation.y = Math.PI / 2;
+      brace.position.set(0, 0.006, -0.016);
+      hinge.add(brace);
+      origamiRoot.add(hinge);
+      return hinge;
+    };
+
+    const gongHinge = buildStandingChar("origami-gong", -0.325, [gongShape]);
+    const jiangHinge = buildStandingChar("origami-jiang", 0.325, [jiangFrameShape, jiangAxeShape]);
+
+    // Independent 2-axis damped spring state for pointer-breeze micro-sway
+    const breeze = [
+      { hinge: gongHinge, xCenter: -0.325, restX: -0.14, fold: 0, rx: 0, ry: 0, vx: 0, vy: 0 },
+      { hinge: jiangHinge, xCenter: 0.325, restX: -0.14, fold: 0, rx: 0, ry: 0, vx: 0, vy: 0 }
+    ];
+
+    function applyOrigamiPose(g) {
+      const showOrigami = g > 0.36;
+      origamiRoot.visible = showOrigami;
+      if (!showOrigami) return;
+      sillMesh.scale.x = THREE.MathUtils.smoothstep(g, 0.36, 0.62);
+      const starts = [0.40, 0.50];
+      for (let i = 0; i < 2; i++) {
+        const b = breeze[i];
+        const raw = THREE.MathUtils.clamp((g - starts[i]) / 0.44, 0, 1);
+        const smooth = raw * raw * (3 - 2 * raw);
+        const bounce = Math.sin(raw * Math.PI * 1.85) * (1 - raw) * (1 - raw) * 0.14;
+        b.fold = THREE.MathUtils.clamp(smooth + bounce, 0, 1.08);
+        const foldedAngle = -Math.PI * 0.48;
+        b.hinge.rotation.x = foldedAngle + b.fold * (b.restX - foldedAngle) + b.rx;
+        b.hinge.rotation.y = b.ry;
+        const sc = 0.86 + 0.14 * smooth;
+        b.hinge.scale.set(sc, Math.max(0.01, sc), sc);
+      }
+    }
+
+    function updateBreeze(dt, pointerX, pointerY, active) {
+      if (phase !== "formed" || !origamiRoot.visible) return false;
+      const step = Math.min(dt, 0.05);
+      let moving = false;
+      for (let i = 0; i < 2; i++) {
+        const b = breeze[i];
+        let targetY = 0;
+        let targetX = 0;
+        if (active) {
+          // Pointer is in NDC (-1..1); right-page aperture sits around x ≈ 0.05..0.72, y ≈ -0.35..0.55
+          const localX = pointerX - (0.34 + b.xCenter * 0.42);
+          const localY = pointerY - 0.10;
+          const dist = Math.hypot(localX, localY);
+          const influence = Math.max(0, 1 - dist / 0.78);
+          const gust = influence * influence;
+          targetY = THREE.MathUtils.clamp(-localX * 0.68 * gust, -0.28, 0.28);
+          targetX = THREE.MathUtils.clamp(localY * 0.36 * gust, -0.15, 0.15);
+        }
+        const k = 42.0;
+        const damp = 7.4;
+        b.vx += ((targetX - b.rx) * k - b.vx * damp) * step;
+        b.vy += ((targetY - b.ry) * k - b.vy * damp) * step;
+        b.rx += b.vx * step;
+        b.ry += b.vy * step;
+        if (Math.abs(b.rx) > 0.0004 || Math.abs(b.ry) > 0.0004 ||
+            Math.abs(b.vx) > 0.0004 || Math.abs(b.vy) > 0.0004) {
+          moving = true;
+        } else {
+          b.rx = b.ry = b.vx = b.vy = 0;
+        }
+        b.hinge.rotation.x = b.restX + b.rx;
+        b.hinge.rotation.y = b.ry;
+      }
+      return moving;
+    }
+
     let tween, phase = "hidden";
     function hide() {
       tween?.kill();
       phase = "hidden";
       group.visible = false;
+      origamiRoot.visible = false;
+      for (const b of breeze) b.rx = b.ry = b.vx = b.vy = 0;
     }
     function play(instant) {
       tween?.kill();
       group.visible = true;
+      for (const b of breeze) b.rx = b.ry = b.vx = b.vy = 0;
       material.uniforms.gather.value = instant ? 1.05 : 0;
-      signature.material.opacity = instant ? .43 : 0;
+      signature.material.opacity = instant ? .15 : 0;
+      applyOrigamiPose(instant ? 1.05 : 0);
       phase = instant ? "formed" : "forming";
       if (!instant) {
         tween = gsap.to(material.uniforms.gather,{
           value:1.05,duration:1.62,ease:"power2.inOut",
           onUpdate:() => {
-            signature.material.opacity = .43*THREE.MathUtils.smoothstep(material.uniforms.gather.value,.63,1.05);
+            const g = material.uniforms.gather.value;
+            signature.material.opacity = .15*THREE.MathUtils.smoothstep(g,.63,1.05);
+            applyOrigamiPose(g);
           },
-          onComplete:() => { phase = "formed"; }
+          onComplete:() => {
+            phase = "formed";
+            applyOrigamiPose(1.05);
+          }
         });
       }
     }
-    return {group,play,hide,getState:() => phase,dispose:hide};
+    return {
+      group,
+      play,
+      hide,
+      updateBreeze,
+      isOrigamiReady: () => origamiRoot.visible && phase === "formed",
+      getState:() => phase,
+      dispose:hide
+    };
   }
 
   export function makePaperDust(THREE, origins, drift, pixelRatio) {

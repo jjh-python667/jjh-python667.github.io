@@ -18,6 +18,8 @@
   const olderGrowth = stage.querySelector("#archive-older-growth");
   const launch = document.querySelector("#archive-launch");
   const replay = stage.querySelector("#archive-replay-opening");
+  const lampMoodBtn = stage.querySelector("#archive-lamp-mood");
+  const craftHint = stage.querySelector("#archive-craft-hint");
   const close = stage.querySelector("#archive-close-book");
   const deep = stage.querySelector("#archive-deep-scene");
   const deepClose = stage.querySelector("#archive-deep-close");
@@ -961,6 +963,7 @@
     stage.close();
     stage.hidden = true;
     stage.classList.remove("archive-window-hover");
+    if (craftHint) craftHint.hidden = true;
     delete root.dataset.archiveLoading;
     root.classList.remove("archive-active");
     if (focus && !launch.hidden) launch.focus({ preventScroll: true });
@@ -1067,6 +1070,36 @@
         onWindowHover(active) {
           stage.classList.toggle("archive-window-hover", active && stage.dataset.scene === "book-open");
         },
+        onLampMoodChange(mood) {
+          stage.dataset.lampMood = mood.id;
+          if (lampMoodBtn) lampMoodBtn.textContent = "灯影 · " + mood.label;
+        },
+        onLampHover(active) {
+          if (!craftHint) return;
+          if (active && stage.dataset.scene === "book-open") {
+            craftHint.textContent = "点击台灯或按 L 切换三档光影";
+            craftHint.hidden = false;
+          } else if (craftHint.textContent === "点击台灯或按 L 切换三档光影") {
+            craftHint.hidden = true;
+          }
+        },
+        onCornerHover(grab) {
+          if (!craftHint) return;
+          if (grab && stage.dataset.scene === "book-open") {
+            craftHint.textContent = grab.forward ? "按住右页角向左拖拽翻至下章" : "按住左页角向右拖拽回翻上章";
+            craftHint.hidden = false;
+          } else if (craftHint.textContent.startsWith("按住")) {
+            craftHint.hidden = true;
+          }
+        },
+        onDragTurnPrepare(_fromIdx, toIdx) {
+          prepareSheetSlot(pageSlots, toIdx);
+          prepareSheetSlot(plateSlots, toIdx, toIdx === 5 && growthExpanded);
+        },
+        onDragTurnCommit(toIdx) {
+          chapter = toIdx;
+          syncUI();
+        },
         markInteracted,
         get lastInteractionAt() { return lastInteraction; },
         get currentChapter() { return chapter; },
@@ -1114,6 +1147,7 @@
   }, true);
   launch.addEventListener("click", () => startTheater(true));
   replay.addEventListener("click", () => { if (!isTransitioning) playEntrance(); });
+  lampMoodBtn?.addEventListener("click", () => { if (engine && !isTransitioning) engine.cycleLampMood?.(); });
   close.addEventListener("click", () => shutStage(true,true));
   enter.addEventListener("click", enterDeepScene);
   deepClose.addEventListener("click", exitDeepScene);
@@ -1139,6 +1173,11 @@
       event.preventDefault();
       skipIntro(true);
     } else if (stage.dataset.scene === "book-open") {
+      if ((event.key === "l" || event.key === "L") && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        engine?.cycleLampMood?.();
+        return;
+      }
       const increment = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
       if (increment) {
         event.preventDefault();
@@ -1166,6 +1205,11 @@
     get pageOverlayVisible() { return pageOverlayVisible; },
     get turnSheetVisible() { return turnSheetVisible; },
     get signatureState() { return engine?.getSignatureState() ?? "none"; },
+    get origamiReady() { return Boolean(engine?.isOrigamiReady?.()); },
+    get lampMood() { return engine?.getLampMood?.() ?? { index: 0, id: "amber", label: "暖琥珀" }; },
+    setLampMood(index) { return engine?.setLampMood?.(index); },
+    cycleLampMood() { return engine?.cycleLampMood?.(); },
+    get dragState() { return engine?.getDragState?.() ?? { active: false, settling: false, progress: 0 }; },
     get orbit() { return engine?.getOrbitState() ?? { yaw: 0, pitch: 0 }; },
     get windowBounds() { return engine?.getWindowBounds?.() ?? null; }
   };
