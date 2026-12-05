@@ -90,8 +90,17 @@ html.archive-active { overflow: hidden; }
   backface-visibility: hidden;
   pointer-events: none;
   text-rendering: geometricPrecision;
+  -webkit-font-smoothing: antialiased;
   font-family: var(--book-serif);
   font-synthesis: none;
+}
+/* V3: 1.5x supersampled backing layer (1230x1590) before CSS matrix3d warp for razor-sharp letterpress glyphs */
+.archive-sheet-projection {
+  width: 1230px;
+  height: 1590px;
+}
+.archive-sheet-projection > .archive-sheet-slot {
+  zoom: 1.5;
 }
 .archive-sheet-projection,
 .archive-sheet-slot {
@@ -156,14 +165,14 @@ html.archive-active { overflow: hidden; }
 .archive-page-sheet {
   gap: 17px;
   padding: 64px 64px 62px 58px;
-  color: #292016;
+  color: #150f0a;
 }
 .sheet-folio {
-  color: #735336;
-  font-size: 23px;
-  font-weight: 600;
+  color: #a6341c;
+  font-size: 24px;
+  font-weight: 700;
   line-height: 1;
-  letter-spacing: .2em;
+  letter-spacing: .24em;
 }
 .archive-turn-sheet {
   position: absolute;
@@ -181,8 +190,8 @@ html.archive-active { overflow: hidden; }
 .sheet-title {
   margin: 4px 0 8px;
   padding-bottom: 21px;
-  border-bottom: 1.5px solid #a4815975;
-  color: #302316;
+  border-bottom: 2px solid #8a643d8c;
+  color: #100b06;
   font-size: 68px;
   line-height: 1.17;
   letter-spacing: .058em;
@@ -192,12 +201,13 @@ html.archive-active { overflow: hidden; }
 .sheet-para {
   margin: 0;
   max-width: 656px;
+  color: #19120c;
   font-size: 37px;
   line-height: 1.6;
-  font-weight: 500;
+  font-weight: 600;
   line-break: strict;
 }
-.sheet-para { font-size: 31px; letter-spacing: .014em; }
+.sheet-para { font-size: 31px; letter-spacing: .016em; color: #1e160f; }
 .sheet-foreword { margin-top: 15px; font-size: 29px; line-height: 1.65; }
 .sheet-foreword span { display: block; white-space: nowrap; }
 .sheet-foreword span:nth-child(3),
@@ -209,39 +219,44 @@ html.archive-active { overflow: hidden; }
 }
 .sheet-row {
   padding-top: 16px;
-  border-top: 1px solid #a9967d;
+  border-top: 1.5px solid #967f64;
+  color: #1e160f;
   font-size: 27px;
   line-height: 1.48;
 }
-.sheet-row dt { font-weight: 700; }
-.sheet-row dd { margin: 5px 0 0; }
+.sheet-row dt { color: #100b06; font-weight: 700; }
+.sheet-row dd { margin: 5px 0 0; color: #241a12; font-weight: 600; }
 .sheet-body-compact { gap: 9px; }
 .sheet-body-compact .sheet-row { padding-top: 9px; font-size: 20.5px; line-height: 1.34; }
 .sheet-body-compact .sheet-row dd { margin-top: 2px; }
 .sheet-foot {
   margin-top: auto;
   padding-top: 14px;
-  border-top: 1px solid #a9967d;
+  border-top: 1.5px solid #967f64;
+  color: #3a2b1d;
   font-size: 21px;
+  font-weight: 600;
 }
-.sheet-imprint { color: #70543a; }
-.archive-plate-sheet { color: #382a20; }
+.sheet-imprint { color: #8c2c18; font-weight: 700; }
+.archive-plate-sheet { color: #1a130d; }
 .plate-caption {
   position: absolute;
   left: 13%;
   right: 12%;
   margin: 0;
-  font-size: 27px;
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: .065em;
+  color: #1a120c;
+  font-size: 26px;
+  line-height: 1.22;
+  font-weight: 700;
+  letter-spacing: .06em;
 }
 .plate-caption small {
   display: block;
-  margin-top: 10px;
+  margin-top: 8px;
+  color: #4a3524;
   font-size: 19px;
-  font-weight: 400;
-  letter-spacing: .03em;
+  font-weight: 600;
+  letter-spacing: .035em;
 }
 .plate-imprint {
   position: absolute;
@@ -250,16 +265,17 @@ html.archive-active { overflow: hidden; }
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1.5px solid #99795e85;
+  border-bottom: 2px solid #8c663e99;
   padding-bottom: 12px;
-  font-size: 28px;
-  font-weight: 600;
+  color: #120c07;
+  font-size: 29px;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: .1em;
 }
 .plate-imprint p { margin: 0; }
-.plate-imprint span { color: #70543a; font-size: 20px; letter-spacing: .16em; }
-.plate-foot { top: 78%; left: 7.12%; right: 7.12%; }
+.plate-imprint span { color: #a6341c; font-size: 21px; font-weight: 700; letter-spacing: .16em; }
+.plate-foot { top: 86%; left: 7.12%; right: 7.12%; }
 .plate-growth {
   position: absolute;
   inset: 6.5% 12% 8% 13%;
@@ -268,7 +284,7 @@ html.archive-active { overflow: hidden; }
 }
 .plate-growth h3 {
   margin: 0 0 34px;
-  color: #523823;
+  color: #1a120b;
   font-size: 38px;
   font-weight: 700;
   letter-spacing: .1em;
@@ -283,12 +299,14 @@ html.archive-active { overflow: hidden; }
 }
 .plate-growth li {
   padding-top: 10px;
-  border-top: 1.5px solid #8e6d503d;
+  border-top: 1.5px solid #8e6d505c;
+  color: #1b130d;
   font-size: 21px;
+  font-weight: 600;
   line-height: 1.37;
 }
-.plate-growth time { color: #70543a; font-size: 17px; margin-inline-end: 12px; }
-.plate-growth p { margin: 4px 0 0; font-size: 18px; }
+.plate-growth time { color: #9e321e; font-size: 17px; font-weight: 700; margin-inline-end: 12px; }
+.plate-growth p { margin: 4px 0 0; color: #2b2016; font-size: 18px; font-weight: 500; }
 .plate-growth-earlier li { font-size: 19px; }
 
 .archive-stage button {
@@ -347,6 +365,39 @@ html.archive-active { overflow: hidden; }
 .archive-stage[data-lamp-mood="moonlight"] .archive-craft-hint {
   border-color: rgb(172 205 238 / 34%);
   color: #dcebf9;
+}
+/* V3: Paper Machines style floating vermilion micro-callout pill anchored near hovered 3D mechanism */
+.archive-callout {
+  position: fixed;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, calc(-100% - 14px));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid rgb(228 188 122 / 44%);
+  border-left: 3px solid #c94a29;
+  background: rgb(15 12 9 / 90%);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 56%);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 0.76rem;
+  letter-spacing: 0.05em;
+  color: #f6ebd6;
+}
+.archive-callout-verb {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-weight: 700;
+  font-size: 0.70rem;
+  letter-spacing: 0.14em;
+  color: #eb6b47;
+}
+.archive-callout-text {
+  font-weight: 500;
+  color: #f4e6ca;
 }
 /* X3: Craftsman Standing-Name Letterpress Floating Bar */
 .archive-type-press {

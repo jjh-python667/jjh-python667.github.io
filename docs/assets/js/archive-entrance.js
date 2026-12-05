@@ -45,6 +45,9 @@
   const replay = stage.querySelector("#archive-replay-opening");
   const lampMoodBtn = stage.querySelector("#archive-lamp-mood");
   const craftHint = stage.querySelector("#archive-craft-hint");
+  const calloutEl = stage.querySelector("#archive-callout");
+  const calloutVerb = stage.querySelector("#archive-callout-verb");
+  const calloutText = stage.querySelector("#archive-callout-text");
   const close = stage.querySelector("#archive-close-book");
   const deep = stage.querySelector("#archive-deep-scene");
   const deepClose = stage.querySelector("#archive-deep-close");
@@ -60,6 +63,9 @@
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
   const sheetWidth = 820;
   const sheetHeight = 1060;
+  const projScale = 1.5;
+  const projWidth = sheetWidth * projScale;
+  const projHeight = sheetHeight * projScale;
   const inkBleed = 3.25;
 
   let engine = null;
@@ -184,13 +190,13 @@
   }
 
   // The four projected corners define the homography for this sheet or strip.
-  function projectInk(element, surface, width = sheetWidth, bleed = 0) {
+  function projectInk(element, surface, width = sheetWidth, bleed = 0, height = sheetHeight) {
     if (!surface?.pts || surface.opacity <= 0.015) return null;
 
     const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = surface.pts;
     const opacity = String(Math.round(Math.min(1, surface.opacity) * 1000) / 1000);
     const previous = inkTransforms.get(element);
-    if (previous && previous.width === width && previous.bleed === bleed) {
+    if (previous && previous.width === width && previous.height === height && previous.bleed === bleed) {
       const point = previous.corners;
       if (point[0] === x0 && point[1] === y0 && point[2] === x1 && point[3] === y1 &&
           point[4] === x2 && point[5] === y2 && point[6] === x3 && point[7] === y3) return opacity;
@@ -205,10 +211,10 @@
     const gu = (sx * dy2 - dx2 * sy) / det;
     const hv = (dx1 * sy - sx * dy1) / det;
     const a = (x1 - x0 + gu * x1) / width;
-    const b = (x2 - x0 + hv * x2) / sheetHeight;
+    const b = (x2 - x0 + hv * x2) / height;
     const d = (y1 - y0 + gu * y1) / width;
-    const e = (y2 - y0 + hv * y2) / sheetHeight;
-    const g = gu / width, h = hv / sheetHeight;
+    const e = (y2 - y0 + hv * y2) / height;
+    const g = gu / width, h = hv / height;
     if (![a, b, d, e, g, h, x0, y0].every(Number.isFinite)) return null;
 
     // Shift source coordinates before the homography, so expanded edges still
@@ -227,6 +233,7 @@
     cached.corners[6] = x3;
     cached.corners[7] = y3;
     cached.width = width;
+    cached.height = height;
     cached.bleed = bleed;
     cached.transform = transform;
     if (!previous) inkTransforms.set(element, cached);
@@ -276,7 +283,7 @@
 
   function projectSheetSlot(slots, surface, show, earlier = false) {
     const slot = surface?.chapter ? prepareSheetSlot(slots, surface.chapter, earlier) : null;
-    const opacity = slot ? projectInk(slots.host, surface) : null;
+    const opacity = slot ? projectInk(slots.host, surface, projWidth, 0, projHeight) : null;
     const visible = show && opacity !== null ? slot : null;
     if (slots.active !== visible) {
       if (slots.active) {
@@ -335,9 +342,9 @@
   }
 
   function createMovingInkPainter(chapter, side, earlier = false) {
-    // Keep extra spreads at display density. The opening and first turn retain
-    // more ink samples for their close camera and foreshortened text.
-    const density = chapter >= 3 || (chapter === 2 && side === "right") ? 2 : 3;
+    // Keep extra spreads at crisp print density (2.5x = 2050x2650 matching paper maps 1:1);
+    // opening and first turn retain 3x supersampling for close camera readability.
+    const density = chapter >= 3 || (chapter === 2 && side === "right") ? 2.5 : 3;
     const canvas = document.createElement("canvas");
     canvas.width = sheetWidth * density;
     canvas.height = sheetHeight * density;
@@ -507,11 +514,11 @@
         return imprint("429 限流换路") +
           '<p class="plate-caption plate-foot">合成回放，非生产实况<small>trace_id = demo-route-01</small></p>';
       case 3:
-        return imprint("三层嵌套隔离舱") +
-          '<p class="plate-caption plate-foot">合成演练 · Rust 12-Crate / VM 快照边界<small>trace_id = iso-synth-03</small></p>';
+        return imprint("五层网点隔离舱") +
+          '<p class="plate-caption plate-foot">合成演练 · Rust 12-Crate / VM 快照边界<small>trace_id = iso-synth-03 · 拖拽红签演练熔断</small></p>';
       case 4:
-        return imprint("折页手账立牌") +
-          '<p class="plate-caption plate-foot">三联折纸索引卡座 · 刀模压痕<small>点击立牌或底栏切换手账卡片</small></p>';
+        return imprint("同心网点手账隧道") +
+          '<p class="plate-caption plate-foot">四层激光镂空纸雕隧道 · 刀模压痕<small>拖拽红签穿梭焦点 · 或点击隧道切换手账</small></p>';
       case 5: {
         const records = earlier ? growth.older : growth.recent;
         const items = records.map(({date,title,detail}) => "<li><time>" + escapeHtml(date) +
@@ -1138,6 +1145,7 @@
     stage.hidden = true;
     stage.classList.remove("archive-window-hover");
     if (craftHint) craftHint.hidden = true;
+    if (calloutEl) calloutEl.hidden = true;
     setPressOpen(false);
     if (xrayHud) xrayHud.hidden = true;
     if (xrayToggle) xrayToggle.setAttribute("aria-pressed", "false");
@@ -1355,6 +1363,22 @@
           chapter = toIdx;
           syncUI();
         },
+        onCallout(info) {
+          if (!calloutEl || !calloutVerb || !calloutText) return;
+          if (!info || stage.dataset.scene !== "book-open") {
+            calloutEl.hidden = true;
+            return;
+          }
+          calloutVerb.textContent = info.verb || "PULL";
+          calloutText.textContent = info.text || "";
+          calloutEl.style.left = Math.round(info.x) + "px";
+          calloutEl.style.top = Math.round(info.y) + "px";
+          calloutEl.hidden = false;
+        },
+        onVolvelleChange(info) {
+          if (info) showCraftToast("天文光影转盘 · 方位角 " + info.degrees + "°", 1600);
+        },
+        hasQueuedChapter: () => queuedChapter !== null,
         markInteracted,
         get lastInteractionAt() { return lastInteraction; },
         get currentChapter() { return chapter; },
@@ -1549,6 +1573,11 @@
     setCustomName(name, instant = false) { return engine?.setCustomPressText?.(name, instant); },
     exportPoster(download = false) { return exportPressPoster(download); },
     pull429Step() { return engine?.stepPull429?.(); },
+    get volvelleAngle() { return engine?.getVolvelleAngle?.() ?? 0; },
+    setVolvelleAngle(rad, instant = false) { return engine?.setVolvelleAngle?.(rad, instant); },
+    setSliderProgress(ch, val, instant = false) { return engine?.setSliderProgress?.(ch, val, instant); },
+    getSliderProgress(ch) { return engine?.getSliderProgress?.(ch) ?? 0; },
+    get clipAudit() { return engine?.getClipAuditState?.() ?? null; },
     get isolationState() { return engine?.getIsolationState?.() ?? null; },
     toggleIsolationFault() { return engine?.toggleIsolationFault?.(); },
     get notebookState() { return engine?.getNotebookState?.() ?? null; },
