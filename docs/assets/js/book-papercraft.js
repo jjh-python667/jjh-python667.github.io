@@ -1,0 +1,1839 @@
+import {
+  ARCHIVE_REGISTER_DEPTH,
+  FOLDED_ANGLE,
+  FRAME_HEIGHT,
+  FRAME_WIDTH,
+  PAGE_HEIGHT,
+  PAGE_WIDTH,
+  WINDOW_BASE_Z,
+  WINDOW_CENTER,
+  WINDOW_PREVIEW_DEPTH,
+  WINDOW_TILT,
+  WINDOW_WIDTH,
+  createRoundedRectGeo
+} from "./book-physics.js";
+import {
+  BOOK_SERIF,
+  PORTFOLIO_IMAGES,
+  configureTex,
+  createPaperToothTexture,
+  paintPortfolioRight,
+  useDensePenumbra,
+  useExteriorShadow
+} from "./book-shaders.js";
+
+  export function createBindingPrintTexture(THREE, maxAniso, canvas = document.createElement("canvas")) {
+    const w = canvas.width = 2048;
+    const h = canvas.height = 2652;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const {outline, cuts} = windowStock();
+    // Stock coordinates are the unfolded frame, measured from its hinge.
+    const trace = points => {
+      ctx.beginPath();
+      points.forEach(([x, y], i) => {
+        const u = w * (.5 + x / PAGE_WIDTH);
+        const v = h * (.5 + (WINDOW_BASE_Z - y) / PAGE_HEIGHT);
+        if (i === 0) ctx.moveTo(u, v);
+        else ctx.lineTo(u, v);
+      });
+      ctx.closePath();
+      ctx.stroke();
+    };
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 5.6;
+    trace(outline);
+    ctx.lineWidth = 5.0;
+    for (const cut of cuts) {
+      trace(Array.isArray(cut[0]) ? cut : [
+        [cut[0],cut[1]], [cut[0],cut[3]], [cut[2],cut[3]], [cut[2],cut[1]]
+      ]);
+    }
+    return configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, false);
+  }
+
+  function traceStock(ctx, outline, cuts) {
+    const trace = points => {
+      ctx.moveTo(...points[0]);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+      ctx.closePath();
+    };
+    ctx.beginPath();
+    trace(outline);
+    for (const cut of cuts) {
+      trace(Array.isArray(cut[0]) ? cut :
+        [[cut[0],cut[1]], [cut[0],cut[3]], [cut[2],cut[3]], [cut[2],cut[1]]]);
+    }
+  }
+
+  function paintStockFace(canvas, outline, cuts, tooth) {
+    const size = canvas.width = canvas.height = 1024;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const width = FRAME_WIDTH + .10;
+    const height = FRAME_HEIGHT + .10;
+    const paper = ctx.createLinearGradient(0, size * .06, size, size * .94);
+    paper.addColorStop(0, "#e5d2ae");
+    paper.addColorStop(.32, "#d8bf95");
+    paper.addColorStop(.68, "#c2a174");
+    paper.addColorStop(1, "#a68256");
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, size, size);
+    // Subtle laid-paper horizontal wire lines so the stock feels like thick cotton board even at full frame.
+    ctx.fillStyle = "rgba(88, 60, 32, .046)";
+    for (let y = 0; y < size; y += 5) ctx.fillRect(0, y, size, 1);
+    // Warm vertical hinge-contact crease shadow near the bottom fold (y = 0) so the sculpture grounds onto the page.
+    const hingeGrad = ctx.createLinearGradient(0, size * .88, 0, size);
+    hingeGrad.addColorStop(0, "rgba(74, 46, 22, 0)");
+    hingeGrad.addColorStop(1, "rgba(62, 36, 16, .22)");
+    ctx.fillStyle = hingeGrad;
+    ctx.fillRect(0, size * .88, size, size * .12);
+    ctx.globalCompositeOperation = "soft-light";
+    ctx.globalAlpha = .38;
+    for (let y = 0; y < 2; y++) {
+      for (let x = 0; x < 2; x++) {
+        ctx.drawImage(tooth, x * size / 2, y * size / 2, size / 2, size / 2);
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+    ctx.setTransform(size / width, 0, 0, -size / height, size / 2, size * (1 - .05 / height));
+    // The cap geometry already cuts this stock out. Keeping the canvas unmasked
+    // avoids rasterizing hundreds of tiny holes again for every deboss stroke.
+    const tracePoly = points => {
+      ctx.moveTo(...points[0]);
+      for (let i = 1; i < points.length; i++) ctx.lineTo(...points[i]);
+      ctx.closePath();
+    };
+    const traceCut = cut => tracePoly(Array.isArray(cut[0]) ? cut :
+      [[cut[0],cut[1]], [cut[0],cut[3]], [cut[2],cut[3]], [cut[2],cut[1]]]);
+    const mainWindow = cuts[0];
+    const joints = [];
+    const pinholes = [];
+    for (let i = 1; i < cuts.length; i++) {
+      const c = cuts[i];
+      if (Array.isArray(c[0]) && c.length > 4) joints.push(c);
+      else pinholes.push(c);
+    }
+    // Break the solid perimeter and inner window rim with fine blind-debossed paper rabbet creases
+    // so the frame reads as thin precision-scored laminated card rather than a chunky UI picture border.
+    ctx.lineJoin = "miter";
+    const xOut = FRAME_WIDTH / 2, hOut = FRAME_HEIGHT;
+    const halfWin = WINDOW_WIDTH / 2, winBot = WINDOW_CENTER - halfWin, winTop = WINDOW_CENTER + halfWin;
+    const strokeRabbet = (inset, lw, shadowCol, hiCol) => {
+      const bx = xOut - inset, bh = hOut - inset;
+      const step = .10;
+      const pts = [[-bx, inset], [bx, inset], [bx, bh - step], [bx - step, bh - step],
+        [bx - step, bh], [-bx + step, bh], [-bx + step, bh - step], [-bx, bh - step]];
+      ctx.save();
+      ctx.translate(-.003, -.004);
+      ctx.beginPath(); tracePoly(pts);
+      ctx.lineWidth = lw; ctx.strokeStyle = shadowCol; ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(.0025, .0035);
+      ctx.beginPath(); tracePoly(pts);
+      ctx.lineWidth = lw * .72; ctx.strokeStyle = hiCol; ctx.stroke();
+      ctx.restore();
+    };
+    strokeRabbet(.015, .0092, "rgba(62, 34, 14, .44)", "rgba(255, 252, 236, .74)");
+    strokeRabbet(.029, .0066, "rgba(74, 42, 18, .34)", "rgba(255, 251, 234, .60)");
+    strokeRabbet(.043, .0048, "rgba(86, 52, 24, .24)", "rgba(255, 250, 234, .46)");
+    // Triple-stepped inner window sill (内窗台) with 45-degree miter corner creases so the square window
+    // reads like precision laminated museum matboard even at full-frame distance.
+    for (const [exp, lw, sh, hi] of [
+      [.012, .0102, "rgba(56, 30, 12, .52)", "rgba(255, 253, 240, .86)"],
+      [.025, .0070, "rgba(72, 40, 18, .38)", "rgba(255, 251, 236, .66)"],
+      [.038, .0050, "rgba(86, 50, 24, .26)", "rgba(255, 250, 234, .48)"]
+    ]) {
+      const r = [[-halfWin - exp, winBot - exp], [halfWin + exp, winBot - exp],
+        [halfWin + exp, winTop + exp], [-halfWin - exp, winTop + exp]];
+      ctx.save();
+      ctx.translate(-.003, -.004);
+      ctx.beginPath(); tracePoly(r);
+      ctx.lineWidth = lw; ctx.strokeStyle = sh; ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(.0025, .0035);
+      ctx.beginPath(); tracePoly(r);
+      ctx.lineWidth = lw * .72; ctx.strokeStyle = hi; ctx.stroke();
+      ctx.restore();
+    }
+    // Crisp 45-degree miter creases at the 4 inner window corners and outer stepped shoulders.
+    ctx.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const wx = sx * halfWin, wy = sy < 0 ? winBot : winTop;
+      ctx.moveTo(wx, wy); ctx.lineTo(wx + sx * .042, wy + sy * .042);
+    }
+    ctx.save(); ctx.translate(-.002, -.0025); ctx.lineWidth = .0044; ctx.strokeStyle = "rgba(74, 44, 20, .32)"; ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.translate(.0018, .0022); ctx.lineWidth = .0034; ctx.strokeStyle = "rgba(255, 252, 238, .58)"; ctx.stroke(); ctx.restore();
+
+    // Woven blind-debossed Bubujin 工-spine & half-step running-bond mortise channels so the
+    // locked 3x11 and 10x2 fields read as intricate interlocking hand-scored latticework at full frame.
+    const scoreBubujinJoinery = (gx, gy, gw, gh, cols, rows, vertical = false) => {
+      const dx = gw / cols, dy = gh / rows;
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cx = gx + (c + .5) * dx, cy = gy + (r + .5) * dy;
+          if (vertical) {
+            // Raised 工 spine running horizontally across each vertical side cell + top/bottom bars.
+            ctx.moveTo(gx + c * dx + dx * .14, cy); ctx.lineTo(gx + (c + 1) * dx - dx * .14, cy);
+            ctx.moveTo(gx + c * dx + dx * .14, gy + r * dy + dy * .38); ctx.lineTo(gx + c * dx + dx * .14, gy + (r + 1) * dy - dy * .38);
+            ctx.moveTo(gx + (c + 1) * dx - dx * .14, gy + r * dy + dy * .38); ctx.lineTo(gx + (c + 1) * dx - dx * .14, gy + (r + 1) * dy - dy * .38);
+          } else {
+            // Raised 工 spine running vertically inside each top/bottom cell + stepped bars.
+            ctx.moveTo(cx, gy + r * dy + dy * .14); ctx.lineTo(cx, gy + (r + 1) * dy - dy * .14);
+            ctx.moveTo(gx + c * dx + dx * .36, gy + r * dy + dy * .14); ctx.lineTo(gx + (c + 1) * dx - dx * .36, gy + r * dy + dy * .14);
+            ctx.moveTo(gx + c * dx + dx * .36, gy + (r + 1) * dy - dy * .14); ctx.lineTo(gx + (c + 1) * dx - dx * .36, gy + (r + 1) * dy - dy * .14);
+          }
+        }
+      }
+      if (vertical) {
+        for (let c = 1; c < cols; c++) {
+          const x = gx + c * dx;
+          for (let r = 0; r < rows; r += 2) {
+            const off = (c & 1) ? dy * .45 : 0;
+            const y0 = Math.max(gy, gy + r * dy + off);
+            const y1 = Math.min(gy + gh, y0 + dy * 1.15);
+            if (y1 > y0) { ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
+          }
+        }
+        for (let r = 1; r < rows; r++) {
+          const y = gy + r * dy;
+          const cStart = (r & 1) ? 0 : 1;
+          const x0 = gx + cStart * dx;
+          const x1 = Math.min(gx + gw, x0 + dx * 2);
+          ctx.moveTo(x0, y); ctx.lineTo(x1, y);
+        }
+      } else {
+        for (let r = 1; r < rows; r++) {
+          const y = gy + r * dy;
+          for (let c = 0; c < cols; c += 2) {
+            const x0 = gx + c * dx + dx * .12;
+            const x1 = Math.min(gx + gw, x0 + dx * 1.35);
+            ctx.moveTo(x0, y); ctx.lineTo(x1, y);
+          }
+        }
+        for (let c = 1; c < cols; c++) {
+          const x = gx + c * dx;
+          const y0 = gy + ((c & 1) ? 0 : dy * .48);
+          const y1 = Math.min(gy + gh, y0 + dy * 1.18);
+          ctx.moveTo(x, y0); ctx.lineTo(x, y1);
+        }
+      }
+      ctx.save();
+      ctx.translate(-.0022, -.0028);
+      ctx.lineWidth = .0042;
+      ctx.strokeStyle = "rgba(74, 42, 18, .26)";
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(.0020, .0024);
+      ctx.lineWidth = .0036;
+      ctx.strokeStyle = "rgba(255, 253, 240, .58)";
+      ctx.stroke();
+      ctx.restore();
+    };
+    const sideW = xOut - halfWin - .09;
+    scoreBubujinJoinery(-xOut + .049, .055, sideW, hOut - .205, 3, 11, true);
+    scoreBubujinJoinery(xOut - .049 - sideW, .055, sideW, hOut - .205, 3, 11, true);
+    scoreBubujinJoinery(-halfWin + .025, .042, WINDOW_WIDTH - .05, winBot - .076, 10, 2, false);
+    scoreBubujinJoinery(-halfWin + .025, winTop + .037, WINDOW_WIDTH - .05, hOut - winTop - .083, 10, 2, false);
+
+    // Raking light catches one lip of each cut and leaves the opposite wall recessed.
+    // Separate large perimeter/window strokes from crisp 工-joints and fine pinholes so the
+    // pinhole field reads densely instead of muddying into wide brown blur.
+    ctx.lineJoin = "round";
+    // 1. Outer outline + inner square window: deeper stepped paper relief
+    ctx.save();
+    ctx.translate(-.0075, -.0105);
+    ctx.beginPath(); tracePoly(outline); traceCut(mainWindow);
+    for (const [lw, col] of [[.056, "rgba(86, 54, 28, .16)"], [.026, "rgba(78, 46, 22, .30)"], [.010, "rgba(54, 32, 16, .38)"]]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.translate(.0045, .0075);
+    ctx.beginPath(); tracePoly(outline); traceCut(mainWindow);
+    ctx.lineWidth = .0095; ctx.strokeStyle = "rgba(255, 252, 236, .80)"; ctx.stroke();
+    ctx.restore();
+
+    // 2. 工-joints: sharp pressed shadow + crisp bright upper-left backlit lip
+    ctx.save();
+    ctx.translate(-.0056, -.0078);
+    ctx.beginPath(); for (const c of joints) traceCut(c);
+    for (const [lw, col] of [[.028, "rgba(76, 44, 20, .24)"], [.014, "rgba(62, 34, 14, .42)"], [.0062, "rgba(42, 22, 9, .54)"]]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.translate(.0034, .0054);
+    ctx.beginPath(); for (const c of joints) traceCut(c);
+    ctx.lineWidth = .0074; ctx.strokeStyle = "rgba(255, 253, 242, .92)"; ctx.stroke();
+    ctx.restore();
+
+    // 3. Pinholes & needles: tight micro-cut contrast so the entire pinhole field sparkles at distance
+    ctx.save();
+    ctx.translate(-.0032, -.0046);
+    ctx.beginPath(); for (const c of pinholes) traceCut(c);
+    for (const [lw, col] of [[.013, "rgba(68, 38, 16, .38)"], [.0056, "rgba(40, 20, 8, .54)"]]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.translate(.0024, .0036);
+    ctx.beginPath(); for (const c of pinholes) traceCut(c);
+    ctx.lineWidth = .0058; ctx.strokeStyle = "rgba(255, 254, 246, .96)"; ctx.stroke();
+    ctx.restore();
+
+  }
+
+  function createStockFace(THREE, canvas, anisotropy) {
+    const texture = configureTex(THREE, new THREE.CanvasTexture(canvas), anisotropy, true);
+    texture.repeat.set(1 / (FRAME_WIDTH + .10), 1 / (FRAME_HEIGHT + .10));
+    texture.offset.set(.5, .05 / (FRAME_HEIGHT + .10));
+    return texture;
+  }
+
+  export function createPageLattice(THREE) {
+    const pad = .16;
+    const width = FRAME_WIDTH + 2 * pad;
+    const height = FRAME_HEIGHT + 2 * pad;
+    const {outline, cuts} = windowStock();
+    const textures = [];
+    const fromWorld = { value:new THREE.Matrix4() };
+    const power = { value:0 };
+    const lightDrift = { value:0 };
+
+    function makeMask(ray) {
+      const canvas = document.createElement("canvas");
+      const size = canvas.width = canvas.height = 1024;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      const shear = ray.x * Math.cos(WINDOW_TILT);
+      const depth = Math.sin(WINDOW_TILT) - ray.z * Math.cos(WINDOW_TILT);
+      ctx.setTransform(size / width, 0, 0, -size / height, size / 2, size * (1 - pad / height));
+      const projected = cuts.map(cut => {
+        if (!Array.isArray(cut[0]) || cut.length !== 4) return cut;
+        // The finite source rounds the needle apertures. Compensate for the
+        // projected shear on the receiving leaf while conserving their area.
+        const x = (cut[0][0] + cut[2][0]) * .5;
+        const y = (cut[0][1] + cut[2][1]) * .5;
+        const area = Math.abs((cut[2][0] - cut[0][0]) * (cut[2][1] - cut[0][1]) * depth);
+        const radius = Math.sqrt(area / Math.PI);
+        return Array.from({length:12}, (_, index) => {
+          const angle = index * Math.PI / 6;
+          const dy = Math.sin(angle) * radius / depth;
+          return [x + Math.cos(angle) * radius + shear * dy, y + dy];
+        });
+      });
+      traceStock(ctx, outline, projected);
+      ctx.fill("evenodd");
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      textures.push(texture);
+      return texture;
+    }
+
+    function shade(material, side) {
+      const prior = material.onBeforeCompile;
+      const priorKey = material.customProgramCacheKey.bind(material);
+      const bounce = side === "left";
+      // The facing leaf catches a low reflected path. The window leaf catches direct
+      // transmission close to the normal of the locked stock.
+      const ray = { value:bounce ? new THREE.Vector3(.95, 1, .57) : new THREE.Vector3(.35, 1, .90) };
+      const mask = { value:makeMask(ray.value) };
+      material.onBeforeCompile = (shader, renderer) => {
+        prior.call(material, shader, renderer);
+        shader.uniforms.latticeMask = mask;
+        shader.uniforms.latticeFromWorld = fromWorld;
+        shader.uniforms.latticeRay = ray;
+        shader.uniforms.latticePower = power;
+        shader.uniforms.latticeLightDrift = lightDrift;
+        shader.vertexShader = "uniform mat4 latticeFromWorld;\nvarying vec3 latticePoint;\n" +
+          shader.vertexShader.replace("#include <project_vertex>", `
+            #include <project_vertex>
+            latticePoint = (latticeFromWorld * modelMatrix * vec4(transformed, 1.0)).xyz;
+          `);
+        shader.fragmentShader = `
+          uniform sampler2D latticeMask;
+          uniform mat4 latticeFromWorld;
+          uniform vec3 latticeRay;
+          uniform float latticePower;
+          uniform float latticeLightDrift;
+          varying vec3 latticePoint;
+
+          float projectedLattice() {
+            if (latticePower < .001) return 1.0;
+            vec3 ray = mat3(latticeFromWorld) * (latticeRay + vec3(latticeLightDrift, 0.0, 0.0));
+            if (abs(ray.z) < .06) return 1.0;
+            float travel = -latticePoint.z / ray.z;
+            if (travel <= 0.0) return 1.0;
+            vec2 stock = latticePoint.xy + ray.xy * travel;
+            vec2 extent = vec2(${width.toFixed(4)}, ${height.toFixed(4)});
+            vec2 uv = (stock + vec2(${(width / 2).toFixed(4)}, ${pad})) / extent;
+            float separation = smoothstep(.04, 2.1, travel);
+            // The short kernel preserves the register cut and crisp pinhole field. A broader,
+            // low-energy kernel feathers the outside of the stock without filling the pins.
+            vec2 fine = vec2(mix(.0010, .0023, separation));
+            float core = texture2D(latticeMask, uv).a * .44;
+            core += .14 * (
+              texture2D(latticeMask, uv + vec2(fine.x, 0.0)).a +
+              texture2D(latticeMask, uv - vec2(fine.x, 0.0)).a +
+              texture2D(latticeMask, uv + vec2(0.0, fine.y)).a +
+              texture2D(latticeMask, uv - vec2(0.0, fine.y)).a
+            );
+            vec2 wide = vec2(mix(.012, .047, separation));
+            float halo = (
+              texture2D(latticeMask, uv + vec2(wide.x, 0.0), 2.3).a +
+              texture2D(latticeMask, uv - vec2(wide.x, 0.0), 2.3).a +
+              texture2D(latticeMask, uv + wide * vec2(.5,.866), 2.3).a +
+              texture2D(latticeMask, uv + wide * vec2(-.5,.866), 2.3).a +
+              texture2D(latticeMask, uv + wide * vec2(.5,-.866), 2.3).a +
+              texture2D(latticeMask, uv + wide * vec2(-.5,-.866), 2.3).a
+            ) / 6.0;
+            // Feather the long cuts at the perimeter more than the etched detail.
+            float outerEdge = min(abs(abs(stock.x) - ${(FRAME_WIDTH / 2).toFixed(4)}),
+              min(abs(stock.y), abs(stock.y - ${FRAME_HEIGHT.toFixed(4)})));
+            vec2 windowEdge = abs(stock - vec2(0.0, ${WINDOW_CENTER.toFixed(4)})) - ${(WINDOW_WIDTH / 2).toFixed(4)};
+            float edge = min(outerEdge, abs(max(windowEdge.x, windowEdge.y)));
+            float rim = smoothstep(.004, .082, edge);
+            float fineWeight = mix(.86, .70, separation) * mix(.24, 1.0, rim);
+            float transmission = mix(halo, core, fineWeight);
+            // Off-axis light meets the inner paper walls. The near-normal component
+            // still passes through the aligned fine cuts.
+            vec2 registerShift = clamp(ray.xy * (${ARCHIVE_REGISTER_DEPTH.toFixed(3)} / ray.z), vec2(-.06), vec2(.06)) / extent;
+            float middle = texture2D(latticeMask, uv + registerShift, 1.6).a;
+            float rear = texture2D(latticeMask, uv + 3.0 * registerShift, 2.4).a;
+            float wall = mix(middle, rear, .58) * mix(.48, 1.0, rim);
+            transmission += mix(.40, .22, separation) * wall * transmission * (1.0 - transmission);
+            return 1.0 - transmission * latticePower * ${bounce ? ".80" : ".90"};
+          }
+        ` + (shader.fragmentShader.includes("#include <lights_fragment_begin>")
+          ? shader.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin)
+          : shader.fragmentShader
+        ).replace(
+          /getShadow\( directionalShadowMap\[ i \][^\n]*?vDirectionalShadowCoord\[ i \] \)/,
+          "projectedLattice()"
+        );
+      };
+      material.customProgramCacheKey = () => priorKey() + "|page-lattice-" + side;
+    }
+
+    return {textures, shade, pose(frame, amount, drift) {
+      power.value = amount;
+      lightDrift.value = drift;
+      if (amount > .001) {
+        frame.updateWorldMatrix(true, false);
+        fromWorld.value.copy(frame.matrixWorld).invert();
+      }
+    }};
+  }
+
+  function createCutoutWallGeo(THREE, outerPts, holes, depth, bevel, bevelSize = bevel, bevelSegments = 3) {
+    var shape = new THREE.Shape();
+    shape.moveTo(outerPts[0][0], outerPts[0][1]);
+    for (var i = 1; i < outerPts.length; i++) {
+      shape.lineTo(outerPts[i][0], outerPts[i][1]);
+    }
+    shape.closePath();
+
+    (holes || []).forEach(function (h) {
+      var p = new THREE.Path();
+      if (Array.isArray(h[0])) {
+        /* Explicit polygon hole (clockwise winding inside CCW outer shape) */
+        p.moveTo(h[0][0], h[0][1]);
+        for (var k = 1; k < h.length; k++) p.lineTo(h[k][0], h[k][1]);
+        p.closePath();
+      } else {
+        /* Axis-aligned rectangle hole [x0, y0, x1, y1] */
+        p.moveTo(h[0], h[1]);
+        p.lineTo(h[0], h[3]);
+        p.lineTo(h[2], h[3]);
+        p.lineTo(h[2], h[1]);
+        p.closePath();
+      }
+      shape.holes.push(p);
+    });
+
+    var geo = new THREE.ExtrudeGeometry(shape, {
+      depth: depth,
+      bevelEnabled: Boolean(bevel),
+      bevelThickness: bevel || 0,
+      bevelSize: bevelSize || 0,
+      bevelSegments: bevelSegments,
+      curveSegments: 4
+    });
+    geo.translate(0, 0, -depth * 0.5);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  // Interlocking alternating Bubujin (步步锦) 工-brocade cut into every register inside the locked
+  // 3x11 side and 10x2 top/bottom skeleton: paired stepped 工-joints flank a solid central 工 spine,
+  // accompanied by fine needle slits and dual pinholes with alternating reflection across cells.
+  // Architectural 步步锦 (Bubujin) motif grammar: 5 interlocking families sharing one strict non-touching
+  // cell margin (.08-.92) so every cell preserves crisp structural paper ribs while composing clear
+  // corner gravity, cardinal 工 medallions, inner-sill light filigree, and a counter-lattice depth layer
+  // that breaks straight-through grid monotony across the 4-layer .038 stack.
+  const BUBUJIN_MOTIFS = {
+    // A: signature paired stepped 工 joints flanking a solid central 工 paper spine + fine twin pinholes.
+    joint: [
+      [[.09,.14],[.38,.14],[.38,.46],[.23,.46],[.23,.68],[.09,.68]],
+      [[.62,.32],[.91,.32],[.91,.86],[.77,.86],[.77,.54],[.62,.54]],
+      [[.62,.14],[.91,.14],[.91,.24],[.62,.24]],
+      [[.09,.76],[.38,.76],[.38,.86],[.09,.86]],
+      [[.31,.56],[.42,.56],[.42,.67],[.31,.67]],
+      [[.58,.61],[.69,.61],[.69,.72],[.58,.72]]
+    ],
+    // B: corner-lock L-key brocade brace giving strong architectural framing at the 4 outer corners.
+    corner: [
+      [[.08,.10],[.76,.10],[.76,.26],[.26,.26],[.26,.76],[.08,.76]],
+      [[.42,.42],[.92,.42],[.92,.58],[.58,.58],[.58,.90],[.42,.90]],
+      [[.72,.70],[.90,.70],[.90,.88],[.72,.88]],
+      [[.80,.14],[.91,.14],[.91,.28],[.80,.28]],
+      [[.10,.82],[.28,.82],[.28,.91],[.10,.91]]
+    ],
+    // C: interlocked stepped 回-meander weaving continuous diagonal brocade ribbons across the mid-field.
+    meander: [
+      [[.08,.12],[.62,.12],[.62,.29],[.26,.29],[.26,.61],[.08,.61]],
+      [[.42,.45],[.92,.45],[.92,.88],[.38,.88],[.38,.71],[.74,.71],[.74,.61],[.42,.61]],
+      [[.11,.73],[.25,.73],[.25,.86],[.11,.86]],
+      [[.71,.14],[.89,.14],[.89,.31],[.71,.31]],
+      [[.34,.36],[.46,.36],[.46,.42],[.34,.42]]
+    ],
+    // D: fine inner-window light-sill filigree (higher open-void sparkle right beside the 1.55 aperture).
+    aperture: [
+      [[.09,.11],[.44,.11],[.44,.25],[.23,.25],[.23,.48],[.09,.48]],
+      [[.56,.11],[.91,.11],[.91,.25],[.56,.25]],
+      [[.76,.35],[.91,.35],[.91,.65],[.76,.65]],
+      [[.09,.75],[.44,.75],[.44,.89],[.09,.89]],
+      [[.56,.54],[.69,.54],[.69,.89],[.56,.89]],
+      [[.32,.39],[.45,.39],[.45,.52],[.32,.52]],
+      [[.32,.59],[.45,.59],[.45,.71],[.32,.71]]
+    ],
+    // E: cardinal 工-medallion anchor placed at mid-height of sides and center of top/bottom bands.
+    medallion: [
+      [[.09,.13],[.24,.13],[.24,.87],[.09,.87]],
+      [[.76,.13],[.91,.13],[.91,.87],[.76,.87]],
+      [[.32,.11],[.68,.11],[.68,.23],[.32,.23]],
+      [[.32,.77],[.68,.77],[.68,.89],[.32,.89]],
+      [[.34,.33],[.46,.33],[.46,.45],[.34,.45]],
+      [[.54,.33],[.66,.33],[.66,.45],[.54,.45]],
+      [[.34,.55],[.46,.55],[.46,.67],[.34,.67]],
+      [[.54,.55],[.66,.55],[.66,.67],[.54,.67]]
+    ],
+    // F: counter-depth structural bridge plate (Layers 1 & 3) — broad offset warm-kraft beams and paired
+    // counter-voids so looking through Layer 0's openings reveals shadowed 3D paper cavities .038 deeper.
+    counter: [
+      [[.10,.12],[.46,.12],[.46,.36],[.10,.36]],
+      [[.54,.64],[.90,.64],[.90,.88],[.54,.88]],
+      [[.62,.16],[.88,.16],[.88,.44],[.74,.44],[.74,.28],[.62,.28]],
+      [[.12,.56],[.26,.56],[.26,.72],[.38,.72],[.38,.84],[.12,.84]]
+    ]
+  };
+  function bindingCuts(holes, x, y, width, height, columns, rows, vertical = false, mirrorH = false, mirrorV = false, phase = 0, counterLayer = false) {
+    const dx = width / columns, dy = height / rows;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        const flipU = Boolean(((row + col + (counterLayer ? 1 : 0)) & 1) ^ (mirrorH ? 1 : 0));
+        const flipV = Boolean(((row + (counterLayer ? 1 : 0)) & 1) ^ (mirrorV ? 1 : 0));
+        let motifKey;
+        if (counterLayer) {
+          // Complementary depth layer: mostly structural counter-bridges with occasional aligned 工 medallions
+          // so light punches cleanly through focal points while oblique angles catch shadowed inter-layer walls.
+          const isMid = vertical ? (row === 5 && col === 1) : ((col === 4 || col === 5) && row === (mirrorV ? 0 : 1));
+          const isEnd = vertical ? (row === 0 || row === rows - 1) : (col === 0 || col === columns - 1);
+          motifKey = isMid ? "medallion" : isEnd ? "meander" : ((row + col + phase) % 3 === 0 ? "joint" : "counter");
+        } else if (vertical) {
+          const innerCol = mirrorV ? 0 : columns - 1;
+          const outerCol = mirrorV ? columns - 1 : 0;
+          const isCornerZone = row === 0 || row === rows - 1;
+          const isMidBand = row === 5 || (row === 4 && col === 1) || (row === 6 && col === 1);
+          if (isCornerZone && col !== innerCol) motifKey = "corner";
+          else if (row === 5 && col === 1) motifKey = "medallion";
+          else if (col === innerCol) motifKey = ((row + phase) % 3 === 0) ? "joint" : "aperture";
+          else if (isMidBand) motifKey = "joint";
+          else if (col === outerCol) motifKey = ((row + phase) % 2 === 0) ? "meander" : "joint";
+          else motifKey = ((row + col + phase) % 3 === 0) ? "medallion" : ((row + phase) % 2 === 0 ? "joint" : "meander");
+        } else {
+          const innerRow = mirrorV ? 0 : rows - 1;
+          const isEnd = col === 0 || col === columns - 1;
+          const isCenter = col === 4 || col === 5;
+          if (isEnd && row !== innerRow) motifKey = "corner";
+          else if (isCenter && row !== innerRow) motifKey = "medallion";
+          else if (row === innerRow) motifKey = ((col + phase) % 3 === 0) ? "joint" : "aperture";
+          else motifKey = ((col + phase) % 2 === 0) ? "meander" : "joint";
+        }
+        const cuts = BUBUJIN_MOTIFS[motifKey];
+        for (const cut of cuts) {
+          holes.push(cut.map(([ru, rv]) => {
+            const u = flipU ? 1 - ru : ru;
+            const v = flipV ? 1 - rv : rv;
+            return [
+              x + (col + (vertical ? v : u)) * dx,
+              y + (row + (vertical ? 1 - u : v)) * dy
+            ];
+          }));
+        }
+      }
+    }
+  }
+
+  export function windowStock(counterLayer = false) {
+    const x = FRAME_WIDTH / 2, h = FRAME_HEIGHT;
+    const half = WINDOW_WIDTH / 2, bottom = WINDOW_CENTER - half, top = WINDOW_CENTER + half;
+    const outline = [[-x,0],[x,0],[x,h-.10],[x-.10,h-.10],[x-.10,h],[-x+.10,h],[-x+.10,h-.10],[-x,h-.10]];
+    const cuts = [[-half,bottom,half,top]];
+    const sideWidth = x - half - .09;
+    bindingCuts(cuts,-x+.049,.055,sideWidth,h-.205,3,11,true,false,false,0,counterLayer);
+    bindingCuts(cuts,x-.049-sideWidth,.055,sideWidth,h-.205,3,11,true,false,true,2,counterLayer);
+    bindingCuts(cuts,-half+.025,.042,WINDOW_WIDTH-.05,bottom-.076,10,2,false,false,false,1,counterLayer);
+    bindingCuts(cuts,-half+.025,top+.037,WINDOW_WIDTH-.05,h-top-.083,10,2,false,true,true,3,counterLayer);
+    return {outline,cuts};
+  }
+
+  function cutPortfolioStock(THREE, stock, counter, tooth, canvas) {
+    const {outline, cuts} = stock;
+    const geometry = createCutoutWallGeo(THREE, outline, cuts,
+      counter ? .023 : .024, counter ? .0032 : .0034, counter ? .0020 : .0021, 1);
+    paintStockFace(canvas, outline, cuts, tooth);
+    return { geometry, canvas };
+  }
+
+  if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
+    let rightPaper;
+    let loadThree;
+    self.onmessage = async ({data}) => {
+      const chapter = data?.rightChapter;
+      try {
+        if (chapter) {
+          const images = {};
+          try {
+            await Promise.all(PORTFOLIO_IMAGES[chapter].map(async ([, name]) => {
+              try {
+                const response = await fetch(new URL("../img/" + name, import.meta.url));
+                if (response.ok) images[name] = await createImageBitmap(await response.blob());
+              } catch { /* A missing photograph leaves the archival paper visible. */ }
+            }));
+            const canvas = new OffscreenCanvas(2048, 2652);
+            if (!rightPaper) {
+              rightPaper = new OffscreenCanvas(canvas.width, canvas.height);
+              paintPortfolioRight(rightPaper.getContext("2d"), {index: 1}, {});
+            }
+            paintPortfolioRight(canvas.getContext("2d"), {index: chapter}, images, rightPaper);
+            const bitmap = canvas.transferToImageBitmap();
+            self.postMessage({rightChapter: chapter, bitmap}, [bitmap]);
+          } finally {
+            for (const image of Object.values(images)) image.close();
+          }
+          return;
+        }
+        loadThree ??= import(new URL("../vendor/three-0.149.0.min.js", import.meta.url));
+        await loadThree;
+        const THREE = self.THREE;
+        if (data?.bindingPrint) {
+          const canvas = new OffscreenCanvas(2048, 2652);
+          createBindingPrintTexture(THREE, 1, canvas);
+          const bitmap = canvas.transferToImageBitmap();
+          self.postMessage({bindingPrint: true, bitmap}, [bitmap]);
+          return;
+        }
+        const tooth = createPaperToothTexture(THREE, 1, new OffscreenCanvas(512, 512));
+        for (const counter of [false, true]) {
+          const {geometry, canvas} = cutPortfolioStock(THREE, windowStock(counter), counter,
+            tooth.image, new OffscreenCanvas(1024, 1024));
+          const attributes = Object.fromEntries(Object.entries(geometry.attributes)
+            .map(([name, attr]) => [name, { array: attr.array, itemSize: attr.itemSize }]));
+          const bitmap = canvas.transferToImageBitmap();
+          self.postMessage({counter, attributes, groups: geometry.groups, bitmap},
+            [bitmap, ...Object.values(attributes).map(attr => attr.array.buffer)]);
+        }
+      } catch (error) {
+        self.postMessage({rightChapter: chapter, error: error.message});
+      }
+    };
+  }
+
+  export function buildPapercraftSculpture(THREE, artMat, portfolio, tooth) {
+    const pivot = new THREE.Group();
+    const layers = [];
+    const {outline,cuts} = windowStock(false);
+    const frameGeometries = portfolio ? [null, null] :
+      [createCutoutWallGeo(THREE, outline, cuts, .025, .0035)];
+    const placeholder = portfolio ? new THREE.BufferGeometry() : null;
+    const stockMaps = [];
+    let stockWorker = null;
+    let stockWorkerStarted = false;
+    const cutStock = new Map();
+    const rightPlates = new Map();
+    let bindingBitmap = null;
+    let bindingTaken = false;
+    const edge = new THREE.MeshStandardMaterial({
+      color: portfolio ? 0xad8359 : 0xb59568,
+      roughness: portfolio ? .68 : .83,
+      metalness: .02,
+      bumpMap: portfolio ? tooth : null,
+      bumpScale: portfolio ? .0076 : 0,
+      emissive: portfolio ? 0x865624 : 0x000000,
+      emissiveIntensity: portfolio ? .026 : 0
+    });
+    const registerDepth = portfolio ? ARCHIVE_REGISTER_DEPTH : .074;
+    if (portfolio) {
+      // Raking lamp light catches the lamp-facing cut walls and front chamfer lip brightly,
+      // while the opposite wall and exposed core fall into deep warm kraft shadow so all 4 plates read at full frame.
+      edge.onBeforeCompile = shader => {
+        shader.vertexShader = "varying float stockDepth;\nvarying vec2 stockWallDir;\n" + shader.vertexShader.replace(
+          "#include <begin_vertex>", "#include <begin_vertex>\nstockDepth = position.z;\nstockWallDir = normal.xy;"
+        );
+        shader.fragmentShader = "varying float stockDepth;\nvarying vec2 stockWallDir;\n" + shader.fragmentShader.replace(
+          "#include <output_fragment>",
+          "float litLip = smoothstep(.0032, .0125, stockDepth);\n" +
+          "float returnEdge = smoothstep(.0065, .0125, -stockDepth);\n" +
+          "float wallLen = max(.001, length(stockWallDir));\n" +
+          "float raking = dot(stockWallDir / wallLen, normalize(vec2(-.78, .62)));\n" +
+          "float wallContrast = mix(.22, 1.72, smoothstep(-.72, .80, raking));\n" +
+          "float coreShade = .42 + .88 * litLip + .20 * returnEdge;\n" +
+          "outgoingLight = outgoingLight * coreShade * wallContrast + vec3(.046, .030, .014) * litLip * max(0., raking);\n#include <output_fragment>"
+        );
+      };
+      edge.customProgramCacheKey = () => "papercraft-cut-edge";
+      useExteriorShadow(THREE, edge);
+    }
+    const colors = portfolio ? [0xd4bc92, 0xa8865c, 0x7d5d3c, 0x563e26] : [0xe9d9ba, 0xcbb793, 0xdcc5a2];
+    colors.forEach((color, layerIdx) => {
+      const useCounter = portfolio && (layerIdx === 1 || layerIdx === 3);
+      const face = new THREE.MeshStandardMaterial({
+        color,
+        roughness: portfolio ? .82 : .91,
+        metalness: .02,
+        bumpMap: tooth || null,
+        bumpScale: portfolio ? .0066 : 0,
+        envMapIntensity: portfolio ? .30 : 1
+      });
+      if (portfolio) {
+        const layerDepth = layerIdx / Math.max(1, colors.length - 1);
+        face.onBeforeCompile = shader => {
+          shader.uniforms.stockLayerDepth = { value: layerDepth };
+          shader.vertexShader = "varying vec2 stockLocalXY;\n" + shader.vertexShader.replace(
+            "#include <begin_vertex>", "#include <begin_vertex>\nstockLocalXY = position.xy;"
+          );
+          shader.fragmentShader = "varying vec2 stockLocalXY;\nuniform float stockLayerDepth;\n" + shader.fragmentShader.replace(
+            "#include <output_fragment>",
+            // Progressive inter-layer cavity shadow, base hinge contact AO, and warm grazing rim near top-left lamp.
+            "float heightGrad = smoothstep(0., " + FRAME_HEIGHT.toFixed(3) + ", stockLocalXY.y);\n" +
+            "float baseAO = mix(.78, 1., smoothstep(0., .15, stockLocalXY.y));\n" +
+            "float cavity = mix(1., mix(.54, .88, heightGrad), stockLayerDepth);\n" +
+            "float warmRim = smoothstep(.14, 1., heightGrad) * smoothstep(.9, -1.1, stockLocalXY.x) * (1. - stockLayerDepth * .58);\n" +
+            "outgoingLight = outgoingLight * cavity * baseAO + diffuseColor.rgb * vec3(.076, .050, .022) * warmRim;\n#include <output_fragment>"
+          );
+        };
+        face.customProgramCacheKey = () => "papercraft-stock-face";
+        useDensePenumbra(THREE, face, { lattice: true });
+      }
+      const frame = new THREE.Mesh(frameGeometries[Number(useCounter)] || placeholder,[face,edge]);
+      frame.castShadow = frame.receiveShadow = true;
+      const layer = new THREE.Group();
+      layer.add(frame);
+      pivot.add(layer);
+      layers.push(layer);
+    });
+    function startStockWorker() {
+      if (!portfolio || stockWorkerStarted || typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") return;
+      stockWorkerStarted = true;
+      try {
+        stockWorker = new Worker(import.meta.url, { type: "module" });
+        stockWorker.onmessage = ({data}) => {
+          if (data.bindingPrint) {
+            if (bindingTaken) data.bitmap.close();
+            else bindingBitmap = data.bitmap;
+            return;
+          }
+          if (data.rightChapter) {
+            if (rightPlates.has(data.rightChapter)) rightPlates.set(data.rightChapter, data.bitmap || false);
+            else data.bitmap?.close();
+            return;
+          }
+          if (data.error) return;
+          if (frameGeometries[Number(data.counter)]) data.bitmap.close();
+          else cutStock.set(data.counter, data);
+        };
+        stockWorker.onerror = event => {
+          event.preventDefault();
+          stockWorker?.terminate();
+          stockWorker = null;
+          for (const [chapter, bitmap] of rightPlates) {
+            if (bitmap === null) rightPlates.set(chapter, false);
+          }
+        };
+        if (!bindingTaken) stockWorker.postMessage({bindingPrint: true});
+        if (!frameGeometries.every(Boolean)) stockWorker.postMessage(null);
+      } catch {
+        stockWorker?.terminate();
+        stockWorker = null;
+      }
+    }
+    function requestRightPage(chapter) {
+      startStockWorker();
+      if (!stockWorker) return false;
+      try {
+        rightPlates.set(chapter, null);
+        stockWorker.postMessage({rightChapter: chapter});
+        return true;
+      } catch {
+        rightPlates.delete(chapter);
+        return false;
+      }
+    }
+    function takeRightPage(chapter) {
+      const bitmap = rightPlates.get(chapter);
+      if (bitmap !== null) rightPlates.delete(chapter);
+      return bitmap;
+    }
+    function takeBindingPrint() {
+      bindingTaken = true;
+      const bitmap = bindingBitmap;
+      bindingBitmap = null;
+      return bitmap;
+    }
+    function fitStock(counter, finish = false) {
+      const slot = Number(counter);
+      if (frameGeometries[slot]) return true;
+      const data = cutStock.get(counter);
+      const canvas = document.createElement("canvas");
+      let geometry;
+      if (data) {
+        cutStock.delete(counter);
+        geometry = new THREE.BufferGeometry();
+        for (const [name, {array, itemSize}] of Object.entries(data.attributes)) {
+          geometry.setAttribute(name, new THREE.BufferAttribute(array, itemSize));
+        }
+        geometry.groups = data.groups;
+        canvas.width = data.bitmap.width;
+        canvas.height = data.bitmap.height;
+        canvas.getContext("2d", {willReadFrequently:true}).drawImage(data.bitmap, 0, 0);
+        data.bitmap.close();
+      } else {
+        if (!finish) return false;
+        geometry = cutPortfolioStock(THREE, windowStock(counter), counter, tooth.image, canvas).geometry;
+      }
+      const map = createStockFace(THREE, canvas, tooth.anisotropy);
+      frameGeometries[slot] = geometry;
+      stockMaps.push(map);
+      for (let i = slot; i < layers.length; i += 2) {
+        const frame = layers[i].children[0];
+        frame.geometry = geometry;
+        const face = frame.material[0];
+        face.map = face.bumpMap = map;
+        face.needsUpdate = true;
+      }
+      if (frameGeometries.every(Boolean)) {
+        placeholder.dispose();
+      }
+      return true;
+    }
+    function pauseStockWorker() {
+      stockWorker?.terminate();
+      stockWorker = null;
+      stockWorkerStarted = false;
+      for (const data of cutStock.values()) data.bitmap.close();
+      cutStock.clear();
+      for (const [chapter, bitmap] of rightPlates) {
+        if (bitmap) bitmap.close();
+        rightPlates.set(chapter, false);
+      }
+      bindingBitmap?.close();
+      bindingBitmap = null;
+    }
+    function disposeStockWorker() {
+      pauseStockWorker();
+      rightPlates.clear();
+    }
+    // Folded paper base mounting-hinge tabs grounding the upright 4-layer stack cleanly onto the page
+    // (kept in a separate group so the 4 register layers each remain a single [face,edge] mesh).
+    let hingeTabs = null;
+    if (portfolio) {
+      hingeTabs = new THREE.Group();
+      const tabGeo = createRoundedRectGeo(THREE, .24, .052, .009, .012, .002);
+      const tabMat = edge;
+      for (const tx of [-.92, -.42, .42, .92]) {
+        const tab = new THREE.Mesh(tabGeo, tabMat);
+        tab.position.set(tx, .005, .026);
+        tab.receiveShadow = true;
+        hingeTabs.add(tab);
+      }
+      for (const tx of [-.86, .86]) {
+        const rearTab = new THREE.Mesh(tabGeo, tabMat);
+        rearTab.position.set(tx, .005, -registerDepth * 3 - .024);
+        rearTab.receiveShadow = true;
+        hingeTabs.add(rearTab);
+      }
+      pivot.add(hingeTabs);
+    }
+
+    const gate = new THREE.Group();
+    gate.position.set(0, WINDOW_CENTER, portfolio ? WINDOW_PREVIEW_DEPTH : -.151);
+    pivot.add(gate);
+    const back = new THREE.Mesh(
+      portfolio ? new THREE.BoxGeometry(WINDOW_WIDTH+.054,WINDOW_WIDTH+.054,.021) : new THREE.PlaneGeometry(WINDOW_WIDTH+.025,WINDOW_WIDTH+.025),
+      portfolio
+        ? useExteriorShadow(THREE, new THREE.MeshStandardMaterial({color:0x9b774f,roughness:.87}))
+        : new THREE.MeshBasicMaterial({color:new THREE.Color(0x0d100e).convertSRGBToLinear(),toneMapped:false,fog:false})
+    );
+    if (portfolio) back.position.z = -.018;
+    back.receiveShadow = portfolio;
+    gate.add(back);
+    const popupArt = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW_WIDTH+.025,WINDOW_WIDTH+.025),artMat);
+    popupArt.position.z = .006;
+    gate.add(popupArt);
+
+
+    const entry = new THREE.Mesh(new THREE.PlaneGeometry(WINDOW_WIDTH,WINDOW_WIDTH),
+      new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));
+    entry.position.set(0,WINDOW_CENTER,.03);
+    pivot.add(entry);
+    function setFold(ratio) {
+      const r = Math.max(0, ratio);
+      const shown = Math.min(1, r);
+      layers.forEach((layer,i) => {
+        const delay = portfolio ? i * .12 : i * .14;
+        const span = portfolio ? .64 : .70;
+        const u = THREE.MathUtils.clamp((shown - delay) / span, 0, 1);
+        const rise = u * u * (3 - 2 * u);
+        const kick = portfolio ? Math.sin(Math.PI * THREE.MathUtils.clamp((u - .52) / .48, 0, 1)) : 0;
+        const rebound = portfolio ? 0 : Math.sin(Math.PI * THREE.MathUtils.clamp((u - .76) / .24, 0, 1));
+        const fold = portfolio ? rise : rise + .038 * rebound;
+        // Later sheets stay on the page while earlier ones stand, then each rocks past upright and settles.
+        layer.rotation.x = (FOLDED_ANGLE - pivot.rotation.x) * (1 - fold) + kick * (portfolio ? .46 : 0);
+        layer.position.set(0, kick * .08, -registerDepth * i * fold);
+      });
+      if (hingeTabs) {
+        hingeTabs.visible = shown > .72;
+        hingeTabs.scale.z = THREE.MathUtils.smoothstep(shown, .72, 1);
+      }
+      gate.visible = shown > .9;
+    }
+    setFold(0);
+    const pinCenters = cuts.slice(1).map(cut => {
+      if (Array.isArray(cut[0])) {
+        const center = cut.reduce(([x,y],[u,v]) => [x+u,y+v],[0,0]);
+        return [center[0]/cut.length,center[1]/cut.length,.028];
+      }
+      return [(cut[0]+cut[2])/2,(cut[1]+cut[3])/2,.028];
+    });
+    return {pivot,gate,back,popupArt,frontFrame:layers[0],stockMaps,pinCenters,hitTargets:[entry],
+      layerCount:portfolio ? layers.length : layers.length+1,setFold,startStockWorker,fitStock,disposeStockWorker,
+      requestRightPage,takeRightPage,takeBindingPrint,pauseStockWorker};
+  }
+
+  export function buildCraftsmanParticles(THREE, gsap) {
+    const group = new THREE.Group();
+    group.visible = false;
+    const mask = document.createElement("canvas");
+    mask.width = 1080;
+    mask.height = 480;
+    const ctx = mask.getContext("2d", {willReadFrequently:true});
+    ctx.font = "700 394px " + BOOK_SERIF;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("工匠", 540, 252);
+    const rgba = ctx.getImageData(0,0,1080,480).data;
+    const start = [], end = [], color = [];
+    const tones = [0xc59e63,0xe5c994,0x9b7548,0xcfc7b5].map(c => new THREE.Color(c).convertSRGBToLinear());
+    let seed = 33;
+    const random = () => {
+      seed = (1664525*seed+1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const pixel = .001375;
+    for (let row=2; row<474; row+=5) {
+      for (let col=2; col<1074; col+=5) {
+        const x = col + Math.floor(random()*5), y = row + Math.floor(random()*5);
+        if (rgba[(1080*y+x)*4+3] < 96) continue;
+        end.push((x-540)*pixel, WINDOW_CENTER+(252-y)*pixel, .042+random()*.006);
+        start.push((random()-.5)*WINDOW_WIDTH*.97, WINDOW_CENTER+(random()-.5)*WINDOW_WIDTH*.94, .04+random()*.26);
+        const tone = tones[Math.floor(random()*tones.length)];
+        color.push(tone.r,tone.g,tone.b);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(end,3));
+    geometry.setAttribute("drift",new THREE.Float32BufferAttribute(start,3));
+    geometry.setAttribute("color",new THREE.Float32BufferAttribute(color,3));
+    const material = new THREE.ShaderMaterial({
+      transparent:true, depthWrite:false, vertexColors:true,
+      uniforms:{gather:{value:0}},
+      vertexShader:`
+        uniform float gather;
+        attribute vec3 drift;
+        varying vec3 ink;
+        void main() {
+          float beat = smoothstep(0.,.88,gather-.15*fract(position.x*13.+.5));
+          vec3 p = mix(drift,position,beat);
+          p.y += sin(beat*3.14159)*(.12+.08*cos(drift.x*17.));
+          vec4 eye = modelViewMatrix*vec4(p,1.);
+          gl_Position = projectionMatrix*eye;
+          gl_PointSize = clamp((10.+5.*fract(drift.y*29.))/max(.2,-eye.z),1.,4.);
+          ink=color;
+        }`,
+      fragmentShader:`
+        uniform float gather;
+        varying vec3 ink;
+        void main() {
+          float alpha=(1.-smoothstep(.16,.51,length(gl_PointCoord-.5)))*smoothstep(0.,.16,gather)*.72;
+          gl_FragColor=vec4(ink,alpha);
+          #include <encodings_fragment>
+        }`
+    });
+    const points = new THREE.Points(geometry,material);
+    points.frustumCulled = false;
+    group.add(points);
+    ctx.globalCompositeOperation = "source-in";
+    const foil = ctx.createLinearGradient(80,32,960,450);
+    foil.addColorStop(0,"#ead2a1");
+    foil.addColorStop(.47,"#b99156");
+    foil.addColorStop(1,"#8f704a");
+    ctx.fillStyle = foil;
+    ctx.fillRect(0,0,mask.width,mask.height);
+    const signature = new THREE.Mesh(
+      new THREE.PlaneGeometry(mask.width*pixel,mask.height*pixel),
+      new THREE.MeshBasicMaterial({map:configureTex(THREE,new THREE.CanvasTexture(mask),4,true),
+        transparent:true,opacity:0,depthWrite:false,toneMapped:false})
+    );
+    signature.position.set(0,WINDOW_CENTER+12*pixel,.040);
+    group.add(signature);
+    let tween, phase = "hidden";
+    function hide() {
+      tween?.kill();
+      phase = "hidden";
+      group.visible = false;
+    }
+    function play(instant) {
+      tween?.kill();
+      group.visible = true;
+      material.uniforms.gather.value = instant ? 1.05 : 0;
+      signature.material.opacity = instant ? .43 : 0;
+      phase = instant ? "formed" : "forming";
+      if (!instant) {
+        tween = gsap.to(material.uniforms.gather,{
+          value:1.05,duration:1.62,ease:"power2.inOut",
+          onUpdate:() => {
+            signature.material.opacity = .43*THREE.MathUtils.smoothstep(material.uniforms.gather.value,.63,1.05);
+          },
+          onComplete:() => { phase = "formed"; }
+        });
+      }
+    }
+    return {group,play,hide,getState:() => phase,dispose:hide};
+  }
+
+  export function makePaperDust(THREE, origins, drift, pixelRatio) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(origins.flat(),3));
+    const uniforms = {
+      travel:{value:0}, amount:{value:0}, pixelRatio:{value:pixelRatio},
+      drift:{value:new THREE.Vector3(...drift)}
+    };
+    const material = new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,uniforms,
+      vertexShader:`
+        uniform float travel, amount, pixelRatio;
+        uniform vec3 drift;
+        varying float opacity, tint;
+        void main() {
+          float seed = fract(sin(dot(position,vec3(13.84,41.73,91.91)))*43758.54);
+          float life = clamp(travel*(.85+seed*.3) - seed*.15,0.,1.);
+          vec3 p = position + drift * vec3(life, sin(3.14159*life), life) * (.35+.65*seed);
+          p += vec3(sin(seed*70.),.4,cos(seed*112.)) * life * .055;
+          vec4 eye = modelViewMatrix * vec4(p,1.);
+          gl_Position = projectionMatrix * eye;
+          gl_PointSize = clamp((5.+5.*seed)/max(.2,-eye.z),.8,4.4)*pixelRatio;
+          opacity = amount * smoothstep(.015,.28,life) * (1.-smoothstep(.6,1.,life));
+          tint = seed;
+        }`,
+      fragmentShader:`
+        varying float opacity, tint;
+        void main() {
+          vec2 p = gl_PointCoord-.5;
+          float edge = length(vec2(p.x,p.y*(1.1+tint*.8)));
+          vec3 color = mix(vec3(.54,.31,.12),vec3(.92,.84,.68),smoothstep(.3,.8,tint));
+          color = mix(color,vec3(.52,.58,.56),smoothstep(.92,1.,tint));
+          gl_FragColor = vec4(color,opacity*(1.-smoothstep(.03,.49,edge)));
+          #include <encodings_fragment>
+        }`
+    });
+    const cloud = new THREE.Points(geometry,material);
+    cloud.frustumCulled = false;
+    cloud.renderOrder = 4;
+    function sample(travel, amount) {
+      uniforms.travel.value = travel;
+      uniforms.amount.value = amount;
+      cloud.visible = amount > .001;
+    }
+    sample(0,0);
+    return {cloud,sample,resize(ratio) { uniforms.pixelRatio.value = ratio; }};
+  }
+
+  export function buildEvidenceStage(THREE, maxAniso, scene) {
+    const group = new THREE.Group();
+    group.visible = false;
+    // Keep the room's floor above the book instead of pitching it below the right page.
+    group.rotation.x = -WINDOW_TILT;
+    const apertureFromWorld = { value: new THREE.Matrix4() };
+    const apertureEye = { value: new THREE.Vector3() };
+    const apertureActive = { value: 0 };
+    const apertureVertex = "uniform mat4 evidenceApertureFromWorld;\nvarying vec3 evidenceAperturePoint;\n";
+    const apertureFragment = `
+      uniform vec3 evidenceApertureEye;
+      uniform float evidenceApertureActive;
+      varying vec3 evidenceAperturePoint;
+      bool throughEvidenceWindow() {
+        float eyeDepth = evidenceApertureEye.z - .020;
+        if (eyeDepth <= 0. || evidenceAperturePoint.z >= .020) return false;
+        float fraction = eyeDepth / (evidenceApertureEye.z - evidenceAperturePoint.z);
+        vec2 gate = mix(evidenceApertureEye.xy, evidenceAperturePoint.xy, fraction);
+        gate.y -= ${WINDOW_CENTER.toFixed(4)};
+        return max(abs(gate.x), abs(gate.y)) < ${(WINDOW_WIDTH * .5 + .003).toFixed(4)};
+      }
+    `;
+    const locateFragment = point =>
+      "evidenceAperturePoint = (evidenceApertureFromWorld * modelMatrix * vec4(" + point + ", 1.)).xyz;";
+    const roomMask = "if (evidenceApertureEye.z > .020 && !throughEvidenceWindow()) discard;";
+    function clipArchitecture(material, exterior = false, keepInk = false, cardGlow = null) {
+      const prior = material.onBeforeCompile;
+      const priorKey = material.customProgramCacheKey();
+      material.onBeforeCompile = (shader, renderer) => {
+        prior.call(material, shader, renderer);
+        shader.uniforms.evidenceApertureFromWorld = apertureFromWorld;
+        shader.uniforms.evidenceApertureEye = apertureEye;
+        shader.uniforms.evidenceApertureActive = apertureActive;
+        if (keepInk) shader.uniforms.evidenceCardGlow = cardGlow || { value: 0.05 };
+        shader.vertexShader = apertureVertex + shader.vertexShader.replace("#include <project_vertex>",
+          "#include <project_vertex>\n" + locateFragment("transformed"));
+        const discard = exterior
+          ? "if (evidenceApertureActive > .5 && throughEvidenceWindow()) discard;"
+          : roomMask;
+        shader.fragmentShader = apertureFragment + (keepInk ? "uniform float evidenceCardGlow;\n" : "") +
+          shader.fragmentShader.replace("#include <clipping_planes_fragment>",
+          "#include <clipping_planes_fragment>\n" + discard);
+        if (keepInk) {
+          shader.fragmentShader = shader.fragmentShader.replace("#include <output_fragment>", `
+            vec3 luma = vec3(.2126, .7152, .0722);
+            float reflectedLightLevel = dot(outgoingLight, luma) / max(.001, dot(diffuseColor.rgb, luma));
+            outgoingLight = diffuseColor.rgb * clamp(reflectedLightLevel + evidenceCardGlow, .56, 1.22);
+            #include <output_fragment>
+          `);
+        }
+      };
+      material.customProgramCacheKey = () => priorKey + (exterior ? "|window-exterior" : "|window-room") +
+        (keepInk ? "|print-contrast" : "");
+      return material;
+    }
+    const serif = '"Noto Serif SC", "Songti SC", SimSun, serif';
+    const beats = [
+      { token: "429", size: 168, label: "第 3 步 · 通道 A", detail: "第 1 次尝试返回 HTTP 429" },
+      { token: "短冷却", size: 92, label: "第 3 步 · 通道 A", detail: "触发短冷却" },
+      { token: "200", size: 168, label: "第 4 步 · 通道 B", detail: "同一追踪号切至通道 B" },
+      { token: "completed", size: 58, label: "第 6 步 · 回执", detail: "usage_source = official" }
+    ];
+
+    const roomPaint = new Map();
+    const paintRoom = (width, height, paint) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const texture = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true);
+      roomPaint.set(texture, () => paint(canvas.getContext("2d", { willReadFrequently: true }), width, height));
+      return texture;
+    };
+    function prepareMap(texture) {
+      const paint = roomPaint.get(texture);
+      if (!paint) return false;
+      paint();
+      roomPaint.delete(texture);
+      return true;
+    }
+    function paperRandom(seed) {
+      return () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+    }
+    const paperSkin = paintRoom(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#d0c2ac";
+      ctx.fillRect(0, 0, w, h);
+      const random = paperRandom(17423);
+      for (let i = 0; i < 96; i++) {
+        const x = random() * w;
+        const y = random() * h;
+        const radius = 8 + random() * 93;
+        const cloud = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        cloud.addColorStop(0, i % 3 ? "rgba(249, 232, 203, 0.20)" : "rgba(88, 71, 52, 0.20)");
+        cloud.addColorStop(1, "rgba(130, 108, 77, 0)");
+        ctx.fillStyle = cloud;
+        ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+      }
+      for (const [count, strokeStyle, lineWidth] of [
+        [3000, "rgba(248, 228, 192, 0.14)", .5],
+        [2900, "rgba(251, 232, 202, 0.16)", .78],
+        [3200, "rgba(57, 39, 26, 0.18)", .64]
+      ]) {
+        ctx.beginPath();
+        for (let i = 0; i < count; i++) {
+          const x = random() * w;
+          const y = random() * h;
+          const fiber = 0.5 + random() * (i % 5 ? 3.2 : 9);
+          const angle = random() * Math.PI;
+          const dx = Math.cos(angle) * fiber, dy = Math.sin(angle) * fiber;
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + dx * .45 - dy * .18, y + dy * .45 + dx * .18, x + dx, y + dy);
+        }
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
+        ctx.stroke();
+      }
+    });
+    const paperCut = paintRoom(512, 128, (ctx, w, h) => {
+      ctx.fillStyle = "#c5a887";
+      ctx.fillRect(0, 0, w, h);
+      const random = paperRandom(9553);
+      for (let i = 0; i < 420; i++) {
+        const x = random() * w;
+        const y = random() * h;
+        ctx.strokeStyle = i % 3 ? "rgba(86, 52, 29, 0.21)" : "rgba(254, 226, 188, 0.38)";
+        ctx.lineWidth = 0.5 + random() * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + 16, y + (random() - 0.5) * 9, x + 8 + random() * 55, y + 0.8);
+        ctx.stroke();
+      }
+      for (const [y, color] of [
+        [13, "rgba(255, 230, 193, 0.5)"], [24, "rgba(91, 57, 35, 0.35)"],
+        [48, "rgba(248, 218, 180, 0.4)"], [85, "rgba(91, 57, 35, 0.3)"],
+        [103, "rgba(255, 231, 198, 0.42)"]
+      ]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(w * 0.24, y + 1.6, w * 0.72, y - 3.2, w, y);
+        ctx.stroke();
+      }
+    });
+    paperCut.wrapS = THREE.RepeatWrapping;
+    const makeBatch = () => ({ position: [], normal: [], uv: [], color: [] });
+    const faces = makeBatch();
+    const cuts = makeBatch();
+    const rotation = new THREE.Euler();
+    const matrix = new THREE.Matrix4();
+    const tint = new THREE.Color();
+    const roomBoards = [];
+    const roomBatches = [];
+    let nextBoard = 0, nextBatch = 0;
+
+    function mountBoardInto(...args) {
+      roomBoards.push(args);
+    }
+
+    function stepRoomGeometry(budget = 2) {
+      const deadline = performance.now() + budget;
+      while (nextBoard < roomBoards.length && performance.now() < deadline) {
+        appendBoard(...roomBoards[nextBoard++]);
+      }
+      if (nextBoard < roomBoards.length) return false;
+      if (nextBatch < roomBatches.length) {
+        const [geometry, data] = roomBatches[nextBatch++];
+        for (const [key, values] of Object.entries(data)) {
+          geometry.setAttribute(key, new THREE.Float32BufferAttribute(values, key === "uv" ? 2 : 3));
+        }
+      }
+      if (nextBatch < roomBatches.length) return false;
+      roomBoards.length = roomBatches.length = 0;
+      return true;
+    }
+
+    // Build the bevel and exposed core from the same irregular cut outline.
+    // Batch the stationary architecture by finish so the layered silhouettes stay cheap to draw.
+    function appendBoard(targetFaces, targetCuts, size, center, colors, seed, tilt = [-Math.PI / 2, 0, 0], fray = 0.002, lap = 0, taper = 0) {
+      const [width, height, thickness] = size;
+      const random = paperRandom(seed);
+      const bevel = Math.min(0.008, thickness * 0.21, width * 0.045, height * 0.045);
+      const body = thickness - bevel * 2;
+      const corner = Math.min(0.014, width * 0.12, height * 0.12);
+      const shape = new THREE.Shape();
+      const x = width * 0.5;
+      const y = height * 0.5;
+      const outline = [
+        [-x + corner, -y], [x - corner, -y], [x, -y + corner], [x, y - corner],
+        [x - corner, y], [-x + corner, y], [-x, y - corner], [-x, -y + corner]
+      ].map(([u, v]) => [u * (1 + taper * v / height), v]);
+      for (let side = 0; side < outline.length; side++) {
+        const a = outline[side];
+        const b = outline[(side + 1) % outline.length];
+        if (side === 0) shape.moveTo(...a);
+        else shape.lineTo(...a);
+        if (side % 2 !== 0) continue;
+        const span = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const spacing = fray > 0.003 ? 0.055 : 0.17;
+        const samples = Math.min(22, Math.max(2, Math.ceil(span / spacing)));
+        for (let i = 1; i < samples; i++) {
+          const fraction = i / samples;
+          const bow = lap * Math.sin(Math.PI * fraction) * Math.sin(2 * Math.PI * fraction + side);
+          const nick = fray * (random() - 0.62) + bow;
+          const dx = (b[1] - a[1]) * nick / span;
+          const dy = (a[0] - b[0]) * nick / span;
+          shape.lineTo(THREE.MathUtils.lerp(a[0], b[0], fraction) + dx,
+            THREE.MathUtils.lerp(a[1], b[1], fraction) + dy);
+        }
+      }
+      shape.closePath();
+      const textureShift = (random() - 0.5) * 0.15;
+      const geometry = new THREE.ExtrudeGeometry(shape, {
+        steps: 1, depth: body, bevelThickness: bevel, bevelSize: bevel,
+        bevelSegments: 1, curveSegments: 1,
+        UVGenerator: {
+          generateTopUV(_geometry, vertices, ...indices) {
+            return indices.map(i => new THREE.Vector2(
+              0.5 + textureShift + vertices[i * 3] / width * 0.79,
+              0.5 - textureShift + vertices[i * 3 + 1] / height * 0.79));
+          },
+          generateSideWallUV(_geometry, vertices, a, b, c, d) {
+            const i = Math.abs(vertices[a * 3] - vertices[b * 3]) <
+              Math.abs(vertices[a * 3 + 1] - vertices[b * 3 + 1]) ? 1 : 0;
+            return [a, b, c, d].map(j => new THREE.Vector2(
+              0.5 + textureShift + vertices[j * 3 + i] * 1.55,
+              (vertices[j * 3 + 2] + bevel) / thickness));
+          }
+        }
+      });
+      geometry.translate(0, 0, -body * 0.5);
+      rotation.set(...tilt);
+      matrix.makeRotationFromEuler(rotation).setPosition(...center);
+      geometry.applyMatrix4(matrix);
+      const { position, normal, uv } = geometry.attributes;
+      for (const { start, count, materialIndex } of geometry.groups) {
+        const batch = materialIndex === 0 ? targetFaces : targetCuts;
+        tint.setHex(colors[materialIndex]).multiplyScalar(0.96 + random() * 0.07);
+        for (let i = start; i < start + count; i++) {
+          const px = position.getX(i), py = position.getY(i), pz = position.getZ(i);
+          const ny = normal.getY(i);
+          batch.position.push(px, py, pz);
+          batch.normal.push(normal.getX(i), ny, normal.getZ(i));
+          batch.uv.push(uv.getX(i), uv.getY(i));
+          const edgeShade = materialIndex === 1 ?
+            THREE.MathUtils.lerp(.76, 1, THREE.MathUtils.smoothstep(uv.getY(i), .24, .90)) : 1;
+          const distance = THREE.MathUtils.smoothstep(-pz, .72, 2.78);
+          const nearFloor = 1 - THREE.MathUtils.smoothstep(py, -.805, -.684);
+          const sideWall = THREE.MathUtils.smoothstep(Math.abs(px), .65, .98) * (1 - Math.max(0, ny));
+          const shade = edgeShade * (1 - nearFloor * sideWall * .25);
+          // Bake a warm-gray distance tint into the room stock and keep the cards' own palette.
+          batch.color.push(
+            THREE.MathUtils.lerp(tint.r, .58, distance * .32) * shade,
+            THREE.MathUtils.lerp(tint.g, .53, distance * .32) * shade,
+            THREE.MathUtils.lerp(tint.b, .47, distance * .32) * shade
+          );
+        }
+      }
+      geometry.dispose();
+    }
+    const mountBoard = (size, center, colors, seed, tilt, fray, lap, taper) =>
+      mountBoardInto(faces, cuts, size, center, colors, seed, tilt, fray, lap, taper);
+    const ground = [0x806b56, 0x65503e];
+    const plaster = [0x908373, 0x726352];
+    const backing = [0x7b644f, 0x604836];
+    const chipboard = [0xb59d7e, 0x927356];
+    const facing = [0xddc7a5, 0xb89a74];
+    const kraft = [0xb39a78, 0x967758];
+    const tissue = [0xe8d5b5, 0xcbad85];
+    const pressedPlaster = [0xb4a394, 0x80705f];
+    const limePaper = [0x9e8e7d, 0x756352];
+    const boardLining = [0x8f7a60, 0x634d39];
+    const platformSkin = [0x998067, 0x8b6f53];
+    const flat = [-Math.PI / 2, 0, 0];
+    const upright = [0, 0, 0];
+
+    mountBoard([2.22, 4.08, 0.048], [0, -0.833, -1.43], ground, 1);
+    mountBoard([2.17, 2.62, 0.048], [0, 0.707, -1.975], backing, 2);
+    mountBoard([2.12, 0.075, 0.09], [0, 0.66, -0.93], chipboard, 3, upright);
+    for (const side of [-1, 1]) {
+      const vertical = [0, side * -Math.PI / 2, 0];
+      const shift = side * 15;
+      mountBoard([2.68, 1.52, 0.06], [side * 1.082, -0.015, -1.92], plaster, 31 + shift, vertical);
+      mountBoard([2.48, 0.44, 0.032], [side * 1.036, -0.57, -1.949], backing, 32 + shift, vertical);
+      mountBoard([2.55, 0.073, 0.10], [side * 1.004, -0.76, -1.938], chipboard, 33 + shift, vertical, .005, .022);
+      mountBoard([2.49, 0.024, 0.097], [side * .992, -0.715, -1.937], boardLining, 34 + shift, vertical, .004, .013);
+      mountBoard([2.52, 0.027, 0.122], [side * .987, -0.692, -1.929], facing, 35 + shift, vertical, .005, .016);
+      mountBoard([2.50, 0.038, 0.082], [side * 1.025, 0.28, -1.93], chipboard, 36 + shift, vertical);
+      // The liner laps shift in depth across the bays. Returns disappear behind the next skin.
+      const bays = [
+        { z:-1.38, width:.76, height:.64, depth:1.015, lean:.058 },
+        { z:-1.98, width:.72, height:.73, depth:1.041, lean:-.045 },
+        { z:-2.58, width:.69, height:.69, depth:1.057, lean:.029 }
+      ];
+      for (const [i, { z, width, height, depth, lean }] of bays.entries()) {
+        const center = z + side * (.021 - i * .013);
+        const lap = [side * lean, vertical[1] + side * (lean * .82), .014 * side];
+        mountBoard([width,height,.032], [side * depth,-.065 + i * .025,center],
+          i === 1 ? limePaper : pressedPlaster, 111 + i + shift, lap, .005, .034, side * .12);
+        mountBoard([width-.04,.135 + i*.02,.024], [side * (depth-.038),-.579 + i*.011,center-.05],
+          boardLining, 115 + i + shift, lap, .004, .019, -side * .09);
+        mountBoard([width-.15,.018,.047], [side * .941,-.724 + i*.005,center+.034],
+          kraft, 119 + i + shift, vertical, .005, .022, side * .06);
+        const foldEdge = center + width * .47;
+        mountBoard([.086 - i*.011,.98 - i*.041,.080], [side * (depth-.031),-.15+i*.023,foldEdge],
+          chipboard, 37 + i + shift, [0,side * lean,.016 * side], .003, .012, side * .13);
+        mountBoard([.043 - i*.005,.91 - i*.030,.019], [side * (depth-.042),-.135 + i*.014,foldEdge+.046],
+          facing, 41 + i + shift, upright, .003, .009, -side * .13);
+        // Projecting orthogonal paper/plaster wing-baffles and floor-tie kerbs create staggered depth occlusion.
+        const wingZ = center + .14 - i * .06;
+        const wingW = .175 - i * .018;
+        mountBoard([wingW, 1.12 - i * .08, .026], [side * (.935 - wingW * .35), -.12 + i * .02, wingZ],
+          i === 1 ? pressedPlaster : chipboard, 141 + i + shift, [0, side * .035, side * .008], .005, .018, side * .08);
+        mountBoard([wingW * .78, .92 - i * .06, .016], [side * (.912 - wingW * .30), -.19 + i * .018, wingZ + .026],
+          facing, 145 + i + shift, [0, -side * .024, -side * .006], .004, .014, -side * .07);
+        mountBoard([wingW * .56, .68 - i * .04, .013], [side * (.888 - wingW * .24), -.30 + i * .01, wingZ - .022],
+          kraft, 149 + i + shift, upright, .004, .011, side * .05);
+        // Low stepped paper kerb tying the side wall skirting across into the central plinth edge.
+        mountBoard([.34 - i * .02, .26 + i * .03, .018], [side * (.82 - i * .015), -.788 + i * .004, wingZ + .02],
+          boardLining, 153 + i + shift, [-Math.PI / 2, 0, side * (.018 - i * .012)], .005, .008);
+        mountBoard([.28 - i * .02, .22 + i * .02, .011], [side * (.80 - i * .012), -.772 + i * .004, wingZ + .012],
+          kraft, 157 + i + shift, [-Math.PI / 2, 0, -side * (.014 + i * .008)], .005, .008);
+      }
+      // Upper stepped paper soffit baffle along side ceiling margin (orthogonal paper strip, never an arch).
+      mountBoard([.28, .024, 2.38], [side * .88, .545, -1.78], pressedPlaster, 161 + shift, [0, 0, side * .018], .005, .014);
+      mountBoard([.19, .016, 2.24], [side * .84, .512, -1.82], facing, 162 + shift, [0, 0, -side * .012], .004, .012);
+      // Stepped architectural capital and plinth shoe anchoring each recessed bay pilaster to floor & soffit.
+      for (const [bi, bz] of [-1.04, -1.66, -2.28].entries()) {
+        mountBoard([.15, .046, .13], [side * .94, .475, bz], facing, 165 + bi + shift, upright, .004, .008);
+        mountBoard([.18, .098, .16], [side * .95, -.760, bz], boardLining, 168 + bi + shift, upright, .004, .008);
+      }
+      mountBoard([0.106, 1.22, 0.072], [side * 0.754, -0.055, -0.53], backing, 45 + shift, upright);
+      mountBoard([.082,1.205,.034], [side * .744,-.048,-.479], chipboard, 46 + shift, upright, .002, .011, side * .09);
+      mountBoard([.051,1.194,.018], [side * .722,-.044,-.452], kraft, 47 + shift, upright, .004, .012, -side * .13);
+      mountBoard([.023,1.168,.012], [side * .710,-.039,-.438], facing, 48 + shift, upright, .002, .007, side * .10);
+      mountBoard([.019,1.148,.020], [side * .692,-.033,-.459], boardLining, 128 + shift, upright, .003, .006);
+      mountBoard([.098,.168,.113], [side * .740,-.726,-.466], chipboard, 129 + shift, upright);
+      mountBoard([.086,.017,.103], [side * .738,-.634,-.462], facing, 130 + shift, upright, .004);
+    }
+    // Orthogonal stepped paper ceiling cross-beams spanning the upper room bay (adds gallery depth, zero arch).
+    for (const [ci, cz] of [-0.98, -1.62, -2.26].entries()) {
+      mountBoard([1.88, 0.044, 0.072], [0, 0.568 - ci * 0.012, cz], chipboard, 175 + ci, upright, .004, .010);
+      mountBoard([1.74, 0.022, 0.096], [0, 0.534 - ci * 0.012, cz + 0.012], facing, 178 + ci, upright, .004, .008);
+    }
+    mountBoard([2.16, 1.41, 0.046], [0, -0.10, -2.89], plaster, 71, upright);
+    mountBoard([1.53,.82,.028], [.028,-.398,-2.852], boardLining, 72, [0,-.017,.016], .004, .035, -.06);
+    mountBoard([1.326,.735,.024], [-.018,-.412,-2.825], limePaper, 73, [0,.019,-.012], .005, .031, .09);
+    mountBoard([1.243,.598,.018], [.037,-.458,-2.808], pressedPlaster, 76, [0,-.012,.008], .006, .026, -.08);
+    // Chamfered architectural plaque frame seating the rear caption board cleanly into the back wall.
+    mountBoard([1.14, 0.024, 0.036], [0, -0.342, -2.796], facing, 186, upright, .003, .005);
+    mountBoard([1.14, 0.024, 0.036], [0, -0.538, -2.796], facing, 187, upright, .003, .005);
+    mountBoard([0.028, 0.22, 0.036], [-0.556, -0.44, -2.796], kraft, 188, upright, .003, .005);
+    mountBoard([0.028, 0.22, 0.036], [0.556, -0.44, -2.796], kraft, 189, upright, .003, .005);
+    // Flanking vertical plaster-paper framing fins & rear stepped sill framing the back wall cleanly around the caption.
+    for (const side of [-1, 1]) {
+      mountBoard([.24, 1.18, .026], [side * .78, -.16, -2.76], pressedPlaster, 171 + side, [0, -side * .045, side * .01], .005, .022, side * .07);
+      mountBoard([.15, .94, .016], [side * .71, -.26, -2.71], facing, 173 + side, [0, side * .03, -side * .008], .004, .015, -side * .06);
+    }
+    mountBoard([1.48, 0.032, 0.11], [0.008, -0.715, -2.748], facing, 74, upright, .004, .008);
+    mountBoard([1.58, 0.022, 0.13], [-0.014, -0.746, -2.762], kraft, 75, upright, .004, .008);
+    mountBoard([1.68, 0.020, 0.15], [0.012, -0.772, -2.772], backing, 77, upright, .004, .006);
+
+    mountBoard([1.52, 0.22, 0.063], [0, -0.78, -0.23], backing, 81);
+    mountBoard([1.49, 0.211, 0.019], [-0.004, -0.739, -0.231], chipboard, 82);
+    mountBoard([1.465, 0.196, 0.012], [0.003, -0.724, -0.24], facing, 83);
+    // Asymmetrical interlocking multi-ply paper terraces replacing neat symmetrical stacked trays.
+    mountBoard([1.36, 2.12, 0.039], [-0.022, -0.786, -1.56], backing, 84, [-Math.PI / 2, 0, .006], .005, .012);
+    mountBoard([1.27, 2.06, 0.014], [0.018, -0.760, -1.54], chipboard, 85, [-Math.PI / 2, 0, -.009], .005, .014);
+    mountBoard([1.22, 2.01, 0.011], [-0.014, -0.748, -1.56], kraft, 86, [-Math.PI / 2, 0, .007], .006, .015);
+    mountBoard([1.18, 1.98, 0.010], [0.009, -0.738, -1.545], chipboard, 87, [-Math.PI / 2, 0, -.005], .005, .012);
+    // Side offset paper-stock ledges tying plinth into wall bays asymmetrically.
+    mountBoard([.58, .88, .013], [-0.46, -0.752, -1.32], boardLining, 181, [-Math.PI / 2, 0, .028], .006, .014);
+    mountBoard([.52, .82, .008], [-0.44, -0.741, -1.30], facing, 182, [-Math.PI / 2, 0, .019], .006, .012);
+    mountBoard([.62, .94, .012], [0.47, -0.750, -1.82], pressedPlaster, 183, [-Math.PI / 2, 0, -.024], .006, .014);
+    mountBoard([.54, .84, .008], [0.45, -0.739, -1.80], kraft, 184, [-Math.PI / 2, 0, -.016], .006, .012);
+    // The top is three overlapping deckled rag-paper sheets with staggered seams in the raking light.
+    mountBoard([1.155, 1.06, 0.006], [-0.018, -0.730, -1.075], platformSkin, 88, [-Math.PI / 2, 0, -.006], 0.007, 0.012);
+    mountBoard([1.14, 0.94, 0.006], [0.022, -0.730, -2.075],
+      [0x9c846b, 0x8b6f53], 89, [-Math.PI / 2, 0, 0.012], 0.006, 0.010);
+    mountBoard([.86, .58, .006], [0.06, -0.724, -1.62], limePaper, 185, [-Math.PI / 2, 0, -.018], 0.007, 0.011);
+
+    const stack = (width, depth, thickness, x, y, z, angle, color, seed) =>
+      mountBoard([width, depth, thickness], [x, y, z], color, seed,
+        [-Math.PI / 2, 0, angle], 0.006, 0.009);
+    // Front-left staggered archival rag-paper swatch stack.
+    stack(0.35, 0.24, 0.008, -0.375, -0.722, -0.71, -0.11, backing, 91);
+    stack(0.332, 0.224, 0.006, -0.392, -0.715, -0.718, -0.075, kraft, 92);
+    stack(0.316, 0.212, 0.005, -0.386, -0.709, -0.725, -0.132, facing, 93);
+    stack(0.302, 0.194, 0.005, -0.376, -0.703, -0.738, -0.028, chipboard, 94);
+    stack(0.286, 0.178, 0.005, -0.368, -0.697, -0.750, 0.042, tissue, 95);
+    stack(0.256, 0.152, 0.004, -0.352, -0.692, -0.768, 0.095, kraft, 96);
+    // Stepped asymmetrical card plinth riser under the foreground card.
+    stack(0.76, 0.45, 0.011, 0.022, -0.721, -1.005, -0.014, chipboard, 97);
+    stack(0.718, 0.422, 0.007, 0.038, -0.712, -1.018, 0.018, kraft, 98);
+    stack(0.668, 0.394, 0.006, 0.026, -0.706, -1.012, -0.009, facing, 99);
+    // Rear-right low paper-stock swatch stack balancing the deep bay organically.
+    stack(0.34, 0.26, 0.008, 0.42, -0.722, -1.86, 0.09, backing, 191);
+    stack(0.31, 0.23, 0.006, 0.405, -0.715, -1.875, 0.03, chipboard, 192);
+    stack(0.28, 0.20, 0.005, 0.418, -0.709, -1.89, -0.05, facing, 193);
+    stack(0.24, 0.17, 0.004, 0.395, -0.704, -1.905, 0.07, tissue, 194);
+
+    const roomArchMeshes = [];
+    const roomArchMats = [
+      [faces, paperSkin, 0.0042],
+      [cuts, paperCut, 0.0024]
+    ].map(([batch, map, bumpScale]) => {
+      const geometry = new THREE.BufferGeometry();
+      roomBatches.push([geometry, batch]);
+      const material = clipArchitecture(new THREE.MeshStandardMaterial({
+        map, bumpMap: map, bumpScale, vertexColors: true, roughness: 0.95,
+        metalness: 0, envMapIntensity: 0.14
+      }));
+      const mesh = new THREE.Mesh(geometry, material);
+      roomArchMeshes.push(mesh);
+      group.add(mesh);
+      return material;
+    });
+    const [roomFaceMat, roomCutMat] = roomArchMats;
+    const cardMaps = [];
+    let firstCardBoard = null;
+    let firstCardFaceMat = null;
+
+    // Handmade multi-ply rag-paper cards: keep the 4-beat typography razor-sharp while mounting
+    // each card onto staggered hand-cut chipboard plies and a stepped base cleat.
+    const cardBoxGeo = new THREE.BoxGeometry(0.66, 0.42, 0.016);
+    const cardColors = new Float32Array(cardBoxGeo.attributes.position.count * 3);
+    for (let i = 0; i < cardColors.length; i += 3) {
+      cardColors[i] = 0.80; cardColors[i + 1] = 0.68; cardColors[i + 2] = 0.54;
+    }
+    cardBoxGeo.setAttribute("color", new THREE.BufferAttribute(cardColors, 3));
+    const plates = beats.map((beat, idx) => {
+      const map = paintRoom(1024, 640, (ctx) => {
+        const face = ctx.createLinearGradient(0, 0, 1024, 640);
+        face.addColorStop(0, "#f5ead6");
+        face.addColorStop(0.55, "#e8d5b8");
+        face.addColorStop(1, "#cdb38c");
+        ctx.fillStyle = face;
+        ctx.fillRect(0, 0, 1024, 640);
+        // Subtle rag-paper texture & soft hand-toned deckle margin (leaves center crisp for typography).
+        ctx.globalAlpha = 0.13;
+        ctx.drawImage(paperSkin.image, 0, 0, 1024, 640);
+        ctx.globalAlpha = 1;
+        const edgeGrad = ctx.createRadialGradient(512, 320, 260, 512, 320, 620);
+        edgeGrad.addColorStop(0, "rgba(110, 78, 46, 0)");
+        edgeGrad.addColorStop(1, "rgba(86, 58, 32, 0.16)");
+        ctx.fillStyle = edgeGrad;
+        ctx.fillRect(0, 0, 1024, 640);
+        // Fine blind-debossed double archival mount hairline with corner registration ticks.
+        ctx.strokeStyle = "rgba(136, 98, 58, 0.72)";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(24, 22, 976, 596);
+        ctx.strokeStyle = "rgba(136, 98, 58, 0.34)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(36, 34, 952, 572);
+        ctx.fillStyle = "rgba(128, 90, 52, 0.64)";
+        for (const [cx, cy, sx, sy] of [[24, 22, 1, 1], [1000, 22, -1, 1], [24, 618, 1, -1], [1000, 618, -1, -1]]) {
+          ctx.fillRect(cx, cy, sx * 22, sy * 3);
+          ctx.fillRect(cx, cy, sx * 3, sy * 22);
+        }
+        ctx.fillStyle = "#362619";
+        ctx.font = "700 44px " + serif;
+        ctx.textAlign = "center";
+        ctx.fillText(beat.label, 512, 118);
+        ctx.fillStyle = "#2a2118";
+        ctx.font = "700 " + beat.size + "px " + serif;
+        ctx.fillText(beat.token, 512, 318);
+        ctx.font = "700 45px " + serif;
+        ctx.fillStyle = "#281d15";
+        ctx.fillText(beat.detail, 512, 448);
+        ctx.font = "600 35px " + serif;
+        ctx.fillStyle = "#302419";
+        ctx.fillText("合成回放，非生产实况", 512, 540);
+        ctx.fillText("trace_id = demo-route-01", 512, 587);
+      });
+      cardMaps.push(map);
+      const glow = { value: 0.05 };
+      const faceMat = new THREE.MeshStandardMaterial({
+        map, color: 0xcbb69b, roughness: 0.83, metalness: 0,
+        envMapIntensity: 0.14
+      });
+      useDensePenumbra(THREE, faceMat, { room: true });
+      clipArchitecture(faceMat, false, true, glow);
+      const holder = new THREE.Group();
+      const board = new THREE.Mesh(cardBoxGeo, [
+        roomCutMat, roomCutMat, roomCutMat, roomCutMat, faceMat, roomCutMat
+      ]);
+      board.castShadow = board.receiveShadow = true;
+      if (!firstCardBoard) {
+        firstCardBoard = board;
+        firstCardFaceMat = faceMat;
+      }
+      holder.add(board);
+      // Staggered multi-ply hand-cut backing boards, beveled 4-sided museum mat-frame trim,
+      // slotted display cleat, and angled paper easel prop sharing roomFaceMat/roomCutMat (0 extra shaders).
+      const pFaces = makeBatch(), pCuts = makeBatch();
+      const sign = idx % 2 === 0 ? 1 : -1;
+      mountBoardInto(pFaces, pCuts, [0.708, 0.456, 0.012], [sign * 0.014, -0.008, -0.016],
+        chipboard, 211 + idx * 7, [0, 0, sign * 0.014], 0.005, 0.008);
+      mountBoardInto(pFaces, pCuts, [0.652, 0.468, 0.010], [-sign * 0.018, 0.006, -0.029],
+        kraft, 212 + idx * 7, [0, 0, -sign * 0.018], 0.005, 0.009);
+      // 4-sided beveled archival mat-window molding framing the typography face cleanly.
+      mountBoardInto(pFaces, pCuts, [0.678, 0.022, 0.014], [0, 0.214, 0.007], facing, 215 + idx * 7, upright, 0.003, 0.004);
+      mountBoardInto(pFaces, pCuts, [0.678, 0.022, 0.014], [0, -0.214, 0.007], facing, 216 + idx * 7, upright, 0.003, 0.004);
+      mountBoardInto(pFaces, pCuts, [0.022, 0.410, 0.014], [-0.330, 0, 0.007], kraft, 217 + idx * 7, upright, 0.003, 0.004);
+      mountBoardInto(pFaces, pCuts, [0.022, 0.410, 0.014], [0.330, 0, 0.007], kraft, 218 + idx * 7, upright, 0.003, 0.004);
+      // Slotted display base cleat + rear angled easel support prop.
+      mountBoardInto(pFaces, pCuts, [0.56, 0.036, 0.072], [sign * 0.008, -0.222, -0.008],
+        backing, 213 + idx * 7, upright, 0.004, 0.005);
+      mountBoardInto(pFaces, pCuts, [0.62, 0.018, 0.098], [-sign * 0.006, -0.246, -0.004],
+        facing, 214 + idx * 7, upright, 0.004, 0.006);
+      mountBoardInto(pFaces, pCuts, [0.11, 0.30, 0.014], [sign * 0.09, -0.08, -0.078],
+        boardLining, 219 + idx * 7, [-0.28, sign * 0.14, 0], 0.004, 0.006);
+      for (const [bData, bMat] of [[pFaces, roomFaceMat], [pCuts, roomCutMat]]) {
+        const bGeo = new THREE.BufferGeometry();
+        roomBatches.push([bGeo, bData]);
+        const bMesh = new THREE.Mesh(bGeo, bMat);
+        bMesh.castShadow = true;
+        holder.add(bMesh);
+      }
+      holder.userData.cardGlow = glow;
+      group.add(holder);
+      return holder;
+    });
+    const contactMap = paintRoom(256, 256, (ctx, w, h) => {
+      const pixels = ctx.createImageData(w, h);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const dx = Math.max(0, Math.abs(x / w - 0.50) - 0.32) / 0.18;
+          const dy = Math.max(0, Math.abs(y / h - 0.50) - 0.30) / 0.20;
+          const distance = Math.min(1, Math.hypot(dx, dy));
+          const i = (y * w + x) * 4;
+          pixels.data[i] = 39;
+          pixels.data[i + 1] = 25;
+          pixels.data[i + 2] = 17;
+          pixels.data[i + 3] = 130 * (1 - distance * distance * (3 - 2 * distance));
+        }
+      }
+      ctx.putImageData(pixels, 0, 0);
+    });
+    const contactMat = clipArchitecture(new THREE.MeshBasicMaterial({
+      map: contactMap, transparent: true, depthWrite: false, toneMapped: false
+    }));
+    const contactPatches = [
+      [1.36, 2.17, 0.014, -0.808, -1.521, 0],
+      [1.63, 0.28, 0.012, -0.808, -0.214, 0],
+      [0.405, 0.275, -0.357, -0.726, -0.697, -0.10],
+      [0.825, 0.498, 0.045, -0.726, -0.989, 0],
+      [0.39, 0.30, 0.41, -0.726, -1.88, 0.06],
+      [1.04, 0.72, 0.08, -0.726, -1.48, -0.02]
+    ];
+    for (const side of [-1, 1]) {
+      contactPatches.push([.212, .224, side * .740, -.807, -.466, 0]);
+      contactPatches.push([.218, 2.55, side * .992, -.807, -1.94, 0]);
+    }
+    const contactPositions = [], contactUVs = [];
+    for (const [w, d, x, y, z, angle] of contactPatches) {
+      const plane = new THREE.PlaneGeometry(w, d);
+      const patch = plane.toNonIndexed().rotateZ(angle).rotateX(-Math.PI / 2).translate(x, y, z);
+      contactPositions.push(...patch.attributes.position.array);
+      contactUVs.push(...patch.attributes.uv.array);
+      plane.dispose();
+      patch.dispose();
+    }
+    const contactGeometry = new THREE.BufferGeometry()
+      .setAttribute("position", new THREE.Float32BufferAttribute(contactPositions, 3))
+      .setAttribute("uv", new THREE.Float32BufferAttribute(contactUVs, 2));
+    const contactMesh = new THREE.Mesh(contactGeometry, contactMat);
+    group.add(contactMesh);
+
+    const source = new THREE.Vector3(-0.52, 0.61, -0.36);
+    const lightAxis = new THREE.Vector3();
+    const lightAim = new THREE.Vector3();
+    const up = new THREE.Vector3(0, 1, 0);
+    const shaftLength = 1.7;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.49, shaftLength, 24, 1, true),
+      new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        uniforms: { evidenceApertureFromWorld: apertureFromWorld, evidenceApertureEye: apertureEye },
+        vertexShader: apertureVertex + `
+          varying vec2 lightUv;
+          varying vec3 eye;
+          varying vec3 surfaceNormal;
+          void main() {
+            lightUv = uv;
+            vec4 view = modelViewMatrix * vec4(position, 1.);
+            ${locateFragment("position")}
+            eye = -view.xyz;
+            surfaceNormal = normalMatrix * normal;
+            gl_Position = projectionMatrix * view;
+          }`,
+        fragmentShader: apertureFragment + `
+          varying vec2 lightUv;
+          varying vec3 eye;
+          varying vec3 surfaceNormal;
+          void main() {
+            ${roomMask}
+            float facing = max(0., dot(normalize(eye), normalize(surfaceNormal)));
+            float fade = smoothstep(0., .38, lightUv.y) * (1. - smoothstep(.88, 1., lightUv.y));
+            gl_FragColor = vec4(.83, .56, .30, pow(facing, 2.2) * fade * .115);
+            #include <encodings_fragment>
+          }`
+      }));
+    group.add(shaft);
+
+    const dustPositions = new Float32Array(170 * 3);
+    let dustSeed = 90210;
+    for (let i = 0; i < dustPositions.length; i += 3) {
+      dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
+      const a = dustSeed / 4294967296;
+      dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
+      const b = dustSeed / 4294967296;
+      dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
+      const c = dustSeed / 4294967296;
+      dustPositions[i] = (a - 0.5) * 1.25;
+      dustPositions[i + 1] = -0.34 + b * 0.84;
+      dustPositions[i + 2] = -0.45 - c * 2.05;
+    }
+    const dustMap = paintRoom(32, 32, (ctx, w, h) => {
+      const falloff = ctx.createRadialGradient(w * 0.5, h * 0.5, 1, w * 0.5, h * 0.5, w * 0.46);
+      falloff.addColorStop(0, "rgba(255, 255, 255, 0.9)");
+      falloff.addColorStop(0.4, "rgba(255, 255, 255, 0.42)");
+      falloff.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = falloff;
+      ctx.fillRect(0, 0, w, h);
+    });
+    const dust = new THREE.Points(
+      new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(dustPositions, 3)),
+      clipArchitecture(new THREE.PointsMaterial({
+        map: dustMap, color: 0xf3ddb8, size: 0.0095, transparent: true, opacity: 0.44,
+        depthWrite: false, sizeAttenuation: true
+      }))
+    );
+    group.add(dust);
+
+    const captionMap = paintRoom(1024, 180, note => {
+      note.fillStyle = "#241c17";
+      note.fillRect(0, 0, 1024, 180);
+      note.fillStyle = "#ead7b4";
+      note.font = "700 48px " + serif;
+      note.textAlign = "center";
+      note.fillText("合成回放，非生产实况", 512, 72);
+      note.font = "600 39px " + serif;
+      note.fillText("trace_id = demo-route-01", 512, 132);
+    });
+    const captionMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.04, 0.18),
+      clipArchitecture(new THREE.MeshBasicMaterial({
+        map: captionMap,
+        toneMapped: false
+      }))
+    );
+    captionMesh.position.set(0, -0.44, -2.791);
+    group.add(captionMesh);
+
+    const spot = new THREE.SpotLight(0xffe5c2, 0, 6.4, 0.54, 0.55, 1.15);
+    spot.position.copy(source);
+    spot.castShadow = true;
+    spot.shadow.autoUpdate = false;
+    spot.shadow.mapSize.set(1024, 1024);
+    spot.shadow.radius = 3;
+    spot.shadow.bias = -0.00035;
+    spot.shadow.normalBias = 0.015;
+    // Maintain one lighting program as the room appears and disappears in the aperture.
+    // The root rig keeps the room's transform when its lamps turn on.
+    const lighting = new THREE.Group();
+    lighting.matrixAutoUpdate = false;
+    lighting.matrix.makeTranslation(0, -40, 0);
+    lighting.matrixWorldNeedsUpdate = true;
+    lighting.add(spot, spot.target);
+    const fill = new THREE.PointLight(0xe4dbce, 0, 3.2, 1.5);
+    fill.position.set(0.58, 0.04, -2.42);
+    lighting.add(fill);
+    scene.add(lighting);
+
+    const until = [2.35, 5.2, 8, 10.6];
+    const cardCadence = [
+      { dx: 0.00, dy: 0.000, dz: 0.00, yaw: -0.022, roll: -0.010 },
+      { dx: 0.02, dy: 0.014, dz: -0.03, yaw: 0.038, roll: 0.015 },
+      { dx: -0.02, dy: -0.008, dz: 0.02, yaw: -0.032, roll: -0.014 },
+      { dx: 0.01, dy: 0.012, dz: -0.02, yaw: 0.026, roll: 0.011 }
+    ];
+    let lastFocus = -1;
+    const parentMatrix = new THREE.Matrix4();
+    function pose(time, eye) {
+      if (eye) {
+        group.updateWorldMatrix(true, false);
+        if (!lighting.matrix.equals(group.matrixWorld)) {
+          lighting.matrix.copy(group.matrixWorld);
+          lighting.matrixWorldNeedsUpdate = true;
+        }
+        if (!parentMatrix.equals(group.parent.matrixWorld)) {
+          parentMatrix.copy(group.parent.matrixWorld);
+          apertureFromWorld.value.copy(parentMatrix).invert();
+        }
+        apertureEye.value.copy(eye).applyMatrix4(apertureFromWorld.value);
+      }
+      let index = until.findIndex(end => time < end);
+      if (index < 0) index = 3;
+      const start = index ? until[index - 1] : 0;
+      const sweep = Math.min(1, Math.max(0, time - start) / 0.54);
+      const ease = sweep * sweep * (3 - 2 * sweep);
+      const focus = index === 0 ? 0 : index - 1 + ease;
+      if (focus === lastFocus) return;
+      lastFocus = focus;
+      plates.forEach((plate, i) => {
+        const offset = i - focus;
+        const abs = Math.abs(offset);
+        const c = cardCadence[i] || cardCadence[0];
+        // Active card seats square for crisp reading; flanking cards show curated gallery stagger.
+        const stagger = Math.min(1, abs * 1.15);
+        plate.position.set(
+          offset * 0.295 + c.dx * stagger,
+          -0.502 - abs * 0.040 + c.dy * stagger,
+          -0.92 - abs * 0.365 + c.dz * stagger
+        );
+        plate.rotation.set(WINDOW_TILT * 0.68, -offset * 0.22 + c.yaw * stagger, c.roll * stagger);
+        plate.userData.cardGlow.value = 0.03 + Math.max(0, 1 - abs) * 0.11;
+      });
+      // Ease the same lamp and shaft toward the incoming card as it crosses the rail.
+      const arrival = THREE.MathUtils.smoothstep(sweep, .03, .82);
+      lightAim.copy(plates[Math.max(0, index - 1)].position).lerp(plates[index].position, arrival);
+      lightAim.y += .08;
+      spot.target.position.copy(source).lerp(lightAim, 1.28);
+      lightAxis.copy(source).sub(spot.target.position);
+      shaft.position.copy(spot.target.position).lerp(source, .5);
+      shaft.scale.y = lightAxis.length() / shaftLength;
+      shaft.quaternion.setFromUnitVectors(up, lightAxis.normalize());
+    }
+    pose(0);
+    return {
+      group,
+      pose,
+      get focus() { return lastFocus; },
+      shadow: spot.shadow,
+      prepareMap,
+      stepRoomGeometry,
+      warmTargets: {
+        facesMesh: roomArchMeshes[0],
+        roomFaceMat,
+        roomCutMat,
+        cardBoard: firstCardBoard,
+        cardFaceMat: firstCardFaceMat,
+        cardMaps,
+        miscMaps: [paperSkin, paperCut, contactMap, dustMap, captionMesh.material.map],
+        miscMeshes: [contactMesh, shaft, dust, captionMesh]
+      },
+      clipExterior: material => clipArchitecture(material,true),
+      setVisible(active) {
+        group.visible = active;
+        apertureActive.value = active ? 1 : 0;
+        spot.intensity = active ? 3.5 : 0;
+        fill.intensity = active ? 0.77 : 0;
+        if (active) {
+          group.updateWorldMatrix(true, false);
+          lighting.matrix.copy(group.matrixWorld);
+        } else {
+          lighting.matrix.makeTranslation(0, -40, 0);
+        }
+        lighting.matrixWorldNeedsUpdate = true;
+      },
+      dispose() { spot.shadow.dispose(); }
+    };
+  }

@@ -212,7 +212,7 @@ async function renderPortfolioChapters(directory, chapters) {
     chapter.index !== index || chapter.num !== String(index).padStart(2, '0') || !chapter.title)) {
     throw new Error('Expected the book cover and five ordered portfolio chapters');
   }
-  const file = path.join(directory, 'assets/js/platform-book-engine.js');
+  const file = path.join(directory, 'assets/js/book-core.js');
   const engine = await readFile(file, 'utf8');
   const declaration = /^(  export const PORTFOLIO_CHAPTERS = )\[[\s\S]*?^  \];/m;
   if (!declaration.test(engine)) throw new Error('Missing PORTFOLIO_CHAPTERS declaration');

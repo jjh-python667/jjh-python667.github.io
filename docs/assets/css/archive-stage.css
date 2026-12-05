@@ -73,6 +73,7 @@ html.archive-active { overflow: hidden; }
   will-change: clip-path;
 }
 .archive-cover-sheet,
+.archive-sheet-projection,
 .archive-page-sheet,
 .archive-plate-sheet {
   position: absolute;
@@ -91,6 +92,14 @@ html.archive-active { overflow: hidden; }
   text-rendering: geometricPrecision;
   font-family: var(--book-serif);
   font-synthesis: none;
+}
+.archive-sheet-projection,
+.archive-sheet-slot {
+  opacity: 0;
+}
+.archive-sheet-slot {
+  contain: strict;
+  will-change: opacity;
 }
 .archive-cover-sheet {
   align-items: center;

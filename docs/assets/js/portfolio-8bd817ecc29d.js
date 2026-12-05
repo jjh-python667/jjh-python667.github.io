@@ -2099,6 +2099,7 @@ if (!("CSSViewTransitionRule" in window)) {
   /* ---------- Mode Switching & Initialization ---------- */
   function initThreeIfNeeded() {
     if (threeReady && engine) {
+      engine.setRendering(true);
       engine.resize();
       syncUI();
       return;
@@ -2170,6 +2171,7 @@ if (!("CSSViewTransitionRule" in window)) {
     if (btnFlat) btnFlat.setAttribute("aria-pressed", String(mode === "flat"));
 
     if (mode === "flat") {
+      engine?.setRendering(false);
       pauseDeepVideo();
       if (flatBanner) {
         flatBanner.textContent = !allowed
@@ -2263,6 +2265,14 @@ if (!("CSSViewTransitionRule" in window)) {
   reducedMQ.addEventListener("change", handleEnvChange);
   desktopMQ.addEventListener("change", handleEnvChange);
   document.addEventListener("jjh:motionchange", handleEnvChange);
+  window.addEventListener("pagehide", function (event) {
+    if (!engine) return;
+    if (event.persisted) engine.setRendering(false);
+    else engine.dispose();
+  });
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted && mode === "book") engine?.setRendering(true);
+  });
 
   if (companionNote) {
     companionNote.textContent = "本页三维案例书由本地 vendor Three.js 0.149.0（MIT）按需渲染，不替代官网首页开场；书内不嵌套项目网络或结构树。";
