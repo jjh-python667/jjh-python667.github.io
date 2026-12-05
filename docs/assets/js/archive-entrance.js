@@ -1456,10 +1456,23 @@
   });
   rail.forEach(button => button.addEventListener("click", () => goToChapter(Number(button.dataset.homeChapter))));
   stage.addEventListener("cancel", handleEscape);
+  let lastWheelTurnAt = 0;
   stage.addEventListener("wheel", event => {
     if (stage.dataset.scene === "deep" && Math.abs(event.deltaY) > 0 && event.target !== videoTime) {
       event.preventDefault();
       exitDeepScene();
+      return;
+    }
+    if (stage.dataset.scene === "book-open" && (!pressForm || pressForm.hidden) && Math.abs(event.deltaY) >= 18) {
+      event.preventDefault();
+      const now = performance.now();
+      if (now - lastWheelTurnAt < 380) return;
+      const step = event.deltaY > 0 ? 1 : -1;
+      const target = (queuedChapter ?? chapter) + step;
+      if (target >= 1 && target < chapters.length) {
+        lastWheelTurnAt = now;
+        goToChapter(target);
+      }
     }
   }, { passive: false });
 

@@ -62,7 +62,7 @@ site/
 | Control / Key | Effect |
 | --- | --- |
 | **Drag Page Corner** | 1:1 physical corner-curl page turn with momentum commit & elastic snap-back |
-| **`←` / `→`** | Flip to previous / next chapter (`1..5`) |
+| **Mouse Wheel / `←` / `→`** | Smooth diagonal corner-lead chapter turn (`1..5`) with spine recoil & dust wake |
 | **`L` / Click Desk Lamp** | Cycle 3 studio lighting moods (`暖琥珀` / `月光青` / `烛火微澜`) |
 | **`Z` / `放大镜`** | Toggle 2.5× spun-brass optical magnifier for close-up inspection |
 | **`M` / `声效`** | Toggle 0 KB synthesized Web Audio foley (muted by default) |

@@ -1515,8 +1515,9 @@ class FrameBudgetScheduler {
       const baseCrestU = THREE.MathUtils.lerp(0.9, 0.12, clampedTravel);
       const sigma = 0.152;
       // Diagonal corner-lead curl: follows bottom corner (+1) by default, or user's grabbed corner height in X1 drag.
-      const clampedBias = THREE.MathUtils.clamp(cornerBias, -1.1, 1.1);
-      const diagSkew = edition === "portfolio" ? 0.085 * Math.sin(clampedTravel * Math.PI) * clampedBias : 0;
+      const clampedBias = THREE.MathUtils.clamp(cornerBias, -1.15, 1.15);
+      const arcSin = Math.sin(clampedTravel * Math.PI);
+      const diagSkew = edition === "portfolio" ? 0.125 * arcSin * clampedBias : 0;
       const dDz = diagSkew / (sigma * PAGE_H);
       for (let col = 0; col <= leafSegsX; col++) {
         const u = col / leafSegsX;
@@ -1526,6 +1527,7 @@ class FrameBudgetScheduler {
           // The sewn gutter holds both the height and slope of the additional curl at zero.
           const amplitude = bendAmount * leafStiffness[col];
           const amplitudeSlope = bendAmount * leafStiffnessSlope[col];
+          const whipWave = 0.022 * amplitude * Math.sin(u * Math.PI * 1.4 - clampedTravel * Math.PI * 2.1);
           for (let row = 0; row <= leafSegsZ; row++) {
             const front = row * stride + col;
             const back = row * stride + leafSegsX - col;
@@ -1535,16 +1537,16 @@ class FrameBudgetScheduler {
             const d = (u - crestU) / sigma;
             const bell = Math.exp(-d * d);
             const lean = Math.tanh(d);
-            const twistScale = 1 + 0.095 * zNorm;
-            const drawScale = 1 + .05 * zNorm;
-            const curl = amplitude * bell * twistScale;
+            const twistScale = 1 + 0.132 * zNorm;
+            const drawScale = 1 + .062 * zNorm;
+            const curl = amplitude * bell * twistScale + whipWave * (0.5 + zNorm);
             const pull = bell * lean;
             const pullSlope = bell * (1 - lean * lean - 2 * d * lean);
             const x = PAGE_W * u - .22 * amplitude * pull * drawScale;
             const dxDu = PAGE_W - .22 * (amplitudeSlope * pull + amplitude * pullSlope / sigma) * drawScale;
-            const dxDz = -.22 * amplitude * (pullSlope * dDz * drawScale + pull * .05 / PAGE_H);
+            const dxDz = -.22 * amplitude * (pullSlope * dDz * drawScale + pull * .062 / PAGE_H);
             const dyDu = (amplitudeSlope * bell * twistScale - 2 * d * curl / sigma) + dCrownDu;
-            const dyDz = -2 * d * curl * dDz + amplitude * bell * .095 / PAGE_H;
+            const dyDz = -2 * d * curl * dDz + amplitude * bell * .132 / PAGE_H;
             const y = curl + crown;
             fp.setXY(front, x, frontBase[front * 3 + 1] + y);
             bp.setXY(back, x, backBase[back * 3 + 1] + y);
@@ -1632,6 +1634,7 @@ class FrameBudgetScheduler {
     let cinnabarSeal = null;
     let craftAudio = null;
     let pullTab = null;
+    let pullTabTex = null;
     let pullTabHitTargets = [];
     let pullTabTargetOffset = 0;
     let pullTabOffset = 0;
@@ -1640,6 +1643,7 @@ class FrameBudgetScheduler {
     let isolationLift = 0;
     let ch4Lift = 0;
     let ch5Lift = 0;
+    let turnArcSmooth = 0;
     let loupeActive = false;
     let loupeClientX = 0;
     let loupeClientY = 0;
@@ -1666,6 +1670,7 @@ class FrameBudgetScheduler {
       g.fillText("推拉", 64, 112);
       g.fillText("换路", 64, 146);
       const tabTex = configureTex(THREE, new THREE.CanvasTexture(tc), 4, true);
+      pullTabTex = tabTex;
       const cardMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({ map: tabTex, roughness: 0.72, metalness: 0.05 }));
       const card = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.48, 0.014), cardMat);
       card.receiveShadow = true;
@@ -2683,16 +2688,16 @@ class FrameBudgetScheduler {
           onComplete:() => foldAllOrigami()
         }, 0);
       }
-      function poseLeaf(weight,lift,flutter = 0) {
+      function poseLeaf(weight,lift,flutter = 0, bias = 1) {
         turnPivot.rotation.z = (forward ? weight : 1-weight)*Math.PI;
         if (edition === "portfolio") {
           turnPivot.position.x = .02*Math.cos(turnPivot.rotation.z);
-          turnPivot.position.y = COVER_T+BLOCK_T+.006-leafHalfThickness+.034*lift;
+          turnPivot.position.y = COVER_T+BLOCK_T+.006-leafHalfThickness+.038*lift;
         } else {
           turnPivot.position.y = COVER_T+BLOCK_T+.035+.034*lift;
         }
-        currentTurnBend = edition === "portfolio" ? Math.max(0, lift * .62 + flutter) : lift * .29;
-        applyLeafBend(currentTurnBend, weight);
+        currentTurnBend = edition === "portfolio" ? Math.max(0, lift * .65 + flutter) : lift * .29;
+        applyLeafBend(currentTurnBend, weight, bias);
       }
       timeline.call(() => {
         craftAudio?.playPageRustle(1.15);
@@ -2711,27 +2716,28 @@ class FrameBudgetScheduler {
           setRightPrint(0,toIdx);
         }
         if (stationaryInkTimeline === timeline) bindStationaryTurnInk(earlier);
-        poseLeaf(0,0);
+        poseLeaf(0,0,0,1.05);
         turnPivot.visible = true;
       }, [], leafStart);
       timeline.to(leaf,{
-        value:1,duration:edition === "portfolio" ? .64 : .82,ease:"none",
+        value:1,duration:edition === "portfolio" ? .68 : .82,ease:"none",
         onUpdate:() => {
           const angle = leaf.value;
           preprojectSettledInk = angle >= .78;
           const eased = angle * angle * angle * (10 + angle * (-15 + 6 * angle));
-          // The leaf accelerates after peeling away, then spends longer settling through air.
+          // The leaf accelerates smoothly off the lower corner, billows through mid-arc, then kisses down on an air cushion.
           const weight = edition === "portfolio"
-            ? eased + 3.6 * (angle * (1 - angle)) ** 3 + .18 * angle * (1 - angle) ** 3
+            ? eased + 3.4 * (angle * (1 - angle)) ** 3 + .16 * angle * (1 - angle) ** 3
             : angle * angle * (3 - 2 * angle);
           const lift = Math.sin(weight*Math.PI);
-          const settle = Math.max(0, (angle - .84) / .16);
-          const flutter = .018 * Math.sin(settle * Math.PI * 3) * (1 - settle) ** 2;
-          poseLeaf(weight,lift,flutter);
+          const settle = Math.max(0, (angle - .76) / .24);
+          const flutter = (.026 * Math.sin(settle * Math.PI * 2.5) + .010 * Math.sin(settle * Math.PI * 5.2)) * (1 - settle) ** 2;
+          const dynamicBias = THREE.MathUtils.lerp(1.05, -0.18, THREE.MathUtils.smoothstep(weight, 0.12, 0.90));
+          poseLeaf(weight,lift,flutter,dynamicBias);
           turnWash = lift*lift;
           turnDirection = forward ? 1 : -1;
-          leafLight.value.set(0, turnWash * (edition === "portfolio" ? 1.65 : 2.05));
-          turnDust?.sample(.15+angle*.48,.83*THREE.MathUtils.smoothstep(angle,.10,.65));
+          leafLight.value.set(0, turnWash * (edition === "portfolio" ? 1.85 : 2.05));
+          turnDust?.sample(.15+angle*.48,.88*THREE.MathUtils.smoothstep(angle,.08,.65));
           turnShadowMesh.position.x = turnDirection*(.5-weight)*2.4;
           turnShadowMesh.material.opacity = lift*.56;
         },
@@ -3119,7 +3125,8 @@ class FrameBudgetScheduler {
       leftBlock.visible = false;
       leftBlock.scale.y = edition === "portfolio" ? 1 : .05;
       turnPivot.visible = false;
-      turnWash = turnLanding = 0;
+      turnWash = turnLanding = turnArcSmooth = 0;
+      bookGroup.rotation.z = 0;
       turnShadowMesh.material.opacity = 0;
       setPaperRise(0,1);
       turnDust?.sample(0,0);
@@ -3224,7 +3231,8 @@ class FrameBudgetScheduler {
       leftBlock.visible = true;
       leftBlock.scale.y = 1;
       turnPivot.visible = false;
-      turnWash = turnLanding = 0;
+      turnWash = turnLanding = turnArcSmooth = 0;
+      bookGroup.rotation.z = 0;
       turnShadowMesh.material.opacity = 0;
       turnDust?.sample(0,0);
       lockDust?.sample(0,0);
@@ -3743,16 +3751,27 @@ class FrameBudgetScheduler {
       peekY += (targetPeekY - peekY) * peekBlend;
       if (!peekActive && Math.abs(peekX) < .0003 && Math.abs(peekY) < .0003) peekX = peekY = 0;
 
-      // X9: Pointer-velocity vortex wake for curl-noise dust in lamp beam and window aperture.
+      // Smooth aerodynamic arc coupling during page turns (strictly 0 at rest & during passage!)
+      const turnArcTarget = (!journey && !entranceRig.active && turnPivot.visible)
+        ? Math.sqrt(Math.max(0, turnWash)) * turnDirection
+        : 0;
+      turnArcSmooth += (turnArcTarget - turnArcSmooth) * (1 - Math.exp(-dt * 14));
+      if (!turnPivot.visible && Math.abs(turnArcSmooth) < 0.0004) turnArcSmooth = 0;
+
+      // X9: Pointer-velocity + page-turn aerodynamic gust wake for curl-noise dust in lamp beam and window aperture.
       const pDx = pointerLive ? (pointer.x - prevPointerX) : 0;
       const pDy = pointerLive ? (pointer.y - prevPointerY) : 0;
       prevPointerX = pointer.x;
       prevPointerY = pointer.y;
       const pSpeed = dt > 0 ? Math.min(1, Math.hypot(pDx, pDy) / Math.max(.008, dt) * .35) : 0;
-      vortexStrength += (pSpeed - vortexStrength) * (1 - Math.exp(-dt * 7.5));
+      const pageGust = Math.abs(turnArcSmooth) * 0.92;
+      const wakeTarget = Math.max(pSpeed, pageGust);
+      vortexStrength += (wakeTarget - vortexStrength) * (1 - Math.exp(-dt * 7.5));
       if (vortexStrength < .001) vortexStrength = 0;
-      lamp.setVortex?.(pointer.x, pointer.y, vortexStrength);
-      dustInk.uniforms.vortex.value.set(pointer.x, pointer.y, vortexStrength);
+      const wakeX = pageGust > pSpeed ? (turnArcSmooth * 0.65) : pointer.x;
+      const wakeY = pageGust > pSpeed ? 0.14 : pointer.y;
+      lamp.setVortex?.(wakeX, wakeY, vortexStrength);
+      dustInk.uniforms.vortex.value.set(wakeX, wakeY, vortexStrength);
 
       var swayX = edition === "portfolio" ? 0 : Math.sin(elapsed * 0.48) * .07 * idleWeight;
       var swayY = edition === "portfolio" ? 0 : Math.cos(elapsed * 0.36) * .035 * idleWeight;
@@ -3768,9 +3787,11 @@ class FrameBudgetScheduler {
       }
 
       const coverArc = edition === "portfolio" ? Math.sin(coverPivot.rotation.z) : 0;
+      const camTurnX = edition === "portfolio" ? turnArcSmooth * 0.055 : 0;
+      const camTurnY = edition === "portfolio" ? Math.abs(turnArcSmooth) * 0.026 : 0;
       camera.position.set(
-        camState.tx + orbitOffsetVec.x + swayX + hoverParallaxX + peekX - .75 * coverArc,
-        camState.ty + orbitOffsetVec.y + swayY + hoverParallaxY + peekY,
+        camState.tx + orbitOffsetVec.x + swayX + hoverParallaxX + peekX + camTurnX - .75 * coverArc,
+        camState.ty + orbitOffsetVec.y + swayY + hoverParallaxY + peekY + camTurnY,
         camState.tz + orbitOffsetVec.z + .86 * coverArc
       );
       const fov = framedFieldOfView(camState.fov, camera.aspect, passageAlign);
@@ -3822,7 +3843,7 @@ class FrameBudgetScheduler {
       const candlePulse = mood?.flicker && !entranceRig.active
         ? 1 + .042 * Math.sin(elapsed * 7.3) + .024 * Math.sin(elapsed * 13.7 + 1.1) + .015 * Math.cos(elapsed * 21.1)
         : 1;
-      var targetKeyPower = palette.power * (entranceRig.active ? entranceRig.spotMultiplier : (mood ? mood.powerScale * candlePulse : 1));
+      var targetKeyPower = palette.power * (entranceRig.active ? entranceRig.spotMultiplier : (mood ? mood.powerScale * candlePulse : 1)) * (1 + turnWash * 0.045);
       keySpot.intensity += (targetKeyPower - keySpot.intensity) * blend;
       if (mood && mood.keyHex !== null && !entranceRig.active) {
         lampMoodKey.setHex(mood.keyHex);
@@ -3889,10 +3910,12 @@ class FrameBudgetScheduler {
       coverClothMat.color.lerp(palette.cloth, blend);
 
       var desiredYaw = entranceRig.active ? entranceRig.bookYaw : (canHover ? pointer.x * 0.032 : 0);
-      var desiredLift = 0.016 + (entranceRig.active ? entranceRig.bookLift : 0);
+      var desiredLift = 0.016 + (entranceRig.active ? entranceRig.bookLift : 0) + Math.abs(turnArcSmooth) * 0.009;
+      var desiredRoll = edition === "portfolio" ? -turnArcSmooth * 0.0075 : 0;
       var yawDelta = Math.abs(desiredYaw - bookGroup.rotation.y);
       var liftDelta = Math.abs(desiredLift - bookGroup.position.y);
       bookGroup.rotation.y += (desiredYaw - bookGroup.rotation.y) * blend;
+      bookGroup.rotation.z += (desiredRoll - bookGroup.rotation.z) * blend;
       bookGroup.position.y += (desiredLift - bookGroup.position.y) * blend;
       if (evidenceStage?.group.visible) evidenceStage.pose(ui.getReplayTime?.() ?? 0, camera.position);
 
@@ -3927,7 +3950,7 @@ class FrameBudgetScheduler {
       if (gutterRibbon) {
         const open = leftBlock.visible;
         const revision = gutterFlex.revision;
-        gutterFlex.update(dt, open ? turnWash : 0);
+        gutterFlex.update(dt, open ? turnWash * 1.38 : 0);
         ribbonShadowDirty = gutterRibbon.visible !== open || (open && gutterFlex.revision !== revision);
         gutterRibbon.visible = open;
         ribbonMesh.visible = !open;
@@ -4609,6 +4632,7 @@ class FrameBudgetScheduler {
             [pageEdgeTex, 1],
             [paperTooth, 1],
             [headbandTex, 1],
+            [pullTabTex, 1],
             [lamp.brushedTex, 1],
             [rightTexes[1], 6],
             [bindingPrint.value, 6],
