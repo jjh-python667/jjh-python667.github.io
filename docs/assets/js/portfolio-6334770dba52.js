@@ -57,6 +57,7 @@
   let pageOverlayVisible = false;
   let turnSheetVisible = false;
   let lastClipPath = "";
+  const clipSource = {leaf:null, window:"", width:0, height:0};
   let lastInteraction = performance.now();
   const inkTransforms = new WeakMap();
 
@@ -482,24 +483,29 @@
     const plate = payload.rightPage;
     projectSheetSlot(plateSlots, plate, showSheets, plate?.chapter === 5 && growthExpanded);
     const leafSilhouette = depthInk ? null : payload.leafSilhouette;
-    const { windowSilhouette } = payload;
-    const occluded = Boolean(leafSilhouette || windowSilhouette);
-    pageInk.toggleAttribute("data-leaf-occludes", occluded);
-    let clip = "";
-    if (occluded) {
-      let cutout = "";
-      if (leafSilhouette) {
-        const pts = leafSilhouette.split(" ");
-        if (pts.length >= 3) cutout += "M" + pts.join("L") + "Z";
+    const { windowSilhouette, width, height } = payload;
+    if (clipSource.leaf !== leafSilhouette || clipSource.window !== windowSilhouette ||
+        clipSource.width !== width || clipSource.height !== height) {
+      clipSource.leaf = leafSilhouette;
+      clipSource.window = windowSilhouette;
+      clipSource.width = width;
+      clipSource.height = height;
+      const occluded = Boolean(leafSilhouette || windowSilhouette);
+      pageInk.toggleAttribute("data-leaf-occludes", occluded);
+      let clip = "";
+      if (occluded) {
+        let cutout = "";
+        if (leafSilhouette) {
+          const pts = leafSilhouette.split(" ");
+          if (pts.length >= 3) cutout += "M" + pts.join("L") + "Z";
+        }
+        if (windowSilhouette) cutout += windowSilhouette;
+        if (cutout) clip = `path(evenodd, "M0,0 H${width} V${height} H0 Z ${cutout}")`;
       }
-      if (windowSilhouette) cutout += windowSilhouette;
-      if (cutout) {
-        clip = `path(evenodd, "M0,0 H${payload.width} V${payload.height} H0 Z ${cutout}")`;
+      if (lastClipPath !== clip) {
+        lastClipPath = clip;
+        pageInk.style.clipPath = clip;
       }
-    }
-    if (lastClipPath !== clip) {
-      lastClipPath = clip;
-      pageInk.style.clipPath = clip;
     }
     const backVisible = renderTurnBands(turnSheet, payload.turnBack ?? payload.coverInner, "left");
     const frontVisible = renderTurnBands(turnPlate, payload.turnFront, "right");
@@ -713,6 +719,11 @@
 
   function permitted() {
     if (!archiveHome || !desktop.matches || reduced.matches || root.dataset.motion === "paused") return false;
+    if (!root.dataset.motion) {
+      try {
+        if (localStorage.getItem("jjh-motion") === "off") return false;
+      } catch {}
+    }
     if (available === undefined) {
       try {
         const canvas = document.createElement("canvas");

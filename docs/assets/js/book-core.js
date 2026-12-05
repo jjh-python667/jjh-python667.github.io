@@ -248,6 +248,7 @@ class FrameBudgetScheduler {
     if (edition === "portfolio") {
       await Promise.all([400, 500, 600, 700].map(weight =>
         document.fonts.load(weight + ' 32px "Noto Serif SC"', "工匠卷首自述")));
+      return;
     }
     await document.fonts.ready;
   }
@@ -1571,6 +1572,7 @@ class FrameBudgetScheduler {
     let craftsmanSig = null;
     function prepareReadingSurfaces() {
       if (edition !== "portfolio" || leftPaperSheetTex) return;
+      pageLattice.prepareMasks();
       leftPaperSheetTex = createLeftPaperSheetTexture(THREE, maxAniso);
       if (useHtmlSurfaces) {
         leftBlockTopMat.map = leafBackMat.map = leftPaperSheetTex;
@@ -2673,12 +2675,15 @@ class FrameBudgetScheduler {
       [WINDOW_WIDTH/2,WINDOW_CENTER+WINDOW_WIDTH/2],
       [-WINDOW_WIDTH/2,WINDOW_CENTER+WINDOW_WIDTH/2]
     ];
+    const frameMaskCache = {matrix:new THREE.Matrix4(), width:0, height:0, solid:null, path:""};
     function projectFrameMask(width,height, solid) {
       const frame = papercraft.frontFrame;
       vpMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(frame.matrixWorld);
+      if (frameMaskCache.width === width && frameMaskCache.height === height &&
+          frameMaskCache.solid === solid && frameMaskCache.matrix.equals(vpMatrix)) return frameMaskCache.path;
       // The paper and the room together occlude the projected ink behind the frame.
       const contours = solid ? [frameOutline] : [frameOutline,windowOutline];
-      return contours.map(points => {
+      frameMaskCache.path = contours.map(points => {
         const screen = [];
         for (const [x,y] of points) {
           projV.set(x,y,.020,1).applyMatrix4(vpMatrix);
@@ -2689,6 +2694,11 @@ class FrameBudgetScheduler {
         }
         return "M"+screen.join("L")+"Z";
       }).join("");
+      frameMaskCache.matrix.copy(vpMatrix);
+      frameMaskCache.width = width;
+      frameMaskCache.height = height;
+      frameMaskCache.solid = solid;
+      return frameMaskCache.path;
     }
     function projectCoverMask(width,height) {
       vpMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).multiply(coverPivot.matrixWorld);
@@ -2792,6 +2802,9 @@ class FrameBudgetScheduler {
     const foilInverse = new THREE.Matrix4();
     const foilLight = new THREE.Vector3();
     const foilHalf = new THREE.Vector3();
+    const projectedFlyleaf = {chapter:0,bands:[flyleafProjection]};
+    const projectedSurfaces = {cover:null,coverInner:null,leftPage:null,rightPage:null,depthInk:false,
+      turnBack:null,turnFront:null,leafSilhouette:null,windowSilhouette:"",width:0,height:0};
 
     function emitSurfaceMatrices() {
       if (!ui.onSurfaceMatrices) return;
@@ -2841,26 +2854,28 @@ class FrameBudgetScheduler {
           ? projectCoverCurl(cw, ch)
           : projectQuadSurface(coverFlyleaf,flyleafCorners,flyleafNormal,cw,ch,40,false,flyleafProjection))
         : null;
-      if (insideInk && !insideInk.bands) insideInk.opacity = 1;
+      if (insideInk && !insideInk.bands) {
+        insideInk.opacity = 1;
+        projectedFlyleaf.chapter = staticLeftChapter;
+      }
       const rightSurf = projectPaper && (leftBlock.visible || coverMoving)
         ? projectQuadSurface(rightPageTop,rightLocalCorners,leftLocalNormal,cw,ch,40,false,rightProjection)
         : null;
       if (rightSurf) rightSurf.chapter = preproject ? ui.currentChapter : staticRightChapter;
-      ui.onSurfaceMatrices({
-        cover: coverSurf,
-        coverInner: insideInk ? (insideInk.bands ? insideInk : {chapter:staticLeftChapter,bands:[insideInk]}) : null,
-        leftPage: leftSurf,
-        rightPage: rightSurf,
-        depthInk,
-        turnBack: leafVisible && !turnInkBack.value ? projectTurnInk(leafBackGeo,turnBackChapter,true,cw,ch) : null,
-        turnFront: leafVisible && !turnInkFront.value ? projectTurnInk(leafFrontGeo,turnFrontChapter,false,cw,ch) : null,
-        leafSilhouette: leafVisible && !depthInk ? projectLeafSilhouette(cw,ch) : coverMoving ? projectCoverMask(cw,ch) : null,
-        windowSilhouette: !preproject && (leftSurf || rightSurf) && popupPivot.visible && windowLift > .21
-          ? projectFrameMask(cw,ch,evidenceStage?.group.visible)
-          : "",
-        width: cw,
-        height: ch
-      });
+      projectedSurfaces.cover = coverSurf;
+      projectedSurfaces.coverInner = insideInk ? (insideInk.bands ? insideInk : projectedFlyleaf) : null;
+      projectedSurfaces.leftPage = leftSurf;
+      projectedSurfaces.rightPage = rightSurf;
+      projectedSurfaces.depthInk = depthInk;
+      projectedSurfaces.turnBack = leafVisible && !turnInkBack.value ? projectTurnInk(leafBackGeo,turnBackChapter,true,cw,ch) : null;
+      projectedSurfaces.turnFront = leafVisible && !turnInkFront.value ? projectTurnInk(leafFrontGeo,turnFrontChapter,false,cw,ch) : null;
+      projectedSurfaces.leafSilhouette = leafVisible && !depthInk ? projectLeafSilhouette(cw,ch) : coverMoving ? projectCoverMask(cw,ch) : null;
+      projectedSurfaces.windowSilhouette = !preproject && (leftSurf || rightSurf) && popupPivot.visible && windowLift > .21
+        ? projectFrameMask(cw,ch,evidenceStage?.group.visible)
+        : "";
+      projectedSurfaces.width = cw;
+      projectedSurfaces.height = ch;
+      ui.onSurfaceMatrices(projectedSurfaces);
       inkHandoverPending = false;
       if (inkHandover && !ui.isTransitioning) stationaryInkTimeline = null;
     }
@@ -2980,7 +2995,8 @@ class FrameBudgetScheduler {
       previousFrame = now;
       resetClock = false;
 
-      if (adaptiveResolution && !warming) {
+      // Resizing the native buffer flushes GPU work. Keep it stable throughout the opening.
+      if (adaptiveResolution && !warming && !entranceRig.active) {
         const phase = stageShell.dataset.scene;
         const moving = phase === "entrance" || phase === "lamp-on" || phase === "cover-turn" ||
           phase === "pop-up" || turnPivot.visible || Boolean(journey) || orbitDragging ||

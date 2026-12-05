@@ -1337,17 +1337,6 @@
       }
     });
   });
-  const archiveEntry = document.querySelector("[data-archive-entry]");
-  if (archiveEntry && document.documentElement.dataset.archiveHome === "true") {
-    const viewport = matchMedia(archiveEntry.media);
-    const loadArchive = () => {
-      const script = document.createElement("script");
-      script.src = archiveEntry.href;
-      document.head.append(script);
-    };
-    if (viewport.matches) loadArchive();
-    else viewport.addEventListener("change", loadArchive, { once: true });
-  }
 })();
 
 // Provide the same short exit on engines without cross-document view transitions.

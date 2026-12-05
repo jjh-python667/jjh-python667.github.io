@@ -829,6 +829,18 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     `;
   })();
 
+  function archiveDirectLights(THREE, fragmentShader) {
+    const include = "#include <lights_fragment_begin>";
+    if (!fragmentShader.includes(include)) return fragmentShader;
+    // A dark fixture contributes no light and needs no shadow lookup or BRDF work.
+    const source = THREE.ShaderChunk.lights_fragment_begin
+      .replace(/((?:point|spot|directional)Light) = (?:point|spot|directional)Lights\[ i \];/g,
+        "$&\n\t\tif ( $1.color != vec3( 0.0 ) ) {")
+      .replaceAll("RE_Direct( directLight, geometry, material, reflectedLight );",
+        "if ( directLight.visible ) RE_Direct( directLight, geometry, material, reflectedLight );\n\t\t}");
+    return fragmentShader.replace(include, source);
+  }
+
   export function useExteriorShadow(THREE, material) {
     const prior = material.onBeforeCompile;
     const priorKey = material.customProgramCacheKey?.bind(material);
@@ -839,9 +851,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       if (fast !== source) {
         shader.fragmentShader = shader.fragmentShader.replace("#include <shadowmap_pars_fragment>", fast);
       }
-      let body = shader.fragmentShader.includes("#include <lights_fragment_begin>")
-        ? shader.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin)
-        : shader.fragmentShader;
+      let body = archiveDirectLights(THREE, shader.fragmentShader);
       body = body.replace(
         "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )",
         "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX == 0 && 0 < NUM_SPOT_LIGHT_SHADOWS )"
@@ -868,9 +878,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         "#include <shadowmap_pars_fragment>",
         fast.replace("vec2 cubeToUV(", extraFn + "\nvec2 cubeToUV(")
       );
-      let body = shader.fragmentShader.includes("#include <lights_fragment_begin>")
-        ? shader.fragmentShader.replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin)
-        : shader.fragmentShader;
+      let body = archiveDirectLights(THREE, shader.fragmentShader);
       const spotIdx = room ? 1 : 0;
       body = body.replace(
         "defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )",
@@ -1150,6 +1158,8 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
   }
 
   export function shadeDeskBookContact(THREE, desk, tableEdge, book, cover, boardWidth, boardDepth, lampLight) {
+    // Let opaque book geometry fill depth before shading the walnut underneath it.
+    desk.renderOrder = 1;
     const bookPose = { value: new THREE.Vector4() };
     const boardExtent = { value: new THREE.Vector2(boardWidth / 2, boardDepth / 2) };
     const leftContact = { value: 0 };

@@ -43,7 +43,7 @@
       "groupLabel": "平台里的判断模块",
       "val": 10,
       "pos": [12, 78, -58],
-      "pos2d": [10, -118],
+      "pos2d": [58, -112],
       "href": "projects/jjh-builds-platform.html#algo-429-recovery",
       "external": false,
       "summary": "平台里的判断模块：冷却结束后按恢复窗口线性恢复冷却项得分，如短冷却过 15 秒系数为 0.5、贡献 0.075（route_health.py 第 106–109 行）。"
@@ -197,7 +197,7 @@
       "groupLabel": "本地系统与隔离实验",
       "val": 14,
       "pos": [-28, 108, 66],
-      "pos2d": [-38, -172],
+      "pos2d": [-56, -176],
       "href": "projects/isolation-architecture.html#rust-crates",
       "external": false,
       "summary": "12 个 Rust crate 组成的本地原型，覆盖 Win32 JobObject 进程监管、Token 留证、独占 Profile 锁与本机加密存储。"
@@ -211,7 +211,7 @@
       "groupLabel": "架构专题 · 客体边界",
       "val": 10,
       "pos": [-134, 109, 29],
-      "pos2d": [-198, -180],
+      "pos2d": [-212, -176],
       "href": "projects/isolation-architecture.html#vm-boundary",
       "external": false,
       "summary": "基线快照恢复、客体网络配置和宿主边界的架构设计。"
@@ -225,7 +225,7 @@
       "groupLabel": "架构专题 · 合成沙盘",
       "val": 10,
       "pos": [108, 112, 42],
-      "pos2d": [147, -180],
+      "pos2d": [128, -176],
       "href": "projects/isolation-architecture.html#lifecycle-pipeline",
       "external": false,
       "summary": "用合成状态展示初始化、健康检查、节流、异常处置和审计回执。"

@@ -298,13 +298,13 @@ import {
     const pad = .16;
     const width = FRAME_WIDTH + 2 * pad;
     const height = FRAME_HEIGHT + 2 * pad;
-    const {outline, cuts} = windowStock();
     const textures = [];
+    const pendingMasks = new Map();
     const fromWorld = { value:new THREE.Matrix4() };
     const power = { value:0 };
     const lightDrift = { value:0 };
 
-    function makeMask(ray) {
+    function makeMask(ray, outline, cuts) {
       const canvas = document.createElement("canvas");
       const size = canvas.width = canvas.height = 1024;
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -333,6 +333,13 @@ import {
       return texture;
     }
 
+    function prepareMasks() {
+      if (!pendingMasks.size) return;
+      const {outline, cuts} = windowStock();
+      for (const [mask, ray] of pendingMasks) mask.value = makeMask(ray, outline, cuts);
+      pendingMasks.clear();
+    }
+
     function shade(material, side) {
       const prior = material.onBeforeCompile;
       const priorKey = material.customProgramCacheKey.bind(material);
@@ -340,7 +347,8 @@ import {
       // The facing leaf catches a low reflected path. The window leaf catches direct
       // transmission close to the normal of the locked stock.
       const ray = { value:bounce ? new THREE.Vector3(.95, 1, .57) : new THREE.Vector3(.35, 1, .90) };
-      const mask = { value:makeMask(ray.value) };
+      const mask = { value:null };
+      pendingMasks.set(mask, ray.value);
       material.onBeforeCompile = (shader, renderer) => {
         prior.call(material, shader, renderer);
         shader.uniforms.latticeMask = mask;
@@ -418,7 +426,7 @@ import {
       material.customProgramCacheKey = () => priorKey() + "|page-lattice-" + side;
     }
 
-    return {textures, shade, pose(frame, amount, drift) {
+    return {textures, shade, prepareMasks, pose(frame, amount, drift) {
       power.value = amount;
       lightDrift.value = drift;
       if (amount > .001) {

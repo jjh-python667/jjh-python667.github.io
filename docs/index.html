@@ -35,9 +35,13 @@
           const archiveAssets = [
             ["js/platform-book-engine.js", "module"],
             ["js/book-core.js", "module"],
+            ["js/book-shaders.js", "module"],
+            ["js/book-physics.js", "module"],
+            ["js/book-papercraft.js", "module"],
+            ["js/book-interactions.js", "module"],
+            ["js/book-audio.js", "module"],
             ["vendor/three-0.149.0.min.js", "script"],
             ["vendor/gsap/gsap.min.js", "script"],
-            ["css/archive-stage.css", "style"],
             ...["regular", "medium", "semibold", "bold"].map(weight =>
               ["fonts/noto-serif-sc-" + weight + ".woff2", "font"])
           ];
@@ -85,7 +89,7 @@
 
 
 
-  <link rel="preload" as="script" href="/assets/js/portfolio-036555d8d240.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
+  <link rel="preload" as="script" href="/assets/js/portfolio-6334770dba52.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
   <link rel="preload" as="style" href="/assets/css/site-0d1edf5b2cbb.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://jjh-python667.github.io/#author","name":"工匠","alternateName":"jjh-python667","url":"https://jjh-python667.github.io/","sameAs":["https://github.com/jjh-python667"],"description":"人工智能专业大一学生 · AI 产品与系统工程学习者","knowsAbout":["AI Agent Workflows","Python","Rust Systems Programming","Win32 Process Isolation","WebGL / Three.js","Cloudflare Workers"]},{"@type":"WebSite","@id":"https://jjh-python667.github.io/#website","url":"https://jjh-python667.github.io/","name":"工匠的 GitHub 工坊","description":"工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。","inLanguage":"zh-CN","author":{"@id":"https://jjh-python667.github.io/#author"}}]}</script>
   <style>
@@ -228,7 +232,7 @@
                 </div>
                 <nav class="flagship-views-strip" aria-label="JJH Builds 交互式证据视图">
                   <a class="flagship-view-link" href="projects/platform-folio.html"><strong>平台案例册</strong><span>五章证据 · 可选三维翻页视图</span></a>
-                  <a class="flagship-view-link" href="projects/network.html"><strong>项目网络</strong><span>3D 慢转 · 15 节点真实关系</span></a>
+                  <a class="flagship-view-link" href="projects/network.html"><strong>项目网络</strong><span>3D 慢转 · 17 节点真实关系</span></a>
                   <a class="flagship-view-link" href="projects/platform-tree.html"><strong>平台结构树</strong><span>自根生长 · 真实从属层级</span></a>
                 </nav>
               </div>
@@ -507,7 +511,20 @@
     </div>
   </section>
 </dialog>
-<script src="/assets/js/portfolio-8dce2b0381dc.js" defer></script>
+<script>
+  if (document.documentElement.dataset.archiveHome === "true") {
+    const entry = document.querySelector("[data-archive-entry]");
+    const viewport = matchMedia(entry.media);
+    const loadArchive = () => {
+      const script = document.createElement("script");
+      script.src = entry.href;
+      document.head.append(script);
+    };
+    if (viewport.matches) loadArchive();
+    else viewport.addEventListener("change", loadArchive, { once: true });
+  }
+</script>
+<script src="/assets/js/portfolio-2f12bec5c82b.js" defer></script>
 
 
 
