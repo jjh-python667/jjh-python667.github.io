@@ -22,11 +22,44 @@
           (!location.hash || location.hash === "#main") &&
           localStorage.getItem("jjh-motion") !== "off") {
         const probe = document.createElement("canvas");
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        probe.width = Math.floor(innerWidth * pixelRatio);
+        probe.height = Math.floor(innerHeight * pixelRatio);
         const options = { antialias: true, stencil: true, powerPreference: "high-performance" };
         const gl = probe.getContext("webgl2", options) || probe.getContext("webgl", options);
         if (gl) {
           root.archiveContext = gl;
           root.dataset.archiveLoading = "true";
+          // Warm asset transfers in parallel with the desktop shell's first
+          // layout. The flat home has no requests for archive assets.
+          const archiveAssets = [
+            ["js/platform-book-engine.js", "module"],
+            ["js/book-core.js", "module"],
+            ["js/book-shaders.js", "module"],
+            ["js/book-physics.js", "module"],
+            ["js/book-papercraft.js", "module"],
+            ["js/book-interactions.js", "module"],
+            ["js/book-audio.js", "module"],
+            ["vendor/three-0.149.0.min.js", "script"],
+            ["vendor/gsap/gsap.min.js", "script"],
+            ...["regular", "medium", "semibold", "bold"].map(weight =>
+              ["fonts/noto-serif-sc-" + weight + ".woff2", "font"])
+          ];
+          for (const [asset, kind] of archiveAssets) {
+            const link = document.createElement("link");
+            link.href = new URL("assets/" + asset, document.baseURI);
+            if (kind === "module") {
+              link.rel = "modulepreload";
+            } else {
+              link.rel = "preload";
+              link.as = kind;
+            }
+            if (kind === "font") {
+              link.type = "font/woff2";
+              link.crossOrigin = "anonymous";
+            }
+            document.head.append(link);
+          }
           setTimeout(() => {
             root.archiveContext?.getExtension("WEBGL_lose_context")?.loseContext();
             delete root.archiveContext;
@@ -134,7 +167,7 @@
                 </div>
                 <nav class="flagship-views-strip" aria-label="JJH Builds 交互式证据视图">
                   <a class="flagship-view-link" href="projects/platform-folio.html"><strong>平台案例册</strong><span>五章证据 · 可选三维翻页视图</span></a>
-                  <a class="flagship-view-link" href="projects/network.html"><strong>项目网络</strong><span>3D 慢转 · 15 节点真实关系</span></a>
+                  <a class="flagship-view-link" href="projects/network.html"><strong>项目网络</strong><span>3D 慢转 · 17 节点真实关系</span></a>
                   <a class="flagship-view-link" href="projects/platform-tree.html"><strong>平台结构树</strong><span>自根生长 · 真实从属层级</span></a>
                 </nav>
               </div>
@@ -379,8 +412,8 @@
     </defs>
   </svg>
   <div class="archive-page-ink">
-    <article class="archive-page-sheet" id="archive-page-sheet" hidden></article>
-    <div class="archive-plate-sheet" id="archive-plate-sheet" hidden></div>
+    <article class="archive-sheet-projection" id="archive-page-sheet"></article>
+    <div class="archive-sheet-projection" id="archive-plate-sheet"></div>
   </div>
   <div class="archive-turn-sheet" id="archive-turn-sheet" aria-hidden="true" hidden></div>
   <div class="archive-turn-sheet" id="archive-turn-plate" aria-hidden="true" hidden></div>
@@ -424,6 +457,19 @@
     </div>
   </section>
 </dialog>
+<script>
+  if (document.documentElement.dataset.archiveHome === "true") {
+    const entry = document.querySelector("[data-archive-entry]");
+    const viewport = matchMedia(entry.media);
+    const loadArchive = () => {
+      const script = document.createElement("script");
+      script.src = entry.href;
+      document.head.append(script);
+    };
+    if (viewport.matches) loadArchive();
+    else viewport.addEventListener("change", loadArchive, { once: true });
+  }
+</script>
 <script src="assets/js/main.js" defer></script>
 <script src="assets/js/refinement.js" defer></script>
 <script src="assets/js/cinematic.js" defer></script>

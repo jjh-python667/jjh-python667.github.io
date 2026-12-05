@@ -233,7 +233,7 @@
                 "lines": ["项目网络"],
                 "badge": "关系图",
                 "kind": "entry",
-                "term": "表达「谁和谁有关系」的 15 节点 11 边关系图",
+                "term": "表达「谁和谁有关系」的 17 节点 13 边关系图",
                 "summary": "区分平台组成、同一产品的不同入口，以及仅有主题关联的项目。",
                 "href": "projects/network.html",
                 "external": false,
