@@ -1,18 +1,22 @@
-(function () {
+(function initCinematic() {
   "use strict";
+  var desktop = matchMedia("(min-width: 860px)");
+  if (!desktop.matches) {
+    desktop.addEventListener("change", initCinematic, { once: true });
+    return;
+  }
   var root = document.documentElement;
   var main = document.querySelector("main");
   if (!main) return;
   var gsap = window.gsap;
   var fine = matchMedia("(hover: hover) and (pointer: fine)");
-  var mobile = matchMedia("(max-width: 640px)");
   var opening = null, openingPlayed = false, entryObserver = null;
   var entriesInMotion = new Map(), visited = new Set(), registry = [];
   var previousScroll = window.scrollY, previousScrollAt = performance.now(), fastUntil = 0;
   var hoverFrame = 0, glowTarget = null, glowX = 50, glowY = 0;
   var entranceEase = "cubic-bezier(.22, 1, .36, 1)";
   var maxEntrances = 3;
-  function enabled() { return root.dataset.motion === "running"; }
+  function enabled() { return desktop.matches && root.dataset.motion === "running"; }
   function mark(node, state) { node.dataset.moduleState = state; }
   function clear(node) {
     if (gsap && node) gsap.set(node, { clearProps: "transform,opacity,visibility,clipPath,willChange" });
@@ -89,11 +93,10 @@
     // Start just ahead of the viewport. Scrolling back to existing content stays still.
     if (entry.boundingClientRect.top < innerHeight - 18) return;
     var target = node.querySelector(".section-display > .display-inner, :scope > .card-body") || node;
-    var distance = mobile.matches ? 10 : 16;
     var animation = target.animate([
-      { translate: "0 " + distance + "px", opacity: .9 },
+      { translate: "0 16px", opacity: .9 },
       { translate: "0 0", opacity: 1 }
-    ], { duration: mobile.matches ? 320 : 420, easing: entranceEase });
+    ], { duration: 420, easing: entranceEase });
     entriesInMotion.set(node, animation);
     mark(node, "playing");
     animation.onfinish = animation.oncancel = function () {
@@ -131,7 +134,6 @@
       .fromTo(".stage-caption, .hero-showcase .workbench-desktop", { y: 8, opacity: 0 },
         { y: 0, opacity: 1, duration: .34, stagger: .05 }, .95)
       .fromTo(".preview-project", { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: .32, stagger: .05 }, 1.05);
-    if (mobile.matches) opening.timeScale(1.25);
     diagnostic.openingDuration = opening.duration() / opening.timeScale();
   }
 
@@ -169,6 +171,7 @@
     if (opening && top > 96) finishOpening();
   }, { passive: true });
   document.addEventListener("jjh:motionchange", build);
+  desktop.addEventListener("change", build);
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) teardown();
     else build();
@@ -182,7 +185,7 @@
     var field = document.querySelector(".ambient-field");
     if (!field) return;
 
-    var desktopMQ = matchMedia("(min-width: 860px)");
+    var desktopMQ = desktop;
     var reducedMQ = matchMedia("(prefers-reduced-motion: reduce)");
 
     function createParticleField(canvas, opts) {

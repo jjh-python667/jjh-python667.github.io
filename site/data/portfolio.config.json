@@ -1,0 +1,291 @@
+{
+  "templateVersion": "2.0.0",
+  "site": {
+    "name": "工匠的 GitHub 工坊",
+    "brandMark": "工",
+    "brandName": "工匠",
+    "brandTagline": "AI 产品与系统工坊",
+    "handle": "@jjh-python667",
+    "githubUser": "jjh-python667",
+    "githubUrl": "https://github.com/jjh-python667",
+    "baseUrl": "https://jjh-python667.github.io",
+    "locale": "zh-CN",
+    "description": "工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。",
+    "footerLine": "工匠 · AI 产品、系统隔离与工作流",
+    "ogImage": "https://jjh-python667.github.io/assets/img/og.png",
+    "navigation": [
+      {
+        "label": "作品",
+        "url": "index.html#works",
+        "section": "works"
+      },
+      {
+        "label": "动态",
+        "url": "index.html#updates",
+        "section": "updates"
+      },
+      {
+        "label": "成长记录",
+        "url": "index.html#growth",
+        "section": "growth"
+      },
+      {
+        "label": "学习空间",
+        "url": "agent.html"
+      }
+    ]
+  },
+  "author": {
+    "name": "工匠",
+    "alternateName": "jjh-python667",
+    "role": "人工智能专业大一学生 · AI 产品与系统工程学习者",
+    "knowsAbout": [
+      "AI Agent Workflows",
+      "Python",
+      "Rust Systems Programming",
+      "Win32 Process Isolation",
+      "WebGL / Three.js",
+      "Cloudflare Workers"
+    ],
+    "bio": "我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流。当前投入最多精力的主项目是 JJH Builds。我关注 AI 产品的界面与工作流：先理清一个问题怎样被解决，再借助 AI 编程助手实现、检查和迭代。"
+  },
+  "theme": {
+    "light": {
+      "accent": "#9a6b1f",
+      "accent-hover": "#7a5212",
+      "accent-soft": "#f3ead7"
+    },
+    "dark": {
+      "accent": "#e5bc6f",
+      "accent-hover": "#f3d28e",
+      "accent-soft": "#221c12"
+    }
+  },
+  "chapters": [
+    {
+      "index": 0,
+      "num": "00",
+      "title": "工匠"
+    },
+    {
+      "index": 1,
+      "num": "01",
+      "title": "卷首自述",
+      "paragraphs": [
+        "我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流，关注 AI 产品的界面与执行过程：先理清一个问题怎样被拆解和核对，再借助 AI 编程助手一步步实现、检查与迭代。接下来继续学习 C、C++、算法与 NumPy。"
+      ]
+    },
+    {
+      "index": 2,
+      "num": "02",
+      "title": "JJH Builds",
+      "lead": "我大一搭建的本地 AI 工作平台。",
+      "paragraphs": [
+        "第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却；第 4 步同一请求沿原追踪号切至通道 B 返回 200。"
+      ],
+      "foot": "合成回放，非生产实况 · trace_id = demo-route-01"
+    },
+    {
+      "index": 3,
+      "num": "03",
+      "title": "线上产品",
+      "bullets": [
+        [
+          "Deal Hunter",
+          "汇集 AI 工具、云服务、学生资源与数字优惠，提供中文导读和原文对照。"
+        ],
+        [
+          "案头",
+          "处理表格和文档的本地原型，保留工具记录、会话与任务历史。"
+        ],
+        [
+          "学习搭子",
+          "用自己的资料做分步练习。新版加入邀请登录并分开保存各自的进度。"
+        ]
+      ]
+    },
+    {
+      "index": 4,
+      "num": "04",
+      "title": "练习与笔记",
+      "bullets": [
+        [
+          "星球大战入门练习",
+          "用 Python 和 Pygame 实现，加入暂停与失焦保护。"
+        ],
+        [
+          "AI 工具工作流笔记",
+          "记录连续对话、异步任务与多角色协作的设计。"
+        ],
+        [
+          "雨酱 DeepSeek 本地部署记录",
+          "本地接入笔记与两项已公开的集成组件。"
+        ]
+      ]
+    },
+    {
+      "index": 5,
+      "num": "05",
+      "title": "成长记录",
+      "lead": "进行中"
+    }
+  ],
+  "works": [
+    {
+      "id": "flagship",
+      "title": "旗舰平台",
+      "projects": [
+        {
+          "id": "jjh-builds-platform",
+          "title": "JJH Builds 平台",
+          "href": "projects/jjh-builds-platform.html",
+          "tags": [
+            "Python",
+            "TypeScript",
+            "SQLite",
+            "Local control plane",
+            "Task protocol",
+            "Agent orchestration"
+          ],
+          "repository": "https://github.com/jjh-python667/jjh-builds-platform-public"
+        }
+      ]
+    },
+    {
+      "id": "online",
+      "title": "线上产品",
+      "projects": [
+        {
+          "id": "dealhunter",
+          "title": "全球羊毛情报中心",
+          "href": "projects/dealhunter.html",
+          "tags": [
+            "TypeScript",
+            "Cloudflare Workers",
+            "D1",
+            "RSS",
+            "中文导读",
+            "优惠情报"
+          ],
+          "repository": "https://github.com/jjh-python667/dealhunter"
+        },
+        {
+          "id": "newsdesk",
+          "title": "资讯台",
+          "href": "projects/newsdesk.html",
+          "tags": [
+            "JavaScript",
+            "Cloudflare Workers",
+            "D1",
+            "RSS",
+            "资讯工具"
+          ],
+          "repository": "https://github.com/jjh-python667/newsdesk"
+        }
+      ]
+    },
+    {
+      "id": "local",
+      "title": "本地系统与工具",
+      "projects": [
+        {
+          "id": "isolation-architecture",
+          "title": "JJH Browser 与隔离执行流水线",
+          "href": "projects/isolation-architecture.html",
+          "tags": [
+            "Rust",
+            "系统隔离",
+            "Win32",
+            "SQLite",
+            "VM",
+            "工作流"
+          ]
+        },
+        {
+          "id": "antou-office-agent",
+          "title": "案头",
+          "href": "projects/antou-office-agent.html",
+          "tags": [
+            "Python",
+            "AI Agent",
+            "SQLite",
+            "DeepSeek API",
+            "GSAP",
+            "办公自动化"
+          ],
+          "repository": "https://github.com/jjh-python667/antou-office-agent"
+        },
+        {
+          "id": "personal-learning-agent",
+          "title": "学习搭子",
+          "href": "projects/personal-learning-agent.html",
+          "tags": [
+            "Python",
+            "FastAPI",
+            "SQLite",
+            "DeepSeek API",
+            "QQ Bot"
+          ],
+          "repository": "https://github.com/jjh-python667/personal-learning-agent"
+        }
+      ]
+    },
+    {
+      "id": "practice",
+      "title": "练习与笔记",
+      "projects": [
+        {
+          "id": "star-wars-mini",
+          "title": "星球大战 mini",
+          "href": "projects/star-wars-mini.html",
+          "tags": [
+            "Python",
+            "Pygame",
+            "入门练习"
+          ],
+          "repository": "https://github.com/jjh-python667/star-wars-mini"
+        },
+        {
+          "id": "grokbot-workflow-notes",
+          "title": "AI 工具工作流笔记",
+          "href": "projects/grokbot-workflow-notes.html",
+          "tags": [
+            "学习笔记",
+            "工作流",
+            "文档"
+          ]
+        },
+        {
+          "id": "yujiang-deepseek",
+          "title": "雨酱",
+          "href": "projects/yujiang-deepseek.html",
+          "tags": [
+            "Python",
+            "DeepSeek API",
+            "QQ Bot",
+            "文档"
+          ]
+        }
+      ]
+    }
+  ],
+  "cmdk": [
+    { "label": "JJH Builds 平台案例", "hint": "主项目 · 429/雷达", "href": "projects/jjh-builds-platform.html", "keywords": "jjh builds 429 路由 雷达 算法 平台 主项目" },
+    { "label": "JJH Browser 与隔离执行流水线", "hint": "Rust · VM · 沙箱", "href": "projects/isolation-architecture.html", "keywords": "rust browser 浏览器 指纹 虚拟机 vm 隔离 沙箱 流水线 jobobject" },
+    { "label": "打开工作回放", "hint": "合成回放 ↗", "href": "https://jjh-python667.github.io/jjh-builds-platform-public/", "external": true, "keywords": "replay 回放 429 限流 演示" },
+    { "label": "算法与算例", "hint": "429 · 模块示例", "href": "projects/jjh-builds-platform.html#algorithms", "keywords": "算法 算例 429 推荐 评分 route health" },
+    { "label": "平台结构树", "hint": "从属层级", "href": "projects/platform-tree.html", "keywords": "tree 结构树 层级 架构" },
+    { "label": "项目网络", "hint": "关系图谱", "href": "projects/network.html", "keywords": "network 网络 关系图 3d" },
+    { "label": "JJH Builds 平台案例册", "hint": "五章证据", "href": "projects/platform-folio.html", "keywords": "folio 案例册 翻页 证据" },
+    { "label": "全球羊毛情报中心", "hint": "Deal Hunter", "href": "projects/dealhunter.html", "keywords": "dealhunter 优惠 workers d1" },
+    { "label": "案头 ANTOU v3.2", "hint": "办公 Agent", "href": "projects/antou-office-agent.html", "keywords": "antou 案头 excel word 办公" },
+    { "label": "学习搭子与学习空间", "hint": "Agent 演示", "href": "agent.html", "keywords": "agent 学习 搭子 空间 答题" },
+    { "label": "精选作品", "hint": "#works", "href": "index.html#works", "keywords": "works 作品 首页" },
+    { "label": "近期交付", "hint": "#updates", "href": "index.html#updates", "keywords": "updates 动态 交付" },
+    { "label": "成长记录", "hint": "#growth", "href": "index.html#growth", "keywords": "growth 成长 时间线" },
+    { "label": "打开三维古籍作品集书", "hint": "桌面 3D 开场", "action": "open-book", "href": "index.html", "fallback": "projects/platform-folio.html", "keywords": "book 3d 古籍 书 步步锦 开场" },
+    { "label": "切换浅色 / 深色主题", "hint": "水墨扩散切换", "action": "theme", "keywords": "theme 主题 浅色 深色 暗黑 dark light" },
+    { "label": "查看键盘快捷键", "hint": "按 ? 呼出", "action": "shortcuts", "keywords": "shortcut 快捷键 help 帮助 ?" },
+    { "label": "打开 GitHub 主页", "hint": "@jjh-python667 ↗", "href": "https://github.com/jjh-python667", "external": true, "keywords": "github 源码 仓库" }
+  ]
+}

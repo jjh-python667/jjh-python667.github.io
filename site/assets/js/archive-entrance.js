@@ -28,8 +28,9 @@
   const videoTime = stage.querySelector("#archive-video-time");
 
   const library = new URL("platform-book-engine.js", document.currentScript.src);
-  const archiveHome = ["jjh-python667.github.io", "localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
-    (location.pathname === "/" || location.pathname === "/index.html");
+  const motionLibrary = new URL("../vendor/gsap/gsap.min.js", document.currentScript.src);
+  const stageStyles = document.querySelector("[data-archive-styles]");
+  const archiveHome = root.dataset.archiveHome === "true";
   const desktop = matchMedia("(min-width:860px)");
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
   const sheetWidth = 820;
@@ -37,6 +38,8 @@
   const inkBleed = 3.25;
 
   let engine = null;
+  let motionRequest;
+  let stylesRequest;
   let chapters = [];
   let growth;
   let trace;
@@ -907,12 +910,37 @@
     return eligible;
   }
 
+  function loadBookMotion() {
+    if (window.gsap) return Promise.resolve();
+    motionRequest ??= new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = motionLibrary.href;
+      script.onload = () => window.gsap ? resolve() : reject(new Error("Missing book animation runtime"));
+      script.onerror = () => reject(new Error("Unable to load book animation runtime"));
+      document.head.append(script);
+    });
+    return motionRequest;
+  }
+
+  function loadStageStyles() {
+    stylesRequest ??= new Promise((resolve, reject) => {
+      const sheet = document.createElement("link");
+      sheet.rel = "stylesheet";
+      sheet.href = stageStyles.href;
+      sheet.onload = resolve;
+      sheet.onerror = () => reject(new Error("Unable to load archive styles"));
+      document.head.append(sheet);
+    });
+    return stylesRequest;
+  }
+
   async function startTheater(fromIndex = false) {
     if (!syncEligibility() || pending || stage.open) return;
     const token = ++serial;
     pending = true;
     try {
-      if (!window.gsap) throw new Error("Missing book animation runtime");
+      await loadStageStyles();
+      if (serial !== token || !syncEligibility()) return;
       setScene("loading");
       skip.hidden = false;
       syncUI();
@@ -931,7 +959,7 @@
 
       const poster = new Image();
       poster.src = document.querySelector(".platform-preview-video").poster;
-      const module = await import(library.href);
+      const [module] = await Promise.all([import(library.href), loadBookMotion()]);
       if (serial !== token) return;
       const [THREE] = await Promise.all([module.loadThree(), module.awaitFonts("portfolio")]);
       if (serial !== token) return;
@@ -1044,7 +1072,7 @@
     }
   });
 
-  window.addEventListener("pagehide", () => { if (stage.open || engine) shutStage(); });
+  window.addEventListener("pagehide", () => { if (pending || stage.open || engine) shutStage(); });
   document.addEventListener("jjh:motionchange", syncEligibility);
   desktop.addEventListener("change", syncEligibility);
   reduced.addEventListener("change", syncEligibility);

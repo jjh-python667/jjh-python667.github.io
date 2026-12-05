@@ -2,7 +2,7 @@
   "meta": {
     "title": "项目网络",
     "description": "按真实关系整理工匠公开作品集的入口与模块：JJH Builds 作为中心枢纽，周围是平台里的五个判断模块、公开工作回放与独立模块示例；其余节点按同一产品入口或主题相近标注，不编造技术依赖。",
-    "updatedAt": "2026-12-02"
+    "updatedAt": "2026-12-05"
   },
   "nodes": [
     {
@@ -189,6 +189,48 @@
       "summary": "作品集内置的固定讲解与答题体验页，对应学习搭子的站内预览入口；公网试用仍在准备。"
     },
     {
+      "id": "isolation-architecture",
+      "label": "JJH Browser（Rust）",
+      "shortLabel": "JJH Browser",
+      "displayLines": ["JJH Browser", "进程监管"],
+      "group": "project",
+      "groupLabel": "本地系统与隔离实验",
+      "val": 14,
+      "pos": [-28, 108, 66],
+      "pos2d": [-38, -172],
+      "href": "projects/isolation-architecture.html#rust-crates",
+      "external": false,
+      "summary": "12 个 Rust crate 组成的本地原型，覆盖 Win32 JobObject 进程监管、Token 留证、独占 Profile 锁与本机加密存储。"
+    },
+    {
+      "id": "isolation-vm",
+      "label": "虚拟机快照边界",
+      "shortLabel": "虚拟机快照",
+      "displayLines": ["虚拟机", "快照边界"],
+      "group": "project",
+      "groupLabel": "架构专题 · 客体边界",
+      "val": 10,
+      "pos": [-134, 109, 29],
+      "pos2d": [-198, -180],
+      "href": "projects/isolation-architecture.html#vm-boundary",
+      "external": false,
+      "summary": "基线快照恢复、客体网络配置和宿主边界的架构设计。"
+    },
+    {
+      "id": "isolation-lifecycle",
+      "label": "环境生命周期调度",
+      "shortLabel": "生命周期调度",
+      "displayLines": ["环境生命周期", "调度流水线"],
+      "group": "project",
+      "groupLabel": "架构专题 · 合成沙盘",
+      "val": 10,
+      "pos": [108, 112, 42],
+      "pos2d": [147, -180],
+      "href": "projects/isolation-architecture.html#lifecycle-pipeline",
+      "external": false,
+      "summary": "用合成状态展示初始化、健康检查、节流、异常处置和审计回执。"
+    },
+    {
       "id": "star-wars-mini",
       "label": "星球大战 mini",
       "shortLabel": "星球大战 mini",
@@ -273,6 +315,27 @@
       "type": "theme",
       "label": "主题不是依赖",
       "detail": "同属本地 Python AI Agent 原型主题，二者没有代码调用或共用后端"
+    },
+    {
+      "source": "jjh-builds",
+      "target": "isolation-architecture",
+      "type": "theme",
+      "label": "主题不是依赖",
+      "detail": "共享「可控隔离执行边界、状态留痕与异常回滚」系统工程思路，当前为独立本机原型与架构专题"
+    },
+    {
+      "source": "isolation-architecture",
+      "target": "isolation-vm",
+      "type": "theme",
+      "label": "同专题的两个隔离层",
+      "detail": "对比进程监管与客体隔离所覆盖的边界。"
+    },
+    {
+      "source": "isolation-architecture",
+      "target": "isolation-lifecycle",
+      "type": "theme",
+      "label": "同专题的执行层与调度层",
+      "detail": "通过合成沙盘观察独立环境的状态变化和处置回执。"
     }
   ]
 }

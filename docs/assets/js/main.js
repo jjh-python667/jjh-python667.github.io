@@ -184,7 +184,7 @@
   });
   document.addEventListener("jjh:motionchange", function (event) { reduceMotion = event.detail.reduced; });
 
-  document.querySelectorAll("[data-flow-demo]").forEach(function (root) {
+  function mountFlowDemo(root) {
     if (!FLOW) return;
     var steps = Array.prototype.slice.call(root.querySelectorAll("[data-flow-step]"));
     var panel = root.querySelector("[data-flow-panel]");
@@ -198,6 +198,7 @@
     var answeredCorrect = false;
     var currentKey = "explain";
     var renderGeneration = 0;
+    var announceFrame = 0;
     var params = new URLSearchParams(window.location.search);
     var demoMode = params.get("demo");
     var STEP_ORDER = (FLOW.steps || []).map(function (s) {
@@ -216,10 +217,15 @@
 
     function announce(msg) {
       if (!live) return;
+      cancelAnimationFrame(announceFrame);
+      if (live.textContent !== msg) {
+        live.textContent = msg;
+        return;
+      }
       live.textContent = "";
-      /* force re-announce */
-      void live.offsetWidth;
-      live.textContent = msg;
+      announceFrame = requestAnimationFrame(function () {
+        announceFrame = requestAnimationFrame(function () { live.textContent = msg; });
+      });
     }
 
     function setStep(btn) {
@@ -532,6 +538,31 @@
     reduceMotion = true;
     activate(initial);
     reduceMotion = prevReduce;
+  }
+
+  document.querySelectorAll("[data-flow-demo]").forEach(function (root) {
+    if (!document.body.classList.contains("portfolio-home") ||
+        !window.matchMedia("(max-width: 859px)").matches || !("IntersectionObserver" in window)) {
+      mountFlowDemo(root);
+      return;
+    }
+    // The homepage example sits below the first screen. Initialize it on
+    // approach, or immediately if keyboard or pointer focus gets there first.
+    var mounted = false;
+    var observer = new IntersectionObserver(function (entries) {
+      if (entries.some(function (entry) { return entry.isIntersecting; })) mount();
+    }, {rootMargin: "200px"});
+    function mount() {
+      if (mounted) return;
+      mounted = true;
+      observer.disconnect();
+      root.removeEventListener("focusin", mount);
+      root.removeEventListener("pointerdown", mount);
+      mountFlowDemo(root);
+    }
+    observer.observe(root);
+    root.addEventListener("focusin", mount);
+    root.addEventListener("pointerdown", mount);
   });
   /* Theme, filtering and command palette share the same cancellable feedback. */
   var THEME_KEY = "jjh-theme";
@@ -624,15 +655,18 @@
   function updateScrollUI() {
     var el = document.documentElement;
     var top = window.scrollY;
-    var max = progress ? el.scrollHeight - el.clientHeight : 0;
+    var max = progress && top > 0 ? el.scrollHeight - el.clientHeight : 0;
     var ratio = max > 0 ? Math.min(1, Math.max(0, top / max)) : 0;
-    var offset = siteHeader && sections.length ? siteHeader.getBoundingClientRect().bottom + 8 : 72;
     var active = "";
-    sections.forEach(function (section) {
-      if (section.getBoundingClientRect().top <= offset) active = section.id;
-    });
+    if (top > 0 && sections.length) {
+      var offset = siteHeader ? siteHeader.getBoundingClientRect().bottom + 8 : 72;
+      sections.forEach(function (section) {
+        if (section.getBoundingClientRect().top <= offset) active = section.id;
+      });
+    }
     if (progress) {
-      progress.style.transform = "scaleX(" + ratio + ")";
+      progress.style.setProperty("--scroll-pct", ratio.toFixed(4));
+      progress.style.setProperty("--scroll-active", top > 12 ? "1" : "0");
       var pct = String(Math.round(ratio * 100));
       if (progress.dataset.progress !== pct) progress.dataset.progress = pct;
     }
@@ -660,7 +694,15 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("hashchange", onScroll);
   window.addEventListener("resize", onScroll, { passive: true });
-  updateScrollUI();
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) onScroll();
+  });
+  // A fresh page starts at zero. Measure after paint when landing at a
+  // fragment or restoring a prior scroll position.
+  var navigation = performance.getEntriesByType("navigation")[0];
+  if (location.hash || navigation?.type === "reload" || navigation?.type === "back_forward") {
+    window.requestAnimationFrame(onScroll);
+  }
 
   /* ---------- tag filter (R10 P0-1: mobile collapse) ---------- */
   var filterRoot = document.querySelector("[data-works-filter]");
@@ -746,8 +788,7 @@
       applyProjectFilters(true);
       searchInput.focus();
     });
-    applyProjectFilters(false);
-    setFilterCollapsed(true);
+    if (searchInput?.value.trim()) applyProjectFilters(false);
     if (filterToggle) {
       filterToggle.addEventListener("click", function () {
         var collapsed = filterRoot.getAttribute("data-collapsed") !== "false";
@@ -782,21 +823,64 @@
   var backdrop = document.querySelector("[data-cmdk-backdrop]");
   var dialog = document.getElementById("cmdk");
   var cmdkTrigger = document.querySelector("[data-cmdk-open]");
+  var commandSearch = dialog?.querySelector("[data-cmdk-search]");
+  var commandList = dialog?.querySelector(".cmdk-list");
+  var commandEmpty = dialog?.querySelector("[data-cmdk-empty]");
+  var shortcuts = document.getElementById("site-shortcuts");
+  var commandOptions = Array.from(dialog?.querySelectorAll(".cmdk-item") || []);
+  var visibleCommands = commandOptions;
   var cmdkReturnFocus = null;
   var cmdkIndex = 0;
 
-  function cmdkItems() {
-    if (!dialog) return [];
-    return Array.prototype.slice.call(dialog.querySelectorAll(".cmdk-item"));
+  function searchText(text) {
+    return text.normalize("NFKD").replace(/\p{Mark}/gu, "").toLowerCase();
+  }
+  function matchCommand(token, text) {
+    var exact = text.indexOf(token);
+    if (exact !== -1) return token === text ? 0 : 1 + exact / Math.max(1, text.length);
+    if (token.length < 2) return Infinity;
+    var first = text.indexOf(token[0]), last = first;
+    if (first < 0) return Infinity;
+    for (var j = 1; j < token.length; j++) {
+      last = text.indexOf(token[j], last + 1);
+      if (last < 0) return Infinity;
+    }
+    return 5 + (last - first + 1 - token.length) * .15;
+  }
+  var commandTerms = commandOptions.map(function (button) {
+    var hint = button.querySelector(".hint");
+    return {
+      title: searchText(button.firstChild?.textContent.trim() || button.textContent.trim()),
+      details: searchText((hint?.textContent || "") + " " + (button.dataset.keywords || ""))
+    };
+  });
+  function filterCommands() {
+    if (!commandSearch) return;
+    var tokens = searchText(commandSearch.value.trim()).split(/\s+/).filter(Boolean);
+    var ranked = commandOptions.map(function (button, index) {
+      var terms = commandTerms[index];
+      var score = tokens.reduce(function (sum, token) {
+        return sum + Math.min(matchCommand(token, terms.title), 2 + matchCommand(token, terms.details));
+      }, 0);
+      button.parentElement.hidden = !Number.isFinite(score);
+      return { button: button, score: score };
+    }).sort(function (a, b) { return a.score - b.score; });
+    ranked.forEach(function (entry) { commandList.append(entry.button.parentElement); });
+    visibleCommands = ranked.filter(function (entry) { return Number.isFinite(entry.score); })
+      .map(function (entry) { return entry.button; });
+    commandEmpty.hidden = visibleCommands.length > 0;
+    setCmdkSelected(0);
   }
   function setCmdkSelected(i) {
-    var items = cmdkItems();
-    if (!items.length) return;
-    cmdkIndex = (i + items.length) % items.length;
-    items.forEach(function (el, idx) {
-      el.setAttribute("aria-selected", idx === cmdkIndex ? "true" : "false");
+    var count = visibleCommands.length;
+    cmdkIndex = count ? (i + count) % count : -1;
+    var active = visibleCommands[cmdkIndex];
+    commandOptions.forEach(function (button) {
+      button.setAttribute("aria-selected", String(button === active));
     });
-    items[cmdkIndex].focus();
+    if (active?.id) commandSearch?.setAttribute("aria-activedescendant", active.id);
+    else commandSearch?.removeAttribute("aria-activedescendant");
+    return active;
   }
   function openCmdk() {
     if (!backdrop || !dialog) return;
@@ -809,11 +893,15 @@
     backdrop.classList.add("is-open");
     backdrop.removeAttribute("hidden");
     document.body.classList.add("cmdk-open");
-    setCmdkSelected(0);
+    if (commandSearch) {
+      commandSearch.value = "";
+      filterCommands();
+      commandSearch.focus({ preventScroll: true });
+    } else setCmdkSelected(0)?.focus();
   }
   function closeCmdk() {
     stopFeedback(dialog);
-    cmdkItems().forEach(stopFeedback);
+    commandOptions.forEach(stopFeedback);
     if (backdrop) {
       backdrop.classList.remove("is-open");
       backdrop.hidden = true;
@@ -829,14 +917,31 @@
   function runCmdk(btn) {
     if (!btn) return;
     var action = btn.getAttribute("data-cmdk-action");
+    closeCmdk();
     if (action === "theme") {
-      applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
-      closeCmdk();
+      document.querySelector("[data-theme-toggle]")?.click();
       return;
+    }
+    if (action === "shortcuts") {
+      shortcuts?.showModal();
+      return;
+    }
+    if (action === "open-book") {
+      var launch = document.getElementById("archive-launch");
+      if (launch && !launch.hidden) {
+        launch.click();
+        return;
+      }
+      var fallback = btn.getAttribute("data-fallback-href");
+      var desktopMotion = matchMedia("(min-width:860px) and (prefers-reduced-motion:no-preference)").matches &&
+        document.documentElement.dataset.motion !== "paused";
+      if (fallback && (launch || !desktopMotion)) {
+        location.href = fallback;
+        return;
+      }
     }
     var href = btn.getAttribute("data-href");
     var external = btn.getAttribute("data-external") === "1";
-    closeCmdk();
     if (!href) return;
     if (external) {
       window.open(href, "_blank", "noopener,noreferrer");
@@ -872,44 +977,65 @@
       if (e.target === backdrop) closeCmdk();
     });
   }
-  cmdkItems().forEach(function (btn) {
+  commandOptions.forEach(function (btn) {
     btn.addEventListener("click", function () {
       runCmdk(btn);
     });
+    btn.addEventListener("focus", function () {
+      var index = visibleCommands.indexOf(btn);
+      if (index >= 0) setCmdkSelected(index);
+    });
+  });
+  commandSearch?.addEventListener("input", filterCommands);
+  shortcuts?.addEventListener("click", function (e) {
+    if (e.target !== shortcuts) return;
+    var bounds = shortcuts.getBoundingClientRect();
+    if (e.clientX < bounds.left || e.clientX > bounds.right || e.clientY < bounds.top || e.clientY > bounds.bottom) shortcuts.close();
   });
 
   document.addEventListener("keydown", function (e) {
-    var metaK = (e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey);
+    if (e.defaultPrevented || e.isComposing || e.keyCode === 229 || document.querySelector("dialog[open]")) return;
+    var isOpen = backdrop?.classList.contains("is-open");
+    var editable = e.target instanceof HTMLElement &&
+      (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName));
+    var metaK = e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.altKey;
     if (metaK) {
+      if (!backdrop) return;
       e.preventDefault();
-      if (backdrop && backdrop.classList.contains("is-open")) closeCmdk();
+      if (isOpen) closeCmdk();
       else openCmdk();
       return;
     }
-    if (!backdrop || !backdrop.classList.contains("is-open")) return;
+    if (e.key === "?" && !editable && !e.altKey && !e.ctrlKey && !e.metaKey && shortcuts) {
+      e.preventDefault();
+      if (isOpen) closeCmdk();
+      shortcuts.showModal();
+      return;
+    }
+    if (!isOpen) return;
     if (e.key === "Escape") {
       e.preventDefault();
       closeCmdk();
       return;
     }
-    if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      setCmdkSelected(cmdkIndex + 1);
-      return;
-    }
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setCmdkSelected(cmdkIndex - 1);
+      var active = setCmdkSelected(cmdkIndex + (e.key === "ArrowDown" ? 1 : -1));
+      if (document.activeElement === commandSearch) active?.scrollIntoView({ block: "nearest" });
+      else active?.focus();
       return;
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      runCmdk(cmdkItems()[cmdkIndex]);
+      runCmdk(visibleCommands[cmdkIndex]);
       return;
     }
     if (e.key === "Tab") {
       e.preventDefault();
-      setCmdkSelected(e.shiftKey ? cmdkIndex - 1 : cmdkIndex + 1);
+      var focusable = [commandSearch, ...visibleCommands].filter(Boolean);
+      var current = focusable.indexOf(document.activeElement);
+      var next = (current + (e.shiftKey ? -1 : 1) + focusable.length) % focusable.length;
+      (focusable[next] || dialog).focus();
     }
   });
 
@@ -941,6 +1067,8 @@
     if (!video) return;
     var badge = frame.querySelector("[data-video-badge]");
     var touchOrNarrow = window.matchMedia("(hover: none), (max-width: 739px)");
+    var optIn = frame.hasAttribute("data-replay-opt-in");
+    var playButton = frame.querySelector("[data-replay-play]");
     var inViewport = false;
     var pointerOrFocus = false;
     var manualPlaying = false;
@@ -957,6 +1085,7 @@
       manualPlaying = false;
       frame.classList.remove("is-video-playing");
       try { video.pause(); } catch (e) {}
+      if (optIn && !touchOrNarrow.matches) video.hidden = true;
       if (resetFrame) {
         try { video.currentTime = 0; } catch (e) {}
         try { video.load(); } catch (e) {}
@@ -965,10 +1094,15 @@
       else setBadge(touchOrNarrow.matches ? "进入视口播放 · 静音" : "悬停或聚焦播放 · 静音");
     }
 
-    function startPlayback() {
-      if (!motionAllowed() || document.hidden) {
-        stopToPoster(true);
+    function startPlayback(explicit) {
+      if ((!explicit && !motionAllowed()) || document.hidden) {
+        stopToPoster(!optIn);
         return;
+      }
+      if (optIn) {
+        video.hidden = false;
+        video.controls = touchOrNarrow.matches;
+        if (playButton) playButton.hidden = true;
       }
       video.muted = true;
       var p = video.play();
@@ -978,6 +1112,10 @@
           setBadge("回放中 · 静音");
         }).catch(function () {
           frame.classList.remove("is-video-playing");
+          if (optIn) {
+            video.hidden = true;
+            if (playButton && touchOrNarrow.matches) playButton.hidden = false;
+          }
         });
       } else {
         frame.classList.add("is-video-playing");
@@ -986,8 +1124,18 @@
     }
 
     function syncVideoState() {
+      if (optIn) {
+        var nativeControls = touchOrNarrow.matches;
+        if (playButton) playButton.hidden = !nativeControls || !video.hidden;
+        if (video.controls !== (nativeControls && !video.hidden)) video.controls = nativeControls && !video.hidden;
+        if (nativeControls) {
+          if (document.hidden) stopToPoster(false);
+          else if (video.paused) setBadge("点按播放 · 静音");
+          return;
+        }
+      }
       if (!motionAllowed() || document.hidden) {
-        stopToPoster(true);
+        stopToPoster(!optIn);
         return;
       }
       if (touchOrNarrow.matches) {
@@ -1022,7 +1170,7 @@
     });
     frame.addEventListener("keydown", function (e) {
       if (e.key !== "Enter" && e.key !== " ") return;
-      if (e.target !== frame && e.target !== video) return;
+      if ((optIn && touchOrNarrow.matches) || (e.target !== frame && e.target !== video)) return;
       e.preventDefault();
       if (!motionAllowed()) return;
       if (frame.classList.contains("is-video-playing")) stopToPoster(false);
@@ -1032,7 +1180,7 @@
       }
     });
 
-    if ("IntersectionObserver" in window) {
+    if (!optIn && "IntersectionObserver" in window) {
       var io = new IntersectionObserver(function (entries) {
         inViewport = Boolean(entries[0] && entries[0].isIntersecting);
         syncVideoState();
@@ -1040,6 +1188,18 @@
       io.observe(frame);
     }
 
+    if (optIn) {
+      if (playButton) playButton.addEventListener("click", function () {
+        startPlayback(true);
+        if (!video.hidden) video.focus({ preventScroll: true });
+      });
+      video.addEventListener("play", function () {
+        if (touchOrNarrow.matches) setBadge("回放中 · 静音");
+      });
+      video.addEventListener("pause", function () {
+        if (touchOrNarrow.matches) setBadge("点按播放 · 静音");
+      });
+    }
     document.addEventListener("jjh:motionchange", syncVideoState);
     reducedMediaQuery.addEventListener("change", syncVideoState);
     document.addEventListener("visibilitychange", syncVideoState);
@@ -1177,6 +1337,17 @@
       }
     });
   });
+  const archiveEntry = document.querySelector("[data-archive-entry]");
+  if (archiveEntry && document.documentElement.dataset.archiveHome === "true") {
+    const viewport = matchMedia(archiveEntry.media);
+    const loadArchive = () => {
+      const script = document.createElement("script");
+      script.src = archiveEntry.href;
+      document.head.append(script);
+    };
+    if (viewport.matches) loadArchive();
+    else viewport.addEventListener("change", loadArchive, { once: true });
+  }
 })();
 
 // Provide the same short exit on engines without cross-document view transitions.

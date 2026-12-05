@@ -2,7 +2,7 @@
   "meta": {
     "title": "JJH Builds 平台结构树",
     "description": "表达谁从属于谁的层级结构树：默认以 JJH Builds 平台为根，只包含真实子模块、五个平台判断模块与公开入口；另提供按作品集布局分组的兄弟目录视图，绝不把独立作品或入门练习挂在平台名下。",
-    "updatedAt": "2026-12-02"
+    "updatedAt": "2026-12-05"
   },
   "trees": {
     "platform": {
@@ -198,7 +198,7 @@
             "badge": "分组 01",
             "kind": "branch",
             "term": "以 JJH Builds 平台为核心的主证据与可视化展示入口",
-            "summary": "汇聚 JJH Builds 平台案例、公开工作回放、独立模块示例、平台书与项目网络；点左侧「平台结构树」可查看平台内部真实从属。",
+            "summary": "汇聚 JJH Builds 平台案例、公开工作回放、独立模块示例、平台案例册与项目网络；点左侧「平台结构树」可查看平台内部真实从属。",
             "href": "projects/jjh-builds-platform.html",
             "external": false,
             "cta": "前往 JJH Builds 案例 →",
@@ -217,15 +217,15 @@
               },
               {
                 "id": "pf-folio",
-                "label": "JJH Builds 平台书",
-                "lines": ["平台书"],
-                "badge": "三维书页",
+                "label": "JJH Builds 平台案例册",
+                "lines": ["平台案例册"],
+                "badge": "五章证据",
                 "kind": "entry",
-                "term": "可翻阅的五章平台案例册",
-                "summary": "以封面沿书脊翻开、带内容翻页与镜头推入视窗方式串讲平台核心证据，书内不嵌套网络或树。",
+                "term": "可翻阅的五章平台案例册（支持平面与三维视图）",
+                "summary": "以平面章节清单为主阅读体验，桌面支持 WebGL 时可按需切入页内三维翻页视图串讲平台核心证据。",
                 "href": "projects/platform-folio.html",
                 "external": false,
-                "cta": "打开平台书 →"
+                "cta": "打开平台案例册 →"
               },
               {
                 "id": "pf-network",
@@ -233,7 +233,7 @@
                 "lines": ["项目网络"],
                 "badge": "关系图",
                 "kind": "entry",
-                "term": "表达「谁和谁有关系」的 14 节点 10 边关系图",
+                "term": "表达「谁和谁有关系」的 15 节点 11 边关系图",
                 "summary": "区分平台组成、同一产品的不同入口，以及仅有主题关联的项目。",
                 "href": "projects/network.html",
                 "external": false,
@@ -285,12 +285,24 @@
             "lines": ["本地工具"],
             "badge": "分组 03",
             "kind": "branch",
-            "term": "独立运行的本地 Python AI Agent 原型",
-            "summary": "面向本地办公与个人学习场景的两款独立 Python AI Agent 原型，均独立于 JJH Builds 平台。",
+            "term": "独立运行的本地系统与 Python/Rust 原型",
+            "summary": "面向系统环境隔离、本地办公交付与个人学习场景的三款独立本地原型，均独立于 JJH Builds 平台。",
             "href": "index.html#works-local",
             "external": false,
             "cta": "定位到本地工具组 →",
             "children": [
+              {
+                "id": "pf-isolation",
+                "label": "JJH Browser 与隔离执行流水线",
+                "lines": ["JJH Browser", "(Rust 隔离流水线)"],
+                "badge": "本地系统原型",
+                "kind": "subsystem",
+                "term": "12-Crate Rust 隔离浏览器、虚拟机快照边界与生命周期调度流水线",
+                "summary": "Win32 挂起启动 + JobObject 进程监管、Token 沙箱留证、独占 Profile 锁、VM 边界与六阶段状态保持/异常回滚流水线架构。",
+                "href": "projects/isolation-architecture.html",
+                "external": false,
+                "cta": "查看隔离架构专题 →"
+              },
               {
                 "id": "pf-antou",
                 "label": "案头（ANTOU）",

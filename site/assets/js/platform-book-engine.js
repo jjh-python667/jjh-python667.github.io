@@ -112,7 +112,7 @@
     3: [
       ["Deal Hunter", "screenshots/dealhunter-desktop.webp"],
       ["案头", "screenshots/antou-v32.jpg"],
-      ["学习搭子", "screenshots/pla-v040-workspace.png"]
+      ["学习搭子", "screenshots/pla-v040-workspace.webp"]
     ],
     4: [["星球大战入门练习", "optimized/swm-run-960.webp"]]
   };

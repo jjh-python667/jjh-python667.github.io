@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderSite } from './render.mjs';
 import { optimizeStatic } from './optimize-static.mjs';
+import { warnOrphanAssets } from './check-assets.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const source = path.join(root, 'site');
@@ -90,6 +91,7 @@ try {
   await stat(path.join(candidate, 'index.html'));
   await renderSite(candidate, { requireIcp: process.argv.includes('--release') });
   await assertVideoAssets(candidate);
+  await warnOrphanAssets(candidate);
   await optimizeStatic(candidate);
   await assertOrdinaryTree(candidate);
 

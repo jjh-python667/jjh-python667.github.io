@@ -181,6 +181,20 @@ function extractSitemapLocs(xml) {
   return found;
 }
 
+function resolvePreviewReference(url, portfolio, record) {
+  if (!record.sameOrigin || !['localhost', '127.0.0.1', '[::1]'].includes(portfolio.hostname)) return url;
+  const target = new URL(url);
+  if (target.origin !== new URL(PORTFOLIO_URL).origin) return url;
+  const sourcePath = new URL(record.url).pathname;
+  // Preview the candidate's published URLs while leaving links to other
+  // repositories on the shared GitHub Pages hostname on their live origin.
+  const portfolioPage = target.pathname === '/' || /^\/(?:projects\/)?[^/]+\.html$/i.test(target.pathname);
+  const canonical = target.pathname === sourcePath ||
+    (sourcePath === '/robots.txt' && target.pathname === '/sitemap.xml') ||
+    (sourcePath === '/sitemap.xml' && portfolioPage);
+  return canonical ? new URL(target.pathname + target.search, portfolio).href : url;
+}
+
 function pathnameOf(url) {
   try {
     return new URL(url).pathname;
@@ -476,8 +490,9 @@ async function crawl(args) {
       discovered.push(...extractHtmlLinks(record.body, base));
     }
     record.body = '';
-    for (const url of discovered) {
-      if (!url) continue;
+    for (const href of discovered) {
+      if (!href) continue;
+      const url = resolvePreviewReference(href, portfolio, record);
       const sameOrigin = hostnameOf(url) === portfolio.hostname;
       const optional = optionalHosts.has(hostnameOf(url));
       enqueue({
@@ -931,6 +946,16 @@ function runSelfCheck() {
   if (!links.includes('https://jjh-python667.github.io/assets/b.png')) throw new Error('missing srcset');
   if (!links.includes('https://jjh-python667.github.io/assets/img/og.png')) throw new Error('missing og:image');
   if (links.some(url => url.startsWith('mailto:') || url.endsWith('#main'))) throw new Error('kept a non-http link');
+  const preview = new URL('http://127.0.0.1:4399/');
+  const path = '/projects/isolation-architecture.html';
+  const canonical = new URL(path, PORTFOLIO_URL).href;
+  const record = { url: new URL(path, preview).href, sameOrigin: true };
+  if (resolvePreviewReference(canonical, preview, record) !== record.url) throw new Error('preview canonical URL was not checked locally');
+  const sitemap = { url: new URL('/sitemap.xml', preview).href, sameOrigin: true };
+  if (resolvePreviewReference(canonical, preview, sitemap) !== record.url) throw new Error('preview sitemap URL was not checked locally');
+  const otherProject = new URL('/jjh-builds-platform-public/', PORTFOLIO_URL).href;
+  if (resolvePreviewReference(otherProject, preview, record) !== otherProject) throw new Error('rewrote the URL of another project');
+  if (resolvePreviewReference(otherProject, preview, sitemap) !== otherProject) throw new Error('rewrote an external sitemap entry');
   const css = extractCssUrls('body{background:url("../img/optimized/grain.webp")} .a{background:url("data:image/svg+xml,x")}', 'https://jjh-python667.github.io/assets/css/impact.css');
   if (css.length !== 1 || !css[0].endsWith('/assets/img/optimized/grain.webp')) throw new Error('css url parse failed: ' + css.join(','));
   const cases = [
