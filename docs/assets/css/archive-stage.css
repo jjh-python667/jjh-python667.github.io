@@ -215,6 +215,9 @@ html.archive-active { overflow: hidden; }
 }
 .sheet-row dt { font-weight: 700; }
 .sheet-row dd { margin: 5px 0 0; }
+.sheet-body-compact { gap: 9px; }
+.sheet-body-compact .sheet-row { padding-top: 9px; font-size: 20.5px; line-height: 1.34; }
+.sheet-body-compact .sheet-row dd { margin-top: 2px; }
 .sheet-foot {
   margin-top: auto;
   padding-top: 14px;
@@ -464,11 +467,64 @@ html.archive-active { overflow: hidden; }
   font-weight: 600;
 }
 #archive-xray-toggle[aria-pressed="true"],
+#archive-loupe-toggle[aria-pressed="true"],
+#archive-sound-toggle[aria-pressed="true"],
 #archive-press-toggle[aria-expanded="true"] {
   opacity: 1;
   color: #f6d591;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+/* X12: Spun-brass 2.5x optical inspection loupe (Z key toggle) */
+.archive-loupe {
+  position: fixed;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  width: 224px;
+  height: 224px;
+  border-radius: 50%;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  box-shadow:
+    0 0 0 4px #b88c44,
+    0 0 0 7px #473217,
+    0 0 0 9px rgb(232 194 122 / 64%),
+    0 18px 42px rgb(0 0 0 / 68%),
+    inset 0 0 18px rgb(255 215 152 / 26%);
+  background: #14100d;
+  overflow: visible;
+}
+.archive-loupe canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.archive-loupe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 24%, rgb(255 247 224 / 22%) 0%, transparent 42%),
+    radial-gradient(circle at 50% 50%, transparent 72%, rgb(22 14 8 / 42%) 100%);
+  box-shadow: inset 0 0 0 1px rgb(164 218 242 / 24%);
+}
+.archive-loupe-badge {
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  transform: translateX(-50%);
+  padding: 2px 10px;
+  border: 1px solid #c99c52;
+  background: #1b140d;
+  color: #f3d79e;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 .archive-dock {
   position: absolute;

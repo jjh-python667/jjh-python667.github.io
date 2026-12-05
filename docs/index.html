@@ -89,8 +89,8 @@
 
 
 
-  <link rel="preload" as="script" href="/assets/js/portfolio-1dfbf84ba050.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
-  <link rel="preload" as="style" href="/assets/css/site-c9999b338ea1.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
+  <link rel="preload" as="script" href="/assets/js/portfolio-4ae666f86668.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
+  <link rel="preload" as="style" href="/assets/css/site-fc11479a43f9.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://jjh-python667.github.io/#author","name":"工匠","alternateName":"jjh-python667","url":"https://jjh-python667.github.io/","sameAs":["https://github.com/jjh-python667"],"description":"人工智能专业大一学生 · AI 产品与系统工程学习者","knowsAbout":["AI Agent Workflows","Python","Rust Systems Programming","Win32 Process Isolation","WebGL / Three.js","Cloudflare Workers"]},{"@type":"WebSite","@id":"https://jjh-python667.github.io/#website","url":"https://jjh-python667.github.io/","name":"工匠的 GitHub 工坊","description":"工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。","inLanguage":"zh-CN","author":{"@id":"https://jjh-python667.github.io/#author"}}]}</script>
   <style>
 :root { --accent: #9a6b1f; --accent-hover: #7a5212; --accent-soft: #f3ead7; }
@@ -477,9 +477,15 @@
     <div class="archive-book-tools">
       <button type="button" id="archive-press-toggle" aria-expanded="false" aria-controls="archive-type-press">活字立台</button>
       <button type="button" id="archive-lamp-mood" aria-label="切换工坊台灯光影模式">灯影 · 暖琥珀</button>
+      <button type="button" id="archive-loupe-toggle" aria-pressed="false" title="快捷键 Z · 2.5× 黄铜光学放大镜">放大镜</button>
+      <button type="button" id="archive-sound-toggle" aria-pressed="false" title="快捷键 M · 0KB 物理拟音">声效 · 关</button>
       <button type="button" id="archive-xray-toggle" aria-pressed="false" title="快捷键 Shift+W">X-Ray</button>
       <button type="button" id="archive-replay-opening">重播开场</button>
       <button type="button" id="archive-close-book">浏览作品集</button>
+    </div>
+    <div class="archive-loupe" id="archive-loupe" aria-hidden="true" hidden>
+      <canvas id="archive-loupe-canvas" width="224" height="224"></canvas>
+      <span class="archive-loupe-badge">2.5× · Z</span>
     </div>
     <div class="archive-xray-scanline" id="archive-xray-scanline" aria-hidden="true"></div>
     <aside class="archive-xray-hud" id="archive-xray-hud" aria-label="引擎实时性能面板" hidden>
@@ -515,6 +521,8 @@
         <button type="button" id="archive-pull-429" hidden>推拉 429 换路</button>
         <button type="button" id="archive-enter-deep" aria-controls="archive-deep-scene" hidden>进入</button>
         <button type="button" id="archive-iso-fault" hidden>演练隔离熔断</button>
+        <button type="button" id="archive-ch4-next" hidden>切换手账卡</button>
+        <button type="button" id="archive-ch5-next" hidden>步进年轮</button>
         <button type="button" id="archive-older-growth" aria-pressed="false" hidden>展开更早记录</button>
       </div>
     </div>
