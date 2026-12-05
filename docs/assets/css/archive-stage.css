@@ -208,7 +208,7 @@ html.archive-active { overflow: hidden; }
   line-break: strict;
 }
 .sheet-para { font-size: 31px; letter-spacing: .016em; color: #1e160f; }
-.sheet-foreword { margin-top: 15px; font-size: 29px; line-height: 1.65; }
+.sheet-foreword { margin-top: 15px; font-size: 30px; line-height: 1.65; font-weight: 700; }
 .sheet-foreword span { display: block; white-space: nowrap; }
 .sheet-foreword span:nth-child(3),
 .sheet-foreword span:nth-child(5) { margin-bottom: 26px; }
@@ -326,23 +326,40 @@ html.archive-active { overflow: hidden; }
   outline-offset: 3px;
 }
 .archive-stage button:disabled { opacity: 0.45; cursor: default; }
-.archive-skip,
+.archive-intro-actions,
 .archive-book-tools {
   position: absolute;
   z-index: 4;
   top: clamp(12px, 2.8vw, 34px);
   right: clamp(16px, 3vw, 43px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 0.85rem;
   line-height: 1.2;
   color: #eee0c5;
   text-shadow: 0 1px 5px #080604, 0 2px 12px #080604;
 }
-.archive-book-tools {
-  display: flex;
-  gap: 12px;
+.archive-intro-actions[hidden] { display: none; }
+.archive-book-tools { gap: 12px; }
+.archive-stage .archive-direct-web {
+  padding: 6px 14px;
+  border: 1px solid rgb(238 202 138 / 52%);
+  border-radius: 999px;
+  background: rgb(22 17 13 / 78%);
+  color: #f8e9ca;
+  font-weight: 600;
+  opacity: 0.94;
+  transition: opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+.archive-stage .archive-direct-web:hover {
+  opacity: 1;
+  background: rgb(156 102 32 / 86%);
+  border-color: #f4d28b;
+  color: #fff;
 }
 .archive-book-tools button,
-.archive-skip { opacity: 0.8; }
+.archive-skip { opacity: 0.82; }
 .archive-book-tools button:hover,
 .archive-stage .archive-skip:hover { opacity: 1; }
 .archive-craft-hint {

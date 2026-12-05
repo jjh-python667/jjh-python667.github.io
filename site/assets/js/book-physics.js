@@ -103,15 +103,15 @@
       const [x,z] = perimeter[i], [px,pz] = perimeter[i-1];
       distances.push(distances.at(-1) + Math.hypot(x-px, z-pz));
     }
-    const profile = [[0, .012]];
+    const profile = [[0, .009]];
     const leaves = portfolio ? PORTFOLIO_PAPER_LAYERS : 19;
     for (let i=0;i<leaves;i++) {
-      const runout = portfolio ? .14*Math.sin(i*2.17) : 0;
-      const unevenCut = portfolio ? .005 + .0026*Math.sin(i*1.9) + .0020*Math.sin(i*.73) : .0019+.0009*Math.sin(i*2.4);
+      const runout = portfolio ? .12*Math.sin(i*2.17) : 0;
+      const unevenCut = portfolio ? .0024 + .0013*Math.sin(i*1.9) + .0010*Math.sin(i*.73) : .0019+.0009*Math.sin(i*2.4);
       profile.push([(i+.22+runout)/leaves,unevenCut],[(i+.76+runout)/leaves,unevenCut]);
-      profile.push([(i+.96)/leaves,portfolio ? unevenCut+.005 : .0065]);
+      profile.push([(i+.96)/leaves,portfolio ? unevenCut+.0026 : .0065]);
     }
-    profile.push([1, .002]);
+    profile.push([1, .0012]);
 
     const positions = [], uv = [], triangles = [];
     const stride = perimeter.length;
@@ -120,8 +120,8 @@
         const [x,z] = perimeter[i];
         const u = side === "right" ? (x + hw) / width : (hw - x) / width;
         const crown = pageCrown(u);
-        const fiber = portfolio ? .0017*Math.sin(level*111+x*9.3+z*5.9) +
-          .0012*Math.sin(level*69-x*3.1+z*2.7) * Math.sin(Math.PI*level) : 0;
+        const fiber = portfolio ? .00095*Math.sin(level*111+x*9.3+z*5.9) +
+          .0007*Math.sin(level*69-x*3.1+z*2.7) * Math.sin(Math.PI*level) : 0;
         positions.push(x*(1-(inset+fiber)/hw),level*(thickness+.004+crown),z*(1-(inset+fiber)/hh));
         uv.push(distances[i] / distances.at(-1), level);
       }

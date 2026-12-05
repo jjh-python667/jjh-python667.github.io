@@ -573,16 +573,24 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
       };
       for (let i=0;i<4200;i++) {
         const x = sample()*w, y = sample()*h;
-        ctx.fillStyle = sample() > .45 ? "rgba(255, 245, 206, 0.24)" : "rgba(92, 62, 24, 0.16)";
-        ctx.fillRect(x,y,1+sample()*34,.45+sample()*.8);
+        ctx.fillStyle = sample() > .45 ? "rgba(255, 245, 206, 0.22)" : "rgba(92, 62, 24, 0.14)";
+        ctx.fillRect(x,y,1+sample()*34,.4+sample()*.6);
+      }
+      // Ultra-fine 96-sheet micro-striations so the thinned folio block reads as hundreds of razor-thin rag pages
+      const fineSheets = 96;
+      for (let s = 0; s < fineSheets; s++) {
+        const y = (s / fineSheets) * h;
+        const wave = Math.sin(s * 1.73) * 0.45;
+        ctx.fillStyle = s % 4 === 0 ? "rgba(82, 54, 20, 0.22)" : "rgba(104, 72, 30, 0.11)";
+        ctx.fillRect(0, y + wave, w, 0.85);
+        ctx.fillStyle = "rgba(255, 246, 212, 0.26)";
+        ctx.fillRect(0, y + wave - 0.85, w, 0.65);
       }
       for (let leaf = 0; leaf < PORTFOLIO_PAPER_LAYERS; leaf++) {
-        const runout = .10 * Math.sin(leaf * 2.17);
+        const runout = .08 * Math.sin(leaf * 2.17);
         const seam = h * (1 - (leaf + .18 + runout) / PORTFOLIO_PAPER_LAYERS);
-        ctx.fillStyle = "rgba(86, 56, 20, 0.20)";
-        ctx.fillRect(0, seam, w, 1.0);
-        ctx.fillStyle = "rgba(255, 242, 198, 0.30)";
-        ctx.fillRect(0, seam - 1.1, w, 0.8);
+        ctx.fillStyle = "rgba(78, 50, 18, 0.15)";
+        ctx.fillRect(0, seam, w, 0.85);
       }
     } else {
       for (let y=0;y<h;y+=4) {

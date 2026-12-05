@@ -66,7 +66,7 @@ import {
   }
 
   function paintStockFace(canvas, outline, cuts, tooth) {
-    const size = canvas.width = canvas.height = 1024;
+    const size = canvas.width = canvas.height = 1536;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const width = FRAME_WIDTH + .10;
     const height = FRAME_HEIGHT + .10;
@@ -164,6 +164,41 @@ import {
     }
     ctx.save(); ctx.translate(-.002, -.0025); ctx.lineWidth = .0044; ctx.strokeStyle = "rgba(74, 44, 20, .32)"; ctx.stroke(); ctx.restore();
     ctx.save(); ctx.translate(.0018, .0022); ctx.lineWidth = .0034; ctx.strokeStyle = "rgba(255, 252, 238, .58)"; ctx.stroke(); ctx.restore();
+
+    // V5 National-Treasure Heritage Finishing: restrained antique-gold silk inlay along inner window sill
+    // & outer stepped frame + 4 finely carved Ruyi cloud corner brackets (故宫隔扇金丝回纹与如意角花)
+    ctx.save();
+    ctx.strokeStyle = "rgba(172, 126, 52, .56)";
+    ctx.lineWidth = .0054;
+    const goldInner = [[-halfWin - .019, winBot - .019], [halfWin + .019, winBot - .019],
+      [halfWin + .019, winTop + .019], [-halfWin - .019, winTop + .019]];
+    ctx.beginPath(); tracePoly(goldInner); ctx.stroke();
+    // Subtle gold hairline meander fretwork ticks hugging the inner window sill
+    ctx.strokeStyle = "rgba(164, 118, 48, .38)";
+    ctx.lineWidth = .0032;
+    ctx.beginPath();
+    const fretStep = .072;
+    for (let fx = -halfWin + .04; fx < halfWin - .04; fx += fretStep) {
+      ctx.moveTo(fx, winBot - .031); ctx.lineTo(fx + .034, winBot - .031); ctx.lineTo(fx + .034, winBot - .022);
+      ctx.moveTo(fx, winTop + .031); ctx.lineTo(fx + .034, winTop + .031); ctx.lineTo(fx + .034, winTop + .022);
+    }
+    for (let fy = winBot + .04; fy < winTop - .04; fy += fretStep) {
+      ctx.moveTo(-halfWin - .031, fy); ctx.lineTo(-halfWin - .031, fy + .034); ctx.lineTo(-halfWin - .022, fy + .034);
+      ctx.moveTo(halfWin + .031, fy); ctx.lineTo(halfWin + .031, fy + .034); ctx.lineTo(halfWin + .022, fy + .034);
+    }
+    ctx.stroke();
+    // Carved Ruyi cloud spandrel accents in all 4 stepped corner shoulders
+    ctx.strokeStyle = "rgba(154, 108, 44, .46)";
+    ctx.lineWidth = .0038;
+    for (const [sx, sy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+      const cx = sx * (xOut - .118);
+      const cy = sy > 0 ? hOut - .118 : .118;
+      ctx.beginPath();
+      ctx.arc(cx, cy, .026, 0, Math.PI * 2);
+      ctx.moveTo(cx - sx * .038, cy); ctx.quadraticCurveTo(cx, cy + sy * .042, cx + sx * .038, cy);
+      ctx.stroke();
+    }
+    ctx.restore();
 
     // Woven blind-debossed Bubujin 工-spine & half-step running-bond mortise channels so the
     // locked 3x11 and 10x2 fields read as intricate interlocking hand-scored latticework at full frame.
@@ -1491,24 +1526,47 @@ import {
         return seed / 4294967296;
       };
     }
-    const paperSkin = paintRoom(512, 512, (ctx, w, h) => {
-      ctx.fillStyle = "#f2ebdd";
+    const paperSkin = paintRoom(768, 768, (ctx, w, h) => {
+      ctx.fillStyle = "#f4eee0";
       ctx.fillRect(0, 0, w, h);
       const random = paperRandom(17423);
       for (let i = 0; i < 84; i++) {
         const x = random() * w;
         const y = random() * h;
-        const radius = 8 + random() * 93;
+        const radius = 12 + random() * 130;
         const cloud = ctx.createRadialGradient(x, y, 0, x, y, radius);
-        cloud.addColorStop(0, i % 3 ? "rgba(255, 250, 238, 0.22)" : "rgba(128, 108, 82, 0.11)");
+        cloud.addColorStop(0, i % 3 ? "rgba(255, 250, 238, 0.24)" : "rgba(128, 108, 82, 0.10)");
         cloud.addColorStop(1, "rgba(150, 130, 102, 0)");
         ctx.fillStyle = cloud;
         ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
       }
+      // V5 Subtle palace coffered caisson & Suzhou ice-crackle blind-emboss texture inside the 429 gallery
+      ctx.strokeStyle = "rgba(148, 114, 68, 0.14)";
+      ctx.lineWidth = 1.4;
+      const cell = 96;
+      for (let gx = 0; gx <= w; gx += cell) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+      }
+      for (let gy = 0; gy <= h; gy += cell) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(176, 134, 66, 0.12)";
+      ctx.lineWidth = 1.0;
+      for (let gy = 0; gy < h; gy += cell) {
+        for (let gx = 0; gx < w; gx += cell) {
+          ctx.strokeRect(gx + 10, gy + 10, cell - 20, cell - 20);
+          ctx.beginPath();
+          ctx.moveTo(gx + 10, gy + 32); ctx.lineTo(gx + 32, gy + 10);
+          ctx.moveTo(gx + cell - 10, gy + 32); ctx.lineTo(gx + cell - 32, gy + 10);
+          ctx.moveTo(gx + 10, gy + cell - 32); ctx.lineTo(gx + 32, gy + cell - 10);
+          ctx.moveTo(gx + cell - 10, gy + cell - 32); ctx.lineTo(gx + cell - 32, gy + cell - 10);
+          ctx.stroke();
+        }
+      }
       for (const [count, strokeStyle, lineWidth] of [
-        [2200, "rgba(255, 248, 232, 0.14)", .5],
-        [1800, "rgba(255, 250, 236, 0.16)", .72],
-        [2000, "rgba(92, 72, 52, 0.09)", .56]
+        [2400, "rgba(255, 248, 232, 0.15)", .55],
+        [2000, "rgba(255, 250, 236, 0.16)", .75],
+        [2200, "rgba(92, 72, 52, 0.085)", .56]
       ]) {
         ctx.beginPath();
         for (let i = 0; i < count; i++) {
@@ -2222,8 +2280,10 @@ import {
   }
 
   // V4 Masterpiece Engine: High-Resolution Laser-Cut Halftone Cotton-Paper Wall + True Through-Hole Shadow Depth
-  // Generates curved-top snow-ivory cardstock with 1,000–1,800+ organic laser-cut micro-perforations,
-  // architectural hairline engraving, slim 3D edge bevel, and a synchronized Ghost Wireframe blueprint layer!
+  // V5 National-Treasure Intangible Heritage × Paper Machines Laser-Cut Halftone Paper Wall:
+  // Generates curved-top snow-ivory cardstock (1280px+) combining 1,200–1,800+ organic halftone micro-perforations
+  // with traditional Chinese fine-cut 양刻 filigree (Begonia/Haitang windows, Ruyi clouds, 24-petal lotus mandalas,
+  // antique-gold key-fret borders), true through-hole cast shadows (customDepthMaterial), slim 3D edge bevel & wireframe!
   function createHalftonePaperWall(THREE, spec) {
     const {
       w = 2.08,
@@ -2231,6 +2291,7 @@ import {
       archRise = 0.11,
       aperture = { type: "circle", cx: 0, cy: 0.72, r: 0.54 },
       pattern = "radial-vortex", // "arch-lace" | "diag-band" | "radial-vortex"
+      heritageMotif = "none", // "cloud-scroll" | "lotus-mandala" | "none"
       tone = "#faf6ee",
       edgeHex = 0xf4ece0,
       layerTag = "L0",
@@ -2240,7 +2301,7 @@ import {
     } = spec;
 
     const totalH = h + archRise;
-    const cw = 1024;
+    const cw = 1280;
     const ch = Math.round(cw * (totalH / w));
     const canvas = document.createElement("canvas");
     canvas.width = cw;
@@ -2391,28 +2452,47 @@ import {
       }
     };
 
-    // 2. Crisp architectural double-hairline engraving around aperture & fold margin
-    ctx.strokeStyle = "rgba(56, 44, 32, 0.44)";
-    ctx.lineWidth = 1.6;
+    // 2. Crisp architectural double-hairline antique-gold & ink engraving around aperture & fold margin
+    ctx.strokeStyle = "rgba(164, 118, 46, 0.58)";
+    ctx.lineWidth = 2.0;
     traceAperture(ctx, 0.014);
     ctx.stroke();
-    ctx.strokeStyle = "rgba(88, 70, 50, 0.24)";
-    ctx.lineWidth = 1.0;
+    ctx.strokeStyle = "rgba(72, 54, 34, 0.34)";
+    ctx.lineWidth = 1.1;
     traceAperture(ctx, 0.032);
     ctx.stroke();
 
-    // Fine architectural compass ticks & layer registration mark
-    ctx.fillStyle = "rgba(92, 68, 44, 0.48)";
-    ctx.font = "600 13px ui-monospace, Consolas, monospace";
-    ctx.fillText(layerTag, toX(-w * 0.46), toY(0.055));
-    ctx.strokeStyle = "rgba(116, 86, 54, 0.22)";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([6, 5]);
+    // Traditional continuous key-fret meander (万字回纹底饰带) finely engraved along bottom fold hem
+    ctx.strokeStyle = "rgba(154, 110, 44, 0.42)";
+    ctx.lineWidth = 1.35;
     ctx.beginPath();
-    ctx.moveTo(toX(-w * 0.46), toY(0.028));
-    ctx.lineTo(toX(w * 0.46), toY(0.028));
+    const hemY = toY(0.036);
+    const hemH = 12;
+    for (let hx = toX(-w * 0.44); hx < toX(w * 0.43); hx += 22) {
+      ctx.moveTo(hx, hemY);
+      ctx.lineTo(hx + 16, hemY);
+      ctx.lineTo(hx + 16, hemY - hemH);
+      ctx.lineTo(hx + 6, hemY - hemH);
+      ctx.lineTo(hx + 6, hemY - 5);
+      ctx.lineTo(hx + 11, hemY - 5);
+    }
     ctx.stroke();
-    ctx.setLineDash([]);
+
+    // Delicate gilded top-arch double border hugging the curved crown
+    ctx.strokeStyle = "rgba(168, 124, 52, 0.42)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i <= 36; i++) {
+      const x = -w * 0.48 + (i / 36) * (w * 0.96);
+      const py = toY(topYAt(x) - 0.022);
+      if (i === 0) ctx.moveTo(toX(x), py); else ctx.lineTo(toX(x), py);
+    }
+    ctx.stroke();
+
+    // Fine architectural compass ticks & layer registration mark
+    ctx.fillStyle = "rgba(118, 82, 42, 0.58)";
+    ctx.font = "600 14px ui-monospace, Consolas, monospace";
+    ctx.fillText(layerTag, toX(-w * 0.46), toY(0.062));
 
     // 3. Punch out the main central aperture + 1,000–1,800+ organic laser-cut halftone micro-perforations!
     ctx.save();
@@ -2531,6 +2611,104 @@ import {
         }
         ctx.closePath();
         ctx.fill();
+      }
+    }
+
+    // V5 National-Treasure Intangible Heritage Fine-Cut Filigree Piercings (蔚县/扬州非遗阳刻镂空)
+    // Every pierced motif cuts cleanly through alpha -> casts true dappled heritage shadows via customDepthMaterial!
+    const punchBegoniaFlower = (wx, wy, radW) => {
+      if (apertureDist(wx, wy) < radW + 0.024 || wy < 0.08 || wy > topYAt(wx) - 0.06) return;
+      const cx = toX(wx), cy = toY(wy), R = radW * scaleX;
+      // 4-petal Begonia / Haitang carved filigree flower with hair-thin paper cross-bridges preserved!
+      for (let p = 0; p < 4; p++) {
+        const a = p * (Math.PI / 2) + Math.PI / 4;
+        const px = cx + Math.cos(a) * R * 0.56;
+        const py = cy + Math.sin(a) * R * 0.56;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(a);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, R * 0.42, R * 0.23, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      // Fine central diamond stamen eyelet
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    const punchRuyiCloud = (wx, wy, radW, flipX = 1) => {
+      if (apertureDist(wx, wy) < radW + 0.025 || wy < 0.09 || wy > topYAt(wx) - 0.055) return;
+      const cx = toX(wx), cy = toY(wy), R = radW * scaleX;
+      // Sculpted triple-lobe Ruyi auspicious cloud crescent piercing (preserves crisp inner paper ribs)
+      for (const [ox, oy, rr] of [[0, -0.18, 0.34], [-0.46 * flipX, 0.12, 0.24], [0.46 * flipX, 0.12, 0.24]]) {
+        ctx.beginPath();
+        ctx.arc(cx + ox * R, cy + oy * R, rr * R, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Flowing tail scroll teardrop
+      ctx.beginPath();
+      ctx.ellipse(cx + 0.78 * flipX * R, cy + 0.24 * R, R * 0.22, R * 0.11, flipX * 0.25, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    if (heritageMotif === "cloud-scroll") {
+      // Crown jewel Begonia medallions & flanking auspicious Ruyi clouds along upper spandrels & piers
+      punchBegoniaFlower(0, topYAt(0) - 0.12, 0.048);
+      punchBegoniaFlower(-w * 0.38, h * 0.84, 0.056);
+      punchBegoniaFlower(w * 0.38, h * 0.84, 0.056);
+      punchBegoniaFlower(-w * 0.39, h * 0.26, 0.046);
+      punchBegoniaFlower(w * 0.39, h * 0.26, 0.046);
+      punchRuyiCloud(-w * 0.24, topYAt(-w * 0.24) - 0.12, 0.052, -1);
+      punchRuyiCloud(w * 0.24, topYAt(w * 0.24) - 0.12, 0.052, 1);
+      // Traditional Sea-Wave (海水江崖) carved filigree scallops flanking the lower piers
+      for (const sx of [-w * 0.40, w * 0.40]) {
+        for (let k = 0; k < 3; k++) {
+          const wy = 0.44 + k * 0.14;
+          if (apertureDist(sx, wy) < 0.055) continue;
+          const cx = toX(sx), cy = toY(wy), R = 0.036 * scaleX;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.arc(cx, cy + R * 0.35, R * 0.65, Math.PI * 1.88, Math.PI * 1.12, true);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    } else if (heritageMotif === "lotus-mandala" && aperture.type === "circle") {
+      // 24-Petal Imperial Lotus Caisson Mandala (国宝团花藻井24瓣莲瓣镂空圈) encircling the circular portal!
+      const acx = aperture.cx || 0, acy = aperture.cy;
+      const petalRingR = aperture.r + 0.072;
+      const petalCount = 24;
+      for (let i = 0; i < petalCount; i++) {
+        const a = (i / petalCount) * Math.PI * 2;
+        const wx = acx + Math.cos(a) * petalRingR;
+        const wy = acy + Math.sin(a) * petalRingR;
+        if (Math.abs(wx) > w * 0.47 || wy < 0.075 || wy > topYAt(wx) - 0.055) continue;
+        const px = toX(wx), py = toY(wy);
+        const pLen = 0.038 * scaleX;
+        const pWid = 0.015 * scaleX;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(-a);
+        // Sculpted pointed lotus petal window (teardrop lancet cutout preserving fine radial paper spokes)
+        ctx.beginPath();
+        ctx.moveTo(-pLen * 0.55, 0);
+        ctx.quadraticCurveTo(0, -pWid, pLen * 0.62, 0);
+        ctx.quadraticCurveTo(0, pWid, -pLen * 0.55, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      // Second outer ring of 12 crescent moon & Begonia filigree medallions in the four corners
+      const outerR = aperture.r + 0.165;
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2 + Math.PI / 12;
+        const wx = acx + Math.cos(a) * outerR;
+        const wy = acy + Math.sin(a) * outerR;
+        if (Math.abs(wx) > w * 0.44 || wy < 0.095 || wy > topYAt(wx) - 0.065) continue;
+        if (i % 2 === 0) punchBegoniaFlower(wx, wy, 0.036);
+        else punchRuyiCloud(wx, wy, 0.036, wx >= 0 ? 1 : -1);
       }
     }
     ctx.restore();
@@ -2853,50 +3031,82 @@ import {
     wctx.fillStyle = grad;
     wctx.beginPath(); wctx.arc(512, 512, 494, 0, Math.PI * 2); wctx.fill();
 
-    // Precision astronomical rings & hairline graduation ticks (high crisp ink contrast)
-    wctx.strokeStyle = "rgba(44, 30, 18, 0.84)";
+    // Precision astronomical rings, 24-petal imperial lotus heart & Big Dipper / Four-Symbols starlight threads
+    wctx.strokeStyle = "rgba(44, 30, 18, 0.86)";
     wctx.lineWidth = 4.5;
     wctx.beginPath(); wctx.arc(512, 512, 480, 0, Math.PI * 2); wctx.stroke();
+    wctx.strokeStyle = "rgba(168, 122, 48, 0.72)";
+    wctx.lineWidth = 2.6;
+    wctx.beginPath(); wctx.arc(512, 512, 466, 0, Math.PI * 2); wctx.stroke();
     wctx.lineWidth = 2.2;
     wctx.strokeStyle = "rgba(68, 48, 30, 0.66)";
     wctx.beginPath(); wctx.arc(512, 512, 420, 0, Math.PI * 2); wctx.stroke();
     wctx.beginPath(); wctx.arc(512, 512, 316, 0, Math.PI * 2); wctx.stroke();
     wctx.beginPath(); wctx.arc(512, 512, 184, 0, Math.PI * 2); wctx.stroke();
-
-    for (let i = 0; i < 60; i++) {
-      const a = (i / 60) * Math.PI * 2;
-      const major = i % 5 === 0;
-      wctx.strokeStyle = i % 15 === 0 ? "#c63218" : "rgba(52, 36, 22, 0.72)";
-      wctx.lineWidth = major ? 3.5 : 1.6;
+    // 24-petal carved lotus compass rosette ringing the brass hub
+    wctx.strokeStyle = "rgba(154, 108, 42, 0.62)";
+    wctx.lineWidth = 2.2;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      wctx.save();
+      wctx.translate(512 + Math.cos(a) * 124, 512 + Math.sin(a) * 124);
+      wctx.rotate(a);
       wctx.beginPath();
-      wctx.moveTo(512 + Math.cos(a) * (major ? 440 : 458), 512 + Math.sin(a) * (major ? 440 : 458));
+      wctx.moveTo(-42, 0);
+      wctx.quadraticCurveTo(0, -16, 46, 0);
+      wctx.quadraticCurveTo(0, 16, -42, 0);
+      wctx.stroke();
+      wctx.restore();
+    }
+    // Fine antique-gold Big Dipper (北斗七星) & 28-Mansion constellation connecting threads
+    wctx.strokeStyle = "rgba(168, 118, 44, 0.58)";
+    wctx.lineWidth = 2.0;
+    const dipper = [[310, 345], [358, 326], [410, 342], [456, 370], [492, 412], [556, 400], [566, 338]];
+    wctx.beginPath();
+    dipper.forEach(([dx, dy], idx) => idx === 0 ? wctx.moveTo(dx, dy) : wctx.lineTo(dx, dy));
+    wctx.stroke();
+    wctx.fillStyle = "#b5301a";
+    dipper.forEach(([dx, dy]) => { wctx.beginPath(); wctx.arc(dx, dy, 4.5, 0, Math.PI * 2); wctx.fill(); });
+    // Gilded meridian pointer arrow toward 子 (North / top crimson index)
+    wctx.fillStyle = "rgba(176, 128, 48, 0.78)";
+    wctx.beginPath(); wctx.moveTo(512, 46); wctx.lineTo(498, 92); wctx.lineTo(526, 92); wctx.closePath(); wctx.fill();
+
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * Math.PI * 2;
+      const major = i % 6 === 0;
+      const term = i % 3 === 0;
+      wctx.strokeStyle = i % 18 === 0 ? "#c63218" : (major ? "rgba(44, 30, 18, 0.84)" : "rgba(62, 44, 26, 0.58)");
+      wctx.lineWidth = major ? 3.5 : (term ? 2.2 : 1.4);
+      wctx.beginPath();
+      wctx.moveTo(512 + Math.cos(a) * (major ? 436 : (term ? 448 : 458)), 512 + Math.sin(a) * (major ? 436 : (term ? 448 : 458)));
       wctx.lineTo(512 + Math.cos(a) * 478, 512 + Math.sin(a) * 478);
       wctx.stroke();
     }
     wctx.fillStyle = "#18100a";
     wctx.textAlign = "center";
     wctx.textBaseline = "middle";
-    wctx.font = "700 34px ui-monospace, Consolas, monospace";
-    wctx.fillText("AZIMUTH · LIGHT", 512, 248);
-    wctx.font = "700 50px " + BOOK_SERIF;
-    wctx.fillText("光影星盘", 512, 774);
-    const marks = ["子", "卯", "午", "酉"];
-    for (let i = 0; i < 4; i++) {
-      const a = -Math.PI / 2 + i * (Math.PI / 2);
-      wctx.fillStyle = i === 0 ? "#c63218" : "#2e1f14";
-      wctx.font = "700 40px " + BOOK_SERIF;
-      wctx.fillText(marks[i], 512 + Math.cos(a) * 366, 512 + Math.sin(a) * 366);
+    wctx.font = "700 30px ui-monospace, Consolas, monospace";
+    wctx.fillText("TWENTY-EIGHT MANSIONS · LIGHT", 512, 232);
+    wctx.font = "700 48px " + BOOK_SERIF;
+    wctx.fillText("浑天光影盘", 512, 774);
+    const marks = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"];
+    for (let i = 0; i < 12; i++) {
+      const a = -Math.PI / 2 + i * (Math.PI / 6);
+      const cardinal = i % 3 === 0;
+      wctx.fillStyle = i === 0 ? "#c63218" : (cardinal ? "#22160e" : "rgba(68, 48, 30, 0.72)");
+      wctx.font = (cardinal ? "700 38px " : "600 24px ") + BOOK_SERIF;
+      wctx.fillText(marks[i], 512 + Math.cos(a) * 394, 512 + Math.sin(a) * 394);
     }
 
-    // Punch out 12 crisp laser-cut 4-point celestial stars + spiral halftone micro-constellations
+    // Punch out 12 crisp laser-cut 8-point celestial stars + 12 carved lotus-petal windows + spiral halftone constellations
     wctx.save();
     wctx.globalCompositeOperation = "destination-out";
     wctx.fillStyle = "#000000";
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2 + Math.PI / 12;
-      const sx = 512 + Math.cos(a) * 368;
-      const sy = 512 + Math.sin(a) * 368;
-      const R = i % 3 === 0 ? 22 : 14, r = R * 0.28;
+      const sx = 512 + Math.cos(a) * 356;
+      const sy = 512 + Math.sin(a) * 356;
+      const R = i % 3 === 0 ? 24 : 15, r = R * 0.28;
       wctx.beginPath();
       for (let k = 0; k < 8; k++) {
         const ka = (k / 8) * Math.PI * 2;
@@ -2906,6 +3116,19 @@ import {
       }
       wctx.closePath();
       wctx.fill();
+      // Carved teardrop lotus petal cutout in inner orbital ring
+      const lx = 512 + Math.cos(a) * 144;
+      const ly = 512 + Math.sin(a) * 144;
+      wctx.save();
+      wctx.translate(lx, ly);
+      wctx.rotate(a);
+      wctx.beginPath();
+      wctx.moveTo(-22, 0);
+      wctx.quadraticCurveTo(0, -10, 26, 0);
+      wctx.quadraticCurveTo(0, 10, -22, 0);
+      wctx.closePath();
+      wctx.fill();
+      wctx.restore();
     }
     // Delicate spiral halftone constellation perforations
     for (let i = 0; i < 96; i++) {
@@ -3038,17 +3261,17 @@ import {
       color: 0xe6dbc6, roughness: 0.76, metalness: 0.04, envMapIntensity: 0.28
     }));
 
-    // 5 Progressive Curved-Top Laser-Cut Snow-Ivory Halftone Arch Walls (stepping slightly taller toward the rear!)
+    // 5 Progressive Curved-Top National-Treasure Heritage Cloud-Scroll × Laser-Cut Halftone Arch Walls
     const wallSpecs = [
-      { w: 2.12, h: 1.44, archRise: 0.11, z: 0.00, tone: "#fcf9f2", edgeHex: 0xf7f1e5, pattern: "arch-lace", niches: true, stars: false, layerTag: "L0", seed: 301,
+      { w: 2.12, h: 1.44, archRise: 0.11, z: 0.00, tone: "#fcf9f2", edgeHex: 0xf7f1e5, pattern: "arch-lace", heritageMotif: "cloud-scroll", niches: true, stars: false, layerTag: "L0", seed: 301,
         aperture: { type: "arch", cx: 0, bottom: 0.16, w: 1.24, h: 1.12 } },
-      { w: 2.04, h: 1.50, archRise: 0.12, z: -0.14, tone: "#f8f4ea", edgeHex: 0xf2eadc, pattern: "arch-lace", niches: true, stars: false, layerTag: "L1", seed: 302,
+      { w: 2.04, h: 1.50, archRise: 0.12, z: -0.14, tone: "#f8f4ea", edgeHex: 0xf2eadc, pattern: "arch-lace", heritageMotif: "cloud-scroll", niches: true, stars: false, layerTag: "L1", seed: 302,
         aperture: { type: "arch", cx: 0, bottom: 0.15, w: 1.16, h: 1.06 } },
-      { w: 1.96, h: 1.56, archRise: 0.13, z: -0.28, tone: "#f4eee2", edgeHex: 0xede4d3, pattern: "diag-band", niches: false, stars: true, layerTag: "L2", seed: 303,
+      { w: 1.96, h: 1.56, archRise: 0.13, z: -0.28, tone: "#f4eee2", edgeHex: 0xede4d3, pattern: "diag-band", heritageMotif: "cloud-scroll", niches: false, stars: true, layerTag: "L2", seed: 303,
         aperture: { type: "triple-arch", bottom: 0.16, w: 0.34, h: 0.86, span: 0.40 } },
-      { w: 1.88, h: 1.62, archRise: 0.14, z: -0.42, tone: "#efe8da", edgeHex: 0xe7ddc9, pattern: "diag-band", niches: false, stars: false, layerTag: "L3", seed: 304,
+      { w: 1.88, h: 1.62, archRise: 0.14, z: -0.42, tone: "#efe8da", edgeHex: 0xe7ddc9, pattern: "diag-band", heritageMotif: "none", niches: false, stars: false, layerTag: "L3", seed: 304,
         aperture: { type: "roundrect", cx: 0, bottom: 0.18, w: 1.12, h: 0.84, cr: 0.11 } },
-      { w: 1.80, h: 1.68, archRise: 0.14, z: -0.56, tone: "#e9e1d0", edgeHex: 0xe0d5bf, pattern: "arch-lace", niches: false, stars: false, layerTag: "L4", seed: 305,
+      { w: 1.80, h: 1.68, archRise: 0.14, z: -0.56, tone: "#e9e1d0", edgeHex: 0xe0d5bf, pattern: "arch-lace", heritageMotif: "none", niches: false, stars: false, layerTag: "L4", seed: 305,
         aperture: { type: "roundrect", cx: 0, bottom: 0.22, w: 0.96, h: 0.72, cr: 0.10 } }
     ];
 
@@ -3655,6 +3878,7 @@ import {
       const wall = createHalftonePaperWall(THREE, {
         ...sp,
         pattern: "radial-vortex",
+        heritageMotif: idx < 4 ? "lotus-mandala" : "none",
         stars: idx < 3,
         niches: false
       });
@@ -3860,60 +4084,63 @@ import {
     return { group: pivot, hitTargets, portalHitTargets, setFold, setProgress, selectCard, cycleCard, getState, update };
   }
 
-  // V4 Masterpiece Chapter 5: "Paper City" — Slender Laser-Cut Diagonal-Truss Skyscraper + 4 Origami Architectural Pavilions
-  // Directly inspired by FOLIO PAPER MACHINES Paper City (t_500 / t_520) AND enhanced with interactive Sundial Shadow Sweep!
+  // V5 National-Treasure Heritage Chapter 5: "营造纸城 · Paper City" —
+  // Slender Open-Lattice Pagoda-Truss Skyscraper with tiered flying eaves & gilded spire finial + 3 carved Bubujin origami pavilions!
   export function buildChapter5TimelineSteps(THREE) {
     const pivot = new THREE.Group();
     pivot.name = "chapter5-timeline-steps";
     pivot.visible = false;
 
-    // 1. Procedural High-Resolution Laser-Cut Open X-Truss Texture (casts crisp long lattice truss shadow!)
+    // 1. High-Res Laser-Cut Heritage Lattice-Truss Texture (384px wide: Suzhou Bubujin fretwork + X-truss diagonal bracing!)
     function makeTrussWallTex(bays, accentTop = false) {
       const c = document.createElement("canvas");
-      c.width = 256;
-      c.height = Math.max(256, bays * 128);
+      c.width = 384;
+      c.height = Math.max(320, bays * 160);
       const ctx = c.getContext("2d", { willReadFrequently: true });
       ctx.clearRect(0, 0, c.width, c.height);
 
-      // Snow-ivory paper beams + diagonal cross-bracing
-      ctx.fillStyle = "#faf6ee";
-      ctx.strokeStyle = "#faf6ee";
-      const margin = 18;
-      // Outer vertical columns
+      // Snow-ivory structural timber columns + horizontal floor stringers
+      ctx.fillStyle = "#fbf7ef";
+      ctx.strokeStyle = "#fbf7ef";
+      const margin = 24;
       ctx.fillRect(0, 0, margin, c.height);
       ctx.fillRect(c.width - margin, 0, margin, c.height);
       const bayH = c.height / bays;
       for (let i = 0; i <= bays; i++) {
         const y = Math.round(i * bayH);
-        ctx.fillRect(0, Math.max(0, y - 9), c.width, 18);
+        ctx.fillRect(0, Math.max(0, y - 11), c.width, 22);
       }
-      // Crisp alternating N/X diagonal architectural paper trusses
-      ctx.lineWidth = 14;
+      // Intricate double-cut heritage lattice: X-truss + fine vertical mullion + inner diamond Begonia mullion!
       ctx.lineCap = "square";
       for (let i = 0; i < bays; i++) {
         const y0 = i * bayH;
         const y1 = (i + 1) * bayH;
+        const midY = (y0 + y1) * 0.5;
+        const midX = c.width * 0.5;
+        ctx.strokeStyle = "#fbf7ef";
+        ctx.lineWidth = 15;
         ctx.beginPath();
         if (i % 2 === 0) {
-          ctx.moveTo(margin * 0.5, y0);
-          ctx.lineTo(c.width - margin * 0.5, y1);
-          ctx.moveTo(c.width - margin * 0.5, y0);
-          ctx.lineTo(margin * 0.5, y1);
+          ctx.moveTo(margin * 0.6, y0 + 6); ctx.lineTo(c.width - margin * 0.6, y1 - 6);
+          ctx.moveTo(c.width - margin * 0.6, y0 + 6); ctx.lineTo(margin * 0.6, y1 - 6);
         } else {
-          ctx.moveTo(margin * 0.5, y1);
-          ctx.lineTo(c.width - margin * 0.5, y0);
+          // Carved Chinese diamond-fret (步步锦菱格) bay alternating with X-truss bay!
+          ctx.moveTo(midX, y0 + 10); ctx.lineTo(c.width - margin, midY);
+          ctx.lineTo(midX, y1 - 10); ctx.lineTo(margin, midY); ctx.closePath();
+          ctx.moveTo(midX, y0 + 10); ctx.lineTo(midX, y1 - 10);
         }
         ctx.stroke();
-        // Fine hairline ink score down beam centers for museum blueprint precision
-        ctx.strokeStyle = "rgba(86, 68, 48, 0.34)";
-        ctx.lineWidth = 1.6;
-        ctx.strokeRect(margin, y0 + 9, c.width - margin * 2, bayH - 18);
-        ctx.strokeStyle = "#faf6ee";
-        ctx.lineWidth = 14;
+        // Fine inner carved sub-mullions + antique-gold hairline architectural engraving
+        ctx.strokeStyle = "#fbf7ef";
+        ctx.lineWidth = 7;
+        ctx.strokeRect(margin + 22, y0 + 22, c.width - (margin + 22) * 2, bayH - 44);
+        ctx.strokeStyle = "rgba(156, 112, 46, 0.44)";
+        ctx.lineWidth = 2.0;
+        ctx.strokeRect(margin + 1, y0 + 11, c.width - margin * 2 - 2, bayH - 22);
       }
       if (accentTop) {
-        ctx.fillStyle = "#d94426";
-        ctx.fillRect(margin, 10, c.width - margin * 2, 8);
+        ctx.fillStyle = "#c8381d";
+        ctx.fillRect(margin, 12, c.width - margin * 2, 10);
       }
       return configureTex(THREE, new THREE.CanvasTexture(c), 8, true);
     }
@@ -3921,10 +4148,27 @@ import {
     const spireTex = makeTrussWallTex(10, true);
     const pavTex = makeTrussWallTex(2, false);
 
+    // Ribbed-tile architectural paper roof texture (细雕筒瓦折痕飞檐屋面)
+    const roofCanvas = document.createElement("canvas");
+    roofCanvas.width = 256; roofCanvas.height = 256;
+    const rctx = roofCanvas.getContext("2d", { willReadFrequently: true });
+    rctx.fillStyle = "#fcf8f0";
+    rctx.fillRect(0, 0, 256, 256);
+    for (let x = 0; x < 256; x += 14) {
+      rctx.fillStyle = "rgba(128, 98, 62, 0.14)";
+      rctx.fillRect(x, 0, 2.5, 256);
+      rctx.fillStyle = "rgba(255, 253, 246, 0.72)";
+      rctx.fillRect(x + 3, 0, 3, 256);
+    }
+    rctx.strokeStyle = "rgba(164, 118, 48, 0.45)";
+    rctx.lineWidth = 4;
+    rctx.strokeRect(4, 4, 248, 248);
+    const roofTex = configureTex(THREE, new THREE.CanvasTexture(roofCanvas), 4, true);
+
     const makeTrussMat = tex => useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
       map: tex, alphaTest: 0.45, side: THREE.DoubleSide,
-      roughness: 0.72, metalness: 0.02, envMapIntensity: 0.32,
-      emissive: 0x3b2c1a, emissiveIntensity: 0.07
+      roughness: 0.72, metalness: 0.02, envMapIntensity: 0.34,
+      emissive: 0x3b2c1a, emissiveIntensity: 0.08
     }));
     const makeTrussDepth = tex => new THREE.MeshDepthMaterial({
       depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.45, side: THREE.DoubleSide
@@ -3935,14 +4179,14 @@ import {
     const pavMat = makeTrussMat(pavTex);
     const pavDepth = makeTrussDepth(pavTex);
     const brassMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xd9ac5e, roughness: 0.28, metalness: 0.80, envMapIntensity: 1.1
+      color: 0xd9ac5e, roughness: 0.26, metalness: 0.84, envMapIntensity: 1.25
     }));
     const roofMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xfbf7ee, roughness: 0.74, metalness: 0.02, side: THREE.DoubleSide,
-      emissive: 0x3b2c1a, emissiveIntensity: 0.06
+      map: roofTex, color: 0xfdf9f0, roughness: 0.72, metalness: 0.02, side: THREE.DoubleSide,
+      emissive: 0x3b2c1a, emissiveIntensity: 0.07
     }));
 
-    // Crisp architectural Paper City ground site plan with vermilion milestone callouts printed flat on page
+    // Crisp architectural Paper City ground site plan with traditional compass rose
     const siteCanvas = document.createElement("canvas");
     siteCanvas.width = 1024; siteCanvas.height = 384;
     const sctx = siteCanvas.getContext("2d", { willReadFrequently: true });
@@ -3952,15 +4196,21 @@ import {
     sctx.lineWidth = 1.2;
     for (let x = 32; x < 1024; x += 48) { sctx.beginPath(); sctx.moveTo(x, 42); sctx.lineTo(x, 316); sctx.stroke(); }
     for (let y = 42; y <= 316; y += 48) { sctx.beginPath(); sctx.moveTo(32, y); sctx.lineTo(992, y); sctx.stroke(); }
-    sctx.strokeStyle = "rgba(136, 98, 56, 0.56)";
+    sctx.strokeStyle = "rgba(154, 110, 48, 0.56)";
     sctx.lineWidth = 2;
     sctx.setLineDash([12, 8]);
     sctx.beginPath(); sctx.moveTo(32, 316); sctx.lineTo(992, 316); sctx.stroke();
     sctx.setLineDash([]);
-    sctx.fillStyle = "rgba(104, 72, 42, 0.72)";
+    // Mini architectural compass rose in top-right blueprint corner
+    const rcx = 948, rcy = 72;
+    sctx.strokeStyle = "rgba(154, 110, 48, 0.55)";
+    sctx.lineWidth = 1.4;
+    sctx.beginPath(); sctx.arc(rcx, rcy, 22, 0, Math.PI * 2); sctx.stroke();
+    sctx.beginPath(); sctx.moveTo(rcx, rcy - 28); sctx.lineTo(rcx, rcy + 28); sctx.moveTo(rcx - 28, rcy); sctx.lineTo(rcx + 28, rcy); sctx.stroke();
+    sctx.fillStyle = "rgba(116, 80, 42, 0.78)";
     sctx.font = "600 17px ui-monospace, Consolas, monospace";
     sctx.textAlign = "left";
-    sctx.fillText("PAPER CITY · ARCHITECTURAL MILESTONE SKYLINE", 36, 24);
+    sctx.fillText("营造纸城 · PAPER CITY HERITAGE SKYLINE", 36, 24);
     const siteTex = configureTex(THREE, new THREE.CanvasTexture(siteCanvas), 4, true);
     const sitePlan = new THREE.Mesh(
       new THREE.PlaneGeometry(2.14, 0.78),
@@ -3970,7 +4220,7 @@ import {
     sitePlan.position.set(0, 0.012, -0.06);
     pivot.add(sitePlan);
 
-    // Helper: Build a crisp 4-sided open-truss architectural building + translucent ghost wireframe
+    // Helper: Build a crisp 4-sided open-truss heritage building + tiered flying eaves / pagoda finial + Ghost Wireframe
     function buildOpenTrussTower(w, d, h, mat, depthMat, withPitchedRoof = false, withFinial = false) {
       const grp = new THREE.Group();
       const solid = new THREE.Group();
@@ -3991,8 +4241,8 @@ import {
         meshes.push(m);
       }
       if (withPitchedRoof) {
-        // Origami folded A-frame gable paper roof (^) catching crisp specular light
-        const roofW = w * 1.12, roofD = d * 1.08, pitch = 0.095;
+        // Origami ribbed-tile A-frame gable roof (^) + slender ridge beam + subtle flared flying-eave skirt
+        const roofW = w * 1.18, roofD = d * 1.14, pitch = 0.102;
         const slopeL = Math.hypot(roofW * 0.5, pitch);
         const angle = Math.atan2(pitch, roofW * 0.5);
         for (const side of [-1, 1]) {
@@ -4005,13 +4255,43 @@ import {
           solid.add(rf);
           meshes.push(rf);
         }
+        // Subtle antique-gold roof ridge crest (正脊)
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.014, roofD * 1.04), brassMat);
+        ridge.position.set(0, h + pitch + 0.004, 0);
+        ridge.castShadow = true;
+        solid.add(ridge);
+        meshes.push(ridge);
       }
       if (withFinial) {
-        const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.011, 0.16, 12), brassMat);
-        needle.position.y = h + 0.08;
+        // Tiered upturned flying-eave cornice collars (三层飞檐斗拱出挑) + multi-ring gilded pagoda spire (鎏金相轮刹尖)!
+        for (const [frac, flare] of [[0.32, 1.34], [0.64, 1.28], [0.98, 1.42]]) {
+          const eave = new THREE.Mesh(new THREE.BoxGeometry(w * flare, 0.010, d * flare), roofMat);
+          eave.position.y = h * frac;
+          eave.castShadow = eave.receiveShadow = true;
+          solid.add(eave);
+          meshes.push(eave);
+        }
+        // Steep tapered pagoda pyramid roof cap above the top flying eave
+        const capRoof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.86, 0.10, 4), roofMat);
+        capRoof.position.y = h + 0.05;
+        capRoof.rotation.y = Math.PI / 4;
+        capRoof.castShadow = capRoof.receiveShadow = true;
+        solid.add(capRoof);
+        meshes.push(capRoof);
+        // Gilded multi-ring Xianglun spire needle
+        const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.010, 0.19, 12), brassMat);
+        needle.position.y = h + 0.16;
         needle.castShadow = true;
         solid.add(needle);
         meshes.push(needle);
+        for (const [ry, rr] of [[0.11, 0.026], [0.145, 0.020], [0.18, 0.014]]) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.004, 8, 18), brassMat);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = h + ry;
+          ring.castShadow = true;
+          solid.add(ring);
+          meshes.push(ring);
+        }
       }
       grp.add(solid);
 

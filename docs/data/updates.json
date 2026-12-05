@@ -5,9 +5,9 @@
   "items": [
     {
       "name": "jjh-python667.github.io",
-      "description": "V4 纸艺造物典藏书：拉丝黄铜圆锥鹅颈台灯、五层千孔激光半调透影拱龛、Paper City 镂空桁架尖塔与日晷移光、全章穿孔入镜与三段式线框凝结特效。",
+      "description": "非遗纸艺造物典藏书与全站体验升级：10 倍减薄 90gsm 宣纸对角掀页、故宫金丝步步锦与阳刻海棠云纹/24瓣莲花藻井/飞檐镂空宝塔日晷，以及全站 10 项信息架构与交互体验优化。",
       "language": "JavaScript",
-      "pushed_at": "2026-12-05T15:10:00Z",
+      "pushed_at": "2026-12-05T15:55:00Z",
       "html_url": "https://github.com/jjh-python667/jjh-python667.github.io",
       "topics": ["portfolio", "threejs", "webgl", "paper-machines", "artisan"]
     },

@@ -30,7 +30,7 @@
         "section": "growth"
       },
       {
-        "label": "学习空间",
+        "label": "学习空间（免登录示例）",
         "url": "agent.html"
       }
     ]
@@ -38,7 +38,7 @@
   "author": {
     "name": "工匠",
     "alternateName": "jjh-python667",
-    "role": "人工智能专业大一学生 · AI 产品与系统工程学习者",
+    "role": "人工智能专业大一学生 · 可追踪 AI 工作流、Rust 系统隔离与 Web 产品实践者",
     "knowsAbout": [
       "AI Agent Workflows",
       "Python",
@@ -47,7 +47,7 @@
       "WebGL / Three.js",
       "Cloudflare Workers"
     ],
-    "bio": "我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流。当前投入最多精力的主项目是 JJH Builds。我关注 AI 产品的界面与工作流：先理清一个问题怎样被解决，再借助 AI 编程助手实现、检查和迭代。"
+    "bio": "我是人工智能专业的大一学生，已独立搭建可追踪 AI 工作流与 429 容错路由（JJH Builds）、12-Crate Rust 多环境隔离与 VM 快照原型，以及 Cloudflare Workers 边缘上线产品。我关注 AI 产品的界面与执行可审计性：先理清问题怎样拆解与核对，再借助 AI 编程助手实现、验证和迭代。"
   },
   "theme": {
     "light": {
@@ -279,7 +279,7 @@
     { "label": "JJH Builds 平台案例册", "hint": "五章证据", "href": "projects/platform-folio.html", "keywords": "folio 案例册 翻页 证据" },
     { "label": "全球羊毛情报中心", "hint": "Deal Hunter", "href": "projects/dealhunter.html", "keywords": "dealhunter 优惠 workers d1" },
     { "label": "案头 ANTOU v3.2", "hint": "办公 Agent", "href": "projects/antou-office-agent.html", "keywords": "antou 案头 excel word 办公" },
-    { "label": "学习搭子与学习空间", "hint": "Agent 演示", "href": "agent.html", "keywords": "agent 学习 搭子 空间 答题" },
+    { "label": "学习空间（免登录流程示例）", "hint": "3 组互动微课 · 无需登录", "href": "agent.html", "keywords": "agent 学习 搭子 空间 答题 示例 免登录" },
     { "label": "精选作品", "hint": "#works", "href": "index.html#works", "keywords": "works 作品 首页" },
     { "label": "近期交付", "hint": "#updates", "href": "index.html#updates", "keywords": "updates 动态 交付" },
     { "label": "成长记录", "hint": "#growth", "href": "index.html#growth", "keywords": "growth 成长 时间线" },

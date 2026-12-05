@@ -3757,3 +3757,250 @@ html.artisan-theme-ripple::view-transition-new(root) {
   border-color: var(--accent);
   color: var(--on-accent);
 }
+
+/* V5: Codex 10-Point UX Overhaul — Hero Proof Strip, Mobile First-Screen Featured Work, Contribution Matrix, Unified Replay Controls & Next-Step Contact */
+.hero-proof-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  max-width: 40rem;
+}
+.hero-proof-strip a {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-elevated) 88%, var(--accent-soft));
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.hero-proof-strip a:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+.hero-proof-strip strong {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.hero-proof-strip span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.mobile-featured-card {
+  display: none;
+}
+
+.replay-ctrl-btn {
+  appearance: none;
+  margin-left: auto;
+  padding: 4px 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-elevated));
+  color: var(--text);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.replay-ctrl-btn:hover,
+.replay-ctrl-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.device-chrome {
+  gap: 8px;
+}
+
+.platform-brief-hero {
+  margin-top: 22px;
+}
+
+.card-contrib {
+  display: grid;
+  gap: 7px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-soft) 36%, var(--bg));
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+.card-contrib > div {
+  display: grid;
+  grid-template-columns: 4.4rem minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.card-contrib.is-compact > div {
+  grid-template-columns: 2.8rem minmax(0, 1fr);
+}
+.card-contrib dt {
+  font-weight: 700;
+  color: var(--accent-hover);
+  font-size: 0.78rem;
+}
+.card-contrib dd {
+  margin: 0;
+  color: var(--text);
+}
+.card-contrib-flagship {
+  margin-top: 16px;
+}
+
+.network-count-note {
+  margin: 14px 0 22px;
+  padding: 14px 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--border));
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--bg-elevated));
+  font-size: 0.88rem;
+  line-height: 1.75;
+  color: var(--text);
+}
+
+.about-next-step {
+  margin-top: 24px;
+  padding: clamp(20px, 3vw, 28px);
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--border));
+  border-radius: 18px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--accent-soft) 52%, var(--bg-elevated)), var(--bg-elevated));
+  box-shadow: var(--shadow);
+}
+.about-next-kicker {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.about-next-step h3 {
+  margin: 0 0 10px;
+  font-size: clamp(1.12rem, 2vw, 1.32rem);
+  line-height: 1.4;
+}
+.about-next-step p {
+  margin: 0;
+}
+.about-contact-note {
+  margin-top: 14px !important;
+  font-size: 0.84rem !important;
+  color: var(--text-muted);
+}
+
+@media (max-width: 859px) {
+  .portfolio-home .hero {
+    padding-block: 16px 20px;
+    gap: 16px;
+  }
+  .portfolio-home .hero-intro {
+    margin-bottom: 6px;
+  }
+  .portfolio-home .hero-copy h1 {
+    font-size: 1.78rem;
+    margin-bottom: 8px;
+  }
+  .portfolio-home .hero-copy .lead {
+    font-size: 0.90rem;
+    line-height: 1.65;
+  }
+  .hero-proof-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .hero-proof-strip a {
+    padding: 7px 6px;
+    border-radius: 10px;
+    height: 100%;
+    align-content: center;
+    text-align: center;
+  }
+  .hero-proof-strip strong {
+    font-size: 0.74rem;
+  }
+  .hero-proof-strip span {
+    display: none;
+  }
+  .portfolio-home .hero-actions {
+    margin-top: 12px;
+    gap: 8px;
+  }
+  .portfolio-home .hero-actions .btn {
+    padding: 8px 12px;
+    font-size: 0.80rem;
+  }
+  /* Mobile first-screen flagship spotlight card right above the fold on 390px! */
+  .mobile-featured-card {
+    display: block;
+    margin-top: 14px;
+    padding: 14px 15px;
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+    border-radius: 14px;
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow);
+  }
+  .mobile-featured-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .mobile-featured-proof {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .mobile-featured-card h2 {
+    margin: 0 0 6px;
+    font-size: 1.04rem;
+    line-height: 1.35;
+  }
+  .mobile-featured-card h2 a {
+    color: var(--text);
+    text-decoration: none;
+  }
+  .mobile-featured-card p {
+    margin: 0 0 11px;
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: var(--text-muted);
+  }
+  .mobile-featured-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .mobile-featured-actions .btn {
+    padding: 7px 12px;
+    font-size: 0.80rem;
+  }
+  .mobile-papercraft-card {
+    margin-top: 12px;
+    padding: 10px 12px;
+  }
+  .platform-brief {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .device-chrome .device-status {
+    display: none;
+  }
+}

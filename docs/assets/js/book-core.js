@@ -636,7 +636,7 @@ class FrameBudgetScheduler {
     /* ---------- Physical 3D Luxury Monograph Assembly ---------- */
     var PAGE_W = PAGE_WIDTH;
     var PAGE_H = PAGE_HEIGHT;
-    var BLOCK_T = 0.24;
+    var BLOCK_T = edition === "portfolio" ? 0.188 : 0.24;
     var COVER_T = 0.082;
     var BOARD_W = PAGE_W + 0.14;
     var BOARD_H = PAGE_H + 0.16;
@@ -1131,22 +1131,22 @@ class FrameBudgetScheduler {
           `$&
           #if UNROLLED_LOOP_INDEX == 0
             float incidence = dot(geometry.normal, directLight.direction);
-            float backlit = smoothstep(-.20, .64, -incidence);
-            float grazing = 1. - smoothstep(.03, .72, abs(incidence));
-            // X6: View-dependent subsurface scattering translucency when lamp backlights curved cotton stock.
-            vec3 sssHalf = normalize(directLight.direction + geometry.normal * .42);
-            float sssBack = pow(clamp(dot(geometry.viewDir, -sssHalf), 0., 1.), 2.8);
-            float scatter = (.46 * backlit + .28 * grazing + .54 * sssBack) * (${transmittance});
-            paperTransmission = min(directLight.color, vec3(2.8)) * vec3(1., .66, .28) * scatter;
+            float backlit = smoothstep(-.24, .68, -incidence);
+            float grazing = 1. - smoothstep(.02, .76, abs(incidence));
+            // V5 Feather-thin 90gsm cotton rag subsurface scattering glow when lamp backlights the turning sheet.
+            vec3 sssHalf = normalize(directLight.direction + geometry.normal * .36);
+            float sssBack = pow(clamp(dot(geometry.viewDir, -sssHalf), 0., 1.), 2.35);
+            float scatter = (.56 * backlit + .34 * grazing + .66 * sssBack) * (${transmittance});
+            paperTransmission = min(directLight.color, vec3(3.1)) * vec3(1., .72, .34) * scatter;
           #endif`
         )
       );
       shader.fragmentShader = shader.fragmentShader.replace("#include <output_fragment>", `
         float foldDistance = ${distance};
-        float crest = exp(-foldDistance * foldDistance / .0085);
-        float shoulder = exp(-foldDistance * foldDistance / .048);
-        vec3 pearlCrest = vec3(1., .92, .76) * (.36 * crest + .88 * crest * crest);
-        vec3 transmitted = paperTransmission * (.72 * crest + .42 * shoulder);
+        float crest = exp(-foldDistance * foldDistance / .012);
+        float shoulder = exp(-foldDistance * foldDistance / .078);
+        vec3 pearlCrest = vec3(1., .94, .80) * (.32 * crest + .74 * crest * crest);
+        vec3 transmitted = paperTransmission * (.82 * crest + .54 * shoulder);
         outgoingLight += diffuseColor.rgb * (pearlCrest + transmitted) * leafLight.y;
         #include <output_fragment>`);
     }
@@ -1191,7 +1191,7 @@ class FrameBudgetScheduler {
       coverFlyleaf.visible = false;
       coverFlyleaf.userData.curl = { segsX, segsZ, bandCount: COVER_INK_BANDS };
       const flyStride = segsX + 1;
-      const coverThickness = 0.09;
+      const coverThickness = 0.044;
       const backGeo = flyleafGeo.clone();
       const backPos = backGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
       backGeo.setAttribute("normal", faceNormals);
@@ -1206,7 +1206,7 @@ class FrameBudgetScheduler {
       for (let row = segsZ; row > 0; row--) perimeter.push(row * flyStride);
       const edgeRings = 8;
       const edgeStride = edgeRings + 1;
-      const edgeRadius = .016;
+      const edgeRadius = .009;
       const edgeProfile = Array.from({ length: edgeStride }, (_, ring) => {
         const theta = Math.PI * ring / edgeRings;
         const cos = Math.cos(theta), sin = Math.sin(theta);
@@ -1358,10 +1358,10 @@ class FrameBudgetScheduler {
 
     var coverHitTargets = [frontCoverBoard, frontCoverFace];
 
-    /* ---------- Curved Content-Carrying Turning Leaf ---------- */
+    /* ---------- Curved Content-Carrying Turning Leaf (V5 Razor-Thin 90gsm Cotton Rag Sheet) ---------- */
     const leafSegsX = edition === "portfolio" ? 96 : 64;
     const leafSegsZ = edition === "portfolio" ? 56 : 18;
-    const leafHalfThickness = edition === "portfolio" ? .028 : .005;
+    const leafHalfThickness = edition === "portfolio" ? .0028 : .0024;
     var leafFrontGeo = new THREE.PlaneGeometry(PAGE_W, PAGE_H, leafSegsX, leafSegsZ);
     leafFrontGeo.rotateX(-Math.PI / 2);
     leafFrontGeo.translate(PAGE_W / 2, leafHalfThickness, 0);
@@ -1426,7 +1426,7 @@ class FrameBudgetScheduler {
     leafBackMesh.receiveShadow = true;
 
     var turnPivot = new THREE.Group();
-    turnPivot.position.set(0.02, COVER_T + BLOCK_T + 0.022, 0);
+    turnPivot.position.set(0.02, COVER_T + BLOCK_T + 0.009, 0);
     turnPivot.add(leafFrontMesh);
     turnPivot.add(leafBackMesh);
     const stride = leafSegsX + 1;
@@ -1450,9 +1450,9 @@ class FrameBudgetScheduler {
     leafEdge.setAttribute("normal", new THREE.BufferAttribute(edgeNormals, 3).setUsage(THREE.DynamicDrawUsage));
     leafEdge.setIndex(edgeIndices);
     const edgeMeshMat = new THREE.MeshStandardMaterial({
-      color: edition === "portfolio" ? 0xf6e6cc : 0xdac29e,
-      roughness: edition === "portfolio" ? 0.4 : 0.67,
-      metalness: edition === "portfolio" ? 0.07 : 0,
+      color: edition === "portfolio" ? 0xf8ebd2 : 0xdac29e,
+      roughness: edition === "portfolio" ? 0.34 : 0.67,
+      metalness: edition === "portfolio" ? 0.28 : 0,
       side: THREE.DoubleSide
     });
     if (edition === "portfolio") useExteriorShadow(THREE, edgeMeshMat);
@@ -1470,13 +1470,13 @@ class FrameBudgetScheduler {
         const bx = bp.getX(backIndex), by = bp.getY(backIndex), bz = bp.getZ(backIndex);
         edgeOut.set(fx - PAGE_W / 2, 0, fz);
         if (edgeOut.lengthSq() < 1e-8) edgeOut.set(1, 0, 0);
-        edgeOut.normalize().multiplyScalar(edition === "portfolio" ? 0.012 : 0.004);
+        edgeOut.normalize().multiplyScalar(edition === "portfolio" ? 0.0016 : 0.0012);
         const o = i * 9;
         edgePositions[o] = fx;
         edgePositions[o + 1] = fy;
         edgePositions[o + 2] = fz;
         edgePositions[o + 3] = (fx + bx) * 0.5 + edgeOut.x;
-        edgePositions[o + 4] = (fy + by) * 0.5 + (edition === "portfolio" ? 0.006 : 0);
+        edgePositions[o + 4] = (fy + by) * 0.5 + (edition === "portfolio" ? 0.0007 : 0);
         edgePositions[o + 5] = (fz + bz) * 0.5 + edgeOut.z;
         edgePositions[o + 6] = bx;
         edgePositions[o + 7] = by;
@@ -1517,42 +1517,47 @@ class FrameBudgetScheduler {
       const bp = leafBackGeo.attributes.position;
       const crownDirection = edition === "portfolio" ? Math.cos(turnPivot.rotation.z) : 0;
       const clampedTravel = THREE.MathUtils.clamp(travel, 0, 1);
-      const baseCrestU = THREE.MathUtils.lerp(0.91, 0.11, clampedTravel);
-      const sigma = 0.168;
-      // V4 Sculptural high-arch diagonal corner-lead curl: crisp tension off the corner, billowing tall mid-turn.
+      const baseCrestU = THREE.MathUtils.lerp(0.94, 0.09, clampedTravel);
+      const sigma = 0.205;
+      // V5 Feather-thin 90gsm paper physics: graceful diagonal lower-corner peel + silk S-arch + aerodynamic trailing wave
       const clampedBias = THREE.MathUtils.clamp(cornerBias, -1.15, 1.15);
       const arcSin = Math.sin(clampedTravel * Math.PI);
-      const diagSkew = edition === "portfolio" ? 0.145 * arcSin * clampedBias : 0;
+      const diagSkew = edition === "portfolio" ? 0.22 * arcSin * clampedBias : 0;
       const dDz = diagSkew / (sigma * PAGE_H);
       for (let col = 0; col <= leafSegsX; col++) {
         const u = col / leafSegsX;
         if (edition === "portfolio") {
           const crown = leafCrown[col] * crownDirection;
           const dCrownDu = leafCrownSlope[col] * crownDirection;
-          // The sewn gutter holds both the height and slope of the additional curl at zero.
+          // The sewn gutter holds both the height and slope of the additional curl strictly at zero.
           const amplitude = bendAmount * leafStiffness[col];
           const amplitudeSlope = bendAmount * leafStiffnessSlope[col];
-          // Strictly non-negative trailing aerodynamic ripple so the leaf belly never dips into the stationary page crown.
-          const whipWave = 0.018 * amplitude * (0.5 + 0.5 * Math.sin(u * Math.PI * 1.35 - clampedTravel * Math.PI * 2.0));
+          // Delicate aerodynamic wave + outer lower-corner finger peel cup (never dips below resting crown)
+          const whipWave = 0.024 * amplitude * (0.5 + 0.5 * Math.sin(u * Math.PI * 1.55 - clampedTravel * Math.PI * 2.35));
+          const u3 = u * u * u;
+          const cornerCupBase = 0.062 * u3 * arcSin * bendAmount;
+          const cornerCupSlope = 0.186 * u * u * arcSin * bendAmount;
           for (let row = 0; row <= leafSegsZ; row++) {
             const front = row * stride + col;
             const back = row * stride + leafSegsX - col;
             const z = frontBase[front * 3 + 2];
             const zNorm = z / PAGE_H; // -0.5 (top) .. +0.5 (bottom corner lead)
+            const cornerWeight = Math.max(0, 0.52 + 0.78 * zNorm * Math.sign(clampedBias || 1));
             const crestU = baseCrestU - diagSkew * zNorm;
             const d = (u - crestU) / sigma;
             const bell = Math.exp(-d * d);
             const lean = Math.tanh(d);
-            const twistScale = 1 + 0.132 * zNorm;
-            const drawScale = 1 + .062 * zNorm;
-            const curl = Math.max(0, amplitude * bell * twistScale + whipWave * (0.5 + zNorm));
+            const twistScale = 1 + 0.165 * zNorm;
+            const drawScale = 1 + .078 * zNorm;
+            const cornerLift = cornerCupBase * cornerWeight;
+            const curl = Math.max(0, amplitude * bell * twistScale + whipWave * (0.55 + zNorm) + cornerLift);
             const pull = bell * lean;
             const pullSlope = bell * (1 - lean * lean - 2 * d * lean);
-            const x = PAGE_W * u - .22 * amplitude * pull * drawScale;
-            const dxDu = PAGE_W - .22 * (amplitudeSlope * pull + amplitude * pullSlope / sigma) * drawScale;
-            const dxDz = -.22 * amplitude * (pullSlope * dDz * drawScale + pull * .062 / PAGE_H);
-            const dyDu = (amplitudeSlope * bell * twistScale - 2 * d * curl / sigma) + dCrownDu;
-            const dyDz = -2 * d * curl * dDz + amplitude * bell * .132 / PAGE_H;
+            const x = PAGE_W * u - .24 * amplitude * pull * drawScale - 0.048 * cornerLift;
+            const dxDu = PAGE_W - .24 * (amplitudeSlope * pull + amplitude * pullSlope / sigma) * drawScale;
+            const dxDz = -.24 * amplitude * (pullSlope * dDz * drawScale + pull * .078 / PAGE_H);
+            const dyDu = (amplitudeSlope * bell * twistScale - 2 * d * (amplitude * bell * twistScale) / sigma) + cornerCupSlope * cornerWeight + dCrownDu;
+            const dyDz = -2 * d * (amplitude * bell * twistScale) * dDz + amplitude * bell * .165 / PAGE_H + cornerCupBase * 0.78 / PAGE_H;
             const y = curl + crown;
             fp.setXY(front, x, frontBase[front * 3 + 1] + y);
             bp.setXY(back, x, backBase[back * 3 + 1] + y);
@@ -2252,12 +2257,15 @@ class FrameBudgetScheduler {
       const lift = Math.sin(p * Math.PI);
       turnPivot.rotation.z = (cornerDrag.forward ? p : 1 - p) * Math.PI;
       turnPivot.position.x = .02 * Math.cos(turnPivot.rotation.z);
-      turnPivot.position.y = COVER_T + BLOCK_T + .014 + .056 * lift;
-      currentTurnBend = Math.max(0, lift * .62 + flutter);
+      turnPivot.position.y = COVER_T + BLOCK_T + .007 + .046 * lift;
+      currentTurnBend = Math.max(0, lift * .86 + flutter);
       applyLeafBend(currentTurnBend, p, cornerDrag.cornerBias);
       turnWash = lift * lift;
       turnDirection = cornerDrag.forward ? 1 : -1;
-      leafLight.value.set(0, turnWash * 1.65);
+      leafLight.value.set(0, turnWash * 2.15);
+      turnShadowMesh.position.x = turnDirection * (.50 - p) * 2.55;
+      turnShadowMesh.scale.x = 0.62 + 0.58 * lift;
+      turnShadowMesh.material.opacity = lift * .48;
       if (cornerDrag.hadWindow) {
         const foldRatio = 1 - THREE.MathUtils.smoothstep(p, 0, .14);
         setPaperRise(foldRatio, cornerDrag.fromIdx);
@@ -2377,6 +2385,8 @@ class FrameBudgetScheduler {
             turnLanding = 1;
             leafLight.value.y = 0;
             applyLeafBend(0);
+            turnShadowMesh.material.opacity = 0;
+            turnShadowMesh.scale.x = 1;
             setSpreadChapterTextures(toIdx);
             if (inkHandoverPending) ensureStationaryInkForDrag(toIdx, toIdx, earlier);
             setRightPrint(0, toIdx);
@@ -2392,6 +2402,8 @@ class FrameBudgetScheduler {
             currentTurnBend = turnWash = 0;
             leafLight.value.y = 0;
             applyLeafBend(0);
+            turnShadowMesh.material.opacity = 0;
+            turnShadowMesh.scale.x = 1;
             setSpreadChapterTextures(fromIdx);
             if (hadWindow) {
               setRightPrint(1, fromIdx);
@@ -3048,13 +3060,13 @@ class FrameBudgetScheduler {
       function poseLeaf(weight,lift,flutter = 0, bias = 1) {
         turnPivot.rotation.z = (forward ? weight : 1-weight)*Math.PI;
         if (edition === "portfolio") {
-          turnPivot.position.x = .02*Math.cos(turnPivot.rotation.z);
-          // V4 High-Arch Anti-Clip Clearance: graceful sculptural height & crisp shadow sweep with 0 clipping
-          turnPivot.position.y = COVER_T+BLOCK_T+.016+.068*lift;
+          turnPivot.position.x = .018*Math.cos(turnPivot.rotation.z);
+          // V5 Flush-start feather-thin lift: starts flush on stack, billows silk-smooth overhead, lands on air cushion
+          turnPivot.position.y = COVER_T+BLOCK_T+.007+.048*lift;
         } else {
           turnPivot.position.y = COVER_T+BLOCK_T+.035+.034*lift;
         }
-        currentTurnBend = edition === "portfolio" ? Math.max(0, lift * .84 + flutter) : lift * .29;
+        currentTurnBend = edition === "portfolio" ? Math.max(0, lift * .92 + flutter) : lift * .29;
         applyLeafBend(currentTurnBend, weight, bias);
       }
       timeline.call(() => {
@@ -3074,11 +3086,11 @@ class FrameBudgetScheduler {
           setRightPrint(0,toIdx);
         }
         if (stationaryInkTimeline === timeline) bindStationaryTurnInk(earlier);
-        poseLeaf(0,0,0,1.05);
+        poseLeaf(0,0,0,1.08);
         turnPivot.visible = true;
       }, [], leafStart);
       timeline.to(leaf,{
-        value:1,duration:edition === "portfolio" ? .68 : .82,ease:"none",
+        value:1,duration:edition === "portfolio" ? .82 : .82,ease:"none",
         onUpdate:() => {
           const angle = leaf.value;
           // V3 Hard Anti-Clip Guard: once leaf leaves resting bed, outgoing sculpture MUST be 100% flat!
@@ -3088,21 +3100,22 @@ class FrameBudgetScheduler {
           }
           preprojectSettledInk = angle >= .78;
           const eased = angle * angle * angle * (10 + angle * (-15 + 6 * angle));
-          // The leaf accelerates smoothly off the lower corner, billows through mid-arc, then kisses down on an air cushion.
+          // Feather-thin sheet peels softly off the lower-right corner, floats across a backlit S-curve, and settles on an air cushion.
           const weight = edition === "portfolio"
-            ? eased + 3.4 * (angle * (1 - angle)) ** 3 + .16 * angle * (1 - angle) ** 3
+            ? eased + 2.9 * (angle * (1 - angle)) ** 3 + .19 * angle * (1 - angle) ** 3
             : angle * angle * (3 - 2 * angle);
           const lift = Math.sin(weight*Math.PI);
-          const settle = Math.max(0, (angle - .76) / .24);
-          const flutter = (.026 * Math.sin(settle * Math.PI * 2.5) + .010 * Math.sin(settle * Math.PI * 5.2)) * (1 - settle) ** 2;
-          const dynamicBias = THREE.MathUtils.lerp(1.05, -0.18, THREE.MathUtils.smoothstep(weight, 0.12, 0.90));
+          const settle = Math.max(0, (angle - .74) / .26);
+          const flutter = (.032 * Math.sin(settle * Math.PI * 2.8) + .012 * Math.sin(settle * Math.PI * 5.6)) * (1 - settle) ** 2;
+          const dynamicBias = THREE.MathUtils.lerp(1.12, -0.22, THREE.MathUtils.smoothstep(weight, 0.10, 0.90));
           poseLeaf(weight,lift,flutter,dynamicBias);
           turnWash = lift*lift;
           turnDirection = forward ? 1 : -1;
-          leafLight.value.set(0, turnWash * (edition === "portfolio" ? 2.38 : 2.05));
-          turnDust?.sample(.15+angle*.48,.92*THREE.MathUtils.smoothstep(angle,.08,.65));
-          turnShadowMesh.position.x = turnDirection*(.52-weight)*2.55;
-          turnShadowMesh.material.opacity = lift * (edition === "portfolio" ? .52 : .56);
+          leafLight.value.set(0, turnWash * (edition === "portfolio" ? 2.55 : 2.05));
+          turnDust?.sample(.15+angle*.48,.96*THREE.MathUtils.smoothstep(angle,.06,.65));
+          turnShadowMesh.position.x = turnDirection*(.50-weight)*2.58;
+          turnShadowMesh.scale.x = 0.58 + 0.64 * lift;
+          turnShadowMesh.material.opacity = lift * (edition === "portfolio" ? .50 : .56);
         },
         onComplete:() => {
           turnPivot.visible = false;
@@ -3113,6 +3126,7 @@ class FrameBudgetScheduler {
           leafLight.value.y = 0;
           applyLeafBend(0);
           turnShadowMesh.material.opacity = 0;
+          turnShadowMesh.scale.x = 1;
           setSpreadChapterTextures(toIdx);
           if (inkHandoverPending) bindStationaryTurnInk(earlier);
           setRightPrint(0,toIdx);

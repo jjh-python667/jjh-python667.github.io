@@ -11,6 +11,8 @@
   const plateSlots = { host: plateSheet, render: renderPlate, className: "archive-plate-sheet", nodes: new Map(), active: null };
   const turnSheet = stage.querySelector("#archive-turn-sheet");
   const turnPlate = stage.querySelector("#archive-turn-plate");
+  const introActions = stage.querySelector(".archive-intro-actions");
+  const directWeb = stage.querySelector("#archive-direct-web");
   const skip = stage.querySelector(".archive-skip");
   const bookControls = stage.querySelector(".archive-book-controls");
   const rail = [...stage.querySelectorAll("[data-home-chapter]")];
@@ -957,6 +959,7 @@
     introTimeline = null;
     manualOpening = false;
     chapter = 1;
+    if (introActions) introActions.hidden = true;
     skip.hidden = true;
     setScene("book-open");
     markInteracted();
@@ -976,6 +979,7 @@
     introTimeline?.kill();
     cancelRequestedTurn();
     chapter = 0;
+    if (introActions) introActions.hidden = false;
     skip.hidden = false;
     setScene(warmed ? "lamp-on" : "entrance");
     syncUI();
@@ -1259,6 +1263,7 @@
       const stageReady = styles.then(() => {
         if (serial !== token || !syncEligibility()) return false;
         setScene("loading");
+        if (introActions) introActions.hidden = false;
         skip.hidden = false;
         syncUI();
         stage.hidden = false;
@@ -1477,6 +1482,7 @@
   videoTime.addEventListener("input", () => trace.seek(Number(videoTime.value)));
 
   skip.addEventListener("click", () => skipIntro(true));
+  directWeb?.addEventListener("click", () => shutStage(true, Boolean(engine)));
   host.addEventListener("webglcontextlost", () => {
     if (!engine) return;
     available = false;
