@@ -1061,7 +1061,7 @@
     });
   }
 
-  /* ---------- 3.8 Muted 429 preview video in CSS device frame ---------- */
+  /* ---------- 3.8 Unified Muted 429 preview video controls (homepage + case page, desktop + mobile) ---------- */
   document.querySelectorAll("[data-replay-video-frame]").forEach(function (frame) {
     var video = frame.querySelector("video[data-replay-video]");
     if (!video) return;
@@ -1069,9 +1069,11 @@
     var touchOrNarrow = window.matchMedia("(hover: none), (max-width: 739px)");
     var optIn = frame.hasAttribute("data-replay-opt-in");
     var playButton = frame.querySelector("[data-replay-play]");
+    var toggleBtn = frame.querySelector("[data-replay-toggle]");
     var inViewport = false;
     var pointerOrFocus = false;
     var manualPlaying = false;
+    var userPaused = false;
 
     function motionAllowed() {
       return !isMotionDisabled();
@@ -1079,6 +1081,12 @@
 
     function setBadge(text) {
       if (badge) badge.textContent = text;
+    }
+
+    function syncToggleButton(isPlaying) {
+      if (!toggleBtn) return;
+      toggleBtn.setAttribute("aria-pressed", String(isPlaying));
+      toggleBtn.textContent = isPlaying ? "⏸ 暂停回放" : "▶ 播放回放";
     }
 
     function stopToPoster(resetFrame) {
@@ -1090,14 +1098,20 @@
         try { video.currentTime = 0; } catch (e) {}
         try { video.load(); } catch (e) {}
       }
-      if (!motionAllowed()) setBadge("静态封面 · 已暂停动效");
-      else setBadge(touchOrNarrow.matches ? "进入视口播放 · 静音" : "悬停或聚焦播放 · 静音");
+      syncToggleButton(false);
+      if (playButton) playButton.hidden = !(optIn && touchOrNarrow.matches && video.hidden);
+      if (!motionAllowed()) setBadge("静态封面 · 点击按钮可播");
+      else setBadge(touchOrNarrow.matches ? "点击播放 · 静音" : "点击按钮或悬停播放 · 静音");
     }
 
     function startPlayback(explicit) {
-      if ((!explicit && !motionAllowed()) || document.hidden) {
-        stopToPoster(!optIn);
+      if ((!explicit && (!motionAllowed() || userPaused)) || document.hidden) {
+        stopToPoster(!optIn && !userPaused);
         return;
+      }
+      if (explicit) {
+        userPaused = false;
+        manualPlaying = true;
       }
       if (optIn) {
         video.hidden = false;
@@ -1110,8 +1124,10 @@
         p.then(function () {
           frame.classList.add("is-video-playing");
           setBadge("回放中 · 静音");
+          syncToggleButton(true);
         }).catch(function () {
           frame.classList.remove("is-video-playing");
+          syncToggleButton(false);
           if (optIn) {
             video.hidden = true;
             if (playButton && touchOrNarrow.matches) playButton.hidden = false;
@@ -1120,6 +1136,7 @@
       } else {
         frame.classList.add("is-video-playing");
         setBadge("回放中 · 静音");
+        syncToggleButton(true);
       }
     }
 
@@ -1130,53 +1147,75 @@
         if (video.controls !== (nativeControls && !video.hidden)) video.controls = nativeControls && !video.hidden;
         if (nativeControls) {
           if (document.hidden) stopToPoster(false);
-          else if (video.paused) setBadge("点按播放 · 静音");
+          else if (video.paused) {
+            setBadge("点按播放 · 静音");
+            syncToggleButton(false);
+          }
           return;
         }
       }
-      if (!motionAllowed() || document.hidden) {
-        stopToPoster(!optIn);
+      if (document.hidden || (!manualPlaying && !motionAllowed())) {
+        stopToPoster(!optIn && !manualPlaying);
+        return;
+      }
+      if (manualPlaying) {
+        startPlayback(true);
+        return;
+      }
+      if (userPaused) {
+        stopToPoster(false);
         return;
       }
       if (touchOrNarrow.matches) {
-        if (inViewport) startPlayback();
+        if (inViewport) startPlayback(false);
         else stopToPoster(false);
       } else {
-        if (pointerOrFocus || manualPlaying) startPlayback();
+        if (pointerOrFocus) startPlayback(false);
         else stopToPoster(false);
       }
     }
 
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (frame.classList.contains("is-video-playing") && !video.paused) {
+          userPaused = true;
+          stopToPoster(false);
+        } else {
+          startPlayback(true);
+        }
+      });
+    }
+
     frame.addEventListener("mouseenter", function () {
-      if (touchOrNarrow.matches) return;
+      if (touchOrNarrow.matches || userPaused) return;
       pointerOrFocus = true;
       syncVideoState();
     });
     frame.addEventListener("mouseleave", function () {
       if (touchOrNarrow.matches) return;
       pointerOrFocus = false;
-      manualPlaying = false;
-      syncVideoState();
+      if (!manualPlaying) syncVideoState();
     });
-    frame.addEventListener("focusin", function () {
+    frame.addEventListener("focusin", function (e) {
+      if (e.target === toggleBtn || userPaused) return;
       pointerOrFocus = true;
       syncVideoState();
     });
     frame.addEventListener("focusout", function (e) {
       if (frame.contains(e.relatedTarget)) return;
       pointerOrFocus = false;
-      manualPlaying = false;
-      syncVideoState();
+      if (!manualPlaying) syncVideoState();
     });
     frame.addEventListener("keydown", function (e) {
       if (e.key !== "Enter" && e.key !== " ") return;
       if ((optIn && touchOrNarrow.matches) || (e.target !== frame && e.target !== video)) return;
       e.preventDefault();
-      if (!motionAllowed()) return;
-      if (frame.classList.contains("is-video-playing")) stopToPoster(false);
-      else {
-        manualPlaying = true;
-        startPlayback();
+      if (frame.classList.contains("is-video-playing") && !video.paused) {
+        userPaused = true;
+        stopToPoster(false);
+      } else {
+        startPlayback(true);
       }
     });
 
@@ -1188,18 +1227,23 @@
       io.observe(frame);
     }
 
-    if (optIn) {
-      if (playButton) playButton.addEventListener("click", function () {
+    if (optIn && playButton) {
+      playButton.addEventListener("click", function () {
         startPlayback(true);
         if (!video.hidden) video.focus({ preventScroll: true });
       });
-      video.addEventListener("play", function () {
-        if (touchOrNarrow.matches) setBadge("回放中 · 静音");
-      });
-      video.addEventListener("pause", function () {
-        if (touchOrNarrow.matches) setBadge("点按播放 · 静音");
-      });
     }
+    video.addEventListener("play", function () {
+      frame.classList.add("is-video-playing");
+      setBadge("回放中 · 静音");
+      syncToggleButton(true);
+    });
+    video.addEventListener("pause", function () {
+      frame.classList.remove("is-video-playing");
+      syncToggleButton(false);
+      if (touchOrNarrow.matches) setBadge("点按播放 · 静音");
+      else setBadge("已暂停 · 点击继续播放");
+    });
     document.addEventListener("jjh:motionchange", syncVideoState);
     reducedMediaQuery.addEventListener("change", syncVideoState);
     document.addEventListener("visibilitychange", syncVideoState);

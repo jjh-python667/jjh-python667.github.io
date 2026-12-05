@@ -208,7 +208,7 @@ html.archive-active { overflow: hidden; }
   line-break: strict;
 }
 .sheet-para { font-size: 31px; letter-spacing: .016em; color: #1e160f; }
-.sheet-foreword { margin-top: 15px; font-size: 29px; line-height: 1.65; }
+.sheet-foreword { margin-top: 15px; font-size: 30px; line-height: 1.65; font-weight: 700; }
 .sheet-foreword span { display: block; white-space: nowrap; }
 .sheet-foreword span:nth-child(3),
 .sheet-foreword span:nth-child(5) { margin-bottom: 26px; }
@@ -326,23 +326,40 @@ html.archive-active { overflow: hidden; }
   outline-offset: 3px;
 }
 .archive-stage button:disabled { opacity: 0.45; cursor: default; }
-.archive-skip,
+.archive-intro-actions,
 .archive-book-tools {
   position: absolute;
   z-index: 4;
   top: clamp(12px, 2.8vw, 34px);
   right: clamp(16px, 3vw, 43px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 0.85rem;
   line-height: 1.2;
   color: #eee0c5;
   text-shadow: 0 1px 5px #080604, 0 2px 12px #080604;
 }
-.archive-book-tools {
-  display: flex;
-  gap: 12px;
+.archive-intro-actions[hidden] { display: none; }
+.archive-book-tools { gap: 12px; }
+.archive-stage .archive-direct-web {
+  padding: 6px 14px;
+  border: 1px solid rgb(238 202 138 / 52%);
+  border-radius: 999px;
+  background: rgb(22 17 13 / 78%);
+  color: #f8e9ca;
+  font-weight: 600;
+  opacity: 0.94;
+  transition: opacity 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+.archive-stage .archive-direct-web:hover {
+  opacity: 1;
+  background: rgb(156 102 32 / 86%);
+  border-color: #f4d28b;
+  color: #fff;
 }
 .archive-book-tools button,
-.archive-skip { opacity: 0.8; }
+.archive-skip { opacity: 0.82; }
 .archive-book-tools button:hover,
 .archive-stage .archive-skip:hover { opacity: 1; }
 .archive-craft-hint {
@@ -1213,3 +1230,102 @@ html.archive-active { overflow: hidden; }
 .folio-theatre .folio-hud-top {background:transparent}
 .folio-theatre .folio-scale-bar {opacity:.86}
 #folio-theatre-toggle {pointer-events:auto;font:inherit;font-size:.8rem;cursor:pointer;color:var(--archive-paper);background:var(--gallery-black);border:1px solid currentColor;padding:.3rem .6rem;border-radius:.3rem;}
+
+/* V4 Masterpiece: BINDING cinema curtain (t_004), darkroom optical vignette & Ch 3/4 deep portal exhibits */
+.archive-cinema-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 64% at 50% 52%, transparent 48%, rgb(4 3 3 / 52%) 86%, rgb(2 2 2 / 86%) 100%),
+    radial-gradient(circle 42vw at 26% 14%, rgb(255 212 142 / 7%) 0%, transparent 62%);
+}
+.archive-binding-curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #060505;
+  color: #efe2ca;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.archive-stage[data-scene="loading"] .archive-binding-curtain {
+  opacity: 1;
+}
+.archive-binding-word {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.88rem;
+  letter-spacing: 0.48em;
+  color: #f4e6cc;
+}
+.archive-binding-rule {
+  width: 64px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #c94a29 35%, #e5be76 65%, transparent);
+}
+.archive-binding-sub {
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  color: rgb(232 214 184 / 58%);
+}
+.archive-deep-plaque {
+  z-index: 3;
+}
+.archive-deep-exhibit {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(148px, 18vh, 210px) clamp(24px, 5vw, 80px) clamp(64px, 10vh, 110px);
+  background: radial-gradient(ellipse 75% 68% at 50% 42%, rgb(38 29 21 / 88%), rgb(9 8 8 / 97%) 78%);
+  backdrop-filter: blur(10px);
+}
+.archive-deep-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 18px;
+  width: min(1040px, 100%);
+}
+.deep-exhibit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px 22px 24px;
+  border: 1px solid rgb(232 198 140 / 26%);
+  border-top: 2px solid #d94a29;
+  background: linear-gradient(160deg, rgb(28 22 17 / 88%), rgb(15 12 10 / 94%));
+  color: #f7ebd4;
+  text-decoration: none;
+  transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+}
+.deep-exhibit-card:hover {
+  transform: translateY(-4px);
+  border-color: rgb(242 204 134 / 72%);
+  box-shadow: 0 18px 42px rgb(0 0 0 / 56%);
+}
+.deep-exhibit-card span {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  color: #eb6d48;
+}
+.deep-exhibit-card h3 {
+  margin: 0;
+  font-family: var(--book-serif);
+  font-size: 1.24rem;
+  color: #fbf3e2;
+}
+.deep-exhibit-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: rgb(238 223 198 / 80%);
+}

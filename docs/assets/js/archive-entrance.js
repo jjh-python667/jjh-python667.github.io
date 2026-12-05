@@ -11,6 +11,8 @@
   const plateSlots = { host: plateSheet, render: renderPlate, className: "archive-plate-sheet", nodes: new Map(), active: null };
   const turnSheet = stage.querySelector("#archive-turn-sheet");
   const turnPlate = stage.querySelector("#archive-turn-plate");
+  const introActions = stage.querySelector(".archive-intro-actions");
+  const directWeb = stage.querySelector("#archive-direct-web");
   const skip = stage.querySelector(".archive-skip");
   const bookControls = stage.querySelector(".archive-book-controls");
   const rail = [...stage.querySelectorAll("[data-home-chapter]")];
@@ -515,10 +517,10 @@
           '<p class="plate-caption plate-foot">合成回放，非生产实况<small>trace_id = demo-route-01</small></p>';
       case 3:
         return imprint("五层网点隔离舱") +
-          '<p class="plate-caption plate-foot">合成演练 · Rust 12-Crate / VM 快照边界<small>trace_id = iso-synth-03 · 拖拽红签演练熔断</small></p>';
+          '<p class="plate-caption plate-foot">五层弧顶激光半调拱龛 · Rust / VM 隔离<small>trace_id = iso-synth-03 · 拖签演练或点击拱洞穿孔入镜</small></p>';
       case 4:
         return imprint("同心网点手账隧道") +
-          '<p class="plate-caption plate-foot">四层激光镂空纸雕隧道 · 刀模压痕<small>拖拽红签穿梭焦点 · 或点击隧道切换手账</small></p>';
+          '<p class="plate-caption plate-foot">五层偏心激光半调光隧 · 刀模压痕<small>拖拽红签穿梭焦点 · 或点击焦心穿隧入镜</small></p>';
       case 5: {
         const records = earlier ? growth.older : growth.recent;
         const items = records.map(({date,title,detail}) => "<li><time>" + escapeHtml(date) +
@@ -876,8 +878,11 @@
       pull429Btn.hidden = chapter !== 2;
       pull429Btn.disabled = isTransitioning || preparingTurn;
     }
-    enter.hidden = chapter !== 2;
+    enter.hidden = ![2, 3, 4].includes(chapter);
     enter.disabled = isTransitioning || preparingTurn;
+    if (chapter === 2) enter.textContent = "穿窗入镜 · 429";
+    else if (chapter === 3) enter.textContent = "穿孔入镜 · 隔离舱";
+    else if (chapter === 4) enter.textContent = "穿隧入镜 · 笔记";
     if (isoFaultBtn) {
       isoFaultBtn.hidden = chapter !== 3;
       isoFaultBtn.disabled = isTransitioning || preparingTurn;
@@ -954,6 +959,7 @@
     introTimeline = null;
     manualOpening = false;
     chapter = 1;
+    if (introActions) introActions.hidden = true;
     skip.hidden = true;
     setScene("book-open");
     markInteracted();
@@ -973,6 +979,7 @@
     introTimeline?.kill();
     cancelRequestedTurn();
     chapter = 0;
+    if (introActions) introActions.hidden = false;
     skip.hidden = false;
     setScene(warmed ? "lamp-on" : "entrance");
     syncUI();
@@ -1082,9 +1089,60 @@
     });
   }
 
+  function populateDeepExhibit(chIdx) {
+    const titleEl = stage.querySelector("#archive-deep-title");
+    const metaEl = stage.querySelector("#archive-deep-meta");
+    const descEl = stage.querySelector("#archive-deep-desc");
+    const linkEl = stage.querySelector("#archive-deep-link");
+    const exhibitEl = stage.querySelector("#archive-deep-exhibit");
+    const cardsEl = stage.querySelector("#archive-deep-cards");
+    const replayCtrl = stage.querySelector("#archive-replay-controls");
+    const traceCanvasEl = stage.querySelector("[data-archive-trace-canvas]");
+    deep.dataset.deepChapter = String(chIdx);
+    if (chIdx === 2) {
+      if (traceCanvasEl) traceCanvasEl.hidden = false;
+      if (exhibitEl) exhibitEl.hidden = true;
+      if (replayCtrl) replayCtrl.hidden = false;
+      if (titleEl) titleEl.textContent = "JJH Builds · 429 限流换路";
+      if (metaEl) metaEl.innerHTML = '合成回放，非生产实况 <code>trace_id = demo-route-01</code>';
+      if (descEl) descEl.textContent = "第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却。第 4 步同一请求沿原追踪号切至通道 B 返回 200。";
+      if (linkEl) { linkEl.href = "https://jjh-python667.github.io/jjh-builds-platform-public/"; linkEl.target = "_blank"; linkEl.textContent = "打开完整公开回放"; }
+    } else if (chIdx === 3) {
+      if (traceCanvasEl) traceCanvasEl.hidden = true;
+      if (exhibitEl) exhibitEl.hidden = false;
+      if (replayCtrl) replayCtrl.hidden = true;
+      if (titleEl) titleEl.textContent = "线上产品 · 五层半调隔离架构展厅";
+      if (metaEl) metaEl.innerHTML = '合成隔离演练 <code>trace_id = iso-synth-03</code> · Rust 12-Crate + VM Snapshot';
+      if (descEl) descEl.textContent = "穿过 5 层激光半调拱龛，直达多环境隔离沙盘与线上工具矩阵：每个环境独享 Profile 锁、JobObject 监管与一键快照回滚。";
+      if (linkEl) { linkEl.href = "projects/isolation-architecture.html"; linkEl.removeAttribute("target"); linkEl.textContent = "打开隔离架构专题页 →"; }
+      if (cardsEl) {
+        cardsEl.innerHTML = `
+          <a class="deep-exhibit-card" href="projects/isolation-architecture.html"><span>L1–L3 · RUST + VM</span><h3>多环境隔离架构专题</h3><p>12-Crate 进程监管、独占 Profile 锁、VM 基线快照边界与六阶段健康调度。</p></a>
+          <a class="deep-exhibit-card" href="projects/dealhunter.html"><span>EDGE · PRODUCT</span><h3>Deal Hunter</h3><p>汇集 AI 工具、云服务与学生数字优惠，提供中文导读与原文对照。</p></a>
+          <a class="deep-exhibit-card" href="projects/antou-office-agent.html"><span>LOCAL · AGENT</span><h3>案头 Office Agent</h3><p>本地文档与表格处理原型，完整保留工具调用轨迹、会话与任务历史。</p></a>
+          <a class="deep-exhibit-card" href="agent.html"><span>INTERACTIVE · LAB</span><h3>学习搭子 · 在线体验</h3><p>用自己的资料分步讲解、出题与即时校验，含互动 Python/AI 微课。</p></a>`;
+      }
+    } else if (chIdx === 4) {
+      if (traceCanvasEl) traceCanvasEl.hidden = true;
+      if (exhibitEl) exhibitEl.hidden = false;
+      if (replayCtrl) replayCtrl.hidden = true;
+      if (titleEl) titleEl.textContent = "练习与笔记 · 激光半调光隧展厅";
+      if (metaEl) metaEl.innerHTML = '穿越 5 层偏心圆弧半调隧道 · <code>SHAPE OF LEARNING</code>';
+      if (descEl) descEl.textContent = "从大一第一行 Pygame 练习、多角色 AI 工作流拆解到 DeepSeek 本地部署文档，记录每一次工程拆解与核对。";
+      if (linkEl) { linkEl.href = "projects/grokbot-workflow-notes.html"; linkEl.removeAttribute("target"); linkEl.textContent = "阅读 AI 工作流笔记 →"; }
+      if (cardsEl) {
+        cardsEl.innerHTML = `
+          <a class="deep-exhibit-card" href="projects/star-wars-mini.html"><span>01 · PYGAME</span><h3>星球大战入门练习</h3><p>Python + Pygame 入门实战，补齐暂停状态机与窗口失焦保护机制。</p></a>
+          <a class="deep-exhibit-card" href="projects/grokbot-workflow-notes.html"><span>02 · WORKFLOW</span><h3>AI 工具工作流笔记</h3><p>记录连续对话、异步任务队列、检查点恢复与多角色协作架构。</p></a>
+          <a class="deep-exhibit-card" href="projects/yujiang-deepseek.html"><span>03 · DEPLOY</span><h3>雨酱 · DeepSeek 本地部署</h3><p>本地接入记录与两项 MIT 公开独立校验/集成组件边界梳理。</p></a>`;
+      }
+    }
+  }
+
   function enterDeepScene() {
-    if (stage.dataset.scene !== "book-open" || chapter !== 2 || isTransitioning || preparingTurn) return;
+    if (stage.dataset.scene !== "book-open" || ![2, 3, 4].includes(chapter) || isTransitioning || preparingTurn) return;
     markInteracted();
+    populateDeepExhibit(chapter);
     setScene("passage-in");
     stage.classList.remove("archive-window-hover");
     engine.pushCameraIntoWindow(() => {
@@ -1157,12 +1215,16 @@
     }
     delete root.dataset.archiveLoading;
     root.classList.remove("archive-active");
+    const floatBtn = document.getElementById("archive-launch-float");
+    if (floatBtn) floatBtn.hidden = !permitted();
     if (focus && !launch.hidden) launch.focus({ preventScroll: true });
   }
 
   function syncEligibility() {
     const eligible = permitted();
     launch.hidden = !eligible;
+    const floatBtn = document.getElementById("archive-launch-float");
+    if (floatBtn) floatBtn.hidden = !eligible || stage.open || pending;
     if (!eligible && (pending || stage.open || engine || root.archiveContext)) shutStage();
     if (!eligible) delete root.dataset.archiveLoading;
     return eligible;
@@ -1201,6 +1263,7 @@
       const stageReady = styles.then(() => {
         if (serial !== token || !syncEligibility()) return false;
         setScene("loading");
+        if (introActions) introActions.hidden = false;
         skip.hidden = false;
         syncUI();
         stage.hidden = false;
@@ -1419,6 +1482,7 @@
   videoTime.addEventListener("input", () => trace.seek(Number(videoTime.value)));
 
   skip.addEventListener("click", () => skipIntro(true));
+  directWeb?.addEventListener("click", () => shutStage(true, Boolean(engine)));
   host.addEventListener("webglcontextlost", () => {
     if (!engine) return;
     available = false;
@@ -1426,6 +1490,7 @@
     shutStage();
   }, true);
   launch.addEventListener("click", () => startTheater(true));
+  document.getElementById("archive-launch-float")?.addEventListener("click", () => startTheater(true));
   replay.addEventListener("click", () => { if (!isTransitioning) playEntrance(); });
   lampMoodBtn?.addEventListener("click", () => { if (engine && !isTransitioning) engine.cycleLampMood?.(); });
   loupeToggle?.addEventListener("click", () => { if (engine && !isTransitioning) engine.toggleLoupe?.(); });

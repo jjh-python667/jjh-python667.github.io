@@ -1,15 +1,15 @@
 {
-  "synced_at": "2026-12-05T00:25:00.000Z",
+  "synced_at": "2026-12-05T15:10:00.000Z",
   "source": "portfolio_curated",
   "github_user": "jjh-python667",
   "items": [
     {
       "name": "jjh-python667.github.io",
-      "description": "工匠个人作品集与三维古籍开场书（四层步步锦窗格、429 展厅、Rust 隔离执行架构专题与全站无障碍巡检）。",
+      "description": "非遗纸艺造物典藏书与全站体验升级：10 倍减薄 90gsm 宣纸对角掀页、故宫金丝步步锦与阳刻海棠云纹/24瓣莲花藻井/飞檐镂空宝塔日晷，以及全站 10 项信息架构与交互体验优化。",
       "language": "JavaScript",
-      "pushed_at": "2026-12-04T21:55:00Z",
+      "pushed_at": "2026-12-05T15:55:00Z",
       "html_url": "https://github.com/jjh-python667/jjh-python667.github.io",
-      "topics": ["portfolio", "threejs", "webgl", "artisan"]
+      "topics": ["portfolio", "threejs", "webgl", "paper-machines", "artisan"]
     },
     {
       "name": "jjh-builds-platform-public",

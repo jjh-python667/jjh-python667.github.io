@@ -67,31 +67,31 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
   function paintPaperBase(ctx, w, h, side) {
     var grad = ctx.createLinearGradient(0, 0, w, 0);
     if (side === "left") {
-      grad.addColorStop(0, "#f2ede2");
-      grad.addColorStop(0.80, "#f7f3ea");
-      grad.addColorStop(0.91, "#e5dccb");
-      grad.addColorStop(0.965, "#c5b59c");
-      grad.addColorStop(0.988, "#937f64");
-      grad.addColorStop(1, "#6d5a42");
+      grad.addColorStop(0, "#f5f0e5");
+      grad.addColorStop(0.76, "#faf6ee");
+      grad.addColorStop(0.89, "#ebe3d3");
+      grad.addColorStop(0.955, "#c9b99f");
+      grad.addColorStop(0.985, "#877155");
+      grad.addColorStop(1, "#4e3c28");
     } else {
-      grad.addColorStop(0, "#6d5a42");
-      grad.addColorStop(0.012, "#937f64");
-      grad.addColorStop(0.035, "#c5b59c");
-      grad.addColorStop(0.09, "#e5dccb");
-      grad.addColorStop(0.20, "#f7f3ea");
-      grad.addColorStop(1, "#f2ede2");
+      grad.addColorStop(0, "#4e3c28");
+      grad.addColorStop(0.015, "#877155");
+      grad.addColorStop(0.045, "#c9b99f");
+      grad.addColorStop(0.11, "#ebe3d3");
+      grad.addColorStop(0.24, "#faf6ee");
+      grad.addColorStop(1, "#f5f0e5");
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
-    /* Fine cotton-paper tooth without muddying typography */
-    ctx.fillStyle = "rgba(82, 68, 50, 0.028)";
-    for (var i = 0; i < 1600; i++) {
+    /* Whisper-fine archival cotton-rag fiber flecks (museum stock, zero muddy ribbing) */
+    ctx.fillStyle = "rgba(92, 76, 56, 0.016)";
+    for (var i = 0; i < 1400; i++) {
       var px = (Math.sin(i * 127.1 + (side === "left" ? 1 : 9)) * 43758.5453) % 1;
       var py = (Math.sin(i * 311.7 + (side === "left" ? 3 : 11)) * 43758.5453) % 1;
       px = Math.round((px < 0 ? px + 1 : px) * w);
       py = Math.round((py < 0 ? py + 1 : py) * h);
-      ctx.fillRect(px, py, (i % 2) + 1, 2);
+      ctx.fillRect(px, py, (i % 2) + 1, 1);
     }
   }
 
@@ -100,33 +100,34 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
     var ctx = c.getContext("2d", { willReadFrequently: true });
-    ctx.fillStyle = "#0b0a0c";
+    ctx.fillStyle = "#060505";
     ctx.fillRect(0, 0, w, h);
-    var rg = ctx.createRadialGradient(w * 0.48, h * 0.47, 80, w * 0.5, h * 0.5, w * 0.52);
-    rg.addColorStop(0, portfolio ? "#3c2e28" : "#241d17");
-    rg.addColorStop(0.36, portfolio ? "#2a211c" : "#161311");
-    rg.addColorStop(0.72, portfolio ? "#1a1513" : "#0c0b0c");
-    rg.addColorStop(1, portfolio ? "#0e0c0b" : "#050507");
+    var rg = ctx.createRadialGradient(w * 0.46, h * 0.50, 90, w * 0.48, h * 0.50, w * 0.52);
+    rg.addColorStop(0, portfolio ? "#231a14" : "#241d17");
+    rg.addColorStop(0.32, portfolio ? "#15100d" : "#161311");
+    rg.addColorStop(0.68, portfolio ? "#0a0807" : "#0c0b0c");
+    rg.addColorStop(1, portfolio ? "#040303" : "#050507");
     ctx.fillStyle = rg;
     ctx.fillRect(0, 0, w, h);
 
-    /* Fine brushed smoked-walnut directional micro-grain */
-    for (var y = 0; y < h; y += 3) {
-      var alpha = 0.014 + (Math.sin(y * 0.09) + 1) * 0.008;
-      ctx.fillStyle = "rgba(232, 206, 168, " + alpha.toFixed(4) + ")";
+    /* Subtle smoked-walnut darkroom micro-grain that falls off smoothly into obsidian velvet */
+    for (var y = 0; y < h; y += 4) {
+      var alpha = (portfolio ? 0.006 : 0.014) + (Math.sin(y * 0.09) + 1) * (portfolio ? 0.004 : 0.008);
+      ctx.fillStyle = "rgba(220, 188, 146, " + alpha.toFixed(4) + ")";
       ctx.fillRect(0, y, w, 1);
     }
     if (portfolio) {
-      for (let band = 0; band < 14; band++) {
-        const y0 = (band * 131 + 40) % h;
-        ctx.fillStyle = band % 2 ? "rgba(86, 58, 38, 0.028)" : "rgba(18, 12, 9, 0.035)";
-        ctx.fillRect(0, y0, w, 8 + (band % 5) * 3);
+      for (let band = 0; band < 12; band++) {
+        const y0 = (band * 157 + 60) % h;
+        ctx.fillStyle = band % 2 ? "rgba(68, 46, 28, 0.018)" : "rgba(8, 6, 5, 0.032)";
+        ctx.fillRect(0, y0, w, 10 + (band % 4) * 3);
       }
-      const sheen = ctx.createLinearGradient(0, h * 0.42, 0, h);
-      sheen.addColorStop(0, "rgba(0, 0, 0, 0)");
-      sheen.addColorStop(0.35, "rgba(120, 84, 54, 0.1)");
-      sheen.addColorStop(1, "rgba(168, 122, 78, 0.16)");
-      ctx.fillStyle = sheen;
+      /* Deep velvet vignette around outer perimeter so back horizon seamlessly merges into obsidian darkroom */
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.52, w * 0.16, w * 0.5, h * 0.50, w * 0.52);
+      vig.addColorStop(0, "rgba(0, 0, 0, 0)");
+      vig.addColorStop(0.62, "rgba(4, 3, 3, 0.35)");
+      vig.addColorStop(1, "rgba(2, 2, 2, 0.92)");
+      ctx.fillStyle = vig;
       ctx.fillRect(0, 0, w, h);
     }
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
@@ -140,25 +141,33 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
     let seed = 90210;
     for (let i = 0; i < pixels.data.length; i += 4) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      const row = (i / 4 / size) | 0;
-      const fiber = row % 5 === 0 ? 22 : row % 5 === 2 ? 8 : 0;
-      const tone = 108 + (seed >>> 24) % 36 - fiber;
+      const n1 = (seed >>> 24) & 255;
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const n2 = (seed >>> 24) & 255;
+      // Fine isotropic cotton-rag felt grain (zero harsh horizontal corduroy stripes!)
+      const tone = 118 + (((n1 + n2) >> 4) & 31);
       pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = tone;
       pixels.data[i + 3] = 255;
     }
     ctx.putImageData(pixels, 0, 0);
-    ctx.strokeStyle = "rgba(70, 52, 32, 0.45)";
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 70; i++) {
-      const y = (i * 37) % size;
+    // Feather-light multi-directional rag wisps for macro cotton realism
+    ctx.lineWidth = 0.7;
+    for (let i = 0; i < 120; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const x = ((seed >>> 16) % size);
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const y = ((seed >>> 16) % size);
+      const ang = (i * 2.39996) % (Math.PI * 2);
+      const len = 5 + (i % 9);
+      ctx.strokeStyle = i % 2 ? "rgba(155, 146, 134, 0.14)" : "rgba(105, 96, 86, 0.12)";
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.bezierCurveTo(size * 0.3, y + (i % 5) - 2, size * 0.7, y - (i % 4), size, y + (i % 3) - 1);
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
       ctx.stroke();
     }
     const tex = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, false);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(4, 4);
+    tex.repeat.set(5, 5);
     return tex;
   }
 
@@ -543,9 +552,17 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
     c.width = w; c.height = h;
     var ctx = c.getContext("2d", { willReadFrequently: true });
     var bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, "#efe7d6");
-    bg.addColorStop(0.5, "#e6dcc8");
-    bg.addColorStop(1, "#d8ccb5");
+    if (portfolio) {
+      // V4 Burnished Antique-Gold Gilded Fore-Edge Block (matches museum Paper Machines gold-leaf edges)
+      bg.addColorStop(0, "#e6c67e");
+      bg.addColorStop(0.28, "#d4ae5e");
+      bg.addColorStop(0.72, "#be9444");
+      bg.addColorStop(1, "#9b732e");
+    } else {
+      bg.addColorStop(0, "#efe7d6");
+      bg.addColorStop(0.5, "#e6dcc8");
+      bg.addColorStop(1, "#d8ccb5");
+    }
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
     if (portfolio) {
@@ -554,29 +571,26 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
         seed = (1664525*seed+1013904223) >>> 0;
         return seed / 4294967296;
       };
-      for (let i=0;i<5200;i++) {
+      for (let i=0;i<4200;i++) {
         const x = sample()*w, y = sample()*h;
-        ctx.fillStyle = sample() > .48 ? "#fff9d646" : "#654d3829";
-        ctx.fillRect(x,y,1+sample()*29,.45+sample()*.9);
+        ctx.fillStyle = sample() > .45 ? "rgba(255, 245, 206, 0.22)" : "rgba(92, 62, 24, 0.14)";
+        ctx.fillRect(x,y,1+sample()*34,.4+sample()*.6);
       }
-      for (let y=8;y<h;y+=3+sample()*12) {
-        for (let x=-16;x<w;x+=20+sample()*75) {
-          ctx.fillStyle = sample() > .3 ? "#85694023" : "#fffbea3b";
-          const bend = 2*Math.sin(x*.012+y*.09);
-          ctx.fillRect(x,y+bend,4+sample()*85,.64+sample()*1.2);
-        }
+      // Ultra-fine 96-sheet micro-striations so the thinned folio block reads as hundreds of razor-thin rag pages
+      const fineSheets = 96;
+      for (let s = 0; s < fineSheets; s++) {
+        const y = (s / fineSheets) * h;
+        const wave = Math.sin(s * 1.73) * 0.45;
+        ctx.fillStyle = s % 4 === 0 ? "rgba(82, 54, 20, 0.22)" : "rgba(104, 72, 30, 0.11)";
+        ctx.fillRect(0, y + wave, w, 0.85);
+        ctx.fillStyle = "rgba(255, 246, 212, 0.26)";
+        ctx.fillRect(0, y + wave - 0.85, w, 0.65);
       }
       for (let leaf = 0; leaf < PORTFOLIO_PAPER_LAYERS; leaf++) {
-        const runout = .14 * Math.sin(leaf * 2.17);
+        const runout = .08 * Math.sin(leaf * 2.17);
         const seam = h * (1 - (leaf + .18 + runout) / PORTFOLIO_PAPER_LAYERS);
-        for (let x = 0; x < w; x += 23 + sample() * 71) {
-          const length = 18 + sample() * 84;
-          const fiber = seam + (sample() - .5) * 1.9;
-          ctx.fillStyle = "#836c4d2b";
-          ctx.fillRect(x, fiber, length, .5 + sample() * .56);
-          ctx.fillStyle = "#fff4da54";
-          ctx.fillRect(x + sample() * 4, fiber - 1.15, length * (.44 + sample() * .5), .5);
-        }
+        ctx.fillStyle = "rgba(78, 50, 18, 0.15)";
+        ctx.fillRect(0, seam, w, 0.85);
       }
     } else {
       for (let y=0;y<h;y+=4) {
@@ -584,9 +598,9 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
         ctx.fillRect(0,y,w,1.5);
       }
     }
-    /* Delicate gilded top edge trim */
-    ctx.fillStyle = "rgba(216, 174, 94, 0.28)";
-    ctx.fillRect(0, 0, w, 12);
+    /* Luminous burnished gold top glint */
+    ctx.fillStyle = portfolio ? "rgba(255, 236, 174, 0.48)" : "rgba(216, 174, 94, 0.28)";
+    ctx.fillRect(0, 0, w, 14);
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
@@ -1517,15 +1531,15 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     brushedTex.repeat.set(2, 2);
 
     const darkMetal = useExteriorShadow(T, new T.MeshStandardMaterial({
-      color:0x4a3a2c, metalness:.62, roughness:.38, envMapIntensity:.62, emissive:0x6a4528,
-      bumpMap:brushedTex, bumpScale:.0018
+      color:0x14100d, metalness:.82, roughness:.30, envMapIntensity:1.25, emissive:0x1a0f06,
+      bumpMap:brushedTex, bumpScale:.0014
     }));
     const lampHoverUniform = { value: 0 };
     const copperBase = new T.MeshStandardMaterial({
-      color:0xb87e51, metalness:.76, roughness:.28, envMapIntensity:.76, emissive:0x8e5027,
-      bumpMap:brushedTex, bumpScale:.0014
+      color:0xb88130, metalness:.92, roughness:.22, envMapIntensity:1.95, emissive:0x3a2008,
+      bumpMap:brushedTex, bumpScale:.0011
     });
-    // X6: Subtle anisotropic brushed-brass highlight + X5 interactive hover gleam on lamp brass hardware.
+    // V4: Spun-lathe anisotropic brushed burnished-gold brass highlight + molten specular ribbon on conical shade
     copperBase.onBeforeCompile = shader => {
       shader.uniforms.lampHover = lampHoverUniform;
       shader.vertexShader = "varying vec3 brassLocalPos;\n" + shader.vertexShader.replace(
@@ -1535,38 +1549,32 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         "#include <output_fragment>",
         "vec3 bV = normalize(vViewPosition);\n" +
         "vec3 bN = normalize(normal);\n" +
-        "float bAniso = pow(clamp(1.0 - abs(dot(bV, bN)), 0.0, 1.0), 2.4);\n" +
-        "float bStreak = 0.72 + 0.28 * sin(brassLocalPos.x * 160.0 + brassLocalPos.z * 90.0);\n" +
-        "outgoingLight += vec3(0.32, 0.21, 0.09) * bAniso * bStreak * (0.42 + 0.85 * lampHover);\n" +
+        "float bAniso = pow(clamp(1.0 - abs(dot(bV, bN)), 0.0, 1.0), 1.9);\n" +
+        "float bLathe = 0.80 + 0.20 * sin(brassLocalPos.y * 220.0);\n" +
+        "float bCrest = pow(clamp(dot(bN, normalize(vec3(0.55, 0.58, 0.60))), 0.0, 1.0), 5.0);\n" +
+        "float bBand = pow(clamp(dot(bN, normalize(vec3(-0.35, 0.72, 0.60))), 0.0, 1.0), 3.2);\n" +
+        "outgoingLight = outgoingLight * 0.88 + vec3(0.46, 0.29, 0.09) * bAniso * bLathe * (0.42 + 0.85 * lampHover) + vec3(0.92, 0.68, 0.28) * (bCrest * 0.52 + bBand * 0.24);\n" +
         "#include <output_fragment>"
       );
     };
     copperBase.customProgramCacheKey = () => "lamp-aniso-brass";
     const copper = useExteriorShadow(T, copperBase);
     const lensCanvas = document.createElement("canvas");
-    const lensSize = lensCanvas.width = lensCanvas.height = 64;
+    const lensSize = lensCanvas.width = lensCanvas.height = 128;
     const lensCtx = lensCanvas.getContext("2d", { willReadFrequently: true });
-    const optic = lensCtx.createImageData(lensSize,lensSize);
-    for (let y = 0; y < lensSize; y++) {
-      for (let x = 0; x < lensSize; x++) {
-        const u = Math.abs(2 * x / (lensSize - 1) - 1);
-        const v = Math.abs(2 * y / (lensSize - 1) - 1);
-        // Darken the diffuse plate where the retainer shades its four edges.
-        const rim = T.MathUtils.smoothstep(Math.hypot(u ** 5,v ** 5), .34, 1.1);
-        const i = 4 * (y * lensSize + x);
-        optic.data[i] = 255 - 22 * rim;
-        optic.data[i + 1] = 254 - 40 * rim;
-        optic.data[i + 2] = 249 - 61 * rim;
-        optic.data[i + 3] = 255;
-      }
-    }
-    lensCtx.putImageData(optic,0,0);
-    const lensVignette = configureTex(T,new T.CanvasTexture(lensCanvas),1,true);
+    const lGrad = lensCtx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    lGrad.addColorStop(0, "#fffdf5");
+    lGrad.addColorStop(0.42, "#ffe5ad");
+    lGrad.addColorStop(0.78, "#f0b45c");
+    lGrad.addColorStop(1, "#a66424");
+    lensCtx.fillStyle = lGrad;
+    lensCtx.fillRect(0, 0, lensSize, lensSize);
+    const lensVignette = configureTex(T, new T.CanvasTexture(lensCanvas), 1, true);
     const reflector = useExteriorShadow(T, new T.MeshStandardMaterial({
-      map:lensVignette, color:0xe9b479, metalness:.67, roughness:.26, envMapIntensity:.94,
-      emissive:0xd48532, emissiveIntensity:.17
+      map:lensVignette, color:0xf6c57a, metalness:.74, roughness:.22, envMapIntensity:1.32,
+      emissive:0xf4a644, emissiveIntensity:.52, side:T.BackSide
     }));
-    const lens = new T.MeshBasicMaterial({map:lensVignette,color:0xffcf8e,toneMapped:false});
+    const lens = new T.MeshBasicMaterial({map:lensVignette,color:0xffe4ad,toneMapped:false});
     const forward = new T.Vector3(0,-1,0);
     const direction = light.target.position.clone().sub(light.position).normalize();
     const head = new T.Group();
@@ -1575,86 +1583,106 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     head.quaternion.setFromUnitVectors(forward,direction);
     fixture.add(head);
 
-    const addHeadPart = (width, depth, thickness, radius, bevel, y, material) => {
-      const part = new T.Mesh(createRoundedRectGeo(T,width,depth,thickness,radius,bevel),material);
-      part.position.y = y;
-      if (material.isMeshStandardMaterial) part.receiveShadow = true;
-      head.add(part);
-      return part;
-    };
-    function addOpticalPart(width, depth, thickness, radius, bevel, y, material) {
-      const part = addHeadPart(width, depth, thickness, radius, bevel, y, material);
-      const {position,uv} = part.geometry.attributes;
-      for (let i = 0; i < position.count; i++) {
-        uv.setXY(i,.5 + position.getX(i) / (width + 2 * bevel),
-          .5 + position.getZ(i) / (depth + 2 * bevel));
-      }
-      uv.needsUpdate = true;
-      return part;
-    }
-    const shade = addHeadPart(.518,.347,.19,.076,.027,.137,darkMetal);
-    const profile = shade.geometry.attributes.position;
-    for (let i=0; i<profile.count; i++) {
-      const taper = 1 - .24 * T.MathUtils.smoothstep(profile.getY(i),-.081,.097);
-      profile.setX(i,profile.getX(i) * taper);
-      profile.setZ(i,profile.getZ(i) * taper);
-    }
-    shade.geometry.computeVertexNormals();
-    addHeadPart(.549,.369,.071,.072,.015,.042,copper);
-    const reflectorPanel = addOpticalPart(.484,.305,.027,.055,.008,.013,reflector);
-    addOpticalPart(.442,.263,.012,.043,.003,.004,lens);
-    // Machined cooling-vent louver fins along the rear-top crown + recessed swivel collar on shade back.
-    const louverGeo = createRoundedRectGeo(T, .016, .165, .014, .005, .002);
-    for (const lx of [-.12, -.06, 0, .06, .12]) {
-      const fin = new T.Mesh(louverGeo, copper);
-      fin.position.set(lx, .232, -.005);
-      fin.receiveShadow = true;
-      head.add(fin);
-    }
-    const neckCollar = new T.Mesh(new T.CylinderGeometry(.044, .052, .052, 32), copper);
-    neckCollar.position.set(0, .248, -.018);
+    // V4: Sculptural 64-segment lathe-turned spun brushed-brass conical gooseneck bell shade (matches Film Reference)
+    const bellPts = [
+      [0.445, -0.024], [0.468, -0.018], [0.472, -0.002], [0.462, 0.020],
+      [0.432, 0.075], [0.378, 0.155], [0.312, 0.245], [0.248, 0.340],
+      [0.208, 0.425], [0.194, 0.472], [0.186, 0.478]
+    ].map(([r, y]) => new T.Vector2(r, y));
+    const shade = new T.Mesh(new T.LatheGeometry(bellPts, 64), copper);
+    shade.receiveShadow = true;
+    head.add(shade);
+
+    // Warm golden glowing reflective interior cone
+    const innerPts = [
+      [0.442, -0.020], [0.415, 0.068], [0.358, 0.155],
+      [0.292, 0.248], [0.228, 0.342], [0.184, 0.440], [0.001, 0.458]
+    ].map(([r, y]) => new T.Vector2(r, y));
+    const reflectorPanel = new T.Mesh(new T.LatheGeometry(innerPts, 48), reflector);
+    head.add(reflectorPanel);
+
+    // Signature recessed dark anodized thermal-ventilation collar ring between cone & socket housing
+    const ventRing = new T.Mesh(new T.CylinderGeometry(0.182, 0.185, 0.056, 48), darkMetal);
+    ventRing.position.y = 0.502;
+    ventRing.receiveShadow = true;
+    head.add(ventRing);
+
+    // Spun-brass rounded rear socket cap cylinder
+    const capPts = [
+      [0.190, 0.526], [0.204, 0.538], [0.204, 0.692],
+      [0.192, 0.728], [0.158, 0.758], [0.095, 0.776], [0.001, 0.782]
+    ].map(([r, y]) => new T.Vector2(r, y));
+    const rearCap = new T.Mesh(new T.LatheGeometry(capPts, 48), copper);
+    rearCap.receiveShadow = true;
+    head.add(rearCap);
+
+    // Frosted glowing incandescent globe deep inside the brass bell + soft warm mouth halation halo
+    const bulbMesh = new T.Mesh(new T.SphereGeometry(0.115, 24, 18), lens);
+    bulbMesh.position.y = 0.24;
+    head.add(bulbMesh);
+
+    const haloCanvas = document.createElement("canvas");
+    haloCanvas.width = haloCanvas.height = 128;
+    const hctx = haloCanvas.getContext("2d", { willReadFrequently: true });
+    const hGrad = hctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+    hGrad.addColorStop(0, "rgba(255, 238, 196, 0.92)");
+    hGrad.addColorStop(0.32, "rgba(255, 206, 128, 0.48)");
+    hGrad.addColorStop(0.68, "rgba(232, 152, 68, 0.14)");
+    hGrad.addColorStop(1, "rgba(232, 152, 68, 0)");
+    hctx.fillStyle = hGrad;
+    hctx.fillRect(0, 0, 128, 128);
+    const haloTex = configureTex(T, new T.CanvasTexture(haloCanvas), 1, true);
+    const mouthHaloMat = new T.MeshBasicMaterial({
+      map: haloTex, transparent: true, opacity: 0.42, depthWrite: false,
+      blending: T.AdditiveBlending, side: T.DoubleSide, toneMapped: false
+    });
+    const mouthHalo = new T.Mesh(new T.PlaneGeometry(1.12, 1.12), mouthHaloMat);
+    mouthHalo.rotation.x = Math.PI / 2;
+    mouthHalo.position.y = 0.01;
+    mouthHalo.renderOrder = 3;
+    head.add(mouthHalo);
+
+    const neckCollar = new T.Mesh(new T.CylinderGeometry(.044, .054, .095, 32), darkMetal);
+    neckCollar.position.set(0, .615, -.195);
+    neckCollar.rotation.x = Math.PI * 0.45;
     neckCollar.receiveShadow = true;
     head.add(neckCollar);
 
     const mount = new T.Vector3(-4.59, deskY, -2.17);
     const standMetal = useExteriorShadow(T, new T.MeshStandardMaterial({
-      color:0x45392e,metalness:.58,roughness:.52,envMapIntensity:.56,
-      emissive:0x4c3323,emissiveIntensity:.085, bumpMap:brushedTex, bumpScale:.0020
+      color:0x2e2318,metalness:.76,roughness:.30,envMapIntensity:1.18,
+      emissive:0x3d2510,emissiveIntensity:.10, bumpMap:brushedTex, bumpScale:.0014
     }));
-    const foot = new T.Mesh(createRoundedRectGeo(T,.56,.37,.058,.081,.011),standMetal);
+    // Turned circular weighted brass plinth base anchored strictly at locked mount (-4.59, deskY, -2.17)
+    const basePts = [
+      [0.44, 0.0], [0.46, 0.018], [0.44, 0.056], [0.36, 0.105], [0.22, 0.138], [0.09, 0.152], [0.001, 0.155]
+    ].map(([r, y]) => new T.Vector2(r, y));
+    const foot = new T.Mesh(new T.LatheGeometry(basePts, 56), copper);
     foot.name = "archive-lamp-foot";
     foot.receiveShadow = true;
     foot.position.copy(mount);
-    foot.position.y += .029;
     fixture.add(foot);
-    const shoe = new T.Mesh(createRoundedRectGeo(T,.213,.16,.119,.046,.012),standMetal);
+    const shoe = new T.Mesh(new T.CylinderGeometry(.11, .13, .08, 32), standMetal);
     shoe.receiveShadow = true;
     shoe.position.copy(mount);
-    shoe.position.y += .109;
+    shoe.position.y += .165;
     fixture.add(shoe);
-    // Machined brass stem-ferrule collar + recessed power switch toggle strictly within foot footprint.
-    const stemCollar = new T.Mesh(new T.CylinderGeometry(.038, .046, .032, 32), copper);
-    stemCollar.position.set(mount.x, mount.y + .174, mount.z);
+    const stemCollar = new T.Mesh(new T.CylinderGeometry(.044, .056, .042, 32), copper);
+    stemCollar.position.set(mount.x, mount.y + .21, mount.z);
     stemCollar.receiveShadow = true;
     fixture.add(stemCollar);
     const switchPlate = new T.Mesh(createRoundedRectGeo(T, .082, .056, .010, .014, .003), copper);
-    switchPlate.position.set(mount.x - .165, mount.y + .061, mount.z + .045);
+    switchPlate.position.set(mount.x + .21, mount.y + .092, mount.z + .14);
     switchPlate.receiveShadow = true;
     fixture.add(switchPlate);
     const switchToggle = new T.Mesh(createRoundedRectGeo(T, .036, .024, .016, .006, .003), darkMetal);
-    switchToggle.position.set(mount.x - .165, mount.y + .071, mount.z + .045);
+    switchToggle.position.set(mount.x + .21, mount.y + .104, mount.z + .14);
     switchToggle.rotation.z = .18;
     switchToggle.receiveShadow = true;
     fixture.add(switchToggle);
-    // Low-profile rear cord strain-relief bushing tucked cleanly behind the lamp plinth.
-    const grommet = new T.Mesh(new T.CylinderGeometry(.016, .021, .036, 20), darkMetal);
-    grommet.rotation.x = Math.PI / 2;
-    grommet.position.set(mount.x, mount.y + .022, mount.z - .192);
-    grommet.receiveShadow = true;
-    fixture.add(grommet);
 
-    const contact = new T.Mesh(new T.PlaneGeometry(.88,.63),new T.MeshBasicMaterial({
-      map:createGroundAOTexture(T,128),transparent:true,opacity:.72,depthWrite:false
+    const contact = new T.Mesh(new T.PlaneGeometry(1.18, 1.18),new T.MeshBasicMaterial({
+      map:createGroundAOTexture(T,128),transparent:true,opacity:.78,depthWrite:false
     }));
     contact.rotation.x = -Math.PI / 2;
     contact.position.copy(mount);
@@ -1662,11 +1690,11 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     fixture.add(contact);
 
     const joint = new T.Vector3();
-    const elbow = new T.Vector3(mount.x + .24, .855, mount.z - .03);
-    const bracket = mount.clone().add(new T.Vector3(0,.125,0));
+    const elbow = new T.Vector3(mount.x + .32, 1.48, mount.z + .28);
+    const bracket = mount.clone().add(new T.Vector3(0,.19,0));
     const linkDirection = new T.Vector3();
-    const addLink = width => {
-      const bar = new T.Mesh(createRoundedRectGeo(T,width,width*.75,1,width*.26,.009),darkMetal);
+    const addLink = (radius, mat) => {
+      const bar = new T.Mesh(new T.CylinderGeometry(radius, radius * 1.12, 1, 28), mat);
       bar.receiveShadow = true;
       fixture.add(bar);
       return bar;
@@ -1677,8 +1705,8 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       bar.scale.y = linkDirection.length();
       bar.quaternion.setFromUnitVectors(forward,linkDirection.normalize());
     };
-    const stem = addLink(.05);
-    const yoke = addLink(.078);
+    const stem = addLink(.030, copper);
+    const yoke = addLink(.026, copper);
     placeLink(stem,elbow,bracket);
     const pivot = new T.Group();
     pivot.position.copy(elbow);
@@ -1691,23 +1719,22 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         [top-bevel,half],[0,half]];
       return new T.LatheGeometry(profile.map(([radius,z]) => new T.Vector2(radius,z)),segments);
     }
-    const pin = new T.Mesh(roundedJoint(.065,.065,.088,.009,64),darkMetal);
+    const pin = new T.Mesh(roundedJoint(.056,.056,.082,.009,48),darkMetal);
     pin.receiveShadow = true;
     pivot.add(pin);
     for (const side of [-1,1]) {
-      const cap = new T.Mesh(roundedJoint(.059,.065,.014,.0034,64),copper);
+      const cap = new T.Mesh(roundedJoint(.050,.056,.014,.0034,48),copper);
       cap.receiveShadow = true;
-      cap.position.y = .046 * side;
+      cap.position.y = .044 * side;
       cap.rotation.x = side === 1 ? 0 : Math.PI;
       pivot.add(cap);
     }
-    // Knurled brass friction-tension thumbscrew on front (+z in world, +y in rotated pivot) of elbow drum.
-    const knobStem = new T.Mesh(new T.CylinderGeometry(.016, .016, .026, 24), copper);
-    knobStem.position.y = .062;
+    const knobStem = new T.Mesh(new T.CylinderGeometry(.015, .015, .024, 20), copper);
+    knobStem.position.y = .058;
     knobStem.receiveShadow = true;
     pivot.add(knobStem);
-    const knobHead = new T.Mesh(roundedJoint(.032,.034,.018,.0032,32),copper);
-    knobHead.position.y = .078;
+    const knobHead = new T.Mesh(roundedJoint(.030,.032,.016,.0032,28),copper);
+    knobHead.position.y = .074;
     knobHead.receiveShadow = true;
     pivot.add(knobHead);
     fixture.add(pivot);
@@ -1715,8 +1742,8 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     // Lens, beam and motes share the moving optical axis of the same head.
     const optics = new T.Group();
     head.add(optics);
-    const mouth = .20;
-    const spread = .34;
+    const mouth = .38;
+    const spread = .46;
     const beamUniforms = {
       power:{value:0},
       time:{value:0},
@@ -1825,10 +1852,10 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     motes.frustumCulled = false;
     optics.add(motes);
 
-    const moodLensColor = new T.Color(0xffcf8e);
-    const moodBeamColor = new T.Color(0xf4c78f);
+    const moodLensColor = new T.Color(0xffe4ad);
+    const moodBeamColor = new T.Color(0xf6c989);
     const moodMoteColor = new T.Color(0xffedc9);
-    const hitTargets = [shade, reflectorPanel, neckCollar, stemCollar, foot, shoe, switchPlate, switchToggle, stem, yoke, pin];
+    const hitTargets = [shade, rearCap, ventRing, reflectorPanel, neckCollar, stemCollar, foot, shoe, switchPlate, switchToggle, stem, yoke, pin];
     let targetSwitchAngle = .18;
     let currentSwitchAngle = .18;
     let targetHover = 0;
@@ -1838,7 +1865,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         head.position.copy(light.position);
         direction.copy(light.target.position).sub(head.position).normalize();
         head.quaternion.setFromUnitVectors(forward,direction);
-        joint.set(0,.189,0).applyQuaternion(head.quaternion).add(head.position);
+        joint.set(0,.615,-.14).applyQuaternion(head.quaternion).add(head.position);
         placeLink(yoke,elbow,joint);
         currentSwitchAngle += (targetSwitchAngle - currentSwitchAngle) * .22;
         switchToggle.rotation.z = currentSwitchAngle;
@@ -1849,20 +1876,23 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         fixture.visible = lit > .006;
         optics.visible = intensity > .006;
         if (!fixture.visible) return;
-        lens.color.copy(moodLensColor).lerp(light.color,.28).multiplyScalar(.50 + .50*lit + lampHoverUniform.value*.08);
-        darkMetal.emissiveIntensity = lit*(.35 + lampHoverUniform.value*.14);
-        copper.emissiveIntensity = lit*(.47 + lampHoverUniform.value*.26);
+        lens.color.copy(moodLensColor).lerp(light.color,.28).multiplyScalar(.58 + .52*lit + lampHoverUniform.value*.10);
+        mouthHaloMat.color.copy(moodBeamColor).lerp(light.color,.35);
+        mouthHaloMat.opacity = intensity * (.36 + lampHoverUniform.value * .16 + boost * .12);
+        darkMetal.emissiveIntensity = lit*(.14 + lampHoverUniform.value*.08);
+        copper.emissiveIntensity = lit*(.22 + lampHoverUniform.value*.16);
+        reflector.emissiveIntensity = lit*(.58 + lampHoverUniform.value*.18);
 
         const length = Math.min(5.1,(head.position.y-.20) / Math.max(.13,-direction.y));
         beam.position.y = -length*.5;
         beam.scale.y = length;
         beamUniforms.beamLength.value = length;
         beamUniforms.time.value = time;
-        beamUniforms.power.value = intensity * (.062 + palette.haze * .05 + boost * .04);
+        beamUniforms.power.value = intensity * (.074 + palette.haze * .06 + boost * .05);
         beamUniforms.tone.value.copy(moodBeamColor).lerp(light.color,.32);
         moteUniforms.time.value = time;
         moteUniforms.beamLength.value = length;
-        moteUniforms.power.value = intensity * Math.min(0.28, 0.16 + boost * 0.06);
+        moteUniforms.power.value = intensity * Math.min(0.32, 0.19 + boost * 0.07);
         moteUniforms.tone.value.copy(moodMoteColor).lerp(palette.dust,.38);
       },
       setVortex(x, y, strength) {

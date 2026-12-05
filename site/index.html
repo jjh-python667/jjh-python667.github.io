@@ -104,22 +104,52 @@
       <div class="wrap hero">
         <div class="hero-copy">
           <a class="hero-intro" href="https://github.com/jjh-python667" target="_blank" rel="noopener noreferrer"><img src="assets/img/optimized/avatar-64.webp" decoding="async" width="36" height="36" alt=""><span>工匠<small>@jjh-python667</small></span></a>
-          <p class="hero-kicker">人工智能专业大一 · 个人作品集</p>
+          <p class="hero-kicker">人工智能专业大一 · 可追踪 AI 工作流 · 系统隔离 · 边缘 Web 产品</p>
           <h1 id="hero-title">工匠的<span>作品集</span></h1>
-          <p class="lead">我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流，关注 AI 产品的界面与执行过程。这里保留着主项目 JJH Builds、边缘产品与成长记录的可核对公开证据。</p>
+          <p class="lead">我是人工智能专业大一学生，已独立搭建<strong>可追踪 AI 工作流与 429 容错路由（JJH Builds）</strong>、<strong>12-Crate Rust 多环境隔离与 VM 快照原型</strong>，以及 <strong>Cloudflare Workers 边缘上线产品</strong>。这里保留全部可复查源码、合成回放与测试证据。</p>
+          <ul class="hero-proof-strip" aria-label="核心代表能力与可核证据">
+            <li><a href="projects/jjh-builds-platform.html"><strong>可追踪 AI 工作流</strong><span>同一 trace_id · 429 短冷却换路</span></a></li>
+            <li><a href="projects/isolation-architecture.html"><strong>Rust 12-Crate 隔离原型</strong><span>Win32 JobObject · VM 快照沙盘</span></a></li>
+            <li><a href="projects/dealhunter.html"><strong>边缘上线产品</strong><span>Workers + D1 · 44 项测试通过</span></a></li>
+          </ul>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#works">浏览精选作品</a>
             <a class="btn btn-secondary" href="projects/jjh-builds-platform.html">主项目 · JJH Builds 案例</a>
-            <button type="button" class="btn btn-ghost" id="archive-launch" hidden>打开作品集书</button>
+            <button type="button" class="btn btn-ghost" id="archive-launch" hidden>打开三维典藏书</button>
           </div>
+          <article class="mobile-featured-card" aria-label="手机首屏代表作速览">
+            <div class="mobile-featured-head">
+              <span class="status">代表作 · 旗舰平台</span>
+              <span class="mobile-featured-proof">可复查公开回放</span>
+            </div>
+            <h2><a href="projects/jjh-builds-platform.html">JJH Builds 本地 AI 工作平台</a></h2>
+            <p>把一次 AI 任务拆成可审计闭环：429 限流按通道评分自动换路、独立审批与检查点续跑，并按官方用量口径入账。</p>
+            <div class="mobile-featured-actions">
+              <a class="btn btn-primary" href="projects/jjh-builds-platform.html">读案例（痛点/做法/价值）</a>
+              <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">看 429 回放 ↗</a>
+            </div>
+          </article>
           <p class="platform-latest" data-latest-delivery></p>
+          <aside class="mobile-papercraft-card" aria-label="工匠纸艺影院移动端微缩卡片">
+            <div class="mobile-arch-stack" aria-hidden="true">
+              <span class="mobile-arch-layer l3"></span>
+              <span class="mobile-arch-layer l2"></span>
+              <span class="mobile-arch-layer l1"></span>
+              <span class="mobile-arch-dot"></span>
+            </div>
+            <div class="mobile-arch-copy">
+              <strong>非遗纸艺典藏书 · 桌面版可体验</strong>
+              <span>宽屏（≥ 860px）含薄宣纸翻页、五层千孔非遗花窗与纸城日晷</span>
+            </div>
+          </aside>
         </div>
         <figure class="platform-preview">
           <div class="platform-device-frame" data-replay-video-frame data-replay-opt-in tabindex="0" role="group" aria-label="JJH Builds 限流换路静音预览框">
-            <div class="device-chrome" aria-hidden="true">
-              <span class="device-dots"><i></i><i></i><i></i></span>
+            <div class="device-chrome">
+              <span class="device-dots" aria-hidden="true"><i></i><i></i><i></i></span>
               <span class="device-title">jjh-builds · demo-route-01 · 限流换路</span>
-              <span class="device-status" data-video-badge>悬停或聚焦播放 · 静音</span>
+              <span class="device-status" data-video-badge>点击按钮或悬停播放 · 静音</span>
+              <button type="button" class="replay-ctrl-btn" data-replay-toggle aria-pressed="false">▶ 播放回放</button>
             </div>
             <div class="device-screen">
               <img class="platform-preview-poster" src="assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" fetchpriority="high" alt="">
@@ -127,11 +157,11 @@
                 <source src="assets/video/jjh-builds-replay-429.webm" type="video/webm">
                 <source src="assets/video/jjh-builds-replay-429.mp4" type="video/mp4">
               </video>
-              <button type="button" class="btn btn-secondary platform-preview-play" data-replay-play hidden>播放静音回放</button>
+              <button type="button" class="btn btn-secondary platform-preview-play" data-replay-play hidden>▶ 播放静音回放</button>
             </div>
           </div>
           <div class="device-base" aria-hidden="true"></div>
-          <figcaption>合成回放 · 通道 A 第 1 次尝试返回 429，随后切到通道 B 返回 200（非生产实况）</figcaption>
+          <figcaption>合成回放 · 通道 A 返回 429 后切到通道 B 返回 200（非生产实况，点右上角按钮随时播放/暂停）</figcaption>
         </figure>
       </div>
     </section>
@@ -160,6 +190,11 @@
                 <p class="platform-feature-eyebrow">主项目 · 本地 AI 工作平台</p>
                 <h3><a class="card-title-link" href="projects/jjh-builds-platform.html">JJH Builds 平台</a></h3>
                 <p class="platform-feature-summary">我把一次 AI 请求拆成可以回查的过程：发起时登记任务号与全局追踪号 <code>trace_id</code>，执行中经独立审批与检查点续跑，遇 429 按通道健康评分换路并留痕，结束时按官方用量口径 <code>usage_source = official</code> 汇入账本与动态能力雷达。</p>
+                <dl class="card-contrib card-contrib-flagship" aria-label="个人贡献、进展与证据">
+                  <div><dt>亲自负责</dt><dd>控制面任务协议、六项路由评分与 429 冷却算法、审批检查点、脱敏回放 UI</dd></div>
+                  <div><dt>做到哪步</dt><dd>本机闭环运行；4 种合成回放、原理文档与 2 项独立可测模块已公开</dd></div>
+                  <div><dt>核心证据</dt><dd><code>demo-route-01</code> 换路回放 · 公开源码 5 处行号对照 · 模块仓 Node/Python 单测（2026-12-02）</dd></div>
+                </dl>
                 <div class="card-actions">
                   <a class="btn btn-primary card-detail-link" href="projects/jjh-builds-platform.html">阅读平台案例</a>
                   <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放 ↗</a>
@@ -167,7 +202,7 @@
                 </div>
                 <nav class="flagship-views-strip" aria-label="JJH Builds 交互式证据视图">
                   <a class="flagship-view-link" href="projects/platform-folio.html"><strong>平台案例册</strong><span>五章证据 · 可选三维翻页视图</span></a>
-                  <a class="flagship-view-link" href="projects/network.html"><strong>项目网络</strong><span>3D 慢转 · 17 节点真实关系</span></a>
+                  <a class="flagship-view-link" href="projects/network.html"><strong>项目网络</strong><span>图谱 17 节点 13 边（文字归并 15 项 11 关系）</span></a>
                   <a class="flagship-view-link" href="projects/platform-tree.html"><strong>平台结构树</strong><span>自根生长 · 真实从属层级</span></a>
                 </nav>
               </div>
@@ -193,8 +228,12 @@
             <article class="card card-interactive large" data-project="dealhunter" data-tags="TypeScript,Cloudflare Workers,D1,RSS,中文导读,优惠情报" style="--vt-title: vt-title-dealhunter; --vt-cover: vt-cover-dealhunter;">
               <div class="card-body"><div class="card-top"><span class="status">门户版已上线</span></div>
               <h3><a class="card-title-link" href="projects/dealhunter.html">全球羊毛情报中心<span class="card-en">Deal Hunter · Read the conditions.</span></a></h3>
-              <p class="summary">汇集 AI 工具、云服务与学生优惠。</p>
-              <p class="card-use">先看中文简介，再核对优惠原文条件。公开发布前通过 44 项本机测试。</p>
+              <p class="summary">汇集 AI 工具、云服务与学生优惠：完成今日精选、独立频道、28 条中英对照与 URL 筛选恢复。</p>
+              <dl class="card-contrib" aria-label="个人贡献、进展与证据">
+                <div><dt>亲自负责</dt><dd>Cloudflare Workers + D1 采集存储、中英原文对照逻辑与响应式前端</dd></div>
+                <div><dt>做到哪步</dt><dd>门户首页、AI/云服务频道与完整看板已部署上线；收藏暂存当前浏览器</dd></div>
+                <div><dt>核心证据</dt><dd>2026-11-10 本机 Node 24 跑通 44 项测试 + 24 项交互验收（覆盖 320–1440px、原文切换、筛选分页与无结果恢复）</dd></div>
+              </dl>
               <ul class="tags"><li>TypeScript</li><li>Cloudflare</li><li>D1</li><li>RSS</li></ul>
               <div class="card-actions"><a class="btn btn-secondary" href="https://github.com/jjh-python667/dealhunter" target="_blank" rel="noopener noreferrer">查看源码</a><a class="btn btn-secondary" href="https://dealhunter.gongjiang667.workers.dev/" target="_blank" rel="noopener noreferrer">访问线上门户 ↗</a><a class="btn btn-ghost card-detail-link" href="projects/dealhunter.html">查看项目 <span class="card-arrow" aria-hidden="true">→</span></a></div></div>
               <a class="card-cover" href="projects/dealhunter.html" aria-label="查看全球羊毛情报中心项目"><img src="assets/img/screenshots/dealhunter-desktop.webp" alt="优惠情报站新版本机界面：中文简介、来源标识、分类与收藏，使用公开数据快照" width="1440" height="900" loading="lazy" decoding="async"><span class="cover-caption">新版本机预览 · 公开数据快照</span></a>
@@ -202,8 +241,12 @@
             <article class="card card-interactive large" data-project="newsdesk" data-tags="JavaScript,Cloudflare Workers,D1,RSS,资讯工具" style="--vt-title: vt-title-newsdesk; --vt-cover: vt-cover-newsdesk;">
               <div class="card-body"><div class="card-top"><span class="status">个人自用 · 公开源码</span></div>
               <h3><a class="card-title-link" href="projects/newsdesk.html">资讯台<span class="card-en">Newsdesk · Stay curious.</span></a></h3>
-              <p class="summary">分类阅读并收藏国内外科技资讯。</p>
-              <p class="card-use">私人 RSS 阅读台，实例仅本人可登录。新版前端完成 24 项本地模拟接口回归。</p>
+              <p class="summary">分类阅读并收藏国内外科技资讯，支持定时抓取、搜索与已读状态同步。</p>
+              <dl class="card-contrib" aria-label="个人贡献、进展与证据">
+                <div><dt>亲自负责</dt><dd>Workers 定时拉取、D1 文章/已读/收藏数据表与新版阅读界面</dd></div>
+                <div><dt>做到哪步</dt><dd>个人实例日常自用、源码公开；实例仅本人可登录</dd></div>
+                <div><dt>核心证据</dt><dd>新版前端 24 项本地模拟接口回归通过（覆盖检索、收藏、已读同步与异常空态）</dd></div>
+              </dl>
               <ul class="tags"><li>JavaScript</li><li>Cloudflare</li><li>D1</li><li>RSS</li></ul>
               <div class="card-actions"><a class="btn btn-secondary" href="https://github.com/jjh-python667/newsdesk" target="_blank" rel="noopener noreferrer">查看源码</a><a class="btn btn-ghost card-detail-link" href="projects/newsdesk.html">查看项目 <span class="card-arrow" aria-hidden="true">→</span></a></div></div>
               <a class="card-cover" href="projects/newsdesk.html" aria-label="查看资讯台项目"><img src="assets/img/screenshots/newsdesk-desktop.webp" alt="资讯台新版前端的本地预览，使用固定演示数据" width="1440" height="1000" loading="lazy" decoding="async"><span class="cover-caption">本地预览 · 固定演示数据</span></a>
@@ -226,7 +269,11 @@
                 <div class="card-top"><span class="status">本地系统原型 · 架构公开</span></div>
                 <h3><a class="card-title-link" href="projects/isolation-architecture.html">JJH Browser 与隔离执行流水线<span class="card-en">Rust 12-Crate · VM Snapshot · Lifecycle Pipeline</span></a></h3>
                 <p class="summary">把多环境浏览器隔离、虚拟机快照边界与生命周期健康调度拆成可审计三层架构。</p>
-                <p class="card-use">基于 Win32 挂起启动 + JobObject 监管、独占 Profile 锁、AES-GCM 存储与六阶段状态保持/异常回滚沙盘，严守脱敏与内核诚实原则。</p>
+                <dl class="card-contrib" aria-label="个人贡献、进展与证据">
+                  <div><dt>亲自负责</dt><dd>12-Crate Rust 进程监管原型（Win32 JobObject / 独占 Profile 锁 / AES-GCM）与三层沙盘</dd></div>
+                  <div><dt>做到哪步</dt><dd>本机进程监管原型已打通；脱敏三层架构专题与交互沙盘公开（不公开敏感代码）</dd></div>
+                  <div><dt>核心证据</dt><dd>架构专题可交互故障注入 / 快照回滚沙盘（<code>iso-synth-03</code> · 2026-12-05）</dd></div>
+                </dl>
                 <ul class="tags"><li>Rust</li><li>系统隔离</li><li>Win32 JobObject</li><li>SQLite</li><li>VM</li></ul>
                 <div class="card-actions">
                   <a class="btn btn-primary" href="projects/isolation-architecture.html#isolation-sandbox">演练隔离沙盘</a>
@@ -243,20 +290,28 @@
             <article class="card card-interactive large" data-project="antou-office-agent" data-tags="Python,AI Agent,SQLite,DeepSeek API,GSAP,办公自动化" style="--vt-title: vt-title-antou; --vt-cover: vt-cover-antou;">
               <div class="card-body"><div class="card-top"><span class="status">本地原型 · v3.2</span></div>
               <h3><a class="card-title-link" href="projects/antou-office-agent.html">案头<span class="card-en">ANTOU · Office Agent</span></a></h3>
-              <p class="summary">按任务交付表格和文档。</p>
-              <p class="card-use">本机生成表格和文档，47 项本地测试通过。真实云端与 Office 应用内验收待补。</p>
+              <p class="summary">按任务交付 Excel 表格与 Word 文档，完整留存工具调用轨迹与本机历史。</p>
+              <dl class="card-contrib" aria-label="个人贡献、进展与证据">
+                <div><dt>亲自负责</dt><dd>Python 工具链调度、文档生成流水线、流式前端与 SQLite 任务日志</dd></div>
+                <div><dt>做到哪步</dt><dd>本机 v3.2 可完整产出文件；真实云端模型与 Office 应用内版式验收待补</dd></div>
+                <div><dt>核心证据</dt><dd>本机 47 项测试通过（覆盖表格汇总、Word 生成、工具轨迹记录与错误回退）+ v3.2 实拍截图</dd></div>
+              </dl>
               <ul class="tags"><li>Python</li><li>AI Agent</li><li>SQLite</li><li>GSAP</li></ul>
               <div class="card-actions"><a class="btn btn-secondary" href="https://github.com/jjh-python667/antou-office-agent" target="_blank" rel="noopener noreferrer">查看源码</a><a class="btn btn-ghost card-detail-link" href="projects/antou-office-agent.html">查看项目 <span class="card-arrow" aria-hidden="true">→</span></a></div></div>
               <a class="card-cover" href="projects/antou-office-agent.html" aria-label="查看案头项目"><img src="assets/img/screenshots/antou-v32.jpg" alt="案头 v3.2 的真实本地演示：费用汇总、资料选择与工具记录" width="1440" height="1050" loading="lazy" decoding="async"><span class="cover-caption">本地演示 · v3.2</span></a>
             </article>
             <article class="card card-interactive large" data-project="personal-learning-agent" data-tags="Python,FastAPI,SQLite,DeepSeek API,QQ Bot" style="--vt-title: vt-title-personal-learning-agent; --vt-cover: vt-cover-personal-learning-agent;">
               <div class="card-body">
-                <div class="card-top"><span class="status ">原型</span></div>
+                <div class="card-top"><span class="status ">原型 · v0.4.0</span></div>
                 <h3><a class="card-title-link" href="projects/personal-learning-agent.html">学习搭子<span class="card-en">Personal Learning Agent</span></a></h3>
-                <p class="summary">用自己的资料分步讲解和练习。</p>
-                <p class="card-use">适合拿课堂讲义、自学 PDF，或自己写的 Markdown 笔记来练；不是一次性聊天，而是能暂停再继续的任务。</p><p class="card-support">用自己的资料做分步练习。v0.4.0 新增邀请登录与用户隔离，共通过 51 项本地测试。公网试用准备中。</p>
+                <p class="summary">把课堂讲义、PDF 或 Markdown 笔记变成可暂停续学的「讲解 → 出题 → 答题 → 继续」任务。</p>
+                <dl class="card-contrib" aria-label="个人贡献、进展与证据">
+                  <div><dt>亲自负责</dt><dd>FastAPI + SQLite 多用户隔离后端、邀请登录、资料检索与分步学习状态机</dd></div>
+                  <div><dt>做到哪步</dt><dd>v0.4.0 PR #1 已合入；站内提供免登录流程示例，公网真实后台部署准备中</dd></div>
+                  <div><dt>核心证据</dt><dd>v0.4.0 本地 51 项测试 + 验收 1–6 通过（临时库 + 模拟模型，覆盖多用户隔离与任务续学）</dd></div>
+                </dl>
                 <ul class="tags"><li>Python</li><li>FastAPI</li><li>SQLite</li><li>DeepSeek API</li><li>QQ Bot</li></ul>
-                <div class="card-actions"><a class="btn btn-primary" href="agent.html">体验学习示例</a><a class="btn btn-secondary" href="https://github.com/jjh-python667/personal-learning-agent" rel="noopener noreferrer" target="_blank">查看源码</a><a class="btn btn-ghost card-detail-link" href="projects/personal-learning-agent.html">了解这个项目 <span class="card-arrow" aria-hidden="true">→</span></a></div>
+                <div class="card-actions"><a class="btn btn-primary" href="agent.html">体验学习空间（免登录示例）</a><a class="btn btn-secondary" href="https://github.com/jjh-python667/personal-learning-agent" rel="noopener noreferrer" target="_blank">查看源码</a><a class="btn btn-ghost card-detail-link" href="projects/personal-learning-agent.html">了解这个项目 <span class="card-arrow" aria-hidden="true">→</span></a></div>
               </div>
               <div class="card-cover-stack">
                 <a class="card-cover product-hero" href="projects/personal-learning-agent.html" aria-label="查看学习搭子 v0.4.0 项目页">
@@ -294,6 +349,10 @@
                 <div class="card-top"><span class="status done">已完成</span></div>
                 <h3><a class="card-title-link" href="projects/star-wars-mini.html">星球大战 mini<span class="card-en">Pygame · 入门练习</span></a></h3>
                 <p class="summary">用 Python 和 Pygame 做的射击练习。</p>
+                <dl class="card-contrib is-compact" aria-label="个人贡献与证据">
+                  <div><dt>负责</dt><dd>主循环、碰撞结算、暂停状态机与窗口失焦保护</dd></div>
+                  <div><dt>证据</dt><dd>30 项本地 Python 回归测试通过 · 实机截图与公开源码</dd></div>
+                </dl>
                 <ul class="tags"><li>Python</li><li>Pygame</li><li>入门练习</li></ul>
                 <div class="card-actions"><a class="btn btn-secondary" href="https://github.com/jjh-python667/star-wars-mini" rel="noopener noreferrer" target="_blank">查看源码</a><a class="btn btn-ghost card-detail-link" href="projects/star-wars-mini.html">查看详情 <span class="card-arrow" aria-hidden="true">→</span></a></div>
               </div>
@@ -308,6 +367,10 @@
                 <div class="card-top"><span class="status wip">开发中</span></div>
                 <h3><a class="card-title-link" href="projects/grokbot-workflow-notes.html">AI 工具工作流笔记<span class="card-en">学习笔记</span></a></h3>
                 <p class="summary">记录连续对话、异步任务与多角色协作。</p>
+                <dl class="card-contrib is-compact" aria-label="个人贡献与证据">
+                  <div><dt>负责</dt><dd>提炼会话状态、异步队列与多角色职责边界设计笔记</dd></div>
+                  <div><dt>证据</dt><dd>公开 Markdown 文档仓（持续更新，非运行源码）</dd></div>
+                </dl>
                 <ul class="tags"><li>学习笔记</li><li>工作流</li><li>文档</li></ul>
                 <div class="card-actions"><a class="btn btn-secondary" href="https://github.com/jjh-python667/grokbot-workflow-notes" rel="noopener noreferrer" target="_blank">查看笔记</a><a class="btn btn-ghost card-detail-link" href="projects/grokbot-workflow-notes.html">查看详情 <span class="card-arrow" aria-hidden="true">→</span></a></div>
               </div>
@@ -331,6 +394,10 @@
                 <div class="card-top"><span class="status">部署记录 · 两项公开组件</span></div>
                 <h3><a class="card-title-link" href="projects/yujiang-deepseek.html">雨酱<span class="card-en">DeepSeek 本地部署文档</span></a></h3>
                 <p class="summary">记录在本地接入 DeepSeek 的过程。</p>
+                <dl class="card-contrib is-compact" aria-label="个人贡献与证据">
+                  <div><dt>负责</dt><dd>本地接入流程梳理，剥离密钥并抽取 2 项独立 MIT 组件</dd></div>
+                  <div><dt>证据</dt><dd>公开部署文档仓 + <code>qq-account-check</code> / <code>bili-inbox-reader</code></dd></div>
+                </dl>
                 <ul class="tags"><li>Python</li><li>DeepSeek API</li><li>QQ Bot</li><li>文档</li></ul>
                 <div class="card-actions"><a class="btn btn-secondary" href="https://github.com/jjh-python667/yujiang-deepseek" rel="noopener noreferrer" target="_blank">查看文档仓</a><a class="btn btn-ghost card-detail-link" href="projects/yujiang-deepseek.html">查看记录 <span class="card-arrow" aria-hidden="true">→</span></a></div>
               </div>
@@ -383,18 +450,38 @@
     </section>
 
     <section class="wrap about" id="about" aria-labelledby="about-title">
-      <div class="section-display" aria-hidden="true"><span class="display-inner">KEEP BUILDING.</span></div><h2 id="about-title" class="visually-hidden">简介</h2>
-      <p>我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流。当前投入最多精力的主项目是 JJH Builds。我关注 AI 产品的界面与工作流：先理清一个问题怎样被解决，再借助 AI 编程助手实现、检查和迭代。</p>
-      <p>我把做过的项目、练习和笔记都放在这里，也记录它们还需要改进的地方。接下来继续学习 C、C++、算法和 NumPy。</p>
-      <p><a class="btn btn-secondary" href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">访问 GitHub</a></p>
+      <div class="section-display" aria-hidden="true"><span class="display-inner">KEEP BUILDING.</span></div><h2 id="about-title" class="visually-hidden">简介与合作联系</h2>
+      <p>我是人工智能专业的大一学生，已独立搭建可追踪 AI 工作流与 429 容错路由（JJH Builds）、12-Crate Rust 多环境隔离与 VM 快照原型，以及 Cloudflare Workers 边缘上线产品。</p>
+      <p>我把做过的项目、练习和笔记都放在这里，也如实写明测试边界与待补验收。接下来继续学习 C、C++、算法与 NumPy。</p>
+      <aside class="about-next-step" aria-labelledby="about-collab-title">
+        <span class="about-next-kicker">NEXT STEP · 实习与开源合作</span>
+        <h3 id="about-collab-title">想一起做工程项目，或聊实习 / 开源协作？</h3>
+        <p>目前欢迎 <strong>AI Agent 工作流与工程可观测性、WebGL/前端交互体验、以及 Python/Rust 本地工具链</strong> 方向的实习机会、开源共创与技术交流。</p>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="https://github.com/jjh-python667/jjh-python667.github.io/issues/new?title=%E5%AE%9E%E4%B9%A0%E6%88%96%E9%A1%B9%E7%9B%AE%E5%90%88%E4%BD%9C%E4%BA%A4%E6%B5%81&body=%E4%BD%A0%E5%A5%BD%E5%B7%A5%E5%8C%A0%EF%BC%8C%E6%88%91%E4%BB%8E%E4%BD%A0%E7%9A%84%E4%BD%9C%E5%93%81%E9%9B%86%E6%9D%A5%E5%88%B0%E8%BF%99%E9%87%8C%EF%BC%8C%E6%83%B3%E4%BA%A4%E6%B5%81%E7%9A%84%E6%96%B9%E5%90%91%E6%98%AF%EF%BC%9A" rel="noopener noreferrer" target="_blank">通过 GitHub Issue 直接留言 ↗</a>
+          <a class="btn btn-secondary" href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">访问 GitHub</a>
+          <a class="btn btn-ghost" href="projects/jjh-builds-platform.html">回到代表作 · JJH Builds</a>
+        </div>
+        <p class="about-contact-note">公开联系渠道：GitHub <code>@jjh-python667</code>（通过本仓库 Issue 留言即可直达，我会按 GitHub 通知及时回复）。</p>
+      </aside>
     </section>
   </main>
   <script type="application/json" id="flow-demo-data">{"id":"list-index-0","title":"同一例子：列表从 0 开始索引","badge":"流程示意","hint":"可点步骤跳转，也可按「下一步」顺序体验 · 答错可重试 · 方向键移动焦点，Enter/空格激活","steps":[{"id":"explain","label":"讲解"},{"id":"quiz","label":"出题"},{"id":"answer","label":"答题"},{"id":"continue","label":"继续"}],"explain":{"kicker":"讲解","code":"items = [\"春\", \"夏\", \"秋\", \"冬\"]","body_html":"列表下标从 \u003cstrong>0\u003c/strong> 开始：第一个是 \u003ccode>items[0]\u003c/code>，第二个才是 \u003ccode>items[1]\u003c/code>。","next":{"step":"quiz","label":"下一步：出题"}},"quiz":{"kicker":"出题","body_html":"已知 \u003ccode>items = [\"春\", \"夏\", \"秋\", \"冬\"]\u003c/code>","question_html":"问：\u003ccode>items[1]\u003c/code> 的结果是什么？","next":{"step":"answer","label":"下一步：答题"}},"answer":{"kicker":"答题","prompt_html":"选择 \u003ccode>items[1]\u003c/code> 的结果：","choices":[{"id":"a","label":"\"春\"","correct":false,"hint":"「春」是 items[0]，下标从 0 起算。"},{"id":"b","label":"\"夏\"","correct":true,"hint":""},{"id":"c","label":"\"秋\"","correct":false,"hint":"「秋」是 items[2]，再往前看一位。"}],"ok":"对。下标 1 指向第二个元素「夏」。","bad_fallback":"再看一眼：0 是「春」，所以 1 是「夏」。"},"continue":{"kicker":"继续","body_html":"下一节可以学：用切片取出「夏、秋」——\u003ccode>items[1:3]\u003c/code>。","note_html":"真正的项目里，答完后可以说「继续」，进度会留在任务里。"},"restart_label":"重新体验","detail_label":"查看项目详情"}</script>
 
 <!-- @include footer -->
+<button type="button" class="archive-return-bookmark" id="archive-launch-float" hidden aria-label="重返三维纸艺典藏书">
+  <span class="bookmark-seal" aria-hidden="true">工</span>
+  <span class="bookmark-copy"><strong>重返三维典藏书</strong><small>非遗纸艺 · V5</small></span>
+</button>
 
 <dialog id="archive-stage" class="archive-stage" aria-label="工匠的作品集" data-scene="loading" hidden>
   <div class="archive-canvas" aria-hidden="true"></div>
+  <div class="archive-cinema-vignette" aria-hidden="true"></div>
+  <div class="archive-binding-curtain" aria-hidden="true">
+    <span class="archive-binding-word">B I N D I N G</span>
+    <span class="archive-binding-rule"></span>
+    <span class="archive-binding-sub">正在装订工匠典藏卷册 · PAPER MACHINES</span>
+  </div>
   <div class="archive-cover-sheet" id="archive-cover-sheet" aria-hidden="true" hidden>
     <div class="archive-cover-label">
       <span class="archive-cover-seal">工</span>
@@ -418,7 +505,10 @@
   <div class="archive-turn-sheet" id="archive-turn-sheet" aria-hidden="true" hidden></div>
   <div class="archive-turn-sheet" id="archive-turn-plate" aria-hidden="true" hidden></div>
 
-  <button type="button" class="archive-skip" autofocus>跳过</button>
+  <div class="archive-intro-actions">
+    <button type="button" class="archive-direct-web" id="archive-direct-web">直接进入网页作品集</button>
+    <button type="button" class="archive-skip" autofocus>跳过动画 · 看三维书</button>
+  </div>
   <div class="archive-book-controls" hidden>
     <div class="archive-book-tools">
       <button type="button" id="archive-press-toggle" aria-expanded="false" aria-controls="archive-type-press">活字立台</button>
@@ -478,19 +568,22 @@
     </div>
   </div>
 
-  <section id="archive-deep-scene" class="archive-deep-scene" aria-labelledby="archive-deep-title" hidden>
+  <section id="archive-deep-scene" class="archive-deep-scene" data-deep-chapter="2" aria-labelledby="archive-deep-title" hidden>
     <canvas data-archive-trace-canvas width="1440" height="810" role="img" aria-label="429 限流换路合成回放"></canvas>
+    <div class="archive-deep-exhibit" id="archive-deep-exhibit" hidden>
+      <div class="archive-deep-cards" id="archive-deep-cards"></div>
+    </div>
     <header class="archive-deep-plaque">
       <h2 id="archive-deep-title">JJH Builds · 429 限流换路</h2>
-      <p class="archive-deep-meta">合成回放，非生产实况 <code>trace_id = demo-route-01</code></p>
-      <p>第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却。第 4 步同一请求沿原追踪号切至通道 B 返回 200。</p>
-      <a href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">打开完整公开回放</a>
+      <p class="archive-deep-meta" id="archive-deep-meta">合成回放，非生产实况 <code>trace_id = demo-route-01</code></p>
+      <p id="archive-deep-desc">第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却。第 4 步同一请求沿原追踪号切至通道 B 返回 200。</p>
+      <a id="archive-deep-link" href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">打开完整公开回放</a>
       <div class="archive-deep-back">
         <button type="button" id="archive-deep-close">退回书页</button>
         <span>滚动或按 Esc</span>
       </div>
     </header>
-    <div class="archive-replay-controls">
+    <div class="archive-replay-controls" id="archive-replay-controls">
       <button type="button" id="archive-video-toggle">播放回放</button>
       <input type="range" id="archive-video-time" min="0" max="1" step="0.01" value="0" aria-label="回放时间" disabled>
     </div>
