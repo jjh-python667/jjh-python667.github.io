@@ -48,7 +48,7 @@ function headerPartial({site}, file) {
     </nav>
   </div>
 </header>
-<div class="scroll-progress" data-scroll-progress aria-hidden="true"></div>`;
+<div class="scroll-progress" data-scroll-progress data-progress="0" aria-hidden="true"></div>`;
 }
 
 function footerPartial({site}, icp) {
@@ -224,6 +224,7 @@ function renderHomepageConfig(html, {site, author, chapters, works}) {
   const e = escapeHtml;
   const github = e(resolveHref(site.githubUrl, 'index.html'));
   const groups = new Map(works.map(group => [group.id, group]));
+  const projectCount = works.reduce((count, group) => count + group.projects.length, 0);
   const projectCards = /<article\b[^>]*data-project="([^"]+)"[^>]*>[\s\S]*?<\/article>/g;
   const cards = new Map(Array.from(html.matchAll(projectCards), ([markup, id]) => [id, markup]));
   const renderCard = project => {
@@ -241,6 +242,7 @@ function renderHomepageConfig(html, {site, author, chapters, works}) {
   };
   return html
     .replace(/<title>[^<]+<\/title>/, () => '<title>' + e(site.name) + '</title>')
+    .replace(/(data-project-count role="status">)[^<]*/, (_, open) => open + projectCount + ' 个作品')
     .replace(/(<a class="hero-intro" href=")[^"]*("[^>]*><img\b[^>]*><span>)[^<]*(<small>)[^<]*/,
       (_, open, name, handle) => open + github + name + e(author.name) + handle + e(site.handle))
     .replace(/(<h1 id="hero-title">)[^<]*/, (_, open) => open + e(site.brandName) + '的')
@@ -332,26 +334,12 @@ export async function renderSite(directory, { requireIcp = false } = {}) {
     page = includePartial(page, 'footer', footerPartial(portfolioCfg, icp), file);
     page = includePartial(page, 'cmdk', commandPartial(portfolioCfg, file), file);
 
-    const tokenHref = resolveHref('assets/css/tokens.css', file);
-    if (!page.includes(tokenHref)) {
-      page = page.replace(/<link\b[^>]*rel="stylesheet"[^>]*>/, first =>
-        '<link rel="stylesheet" href="' + tokenHref + '">\n  ' + first);
-    }
-
-    // 1. Inject artisan.css before </head> if not already present
-    const artisanCssHref = resolveHref('assets/css/artisan.css', file);
-    if (!page.includes('artisan.css')) {
-      page = page.replace('</head>', '  <link rel="stylesheet" href="' + artisanCssHref + '">\n</head>');
-    }
-
-    // 2. Inject structured JSON-LD into <head>
     if (!page.includes('application/ld+json')) {
       const ld = buildJsonLd(portfolioCfg, file, page);
       if (ld) page = page.replace('</head>', ld + '</head>');
     }
     if (tokens) page = page.replace('</head>', () => '  <style>\n' + tokens + '\n  </style>\n</head>');
 
-    // 3. Inject artisan-motion.js before </body> if not already present
     const artisanJsSrc = resolveHref('assets/js/artisan-motion.js', file);
     if (!page.includes('artisan-motion.js')) {
       page = page.replace('</body>', '<script src="' + artisanJsSrc + '" defer></script>\n</body>');

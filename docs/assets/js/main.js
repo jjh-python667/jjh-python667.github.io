@@ -694,7 +694,15 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("hashchange", onScroll);
   window.addEventListener("resize", onScroll, { passive: true });
-  updateScrollUI();
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted) onScroll();
+  });
+  // A fresh page starts at zero. Measure after paint when landing at a
+  // fragment or restoring a prior scroll position.
+  var navigation = performance.getEntriesByType("navigation")[0];
+  if (location.hash || navigation?.type === "reload" || navigation?.type === "back_forward") {
+    window.requestAnimationFrame(onScroll);
+  }
 
   /* ---------- tag filter (R10 P0-1: mobile collapse) ---------- */
   var filterRoot = document.querySelector("[data-works-filter]");
@@ -780,8 +788,7 @@
       applyProjectFilters(true);
       searchInput.focus();
     });
-    applyProjectFilters(false);
-    setFilterCollapsed(true);
+    if (searchInput?.value.trim()) applyProjectFilters(false);
     if (filterToggle) {
       filterToggle.addEventListener("click", function () {
         var collapsed = filterRoot.getAttribute("data-collapsed") !== "false";
@@ -1330,6 +1337,17 @@
       }
     });
   });
+  const archiveEntry = document.querySelector("[data-archive-entry]");
+  if (archiveEntry && document.documentElement.dataset.archiveHome === "true") {
+    const viewport = matchMedia(archiveEntry.media);
+    const loadArchive = () => {
+      const script = document.createElement("script");
+      script.src = archiveEntry.href;
+      document.head.append(script);
+    };
+    if (viewport.matches) loadArchive();
+    else viewport.addEventListener("change", loadArchive, { once: true });
+  }
 })();
 
 // Provide the same short exit on engines without cross-document view transitions.

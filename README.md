@@ -11,7 +11,7 @@
 
 本仓库（版本 `1.3.0`）只负责作品集静态页面、构建脚本与站点巡检。JJH Builds 的脱敏公开快照、合成回放与独立模块示例位于各自的公开仓库，在本站只作为公开证据链接引用；案头、学习搭子、资讯台与优惠情报站的后端或 Cloudflare Worker 代码也不在本仓库内。
 
-Public static portfolio for a first-year AI undergraduate. The lead project is **JJH Builds**, a local AI workspace and control plane connecting Studio task dispatch, independent approvals, channel routing, usage receipts, and an evidence-based capability radar. Live portfolio: [https://jjh-python667.github.io/](https://jjh-python667.github.io/) · Case study: [jjh-builds-platform.html](https://jjh-python667.github.io/projects/jjh-builds-platform.html) · Synthetic replay: [jjh-builds-platform-public](https://jjh-python667.github.io/jjh-builds-platform-public/) · Desensitized public source: [jjh-builds-platform-public](https://github.com/jjh-python667/jjh-builds-platform-public) (with standalone runnable examples in [platform-module-examples](https://github.com/jjh-python667/platform-module-examples) linked as external evidence). This repository (`1.3.0`) contains only the static portfolio source, zero-npm-dependency build scripts, and the site patrol workflow.
+Public static portfolio for a first-year AI undergraduate. The lead project is **JJH Builds**, a local AI workspace and control plane connecting Studio task dispatch, independent approvals, channel routing, usage receipts, and an evidence-based capability radar. Live portfolio: [https://jjh-python667.github.io/](https://jjh-python667.github.io/) · Case study: [jjh-builds-platform.html](https://jjh-python667.github.io/projects/jjh-builds-platform.html) · Synthetic replay: [jjh-builds-platform-public](https://jjh-python667.github.io/jjh-builds-platform-public/) · Desensitized public source: [jjh-builds-platform-public](https://github.com/jjh-python667/jjh-builds-platform-public) (with standalone runnable examples in [platform-module-examples](https://github.com/jjh-python667/platform-module-examples) linked as external evidence). This repository (`1.3.0`) contains the static portfolio source, build scripts, and the site patrol workflow.
 
 ## 页面上有什么
 
@@ -52,11 +52,12 @@ Featured work on `#works` groups the portfolio cleanly into **Flagship Platform*
 
 ## 本地构建和预览
 
-需要 Node.js 20 或更新版本。站点构建没有额外 npm 依赖。
+需要 Node.js 20 或更新版本。首次构建和更新锁文件后运行 `npm ci` 安装 CSS 构建工具。
 
 在 `site/data/portfolio.config.json` 修改站点地址、作者、主题强调色、作品分组、命令板和五章书页文案。构建会用该配置生成导航、页脚、结构化数据和首页开场。
 
 ```sh
+npm ci
 npm run build
 npm run preview
 ```
@@ -69,7 +70,9 @@ npm run preview
 
 缩略图维护脚本是 `node scripts/optimize-featured.mjs`，需要本机 Pillow 并可用 `FEATURED_PYTHON` 指定解释器，日常构建不依赖它。
 
-Node.js 20 or newer. The site build has zero npm dependencies. `npm run build` writes `dist/` and checks referenced local preview videos. `npm run preview` serves `dist/` at http://127.0.0.1:4176/ . `npm run prepare:pages` rebuilds and mirrors `dist/` into `docs/` without deploying.
+CSS 源码依次为 `tokens.css`、`base.css`、`components.css`、`sections.css` 和 `archive-stage.css`。构建按页面生成压缩后的样式包，动态插入的类名应在页面或 JavaScript 中写全。首页在符合桌面条件时才加载档案书的入口脚本和舞台样式。
+
+Node.js 20 or newer. Run `npm ci` to install the build tools. `npm run build` writes `dist/` and checks referenced local preview videos. `npm run preview` serves `dist/` at http://127.0.0.1:4176/ . `npm run prepare:pages` rebuilds and mirrors `dist/` into `docs/` without deploying.
 
 ## 目录
 

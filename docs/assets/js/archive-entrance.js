@@ -29,6 +29,7 @@
 
   const library = new URL("platform-book-engine.js", document.currentScript.src);
   const motionLibrary = new URL("../vendor/gsap/gsap.min.js", document.currentScript.src);
+  const stageStyles = document.querySelector("[data-archive-styles]");
   const archiveHome = root.dataset.archiveHome === "true";
   const desktop = matchMedia("(min-width:860px)");
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
@@ -38,6 +39,7 @@
 
   let engine = null;
   let motionRequest;
+  let stylesRequest;
   let chapters = [];
   let growth;
   let trace;
@@ -920,11 +922,25 @@
     return motionRequest;
   }
 
+  function loadStageStyles() {
+    stylesRequest ??= new Promise((resolve, reject) => {
+      const sheet = document.createElement("link");
+      sheet.rel = "stylesheet";
+      sheet.href = stageStyles.href;
+      sheet.onload = resolve;
+      sheet.onerror = () => reject(new Error("Unable to load archive styles"));
+      document.head.append(sheet);
+    });
+    return stylesRequest;
+  }
+
   async function startTheater(fromIndex = false) {
     if (!syncEligibility() || pending || stage.open) return;
     const token = ++serial;
     pending = true;
     try {
+      await loadStageStyles();
+      if (serial !== token || !syncEligibility()) return;
       setScene("loading");
       skip.hidden = false;
       syncUI();
@@ -1056,7 +1072,7 @@
     }
   });
 
-  window.addEventListener("pagehide", () => { if (stage.open || engine) shutStage(); });
+  window.addEventListener("pagehide", () => { if (pending || stage.open || engine) shutStage(); });
   document.addEventListener("jjh:motionchange", syncEligibility);
   desktop.addEventListener("change", syncEligibility);
   reduced.addEventListener("change", syncEligibility);

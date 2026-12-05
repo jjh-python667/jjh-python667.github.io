@@ -15,5 +15,9 @@
   },
   "vendoredDependencies": {
     "gsap": "3.15.1"
+  },
+  "devDependencies": {
+    "csso": "5.0.5",
+    "lightningcss": "1.33.0"
   }
 }

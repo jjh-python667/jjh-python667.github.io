@@ -15,12 +15,11 @@
   --tech-steel: #68859d;
   --warn: #8c5314;
   --ok: #13684e;
-  --radius: 16px;
-  --shadow: 0 2px 6px rgba(20, 16, 12, 0.045), 0 14px 40px rgba(20, 16, 12, 0.065);
-  --max: 1080px;
+  --radius: 24px;
+  --shadow: 0 4px 10px rgba(20, 16, 12, .02), 0 16px 42px rgba(20, 16, 12, .055);
+  --max: 1160px;
   --nav-h: 64px;
-  --font: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
-    "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -84,6 +83,20 @@
   --z-modal: 90;
   --z-skip-link: 1000;
   --z-archive-veil: 9999;
+  --stage-paper: #f3ede0;
+  --stage-orbit: rgba(154, 107, 31, .16);
+  --stage-ticket: rgba(255, 254, 250, .94);
+  --refined-shadow: 0 12px 32px rgba(20, 16, 12, .07);
+  --cinema-blue: 154, 107, 31;
+  --cinema-cyan: 104, 133, 157;
+  --cinema-rim: rgba(201, 155, 68, .48);
+  --cinema-shadow: 0 18px 48px rgba(24,18,12,.065);
+  --cinema-opening: #0f0f12;
+  --motion-quick: 160ms;
+  --motion-standard: 480ms;
+  --motion-slow: 800ms;
+  --motion-entrance: cubic-bezier(.22, 1, .36, 1);
+  --motion-ambient: cubic-bezier(.37, 0, .63, 1);
 }
 
 [data-theme="dark"] {
@@ -102,7 +115,7 @@
   --tech-steel: #89adc8;
   --warn: #d9ac66;
   --ok: #60be99;
-  --shadow: 0 2px 10px rgba(0, 0, 0, 0.42), 0 22px 54px rgba(0, 0, 0, 0.52);
+  --shadow: 0 16px 46px rgba(0, 0, 0, .42);
   --focus: 0 0 0 3px rgba(229, 188, 111, 0.42);
   --aurora-1: rgba(229, 188, 111, 0.09);
   --aurora-2: rgba(164, 124, 62, 0.045);
@@ -150,4 +163,13 @@
   --artisan-brass: #d4a656;
   --artisan-brass-bright: #f4d697;
   --button-secondary-border: color-mix(in srgb, var(--accent) 58%, var(--border));
+  --stage-paper: #161412;
+  --stage-orbit: rgba(229, 188, 111, .16);
+  --stage-ticket: rgba(22, 20, 18, .95);
+  --refined-shadow: 0 14px 38px rgba(0, 0, 0, .44);
+  --cinema-blue: 229, 188, 111;
+  --cinema-cyan: 137, 173, 200;
+  --cinema-rim: rgba(229, 188, 111, .56);
+  --cinema-shadow: 0 22px 64px rgba(0,0,0,.44);
+  --cinema-opening: #09090b;
 }

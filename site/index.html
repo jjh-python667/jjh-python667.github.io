@@ -52,16 +52,12 @@
   <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="preload" as="image" href="assets/img/screenshots/jjh-builds-replay.webp" fetchpriority="high">
-  <link rel="stylesheet" href="assets/css/main.css">
-  <link rel="stylesheet" href="assets/css/visual.css">
-  <link rel="stylesheet" href="assets/css/refinement.css">
-  <link rel="stylesheet" href="assets/css/motion.css">
-  <link rel="stylesheet" href="assets/css/cinematic.css">
-  <link rel="stylesheet" href="assets/css/impact.css">
-  <link rel="stylesheet" href="assets/css/publication.css">
-  <link rel="stylesheet" href="assets/css/choreography.css">
-  <link rel="stylesheet" href="assets/css/final.css">
-  <link rel="stylesheet" href="assets/css/jjh-builds.css">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/sections.css">
+  <link rel="preload" as="script" href="assets/js/archive-entrance.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
+  <link rel="preload" as="style" href="assets/css/archive-stage.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
 </head>
 <body class="portfolio-home">
   <div class="ambient-field" aria-hidden="true"><i class="ambient-orb orb-one"></i><i class="ambient-orb orb-two"></i><i class="ambient-orb orb-three"></i><span class="ambient-contour"></span></div>
@@ -112,7 +108,7 @@
         <h2 id="works-title">精选作品</h2>
         <p>按真实关系分为旗舰平台、线上产品、本地工具与练习笔记四组</p>
       </div>
-      <div class="project-search-row"><label class="project-search"><span>找一个作品</span><input type="search" data-project-search placeholder="搜索作品或技术" aria-label="搜索作品名称、用途或技术"></label><button class="btn btn-ghost" type="button" data-clear-search>清空搜索</button><span class="project-count" data-project-count role="status"></span></div>
+      <div class="project-search-row"><label class="project-search"><span>找一个作品</span><input type="search" data-project-search placeholder="搜索作品或技术" aria-label="搜索作品名称、用途或技术"></label><button class="btn btn-ghost" type="button" data-clear-search disabled>清空搜索</button><span class="project-count" data-project-count role="status"></span></div>
       <div class="works-filter" data-works-filter data-collapsed="true"><div class="filter-bar" role="toolbar" aria-label="按标签筛选作品"><button type="button" class="filter-chip" data-filter-tag="*" aria-pressed="true">全部作品</button><button type="button" class="filter-toggle" data-filter-toggle aria-expanded="false" aria-controls="works-filter-chips">按技术筛选</button><span class="filter-current" data-filter-current hidden></span></div><div class="filter-chips" id="works-filter-chips" data-filter-chips hidden><button type="button" class="filter-chip" data-filter-tag="Rust" aria-pressed="false">Rust</button><button type="button" class="filter-chip" data-filter-tag="系统隔离" aria-pressed="false">系统隔离</button><button type="button" class="filter-chip" data-filter-tag="TypeScript" aria-pressed="false">TypeScript</button><button type="button" class="filter-chip" data-filter-tag="JavaScript" aria-pressed="false">JavaScript</button><button type="button" class="filter-chip" data-filter-tag="Cloudflare Workers" aria-pressed="false">Cloudflare</button><button type="button" class="filter-chip" data-filter-tag="Python" aria-pressed="false">Python</button><button type="button" class="filter-chip" data-filter-tag="FastAPI" aria-pressed="false">FastAPI</button><button type="button" class="filter-chip" data-filter-tag="SQLite" aria-pressed="false">SQLite</button><button type="button" class="filter-chip" data-filter-tag="DeepSeek API" aria-pressed="false">DeepSeek API</button><button type="button" class="filter-chip" data-filter-tag="QQ Bot" aria-pressed="false">QQ Bot</button><button type="button" class="filter-chip" data-filter-tag="Pygame" aria-pressed="false">Pygame</button><button type="button" class="filter-chip" data-filter-tag="入门练习" aria-pressed="false">入门练习</button><button type="button" class="filter-chip" data-filter-tag="学习笔记" aria-pressed="false">学习笔记</button><button type="button" class="filter-chip" data-filter-tag="工作流" aria-pressed="false">工作流</button><button type="button" class="filter-chip" data-filter-tag="文档" aria-pressed="false">文档</button></div></div>
 
       <div class="works-groups" data-featured-grid>
@@ -431,6 +427,5 @@
 <script src="assets/js/main.js" defer></script>
 <script src="assets/js/refinement.js" defer></script>
 <script src="assets/js/cinematic.js" defer></script>
-<script src="assets/js/archive-entrance.js" defer></script>
 </body>
 </html>
