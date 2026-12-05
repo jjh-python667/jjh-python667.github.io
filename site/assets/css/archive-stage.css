@@ -345,6 +345,131 @@ html.archive-active { overflow: hidden; }
   border-color: rgb(172 205 238 / 34%);
   color: #dcebf9;
 }
+/* X3: Craftsman Standing-Name Letterpress Floating Bar */
+.archive-type-press {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: 58px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid rgb(225 190 124 / 42%);
+  background: rgb(14 11 9 / 88%);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 55%);
+  color: #f3e4c7;
+  font-size: 0.82rem;
+}
+.archive-type-press input {
+  width: 176px;
+  padding: 6px 10px;
+  border: 1px solid rgb(225 190 124 / 32%);
+  background: rgb(26 21 16 / 90%);
+  color: #fff3da;
+  font: inherit;
+  outline: none;
+}
+.archive-type-press input:focus {
+  border-color: #e6bf78;
+}
+.archive-type-press button {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid rgb(225 190 124 / 26%);
+  background: rgb(42 32 21 / 72%);
+  color: #f5dfb2;
+  white-space: nowrap;
+}
+.archive-type-press button:hover {
+  border-color: #e8c37c;
+  background: rgb(74 54 32 / 86%);
+  color: #fff6e2;
+}
+#archive-press-apply {
+  border-color: #d9ac5e;
+  background: #8b5e24;
+  color: #fff8e9;
+}
+#archive-press-close {
+  border-color: transparent;
+  background: transparent;
+  font-size: 1rem;
+  padding: 2px 6px;
+}
+
+/* X11: Shift+W Scanline X-Ray Sweep + Live Craftsman Telemetry HUD */
+.archive-xray-scanline {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent 0%, rgb(134 218 232 / 14%) 48%, rgb(242 204 128 / 72%) 50%, rgb(134 218 232 / 14%) 52%, transparent 100%);
+  background-size: 100% 180px;
+  background-repeat: no-repeat;
+  background-position: 0 -180px;
+}
+.archive-xray-scanline.is-sweeping {
+  animation: archiveXraySweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes archiveXraySweep {
+  0% { opacity: 0.95; background-position: 0 -180px; }
+  85% { opacity: 0.85; background-position: 0 calc(100% + 180px); }
+  100% { opacity: 0; background-position: 0 calc(100% + 180px); }
+}
+.archive-xray-hud {
+  position: absolute;
+  z-index: 5;
+  top: clamp(12px, 2.8vw, 30px);
+  left: clamp(16px, 3vw, 36px);
+  width: 288px;
+  padding: 10px 14px;
+  border: 1px solid rgb(156 218 228 / 38%);
+  background: rgb(10 14 17 / 84%);
+  backdrop-filter: blur(8px);
+  color: #d9eef2;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  pointer-events: none;
+}
+.xray-hud-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgb(156 218 228 / 22%);
+  color: #f0cc84;
+  letter-spacing: 0.06em;
+}
+.xray-hud-head span { color: #9fc5ce; font-size: 0.68rem; }
+.xray-hud-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  margin: 0;
+}
+.xray-hud-grid dt {
+  color: #82a7b2;
+  font-size: 0.64rem;
+  letter-spacing: 0.06em;
+}
+.xray-hud-grid dd {
+  margin: 1px 0 0;
+  color: #edf9fc;
+  font-weight: 600;
+}
+#archive-xray-toggle[aria-pressed="true"],
+#archive-press-toggle[aria-expanded="true"] {
+  opacity: 1;
+  color: #f6d591;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .archive-dock {
   position: absolute;
   z-index: 4;

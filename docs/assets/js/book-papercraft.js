@@ -1126,21 +1126,142 @@ import {
     const gongHinge = buildStandingChar("origami-gong", -0.325, [gongShape]);
     const jiangHinge = buildStandingChar("origami-jiang", 0.325, [jiangFrameShape, jiangAxeShape]);
 
-    // Independent 2-axis damped spring state for pointer-breeze micro-sway
-    const breeze = [
+    // X3: Dynamic custom standing-name letterpress container (supports any 1..8 CJK/Latin characters at 0 KB extra font weight)
+    const defaultBreeze = [
       { hinge: gongHinge, xCenter: -0.325, restX: -0.14, fold: 0, rx: 0, ry: 0, vx: 0, vy: 0 },
       { hinge: jiangHinge, xCenter: 0.325, restX: -0.14, fold: 0, rx: 0, ry: 0, vx: 0, vy: 0 }
     ];
+    let activeBreeze = defaultBreeze;
+    const customRoot = new THREE.Group();
+    customRoot.name = "custom-standing-press";
+    customRoot.visible = false;
+    origamiRoot.add(customRoot);
+    let customResources = [];
+    let customText = "";
+
+    function clearCustomPress() {
+      for (const r of customResources) r.dispose?.();
+      customResources = [];
+      customRoot.clear();
+    }
+
+    function makeGlyphCardTexture(ch, mode) {
+      const c = document.createElement("canvas");
+      const size = c.width = c.height = 256;
+      const g = c.getContext("2d", { willReadFrequently: true });
+      g.clearRect(0, 0, size, size);
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      const isAscii = /^[\x20-\x7e]$/.test(ch);
+      g.font = (isAscii ? "700 184px " : "700 198px ") + BOOK_SERIF;
+      if (mode === "face") {
+        // Deep hand-rubbed antique bronze-walnut movable type face for crisp contrast against ivory stock
+        const grad = g.createLinearGradient(28, 24, 228, 232);
+        grad.addColorStop(0, "#6d4019");
+        grad.addColorStop(0.45, "#3d210b");
+        grad.addColorStop(0.8, "#563011");
+        grad.addColorStop(1, "#2a1406");
+        g.fillStyle = grad;
+        g.fillText(ch, 128, 134);
+        g.lineWidth = 2.6;
+        g.strokeStyle = "#c99b52";
+        g.strokeText(ch, 128, 134);
+      } else {
+        // Warm carved bronze-kraft laminated depth slice
+        g.fillStyle = "#9b6f38";
+        g.fillText(ch, 128, 134);
+      }
+      const tex = configureTex(THREE, new THREE.CanvasTexture(c), 4, true);
+      customResources.push(tex);
+      return tex;
+    }
+
+    function setCustomText(raw, instant = false) {
+      const cleaned = Array.from(String(raw || "").trim().replace(/[\r\n\t<>]/g, "")).slice(0, 8).join("");
+      clearCustomPress();
+      customText = cleaned === "工匠" ? "" : cleaned;
+      const useCustom = customText.length > 0;
+      gongHinge.visible = jiangHinge.visible = !useCustom;
+      customRoot.visible = useCustom;
+      if (!useCustom) {
+        activeBreeze = defaultBreeze;
+        if (group.visible) play(instant);
+        return customText;
+      }
+      const chars = Array.from(customText);
+      const n = chars.length;
+      const maxSpan = 1.24;
+      const stepX = Math.min(0.46, maxSpan / Math.max(1, n));
+      const glyphSize = Math.min(0.50, stepX * 1.12);
+      const planeGeo = new THREE.PlaneGeometry(glyphSize, glyphSize);
+      customResources.push(planeGeo);
+      const nextBreeze = [];
+      const depthSlices = 6;
+      const totalDepth = 0.036;
+      for (let i = 0; i < n; i++) {
+        const xPos = (i - (n - 1) / 2) * stepX;
+        const hinge = new THREE.Group();
+        hinge.name = "custom-glyph-" + i;
+        hinge.position.set(xPos, baseY, baseZ);
+        const faceTex = makeGlyphCardTexture(chars[i], "face");
+        const edgeTex = makeGlyphCardTexture(chars[i], "edge");
+        const edgeMat = new THREE.MeshStandardMaterial({
+          map: edgeTex, alphaTest: 0.34, transparent: false, side: THREE.DoubleSide,
+          roughness: 0.68, metalness: 0.14, envMapIntensity: 0.24, emissive: 0x2d1908, emissiveIntensity: 0.04
+        });
+        const faceMat = new THREE.MeshStandardMaterial({
+          map: faceTex, alphaTest: 0.34, transparent: false, side: THREE.DoubleSide,
+          roughness: 0.64, metalness: 0.18, envMapIntensity: 0.20, emissive: 0x1a0c03, emissiveIntensity: 0.04
+        });
+        customResources.push(edgeMat, faceMat);
+        // Stack depth-stepped laser-cut cardstock layers so every custom glyph has true 3D thickness from any angle
+        for (let s = 0; s < depthSlices; s++) {
+          const isFront = s === depthSlices - 1;
+          const m = new THREE.Mesh(planeGeo, isFront ? faceMat : edgeMat);
+          m.position.set(0, glyphSize * 0.48, -totalDepth * 0.5 + (s / (depthSlices - 1)) * totalDepth);
+          m.castShadow = isFront;
+          m.receiveShadow = true;
+          hinge.add(m);
+        }
+        // Physical paper V-fold easel brace tucked behind each standing character
+        const brace = new THREE.Mesh(strutGeo, strutMat);
+        brace.rotation.y = Math.PI / 2;
+        brace.scale.setScalar(Math.min(1, glyphSize / 0.46));
+        brace.position.set(0, 0.006, -totalDepth * 0.55);
+        hinge.add(brace);
+        customRoot.add(hinge);
+        nextBreeze.push({ hinge, xCenter: xPos, restX: -0.14, fold: 0, rx: 0, ry: 0, vx: 0, vy: 0 });
+      }
+      activeBreeze = nextBreeze;
+      if (group.visible) {
+        tween?.kill();
+        phase = instant ? "formed" : "forming";
+        signature.material.opacity = 0;
+        origamiRoot.visible = true;
+        if (instant) {
+          applyOrigamiPose(1.05);
+        } else {
+          material.uniforms.gather.value = 0.35;
+          tween = gsap.to(material.uniforms.gather, {
+            value: 1.05, duration: 0.92, ease: "power2.out",
+            onUpdate: () => applyOrigamiPose(material.uniforms.gather.value),
+            onComplete: () => { phase = "formed"; applyOrigamiPose(1.05); }
+          });
+        }
+      }
+      return customText;
+    }
 
     function applyOrigamiPose(g) {
       const showOrigami = g > 0.36;
       origamiRoot.visible = showOrigami;
       if (!showOrigami) return;
       sillMesh.scale.x = THREE.MathUtils.smoothstep(g, 0.36, 0.62);
-      const starts = [0.40, 0.50];
-      for (let i = 0; i < 2; i++) {
-        const b = breeze[i];
-        const raw = THREE.MathUtils.clamp((g - starts[i]) / 0.44, 0, 1);
+      const count = activeBreeze.length;
+      for (let i = 0; i < count; i++) {
+        const b = activeBreeze[i];
+        const startAt = 0.38 + (count > 1 ? (i / (count - 1)) * 0.16 : 0);
+        const raw = THREE.MathUtils.clamp((g - startAt) / 0.42, 0, 1);
         const smooth = raw * raw * (3 - 2 * raw);
         const bounce = Math.sin(raw * Math.PI * 1.85) * (1 - raw) * (1 - raw) * 0.14;
         b.fold = THREE.MathUtils.clamp(smooth + bounce, 0, 1.08);
@@ -1156,8 +1277,8 @@ import {
       if (phase !== "formed" || !origamiRoot.visible) return false;
       const step = Math.min(dt, 0.05);
       let moving = false;
-      for (let i = 0; i < 2; i++) {
-        const b = breeze[i];
+      for (let i = 0; i < activeBreeze.length; i++) {
+        const b = activeBreeze[i];
         let targetY = 0;
         let targetX = 0;
         if (active) {
@@ -1194,14 +1315,14 @@ import {
       phase = "hidden";
       group.visible = false;
       origamiRoot.visible = false;
-      for (const b of breeze) b.rx = b.ry = b.vx = b.vy = 0;
+      for (const b of activeBreeze) b.rx = b.ry = b.vx = b.vy = 0;
     }
     function play(instant) {
       tween?.kill();
       group.visible = true;
-      for (const b of breeze) b.rx = b.ry = b.vx = b.vy = 0;
+      for (const b of activeBreeze) b.rx = b.ry = b.vx = b.vy = 0;
       material.uniforms.gather.value = instant ? 1.05 : 0;
-      signature.material.opacity = instant ? .15 : 0;
+      signature.material.opacity = customText ? 0 : (instant ? .15 : 0);
       applyOrigamiPose(instant ? 1.05 : 0);
       phase = instant ? "formed" : "forming";
       if (!instant) {
@@ -1209,7 +1330,7 @@ import {
           value:1.05,duration:1.62,ease:"power2.inOut",
           onUpdate:() => {
             const g = material.uniforms.gather.value;
-            signature.material.opacity = .15*THREE.MathUtils.smoothstep(g,.63,1.05);
+            signature.material.opacity = customText ? 0 : .15*THREE.MathUtils.smoothstep(g,.63,1.05);
             applyOrigamiPose(g);
           },
           onComplete:() => {
@@ -1223,10 +1344,15 @@ import {
       group,
       play,
       hide,
+      setCustomText,
+      getCustomText: () => customText || "工匠",
       updateBreeze,
       isOrigamiReady: () => origamiRoot.visible && phase === "formed",
       getState:() => phase,
-      dispose:hide
+      dispose() {
+        hide();
+        clearCustomPress();
+      }
     };
   }
 
@@ -1933,6 +2059,43 @@ import {
     captionMesh.position.set(0, -0.44, -2.791);
     group.add(captionMesh);
 
+    // X7: Mechanical 429 brass routing rail, 4 etched station pins, cooldown diverter gate, and glowing bead
+    // Reuse captionMesh (mapped Basic + toneMapped:false) & contactMesh (mapped Basic + transparent) clipArchitecture shaders (0 new shaders!)
+    const whitePixel = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat);
+    whitePixel.needsUpdate = true;
+    const railGroup = new THREE.Group();
+    railGroup.position.set(0, -0.715, -0.66);
+    const railBrassMat = clipArchitecture(new THREE.MeshBasicMaterial({ map: whitePixel, color: 0xc2954f, toneMapped: false }));
+    const railBase = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.010, 0.022), railBrassMat);
+    railGroup.add(railBase);
+    const stationGeo = new THREE.CylinderGeometry(0.017, 0.019, 0.016, 16);
+    const stationXs = [-0.42, -0.14, 0.14, 0.42];
+    for (const sx of stationXs) {
+      const pin = new THREE.Mesh(stationGeo, railBrassMat);
+      pin.position.set(sx, 0.008, 0);
+      railGroup.add(pin);
+    }
+    // Mechanical cooldown diverter gate between station 0 (429) and station 2 (200)
+    const gateArm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.012, 0.014), railBrassMat);
+    gateArm.position.set(-0.14, 0.024, 0.018);
+    railGroup.add(gateArm);
+
+    const beadTone = new THREE.Color(0xd85538);
+    const beadPalette = [0xd85538, 0xeaa948, 0x46b889, 0xf2ca7e].map(c => new THREE.Color(c));
+    const beadMat = clipArchitecture(new THREE.MeshBasicMaterial({ map: whitePixel, color: beadTone, toneMapped: false }));
+    const beadHaloMat = clipArchitecture(new THREE.MeshBasicMaterial({
+      map: dustMap, color: beadTone, transparent: true, opacity: 0.48, depthWrite: false
+    }));
+    const rerouteBead = new THREE.Group();
+    rerouteBead.position.set(stationXs[0], 0.032, 0);
+    const beadCore = new THREE.Mesh(new THREE.SphereGeometry(0.026, 20, 14), beadMat);
+    rerouteBead.add(beadCore);
+    const beadRing = new THREE.Mesh(new THREE.TorusGeometry(0.040, 0.005, 10, 28), beadHaloMat);
+    beadRing.rotation.x = Math.PI / 2;
+    rerouteBead.add(beadRing);
+    railGroup.add(rerouteBead);
+    group.add(railGroup);
+
     const spot = new THREE.SpotLight(0xffe5c2, 0, 6.4, 0.54, 0.55, 1.15);
     spot.position.copy(source);
     spot.castShadow = true;
@@ -2006,6 +2169,18 @@ import {
       shaft.position.copy(spot.target.position).lerp(source, .5);
       shaft.scale.y = lightAxis.length() / shaftLength;
       shaft.quaternion.setFromUnitVectors(up, lightAxis.normalize());
+
+      // X7: Synchronize the mechanical routing bead, color state, and cooldown diverter gate with focus (0..3).
+      const clampedF = THREE.MathUtils.clamp(focus, 0, 3);
+      const seg = Math.min(2, Math.floor(clampedF));
+      const frac = clampedF - seg;
+      rerouteBead.position.x = THREE.MathUtils.lerp(stationXs[seg], stationXs[seg + 1], frac);
+      rerouteBead.position.y = 0.032 + Math.sin(frac * Math.PI) * 0.022;
+      beadTone.copy(beadPalette[seg]).lerp(beadPalette[seg + 1], frac);
+      beadMat.color.copy(beadTone);
+      beadHaloMat.color.copy(beadTone);
+      const gateDeflect = THREE.MathUtils.smoothstep(clampedF, 0.45, 1.35) * (1 - THREE.MathUtils.smoothstep(clampedF, 1.75, 2.55));
+      gateArm.rotation.y = gateDeflect * 0.66;
     }
     pose(0);
     return {
@@ -2041,4 +2216,236 @@ import {
       },
       dispose() { spot.shadow.dispose(); }
     };
+  }
+
+  // X17 + S3: Chapter 3 3D Three-Layer Nested Papercraft Isolation Chamber
+  // Strictly synthetic/redacted demo (env-demo-01..03, trace_id = iso-synth-03), zero production secrets.
+  export function buildIsolationChamber(THREE, tooth) {
+    const pivot = new THREE.Group();
+    pivot.name = "isolation-chamber-pivot";
+    pivot.visible = false;
+
+    const makeArchGeo = (w, h, holeW, holeH, holeBottom, depth) => {
+      const s = new THREE.Shape();
+      s.moveTo(-w / 2, 0);
+      s.lineTo(w / 2, 0);
+      s.lineTo(w / 2, h);
+      s.lineTo(-w / 2, h);
+      s.closePath();
+      const hole = new THREE.Path();
+      hole.moveTo(-holeW / 2, holeBottom);
+      hole.lineTo(holeW / 2, holeBottom);
+      hole.lineTo(holeW / 2, holeBottom + holeH);
+      hole.lineTo(-holeW / 2, holeBottom + holeH);
+      hole.closePath();
+      s.holes.push(hole);
+      const geo = new THREE.ExtrudeGeometry(s, {
+        depth, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 2
+      });
+      geo.translate(0, 0, -depth / 2);
+      return geo;
+    };
+
+    const makeLabelTex = (title, sub, bg, fg, accent) => {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, 496, 112);
+      ctx.fillStyle = fg;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "700 34px " + BOOK_SERIF;
+      ctx.fillText(title, 256, 48);
+      ctx.fillStyle = accent;
+      ctx.font = "600 22px ui-monospace, Consolas, monospace";
+      ctx.fillText(sub, 256, 88);
+      return configureTex(THREE, new THREE.CanvasTexture(c), 4, true);
+    };
+
+    // Reuse Wave-1 useExteriorShadow MeshStandardMaterial program (0 new PBR shaders!)
+    const creamMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xd9c29c, roughness: 0.78, metalness: 0.04, envMapIntensity: 0.32
+    }));
+    const slateMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0x7b6954, roughness: 0.74, metalness: 0.12, envMapIntensity: 0.35
+    }));
+    const brassMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xc99c54, roughness: 0.34, metalness: 0.72, envMapIntensity: 0.85
+    }));
+    const podMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xead8b8, roughness: 0.72, metalness: 0.05, envMapIntensity: 0.30
+    }));
+
+    // L3 Outer Arch: Lifecycle Pipeline Bridge
+    const l3Group = new THREE.Group();
+    const l3Arch = new THREE.Mesh(makeArchGeo(2.04, 1.44, 1.62, 1.06, 0.12, 0.032), creamMat);
+    l3Arch.castShadow = l3Arch.receiveShadow = true;
+    l3Group.add(l3Arch);
+    const l3Header = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.42, 0.18),
+      new THREE.MeshBasicMaterial({ map: makeLabelTex("L3 · 生命周期健康流水线", "WARMUP · COOLDOWN · ROLLBACK", "#efe3cc", "#3b2818", "#9c7034") })
+    );
+    l3Header.position.set(0, 1.31, 0.022);
+    l3Group.add(l3Header);
+    // 6 brass-scored pipeline phase rivets along top cornice
+    const rivetGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.014, 12);
+    rivetGeo.rotateX(Math.PI / 2);
+    for (let i = 0; i < 6; i++) {
+      const r = new THREE.Mesh(rivetGeo, brassMat);
+      r.position.set(-0.75 + i * 0.30, 1.42, 0.018);
+      r.receiveShadow = true;
+      l3Group.add(r);
+    }
+    pivot.add(l3Group);
+
+    // L2 Middle Bulkhead: VM Snapshot Boundary Frame
+    const l2Group = new THREE.Group();
+    l2Group.position.set(0, 0.02, -0.22);
+    const l2Arch = new THREE.Mesh(makeArchGeo(1.56, 1.08, 1.24, 0.76, 0.10, 0.036), slateMat);
+    l2Arch.castShadow = l2Arch.receiveShadow = true;
+    l2Group.add(l2Arch);
+    const l2Plate = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.02, 0.14),
+      new THREE.MeshBasicMaterial({ map: makeLabelTex("L2 · 虚拟机快照边界", "SNAPSHOT #VM-BASE-01 · EGRESS ISOLATION", "#342a21", "#f3e3c6", "#d4a65a") })
+    );
+    l2Plate.position.set(0, 0.96, 0.023);
+    l2Group.add(l2Plate);
+    // Golden snapshot-restore pulse wave ring around L2 bulkhead
+    const restoreRingMat = new THREE.MeshBasicMaterial({
+      color: 0xf0c26b, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false
+    });
+    const restoreRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.49, 40), restoreRingMat);
+    restoreRing.position.set(0.36, 0.44, -0.02);
+    l2Group.add(restoreRing);
+    pivot.add(l2Group);
+
+    // L1 Inner Core: 3 Rust 12-Crate Process Sandbox Pods (env-demo-01..03)
+    const l1Group = new THREE.Group();
+    l1Group.position.set(0, 0.04, -0.44);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.024, 0.44), slateMat);
+    deck.position.set(0, 0.012, 0.06);
+    deck.receiveShadow = true;
+    l1Group.add(deck);
+
+    const healthyColor = new THREE.Color(0x3ea87e);
+    const faultColor = new THREE.Color(0xd94b38);
+    const restoringColor = new THREE.Color(0xeab14d);
+    const pods = [];
+    const hitTargets = [];
+    const podGeo = new THREE.BoxGeometry(0.30, 0.54, 0.18);
+    const clampGeo = new THREE.BoxGeometry(0.32, 0.032, 0.20);
+    const winGeo = new THREE.PlaneGeometry(0.20, 0.11);
+
+    ["env-demo-01", "env-demo-02", "env-demo-03"].forEach((id, idx) => {
+      const podPivot = new THREE.Group();
+      podPivot.position.set((idx - 1) * 0.39, 0.024, 0.04);
+      const body = new THREE.Mesh(podGeo, podMat);
+      body.position.y = 0.27;
+      body.castShadow = body.receiveShadow = true;
+      podPivot.add(body);
+      const clamp = new THREE.Mesh(clampGeo, brassMat);
+      clamp.position.y = 0.54;
+      clamp.receiveShadow = true;
+      podPivot.add(clamp);
+      const ledMat = new THREE.MeshBasicMaterial({ color: healthyColor.clone(), toneMapped: false });
+      const win = new THREE.Mesh(winGeo, ledMat);
+      win.position.set(0, 0.36, 0.092);
+      podPivot.add(win);
+      const label = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.26, 0.08),
+        new THREE.MeshBasicMaterial({ map: makeLabelTex(id, idx === 2 ? "CLICK TO TEST" : "JOBOBJECT LOCK", "#f5ebd8", "#2d2016", "#a87e42") })
+      );
+      label.position.set(0, 0.16, 0.092);
+      podPivot.add(label);
+      l1Group.add(podPivot);
+      pods.push({ id, pivot: podPivot, ledMat, targetTilt: 0, tilt: 0 });
+      hitTargets.push(body, clamp, win, label);
+    });
+    pivot.add(l1Group);
+
+    let mode = "healthy"; // "healthy" | "fault" | "restoring"
+    let restoreTimer = 0;
+    let foldLevel = 0;
+
+    function setFold(ratio) {
+      foldLevel = THREE.MathUtils.clamp(ratio, 0, 1);
+      pivot.visible = foldLevel > 0.002;
+      if (!pivot.visible) return;
+      const openTilt = -0.34;
+      pivot.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
+      l2Group.position.z = -0.22 * foldLevel;
+      l1Group.position.z = -0.44 * foldLevel;
+    }
+
+    function injectFault() {
+      mode = "fault";
+      restoreTimer = 0;
+      pods[2].targetTilt = -0.38;
+      pods[2].ledMat.color.copy(faultColor);
+      // Pods 0 & 1 remain strictly isolated & healthy!
+      pods[0].targetTilt = pods[1].targetTilt = 0;
+      pods[0].ledMat.color.copy(healthyColor);
+      pods[1].ledMat.color.copy(healthyColor);
+      return getState();
+    }
+
+    function restoreSnapshot() {
+      mode = "restoring";
+      restoreTimer = 0.001;
+      pods[2].targetTilt = 0;
+      pods[2].ledMat.color.copy(restoringColor);
+      return getState();
+    }
+
+    function toggleFault() {
+      return mode === "fault" ? restoreSnapshot() : injectFault();
+    }
+
+    function getState() {
+      return {
+        mode,
+        fold: Number(foldLevel.toFixed(3)),
+        traceId: "iso-synth-03",
+        affectedPods: mode === "fault" ? ["env-demo-03"] : [],
+        healthyPods: mode === "fault" ? ["env-demo-01", "env-demo-02"] : ["env-demo-01", "env-demo-02", "env-demo-03"]
+      };
+    }
+
+    function update(dt, elapsed) {
+      if (!pivot.visible) return false;
+      let dirty = false;
+      const blend = 1 - Math.exp(-Math.min(dt, 0.05) * 9.5);
+      for (let i = 0; i < pods.length; i++) {
+        const p = pods[i];
+        const prev = p.tilt;
+        p.tilt += (p.targetTilt - p.tilt) * blend;
+        if (Math.abs(p.tilt - prev) > 0.0005) dirty = true;
+        p.pivot.rotation.x = p.tilt;
+      }
+      if (mode === "fault") {
+        const pulse = 0.72 + 0.28 * Math.sin(elapsed * 9.5);
+        pods[2].ledMat.color.copy(faultColor).multiplyScalar(pulse);
+      } else if (mode === "restoring") {
+        restoreTimer += dt;
+        const u = Math.min(1, restoreTimer / 0.85);
+        restoreRing.scale.setScalar(0.55 + u * 1.15);
+        restoreRingMat.opacity = Math.sin(u * Math.PI) * 0.78;
+        if (u >= 1) {
+          mode = "healthy";
+          restoreTimer = 0;
+          restoreRingMat.opacity = 0;
+          pods[2].ledMat.color.copy(healthyColor);
+        }
+        dirty = true;
+      } else {
+        restoreRingMat.opacity = 0;
+      }
+      return dirty;
+    }
+
+    return { group: pivot, hitTargets, setFold, injectFault, restoreSnapshot, toggleFault, getState, update };
   }

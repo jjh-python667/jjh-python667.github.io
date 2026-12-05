@@ -25,6 +25,7 @@ import {
 } from "./book-shaders.js";
 import {
   FOLDED_ANGLE,
+  FRAME_WIDTH,
   PAGE_HEIGHT,
   PAGE_WIDTH,
   REPLAY_ASPECT,
@@ -47,6 +48,7 @@ import {
 import {
   buildCraftsmanParticles,
   buildEvidenceStage,
+  buildIsolationChamber,
   buildPapercraftSculpture,
   createBindingPrintTexture,
   createPageLattice,
@@ -562,6 +564,8 @@ class FrameBudgetScheduler {
       if (plateLoads.size) return;
       for (const chapter of Object.keys(PORTFOLIO_IMAGES)) {
         const index = Number(chapter);
+        // Chapter 3 right page hosts the 3D Isolation Chamber on clean archival paper (worker still serves chapter 3 on request).
+        if (index === 3) continue;
         const load = { ready: false, worker: papercraft.requestRightPage(index), fallbackAt: performance.now() + 1800 };
         plateLoads.set(index, load);
         if (!load.worker) loadPlateImages(index, load);
@@ -572,7 +576,7 @@ class FrameBudgetScheduler {
       const ch = activeChapters[ci];
       if (!ui.onSurfaceMatrices) leftTexes[ci] = createLeftPageTexture(THREE, ch, maxAniso, edition);
       if (edition === "portfolio") {
-        if (PORTFOLIO_IMAGES[ci]) {
+        if (PORTFOLIO_IMAGES[ci] && ci !== 3) {
           rightTexes[ci] = createPortfolioRightTexture(THREE, ch, maxAniso, images, plainRightPaper?.image);
         } else {
           plainRightPaper ??= createPortfolioRightTexture(THREE, ch, maxAniso, images);
@@ -1583,6 +1587,54 @@ class FrameBudgetScheduler {
 
     /* The portfolio signature assembles in front of the first aperture. */
     let craftsmanSig = null;
+    let pendingCustomPressText = "";
+    let isolationChamber = null;
+    let pullTab = null;
+    let pullTabHitTargets = [];
+    let pullTabTargetOffset = 0;
+    let pullTabOffset = 0;
+    let pull429StageIdx = 0;
+    const PULL_429_TIMES = [0.4, 3.4, 6.4, 9.4];
+    let isolationLift = 0;
+
+    function buildChapter2PullTab() {
+      const tab = new THREE.Group();
+      tab.name = "chapter2-pull-tab";
+      tab.visible = false;
+      tab.position.set(FRAME_WIDTH / 2 + 0.06, WINDOW_CENTER - 0.14, 0.016);
+      const tc = document.createElement("canvas");
+      tc.width = 128; tc.height = 256;
+      const g = tc.getContext("2d", { willReadFrequently: true });
+      g.fillStyle = "#efe2c8";
+      g.fillRect(0, 0, 128, 256);
+      g.strokeStyle = "#b08446";
+      g.lineWidth = 5;
+      g.strokeRect(7, 7, 114, 242);
+      g.fillStyle = "#5a391b";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.font = "700 32px ui-monospace, Consolas, monospace";
+      g.fillText("429", 64, 64);
+      g.font = "700 24px \"Noto Serif SC\", serif";
+      g.fillText("推拉", 64, 112);
+      g.fillText("换路", 64, 146);
+      const tabTex = configureTex(THREE, new THREE.CanvasTexture(tc), 4, true);
+      const cardMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({ map: tabTex, roughness: 0.72, metalness: 0.05 }));
+      const card = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.48, 0.014), cardMat);
+      card.receiveShadow = true;
+      tab.add(card);
+      const brassEyelet = new THREE.Mesh(
+        new THREE.TorusGeometry(0.026, 0.0085, 10, 20),
+        goldFoilMat
+      );
+      brassEyelet.receiveShadow = true;
+      brassEyelet.position.set(0, -0.168, 0.008);
+      tab.add(brassEyelet);
+      popupPivot.add(tab);
+      pullTabHitTargets = [card, brassEyelet];
+      return tab;
+    }
+
     function prepareReadingSurfaces() {
       if (edition !== "portfolio" || leftPaperSheetTex) return;
       pageLattice.prepareMasks();
@@ -1592,7 +1644,12 @@ class FrameBudgetScheduler {
         leftBlockTopMat.needsUpdate = leafBackMat.needsUpdate = true;
       }
       craftsmanSig = buildCraftsmanParticles(THREE, gsap);
+      if (pendingCustomPressText) craftsmanSig.setCustomText(pendingCustomPressText, true);
       popupPivot.add(craftsmanSig.group);
+      isolationChamber = buildIsolationChamber(THREE, paperTooth);
+      isolationChamber.group.position.set(PAGE_W * 0.505, COVER_T + BLOCK_T + 0.048, WINDOW_BASE_Z - 0.04);
+      bookGroup.add(isolationChamber.group);
+      pullTab = buildChapter2PullTab();
     }
     const lockDust = edition === "portfolio"
       ? makePaperDust(THREE,papercraft.pinCenters,[.14,.22,.35],renderer.getPixelRatio())
@@ -1624,8 +1681,17 @@ class FrameBudgetScheduler {
     function chapterHasWindow(index) {
       return edition === "platform" || index === 1 || index === 2;
     }
+    function chapterHasChamber(index) {
+      return edition === "portfolio" && index === 3;
+    }
     function chapterCanEnter(index) {
       return edition === "platform" || index === 2;
+    }
+    function setIsolationRise(ratio) {
+      const value = Math.max(0, Math.min(1, ratio));
+      isolationLift = value;
+      isolationChamber?.setFold(value);
+      renderer.shadowMap.needsUpdate = true;
     }
     function sampleLockDust(progress) {
       const rise = THREE.MathUtils.smoothstep(progress,.46,.95);
@@ -1643,6 +1709,7 @@ class FrameBudgetScheduler {
       popupPivot.rotation.x = FOLDED_ANGLE + shown * (WINDOW_TILT - FOLDED_ANGLE);
       papercraft.setFold(value);
       evidenceStage?.setVisible(index === 2 && papercraft.gate.visible);
+      if (pullTab) pullTab.visible = edition === "portfolio" && index === 2 && value > .85 && !journey;
       sampleLockDust(dustProgress);
       renderer.shadowMap.needsUpdate = true;
     }
@@ -1667,6 +1734,20 @@ class FrameBudgetScheduler {
           }
           : undefined
       });
+      if (chapterHasChamber(index)) {
+        const rise = { value: 0 };
+        timeline.to(rise, {
+          value: 1, duration: .62, ease: "none",
+          onUpdate: () => {
+            const t = rise.value;
+            const main = THREE.MathUtils.smoothstep(t, 0, .68);
+            const tail = THREE.MathUtils.smoothstep(t, .68, 1);
+            const rebound = Math.sin(2 * Math.PI * tail) * (1 - tail) * .08;
+            setIsolationRise(main + rebound);
+          }
+        }, "-=.62");
+        return;
+      }
       if (!chapterHasWindow(index)) return;
       const print = { value:0 };
       const rise = { value:0 };
@@ -1738,13 +1819,78 @@ class FrameBudgetScheduler {
       return setLampMood(lampMoodIdx + 1);
     }
 
+    /* ---------- X7 Pull-Tab 429 Step + X17 Isolation Fault + X11 X-Ray Mode ---------- */
+    let hoveringPullTab = false;
+    let hoveringChamber = false;
+    let xrayActive = false;
+    const xrayOrigWireframe = new WeakMap();
+    let peekX = 0, peekY = 0;
+    let prevPointerX = 0, prevPointerY = 0;
+    let vortexStrength = 0;
+    let telemetryTimer = 0;
+    let smoothedFrameMs = 16.7;
+    let lastShadowRebuilt = false;
+
+    function stepPull429() {
+      if (edition !== "portfolio") return null;
+      pull429StageIdx = (pull429StageIdx + 1) % PULL_429_TIMES.length;
+      pullTabTargetOffset = pull429StageIdx * 0.085;
+      const t = PULL_429_TIMES[pull429StageIdx];
+      ui.seekReplay?.(t);
+      ui.onPull429Change?.({ step: pull429StageIdx, time: t });
+      return { step: pull429StageIdx, time: t };
+    }
+
+    function toggleIsolationFault() {
+      if (!isolationChamber) return null;
+      const st = isolationChamber.toggleFault();
+      ui.onIsolationChange?.(st);
+      return st;
+    }
+
+    function setXray(active) {
+      const next = Boolean(active);
+      if (xrayActive === next) return xrayActive;
+      xrayActive = next;
+      scene.traverse(obj => {
+        if (!obj.isMesh || !obj.material) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (m.isShaderMaterial || typeof m.wireframe !== "boolean") continue;
+          if (xrayActive) {
+            if (!xrayOrigWireframe.has(m)) xrayOrigWireframe.set(m, m.wireframe);
+            m.wireframe = true;
+          } else if (xrayOrigWireframe.has(m)) {
+            m.wireframe = xrayOrigWireframe.get(m);
+          }
+        }
+      });
+      ui.onXrayChange?.(xrayActive);
+      return xrayActive;
+    }
+    function toggleXray() { return setXray(!xrayActive); }
+
+    function setCustomPressText(text, instant = false) {
+      pendingCustomPressText = String(text || "");
+      if (craftsmanSig) return craftsmanSig.setCustomText(pendingCustomPressText, instant);
+      return pendingCustomPressText;
+    }
+    function getCustomPressText() {
+      return craftsmanSig ? craftsmanSig.getCustomText() : (pendingCustomPressText || "工匠");
+    }
+    function captureCanvasFrame() {
+      if (disposed) return "";
+      renderer.render(scene, camera);
+      try { return renderer.domElement.toDataURL("image/png"); } catch { return ""; }
+    }
+
     /* ---------- X1: Interactive Corner-Curl Drag Page Turn ---------- */
     const dragVel = createDragVelocityTracker();
     const cornerDrag = {
       active: false, settling: false, pointerId: -1,
       side: null, forward: true, fromIdx: 1, toIdx: 2,
       progress: 0, target: 0, cornerBias: 1,
-      startX: 0, span: 420, hadWindow: false, earlier: false
+      startX: 0, span: 420, hadWindow: false, hadChamber: false, earlier: false
     };
     let hoverCorner = null;
 
@@ -1777,6 +1923,9 @@ class FrameBudgetScheduler {
       if (cornerDrag.hadWindow) {
         const foldRatio = 1 - THREE.MathUtils.smoothstep(p, 0, .24);
         setPaperRise(foldRatio, cornerDrag.fromIdx);
+      } else if (cornerDrag.hadChamber) {
+        const foldRatio = 1 - THREE.MathUtils.smoothstep(p, 0, .22);
+        setIsolationRise(foldRatio);
       }
     }
 
@@ -1807,6 +1956,7 @@ class FrameBudgetScheduler {
       cornerDrag.startX = ev.clientX;
       cornerDrag.span = Math.max(260, Math.min(540, renderer.domElement.clientWidth * .38));
       cornerDrag.hadWindow = chapterHasWindow(fromIdx);
+      cornerDrag.hadChamber = chapterHasChamber(fromIdx);
       cornerDrag.earlier = earlier;
       dragVel.reset(.025, performance.now());
 
@@ -1902,6 +2052,8 @@ class FrameBudgetScheduler {
             if (hadWindow) {
               setRightPrint(1, fromIdx);
               setPaperRise(1, fromIdx);
+            } else if (cornerDrag.hadChamber) {
+              setIsolationRise(1);
             }
             if (craftsmanSig && fromIdx === 1) craftsmanSig.play(true);
             stationaryInkTimeline = null;
@@ -1956,6 +2108,8 @@ class FrameBudgetScheduler {
           updateBookPointer(pointer, renderer.domElement, ev);
           raycaster.setFromCamera(pointer, camera);
           if (lamp.hitTargets && raycaster.intersectObjects(lamp.hitTargets, false).length > 0) return;
+          if (pullTab?.visible && raycaster.intersectObjects(pullTabHitTargets, false).length > 0) return;
+          if (isolationChamber?.group.visible && raycaster.intersectObjects(isolationChamber.hitTargets, false).length > 0) return;
           if (chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
               raycaster.intersectObjects(papercraft.hitTargets, false).length > 0) return;
           const grab = detectPageCornerGrab(raycaster, pointer, camera, leftPageTop, rightPageTop, ui.currentChapter, activeChapters.length - 1);
@@ -2012,18 +2166,24 @@ class FrameBudgetScheduler {
           ui.onCornerHover?.(null);
           webglHost.style.cursor = (hoveringCover || hoveringLamp) ? "pointer" : "grab";
         } else {
-          hoveringWindow = !hoveringLamp && chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
+          hoveringPullTab = edition === "portfolio" && Boolean(pullTab?.visible) &&
+            raycaster.intersectObjects(pullTabHitTargets, false).length > 0;
+          hoveringChamber = edition === "portfolio" && Boolean(isolationChamber?.group.visible) &&
+            raycaster.intersectObjects(isolationChamber.hitTargets, false).length > 0;
+          hoveringWindow = !hoveringLamp && !hoveringPullTab && chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
             raycaster.intersectObjects(papercraft.hitTargets,false).length > 0;
           ui.onWindowHover?.(hoveringWindow);
+          ui.onPullTabHover?.(hoveringPullTab);
+          ui.onChamberHover?.(hoveringChamber);
           hoveringCover = false;
-          if (edition === "portfolio" && !hoveringLamp && !hoveringWindow && stageShell.dataset.scene === "book-open") {
+          if (edition === "portfolio" && !hoveringLamp && !hoveringPullTab && !hoveringChamber && !hoveringWindow && stageShell.dataset.scene === "book-open") {
             hoverCorner = detectPageCornerGrab(raycaster, pointer, camera, leftPageTop, rightPageTop, ui.currentChapter, activeChapters.length - 1);
             ui.onCornerHover?.(hoverCorner);
           } else {
             hoverCorner = null;
             ui.onCornerHover?.(null);
           }
-          webglHost.style.cursor = (hoveringWindow || hoveringLamp) ? "pointer"
+          webglHost.style.cursor = (hoveringWindow || hoveringLamp || hoveringPullTab || hoveringChamber) ? "pointer"
             : hoverCorner ? "grab"
             : (edition === "portfolio" ? "default" : "grab");
         }
@@ -2034,10 +2194,14 @@ class FrameBudgetScheduler {
         hoveringCover = false;
         hoveringWindow = false;
         hoveringLamp = false;
+        hoveringPullTab = false;
+        hoveringChamber = false;
         hoverCorner = null;
         pointerLive = false;
         lamp.setHover?.(false);
         ui.onLampHover?.(false);
+        ui.onPullTabHover?.(false);
+        ui.onChamberHover?.(false);
         ui.onCornerHover?.(null);
         ui.onWindowHover?.(false);
         if (!orbitDragging && !cornerDrag.active) webglHost.style.cursor = "default";
@@ -2055,6 +2219,16 @@ class FrameBudgetScheduler {
         if (edition === "portfolio" && lamp.hitTargets &&
             raycaster.intersectObjects(lamp.hitTargets, false).length > 0) {
           cycleLampMood();
+          return;
+        }
+        if (edition === "portfolio" && pullTab?.visible &&
+            raycaster.intersectObjects(pullTabHitTargets, false).length > 0) {
+          stepPull429();
+          return;
+        }
+        if (edition === "portfolio" && isolationChamber?.group.visible &&
+            raycaster.intersectObjects(isolationChamber.hitTargets, false).length > 0) {
+          toggleIsolationFault();
           return;
         }
         if (ui.currentChapter === 0) {
@@ -2308,8 +2482,9 @@ class FrameBudgetScheduler {
       inkHandoverPending = false;
       preprojectSettledInk = false;
       const foldsWindow = chapterHasWindow(fromIdx);
-      const foldDuration = edition === "portfolio" ? .31 : .18;
-      const leafStart = !foldsWindow ? 0 : edition === "portfolio"
+      const foldsChamber = chapterHasChamber(fromIdx);
+      const foldDuration = edition === "portfolio" ? (foldsChamber ? .24 : .31) : .18;
+      const leafStart = !(foldsWindow || foldsChamber) ? 0 : edition === "portfolio"
         ? foldDuration * (1 - .6 ** .2)
         : foldDuration;
       if (foldsWindow) {
@@ -2317,6 +2492,12 @@ class FrameBudgetScheduler {
           value:0,duration:foldDuration,ease:edition === "portfolio" ? "power4.out" : "sine.inOut",
           onUpdate:() => setPaperRise(fold.value,fromIdx),
           onComplete:() => setPaperRise(0,toIdx)
+        }, 0);
+      } else if (foldsChamber) {
+        timeline.to(fold,{
+          value:0,duration:foldDuration,ease:"power4.out",
+          onUpdate:() => setIsolationRise(fold.value),
+          onComplete:() => setIsolationRise(0)
         }, 0);
       }
       function poseLeaf(weight,lift,flutter = 0) {
@@ -2431,12 +2612,14 @@ class FrameBudgetScheduler {
       transparent:true,depthWrite:false,vertexColors:true,blending:THREE.AdditiveBlending,
       uniforms:{time:{value:0},density:{value:0},bloom:{value:0},ratio:{value:renderer.getPixelRatio()},
         spread:{value:edition === "portfolio" ? new THREE.Vector2(.32,.208) : new THREE.Vector2(.18,.105)},
-        scatter:{value:0},apertureBurst:{value:0},windowCenter:{value:WINDOW_CENTER},windowRadius:{value:WINDOW_WIDTH*.5}},
+        scatter:{value:0},apertureBurst:{value:0},windowCenter:{value:WINDOW_CENTER},windowRadius:{value:WINDOW_WIDTH*.5},
+        vortex:{value:new THREE.Vector3(0,0,0)}},
       vertexShader:`
         varying vec3 ink;
         varying float flake;
         uniform float time,ratio,bloom,scatter,apertureBurst,windowCenter,windowRadius;
         uniform vec2 spread;
+        uniform vec3 vortex;
         void main(){
           vec3 p=position;
           flake = fract(sin(dot(p,vec3(28.37,47.11,13.21)))*43758.54);
@@ -2446,8 +2629,9 @@ class FrameBudgetScheduler {
           float ring = mix(.04, .55 + .72 * flake, blossom);
           p.xy = mix(p.xy, dir * ring, blossom);
           p.z = mix(p.z, -.04 - .18 * flake, blossom);
-          p.x += (.035+spread.x*bloom)*sin(time*.72+p.z*4.+p.y*6.);
-          p.y += (.021+spread.y*bloom)*cos(time*.62+p.x*7.+p.z*3.);
+          p.x += (.035+spread.x*bloom)*sin(time*.72+p.z*4.+p.y*6.) + (.022*sin(p.y*5.2-time*.55)*cos(p.z*3.1));
+          p.y += (.021+spread.y*bloom)*cos(time*.62+p.x*7.+p.z*3.) + (.018*cos(p.x*4.8+time*.48));
+          p.xy += vec2(-vortex.y, vortex.x) * vortex.z * (.09 + .08 * flake);
           p.xy += dir * scatter * (.55 + .95 * flake);
           p.z -= .12 * bloom * flake;
           vec4 eye=modelViewMatrix*vec4(p,1.);
@@ -2721,7 +2905,12 @@ class FrameBudgetScheduler {
       roomRevealGate = null;
       cornerDrag.active = cornerDrag.settling = false;
       pointerLive = false;
-      lampAimX = lampAimZ = 0;
+      lampAimX = lampAimZ = peekX = peekY = 0;
+      pullTabTargetOffset = pullTabOffset = 0;
+      pull429StageIdx = 0;
+      setIsolationRise(0);
+      if (pullTab) pullTab.visible = false;
+      if (xrayActive) setXray(false);
       resetPassage();
       ui.isTransitioning = false;
       targetOrbitYaw = 0;
@@ -2811,6 +3000,7 @@ class FrameBudgetScheduler {
       ensurePopupReady();
       var ci = targetChapter || 1;
       if (activeTween) { activeTween.kill(); activeTween = null; }
+      setIsolationRise(chapterHasChamber(ci) ? 1 : 0);
       resetPassage();
       ui.isTransitioning = false;
       entranceRig.active = false;
@@ -2960,6 +3150,20 @@ class FrameBudgetScheduler {
       [WINDOW_WIDTH/2,WINDOW_CENTER+WINDOW_WIDTH/2],
       [-WINDOW_WIDTH/2,WINDOW_CENTER+WINDOW_WIDTH/2]
     ];
+    const chamberOutline = [[-1.02, 0], [1.02, 0], [1.02, 1.44], [-1.02, 1.44]];
+    function projectChamberMask(width, height) {
+      if (!isolationChamber) return "";
+      vpMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(isolationChamber.group.matrixWorld);
+      const screen = [];
+      for (const [x, y] of chamberOutline) {
+        projV.set(x, y, 0.018, 1).applyMatrix4(vpMatrix);
+        if (projV.w <= .18) return "";
+        const px = (.5 + projV.x / (2 * projV.w)) * width;
+        const py = (.5 - projV.y / (2 * projV.w)) * height;
+        screen.push(px.toFixed(1) + "," + py.toFixed(1));
+      }
+      return "M" + screen.join("L") + "Z";
+    }
     const frameMaskCache = {matrix:new THREE.Matrix4(), width:0, height:0, solid:null, path:""};
     function projectFrameMask(width,height, solid) {
       const frame = papercraft.frontFrame;
@@ -3158,7 +3362,9 @@ class FrameBudgetScheduler {
       projectedSurfaces.leafSilhouette = leafVisible && !depthInk ? projectLeafSilhouette(cw,ch) : coverMoving ? projectCoverMask(cw,ch) : null;
       projectedSurfaces.windowSilhouette = !preproject && (leftSurf || rightSurf) && popupPivot.visible && windowLift > .21
         ? projectFrameMask(cw,ch,evidenceStage?.group.visible)
-        : "";
+        : !preproject && (leftSurf || rightSurf) && isolationChamber?.group.visible && isolationLift > .21
+          ? projectChamberMask(cw, ch)
+          : "";
       projectedSurfaces.width = cw;
       projectedSurfaces.height = ch;
       ui.onSurfaceMatrices(projectedSurfaces);
@@ -3196,7 +3402,7 @@ class FrameBudgetScheduler {
     var orbitOffsetVec = new THREE.Vector3();
     const archiveAxis = defaultSpotTarget.clone().sub(defaultSpotPos).normalize();
     let archiveSlide = 0;
-    const casterPose = new Float64Array(16);
+    const casterPose = new Float64Array(17);
     const lastCasterPose = new Float64Array(casterPose.length);
     let shadowPoseValid = false;
     let lastRoomFocus = -1;
@@ -3224,6 +3430,7 @@ class FrameBudgetScheduler {
       casterPose[13] = windowLift;
       casterPose[14] = roomVisible;
       casterPose[15] = patternLight.target.position.x;
+      casterPose[16] = isolationLift;
       // Camera travel and the airborne dust cannot change the depth maps.
       let moved = !shadowPoseValid;
       for (let i = 0; !moved && i < casterPose.length; i++) {
@@ -3327,6 +3534,28 @@ class FrameBudgetScheduler {
       hoverParallaxX += (targetPX - hoverParallaxX) * (1 - Math.exp(-dt * 4.5));
       hoverParallaxY += (targetPY - hoverParallaxY) * (1 - Math.exp(-dt * 4.5));
 
+      // X8: Deep-room parallax peeking when cursor glides over Chapter 2's hollow 429 diorama window.
+      // Strictly 0 when pointer is inactive so automated QA poses & 49-pair passage matrices stay bit-identical.
+      const peekActive = edition === "portfolio" && pointerLive && !entranceRig.active && !ui.isTransitioning &&
+        !ui.inDeepScene && !journey && !cornerDrag.active && ui.currentChapter === 2 && windowLift > .85;
+      const targetPeekX = peekActive ? THREE.MathUtils.clamp(pointer.x * .14, -.15, .15) : 0;
+      const targetPeekY = peekActive ? THREE.MathUtils.clamp(pointer.y * .075, -.08, .08) : 0;
+      const peekBlend = 1 - Math.exp(-dt * 5.4);
+      peekX += (targetPeekX - peekX) * peekBlend;
+      peekY += (targetPeekY - peekY) * peekBlend;
+      if (!peekActive && Math.abs(peekX) < .0003 && Math.abs(peekY) < .0003) peekX = peekY = 0;
+
+      // X9: Pointer-velocity vortex wake for curl-noise dust in lamp beam and window aperture.
+      const pDx = pointerLive ? (pointer.x - prevPointerX) : 0;
+      const pDy = pointerLive ? (pointer.y - prevPointerY) : 0;
+      prevPointerX = pointer.x;
+      prevPointerY = pointer.y;
+      const pSpeed = dt > 0 ? Math.min(1, Math.hypot(pDx, pDy) / Math.max(.008, dt) * .35) : 0;
+      vortexStrength += (pSpeed - vortexStrength) * (1 - Math.exp(-dt * 7.5));
+      if (vortexStrength < .001) vortexStrength = 0;
+      lamp.setVortex?.(pointer.x, pointer.y, vortexStrength);
+      dustInk.uniforms.vortex.value.set(pointer.x, pointer.y, vortexStrength);
+
       var swayX = edition === "portfolio" ? 0 : Math.sin(elapsed * 0.48) * .07 * idleWeight;
       var swayY = edition === "portfolio" ? 0 : Math.cos(elapsed * 0.36) * .035 * idleWeight;
 
@@ -3342,8 +3571,8 @@ class FrameBudgetScheduler {
 
       const coverArc = edition === "portfolio" ? Math.sin(coverPivot.rotation.z) : 0;
       camera.position.set(
-        camState.tx + orbitOffsetVec.x + swayX + hoverParallaxX - .75 * coverArc,
-        camState.ty + orbitOffsetVec.y + swayY + hoverParallaxY,
+        camState.tx + orbitOffsetVec.x + swayX + hoverParallaxX + peekX - .75 * coverArc,
+        camState.ty + orbitOffsetVec.y + swayY + hoverParallaxY + peekY,
         camState.tz + orbitOffsetVec.z + .86 * coverArc
       );
       const fov = framedFieldOfView(camState.fov, camera.aspect, passageAlign);
@@ -3480,6 +3709,19 @@ class FrameBudgetScheduler {
         ui.currentChapter === 1 && !cornerDrag.active;
       const breezeShadowDirty = Boolean(craftsmanSig?.updateBreeze?.(dt, pointer.x, pointer.y, breezeActive));
 
+      // X7: Smooth mechanical pull-tab slide on Chapter 2.
+      if (pullTab) {
+        const showTab = edition === "portfolio" && ui.currentChapter === 2 && windowLift > .85 && !journey && !ui.inDeepScene;
+        pullTab.visible = showTab;
+        if (showTab) {
+          pullTabOffset += (pullTabTargetOffset - pullTabOffset) * (1 - Math.exp(-dt * 12));
+          pullTab.position.x = FRAME_WIDTH / 2 + 0.06 + pullTabOffset;
+        }
+      }
+
+      // X17: Animate Chapter 3 three-layer nested papercraft isolation chamber pods & restore ring.
+      const chamberShadowDirty = Boolean(isolationChamber?.update?.(dt, elapsed));
+
       let ribbonShadowDirty = false;
       if (gutterRibbon) {
         const open = leftBlock.visible;
@@ -3497,7 +3739,10 @@ class FrameBudgetScheduler {
           frameBudget.run(stepBackgroundWarm, now + 13);
         }
         resumeRoomReveal();
-        if (!liveHoldActive) updateArchiveShadows(ribbonShadowDirty || breezeShadowDirty);
+        if (!liveHoldActive) {
+          updateArchiveShadows(ribbonShadowDirty || breezeShadowDirty || chamberShadowDirty);
+          lastShadowRebuilt = Boolean(renderer.shadowMap.needsUpdate);
+        }
       } else if (bookInView && (ui.isTransitioning || entranceRig.active || lightWalkActive || yawDelta > 0.0006 || liftDelta > 0.0005)) {
         renderer.shadowMap.needsUpdate = true;
       }
@@ -3509,6 +3754,34 @@ class FrameBudgetScheduler {
       emitSurfaceMatrices();
       renderer.render(scene, camera);
       if (liveHoldActive) endLiveHoldFrame();
+
+      // X11: Live Craftsman Telemetry HUD updates (zero overhead when X-Ray HUD is closed).
+      if (xrayActive && ui.onTelemetry) {
+        const frameMs = dt > 0 ? dt * 1000 : 16.7;
+        smoothedFrameMs = smoothedFrameMs * 0.85 + frameMs * 0.15;
+        telemetryTimer += dt;
+        if (telemetryTimer >= 0.12) {
+          telemetryTimer = 0;
+          const dprNow = renderer.getPixelRatio();
+          ui.onTelemetry({
+            fps: Math.round(1000 / Math.max(1, smoothedFrameMs)),
+            frameMs: Number(smoothedFrameMs.toFixed(1)),
+            calls: renderer.info.render.calls,
+            triangles: renderer.info.render.triangles,
+            lines: renderer.info.render.lines,
+            primitives: renderer.info.render.triangles + Math.round(renderer.info.render.lines / 3),
+            geometries: renderer.info.memory.geometries,
+            textures: renderer.info.memory.textures,
+            programs: renderer.info.programs?.length ?? 0,
+            dpr: Number(dprNow.toFixed(2)),
+            bufferW: renderer.domElement.width,
+            bufferH: renderer.domElement.height,
+            shadowFrozen: !lastShadowRebuilt,
+            lampMood: LAMP_MOODS[lampMoodIdx]?.label || "暖琥珀",
+            chapter: ui.currentChapter
+          });
+        }
+      }
     }
     let settleWarmWait = null;
     function waitForWarmFrame(afterComposite = false) {
@@ -4270,7 +4543,7 @@ class FrameBudgetScheduler {
           [turnDust.cloud, passage, inside],
           [wt.facesMesh],
           [wt.cardBoard],
-          wt.miscMeshes
+          [...wt.miscMeshes]
         ];
         wave2BPrelinks.push(startParallelPrelink(batchesB[wave2BLaunchIdx]));
         wave2BHydrated = false;
@@ -4385,9 +4658,11 @@ class FrameBudgetScheduler {
           bgWarmStep = 0; bgWarmCooldown = 3;
           return;
         }
-        preheatReading = !preheatReading;
-        if ((roomReady || (preheatReading && readingTurn?.target !== 2)) && stepReadingAssets()) return;
-        if (phase === "book-open") stepRoomWarm();
+        if (!turnPivot.visible && !ui.isTransitioning) {
+          preheatReading = !preheatReading;
+          if ((roomReady || (preheatReading && readingTurn?.target !== 2)) && stepReadingAssets()) return;
+          if (phase === "book-open") stepRoomWarm();
+        }
       }
     }
 
@@ -4834,6 +5109,15 @@ class FrameBudgetScheduler {
       isOrigamiReady: function () {
         return Boolean(craftsmanSig?.isOrigamiReady?.());
       },
+      setCustomPressText,
+      getCustomPressText,
+      captureCanvasFrame,
+      stepPull429,
+      toggleIsolationFault,
+      getIsolationState: () => isolationChamber?.getState?.() ?? null,
+      setXray,
+      toggleXray,
+      isXrayActive: () => xrayActive,
       getLampMood,
       setLampMood,
       cycleLampMood,
@@ -4866,6 +5150,7 @@ class FrameBudgetScheduler {
       setRendering,
       dispose: function () {
         if (disposed) return;
+        if (xrayActive) setXray(false);
         disposed = true;
         setRendering(false);
         settleWarmWait?.();
