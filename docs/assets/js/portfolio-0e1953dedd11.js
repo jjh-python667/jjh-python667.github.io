@@ -17,6 +17,8 @@
   const pull429Btn = stage.querySelector("#archive-pull-429");
   const enter = stage.querySelector("#archive-enter-deep");
   const isoFaultBtn = stage.querySelector("#archive-iso-fault");
+  const ch4NextBtn = stage.querySelector("#archive-ch4-next");
+  const ch5NextBtn = stage.querySelector("#archive-ch5-next");
   const olderGrowth = stage.querySelector("#archive-older-growth");
   const launch = document.querySelector("#archive-launch");
   const pressToggle = stage.querySelector("#archive-press-toggle");
@@ -26,6 +28,11 @@
   const pressPoster = stage.querySelector("#archive-press-poster");
   const pressReset = stage.querySelector("#archive-press-reset");
   const pressClose = stage.querySelector("#archive-press-close");
+  const loupeToggle = stage.querySelector("#archive-loupe-toggle");
+  const loupeEl = stage.querySelector("#archive-loupe");
+  const loupeCanvas = stage.querySelector("#archive-loupe-canvas");
+  const loupeCtx = loupeCanvas?.getContext("2d") || null;
+  const soundToggle = stage.querySelector("#archive-sound-toggle");
   const xrayToggle = stage.querySelector("#archive-xray-toggle");
   const xrayScanline = stage.querySelector("#archive-xray-scanline");
   const xrayHud = stage.querySelector("#archive-xray-hud");
@@ -320,7 +327,7 @@
       "<h2 class=\"sheet-title\">" + escapeHtml(entry.title) + "</h2>" +
       (lead ? "<p class=\"sheet-lead\">" + escapeHtml(lead) + "</p>" : "") +
       paragraphs +
-      (rows.length ? "<dl class=\"sheet-body\">" + rows.map(([title, detail]) =>
+      (rows.length ? "<dl class=\"sheet-body" + (index === 5 ? " sheet-body-compact" : "") + "\">" + rows.map(([title, detail]) =>
         "<div class=\"sheet-row\"><dt>" + escapeHtml(title) + "</dt><dd>" + escapeHtml(detail) + "</dd></div>"
       ).join("") + "</dl>" : "") +
       (index === 1 ? '<footer class="sheet-foot sheet-imprint">工匠 · @jjh-python667</footer>' :
@@ -503,7 +510,8 @@
         return imprint("三层嵌套隔离舱") +
           '<p class="plate-caption plate-foot">合成演练 · Rust 12-Crate / VM 快照边界<small>trace_id = iso-synth-03</small></p>';
       case 4:
-        return chapters[4].bullets.map(([title], index) => caption(title, 59 + index * 8)).join("");
+        return imprint("折页手账立牌") +
+          '<p class="plate-caption plate-foot">三联折纸索引卡座 · 刀模压痕<small>点击立牌或底栏切换手账卡片</small></p>';
       case 5: {
         const records = earlier ? growth.older : growth.recent;
         const items = records.map(({date,title,detail}) => "<li><time>" + escapeHtml(date) +
@@ -869,8 +877,54 @@
       const iso = engine?.getIsolationState?.();
       isoFaultBtn.textContent = iso?.mode === "fault" ? "回滚基线快照" : "演练隔离熔断";
     }
+    if (ch4NextBtn) {
+      ch4NextBtn.hidden = chapter !== 4;
+      ch4NextBtn.disabled = isTransitioning || preparingTurn;
+    }
+    if (ch5NextBtn) {
+      ch5NextBtn.hidden = chapter !== 5;
+      ch5NextBtn.disabled = isTransitioning || preparingTurn;
+    }
     olderGrowth.hidden = chapter !== 5 || !growth?.older.length;
     olderGrowth.disabled = isTransitioning || preparingTurn;
+  }
+
+  function drawLoupeFrame(srcCanvas, clientX, clientY) {
+    if (!loupeEl || loupeEl.hidden || !loupeCtx || !srcCanvas) return;
+    const rect = srcCanvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const cx = Math.max(rect.left + 16, Math.min(rect.right - 16, clientX || rect.left + rect.width * 0.62));
+    const cy = Math.max(rect.top + 16, Math.min(rect.bottom - 16, clientY || rect.top + rect.height * 0.48));
+    loupeEl.style.left = cx + "px";
+    loupeEl.style.top = cy + "px";
+    const scaleX = srcCanvas.width / rect.width;
+    const scaleY = srcCanvas.height / rect.height;
+    const mag = 2.5;
+    const dst = loupeCanvas.width;
+    const srcW = (dst / mag) * scaleX;
+    const srcH = (dst / mag) * scaleY;
+    const sx = (cx - rect.left) * scaleX - srcW * 0.5;
+    const sy = (cy - rect.top) * scaleY - srcH * 0.5;
+    loupeCtx.save();
+    loupeCtx.clearRect(0, 0, dst, dst);
+    loupeCtx.beginPath();
+    loupeCtx.arc(dst * 0.5, dst * 0.5, dst * 0.5, 0, Math.PI * 2);
+    loupeCtx.clip();
+    loupeCtx.fillStyle = "#120e0b";
+    loupeCtx.fillRect(0, 0, dst, dst);
+    loupeCtx.imageSmoothingEnabled = true;
+    loupeCtx.imageSmoothingQuality = "high";
+    loupeCtx.drawImage(srcCanvas, sx, sy, srcW, srcH, 0, 0, dst, dst);
+    // Fine brass vernier crosshair reticle inside the optical glass
+    loupeCtx.strokeStyle = "rgba(232, 194, 122, 0.52)";
+    loupeCtx.lineWidth = 1;
+    loupeCtx.beginPath();
+    loupeCtx.moveTo(dst * 0.5 - 16, dst * 0.5); loupeCtx.lineTo(dst * 0.5 - 5, dst * 0.5);
+    loupeCtx.moveTo(dst * 0.5 + 5, dst * 0.5); loupeCtx.lineTo(dst * 0.5 + 16, dst * 0.5);
+    loupeCtx.moveTo(dst * 0.5, dst * 0.5 - 16); loupeCtx.lineTo(dst * 0.5, dst * 0.5 - 5);
+    loupeCtx.moveTo(dst * 0.5, dst * 0.5 + 5); loupeCtx.lineTo(dst * 0.5, dst * 0.5 + 16);
+    loupeCtx.stroke();
+    loupeCtx.restore();
   }
 
   function markInteracted() {
@@ -1087,6 +1141,12 @@
     setPressOpen(false);
     if (xrayHud) xrayHud.hidden = true;
     if (xrayToggle) xrayToggle.setAttribute("aria-pressed", "false");
+    if (loupeEl) loupeEl.hidden = true;
+    if (loupeToggle) loupeToggle.setAttribute("aria-pressed", "false");
+    if (!keepRenderer && soundToggle) {
+      soundToggle.setAttribute("aria-pressed", "false");
+      soundToggle.textContent = "声效 · 关";
+    }
     delete root.dataset.archiveLoading;
     root.classList.remove("archive-active");
     if (focus && !launch.hidden) launch.focus({ preventScroll: true });
@@ -1237,6 +1297,28 @@
             showCraftToast("L2 快照回滚 #vm-base-01 · env-demo-03 已恢复健康态", 2800);
           }
         },
+        onNotebookCardChange(st) {
+          if (st?.activeTitle) showCraftToast("手账立牌焦点 · " + st.activeTitle, 2200);
+        },
+        onTimelineStepChange(st) {
+          if (st?.date) showCraftToast("成长年轮 · " + st.date + " · " + st.label, 2200);
+        },
+        onSealStamp(st) {
+          if (st?.phase === "descending") showCraftToast("朱砂篆刻落印 · 「工匠造物」", 2000);
+        },
+        onSoundChange(enabled) {
+          if (soundToggle) {
+            soundToggle.setAttribute("aria-pressed", String(enabled));
+            soundToggle.textContent = enabled ? "声效 · 开" : "声效 · 关";
+          }
+          showCraftToast(enabled ? "0KB 物理拟音已开启（纸声 / 开关 / 印章）" : "物理拟音已静音", 2000);
+        },
+        onLoupeChange(active) {
+          if (loupeToggle) loupeToggle.setAttribute("aria-pressed", String(active));
+          if (loupeEl) loupeEl.hidden = !active;
+          if (active) showCraftToast("黄铜光学放大镜 2.5× · 移动鼠标检视纸纹与榫卯（按 Z 关闭）", 2600);
+        },
+        onLoupeFrame: drawLoupeFrame,
         onXrayChange(active) {
           if (xrayToggle) xrayToggle.setAttribute("aria-pressed", String(active));
           if (xrayHud) xrayHud.hidden = !active;
@@ -1322,6 +1404,8 @@
   launch.addEventListener("click", () => startTheater(true));
   replay.addEventListener("click", () => { if (!isTransitioning) playEntrance(); });
   lampMoodBtn?.addEventListener("click", () => { if (engine && !isTransitioning) engine.cycleLampMood?.(); });
+  loupeToggle?.addEventListener("click", () => { if (engine && !isTransitioning) engine.toggleLoupe?.(); });
+  soundToggle?.addEventListener("click", () => { if (engine) engine.toggleSound?.(); });
   xrayToggle?.addEventListener("click", () => { if (engine && !isTransitioning) engine.toggleXray?.(); });
   pressToggle?.addEventListener("click", () => {
     if (!pressForm) return;
@@ -1360,6 +1444,8 @@
   });
   pull429Btn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 2) engine.stepPull429?.(); });
   isoFaultBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 3) engine.toggleIsolationFault?.(); });
+  ch4NextBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 4) engine.cycleNotebookCard?.(); });
+  ch5NextBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 5) engine.cycleTimelineStep?.(); });
   close.addEventListener("click", () => shutStage(true,true));
   enter.addEventListener("click", enterDeepScene);
   deepClose.addEventListener("click", exitDeepScene);
@@ -1370,10 +1456,23 @@
   });
   rail.forEach(button => button.addEventListener("click", () => goToChapter(Number(button.dataset.homeChapter))));
   stage.addEventListener("cancel", handleEscape);
+  let lastWheelTurnAt = 0;
   stage.addEventListener("wheel", event => {
     if (stage.dataset.scene === "deep" && Math.abs(event.deltaY) > 0 && event.target !== videoTime) {
       event.preventDefault();
       exitDeepScene();
+      return;
+    }
+    if (stage.dataset.scene === "book-open" && (!pressForm || pressForm.hidden) && Math.abs(event.deltaY) >= 18) {
+      event.preventDefault();
+      const now = performance.now();
+      if (now - lastWheelTurnAt < 380) return;
+      const step = event.deltaY > 0 ? 1 : -1;
+      const target = (queuedChapter ?? chapter) + step;
+      if (target >= 1 && target < chapters.length) {
+        lastWheelTurnAt = now;
+        goToChapter(target);
+      }
     }
   }, { passive: false });
 
@@ -1381,6 +1480,11 @@
     if (!stage.open || event.defaultPrevented) return;
     const typing = event.target && (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA");
     if (event.key === "Escape") {
+      if (engine?.isLoupeActive?.()) {
+        event.preventDefault();
+        engine.setLoupe?.(false);
+        return;
+      }
       if (pressForm && !pressForm.hidden) {
         event.preventDefault();
         setPressOpen(false);
@@ -1396,6 +1500,16 @@
       if (event.shiftKey && (event.key === "W" || event.key === "w") && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
         engine?.toggleXray?.();
+        return;
+      }
+      if ((event.key === "z" || event.key === "Z") && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        engine?.toggleLoupe?.();
+        return;
+      }
+      if ((event.key === "m" || event.key === "M") && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        engine?.toggleSound?.();
         return;
       }
       if ((event.key === "l" || event.key === "L") && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -1437,6 +1551,16 @@
     pull429Step() { return engine?.stepPull429?.(); },
     get isolationState() { return engine?.getIsolationState?.() ?? null; },
     toggleIsolationFault() { return engine?.toggleIsolationFault?.(); },
+    get notebookState() { return engine?.getNotebookState?.() ?? null; },
+    cycleNotebookCard() { return engine?.cycleNotebookCard?.(); },
+    get timelineState() { return engine?.getTimelineState?.() ?? null; },
+    cycleTimelineStep() { return engine?.cycleTimelineStep?.(); },
+    get sealState() { return engine?.getSealState?.() ?? null; },
+    stampSeal(instant = false) { return engine?.stampSeal?.(instant); },
+    get soundEnabled() { return Boolean(engine?.isSoundEnabled?.()); },
+    toggleSound() { return engine?.toggleSound?.(); },
+    get loupeActive() { return Boolean(engine?.isLoupeActive?.()); },
+    toggleLoupe() { return engine?.toggleLoupe?.(); },
     get xrayActive() { return Boolean(engine?.isXrayActive?.()); },
     toggleXray() { return engine?.toggleXray?.(); },
     get telemetry() { return lastTelemetry; },

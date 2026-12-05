@@ -2449,3 +2449,550 @@ import {
 
     return { group: pivot, hitTargets, setFold, injectFault, restoreSnapshot, toggleFault, getState, update };
   }
+
+  // X13: 3D Sculpted Cinnabar Craftsman Seal Stamp + GLSL Xuan-Paper Capillary Ink-Bleed
+  // Reuses Wave-1 useExteriorShadow PBR program for the stone chop + 1 lightweight ShaderMaterial for ink bleed.
+  export function buildCinnabarSeal(THREE) {
+    const group = new THREE.Group();
+    group.name = "cinnabar-craftsman-seal";
+    group.visible = false;
+
+    const sealCanvas = document.createElement("canvas");
+    sealCanvas.width = 512;
+    sealCanvas.height = 512;
+    const sctx = sealCanvas.getContext("2d", { willReadFrequently: true });
+    sctx.clearRect(0, 0, 512, 512);
+    // Carved Zhuwen (vermilion relief) square artisan chop: 「工匠 / 造物」
+    sctx.strokeStyle = "#b0261b";
+    sctx.lineWidth = 26;
+    sctx.lineJoin = "miter";
+    sctx.strokeRect(30, 30, 452, 452);
+    sctx.lineWidth = 6;
+    sctx.strokeRect(56, 56, 400, 400);
+    // Subtle hand-carved corner relief breaks for authentic stone-seal warmth
+    sctx.clearRect(18, 128, 28, 18);
+    sctx.clearRect(466, 362, 28, 20);
+    sctx.clearRect(218, 18, 22, 26);
+    sctx.clearRect(334, 466, 20, 26);
+    // Central vertical hairline divider
+    sctx.fillStyle = "#b0261b";
+    sctx.fillRect(252, 74, 8, 364);
+    sctx.textAlign = "center";
+    sctx.textBaseline = "middle";
+    sctx.font = "700 132px " + BOOK_SERIF;
+    // Traditional right-to-left vertical chop layout: right col「工」「匠」, left col「造」「物」
+    sctx.fillText("工", 352, 166);
+    sctx.fillText("匠", 352, 344);
+    sctx.fillText("造", 158, 166);
+    sctx.fillText("物", 158, 344);
+    // Fine artisanal mineral speckles carved out of strokes
+    let rSeed = 314159;
+    const rng = () => { rSeed = (Math.imul(rSeed, 1664525) + 1013904223) >>> 0; return rSeed / 4294967296; };
+    for (let i = 0; i < 240; i++) {
+      const rx = 26 + rng() * 460;
+      const ry = 26 + rng() * 460;
+      const sz = 2 + rng() * 5.5;
+      sctx.clearRect(rx, ry, sz, sz * (0.5 + rng() * 0.9));
+    }
+    const sealTex = configureTex(THREE, new THREE.CanvasTexture(sealCanvas), 4, true);
+
+    const bleedUniforms = {
+      uMap: { value: sealTex },
+      uBleed: { value: 0 },
+      uOpacity: { value: 0 }
+    };
+    const inkMat = new THREE.ShaderMaterial({
+      uniforms: bleedUniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform float uBleed;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        float hash21(vec2 p) {
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        float vnoise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+            mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
+        void main() {
+          // Xuan paper capillary fiber field: slight radial spread + directional paper grain seepage.
+          float fiber = vnoise(vUv * vec2(34.0, 14.0)) * 0.65 + vnoise(vUv * 68.0) * 0.35;
+          float bleedRadius = 0.012 * uBleed;
+          vec4 c0 = texture2D(uMap, vUv);
+          vec4 c1 = texture2D(uMap, vUv + vec2(bleedRadius, 0.0));
+          vec4 c2 = texture2D(uMap, vUv - vec2(bleedRadius, 0.0));
+          vec4 c3 = texture2D(uMap, vUv + vec2(0.0, bleedRadius));
+          vec4 c4 = texture2D(uMap, vUv - vec2(0.0, bleedRadius));
+          float halo = max(max(c1.a, c2.a), max(c3.a, c4.a));
+          float dist = length((vUv - 0.5) * 1.414);
+          float reveal = smoothstep(dist - 0.18, dist + 0.12, uBleed * 1.38 - fiber * 0.22);
+          float seep = halo * smoothstep(0.32, 0.78, fiber) * 0.34 * uBleed;
+          float alpha = clamp(c0.a * reveal + seep * reveal, 0.0, 1.0) * uOpacity;
+          if (alpha < 0.01) discard;
+          // Rich mineral cinnabar darkening subtly toward center while edges stay warm vermilion-paper blend.
+          vec3 cinnabar = mix(vec3(0.76, 0.22, 0.16), vec3(0.62, 0.13, 0.09), c0.a * (0.65 + 0.35 * fiber));
+          gl_FragColor = vec4(cinnabar, alpha * 0.90);
+        }
+      `
+    });
+    const inkMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), inkMat);
+    inkMesh.rotation.x = -Math.PI / 2;
+    inkMesh.position.y = 0.012;
+    group.add(inkMesh);
+
+    // 3D Carved Shoushan-stone chop + brass finial (reusing Wave-1 useExteriorShadow program — 0 new shaders!)
+    const chopGroup = new THREE.Group();
+    chopGroup.visible = false;
+    const stoneMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0x3b2f28, roughness: 0.42, metalness: 0.14, envMapIntensity: 0.55
+    }));
+    const brassKnobMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xc99c54, roughness: 0.30, metalness: 0.78, envMapIntensity: 0.95
+    }));
+    const cinnabarFootMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xa7291e, roughness: 0.68, metalness: 0.04, envMapIntensity: 0.22
+    }));
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.44, 0.28), stoneMat);
+    body.position.y = 0.24;
+    body.castShadow = body.receiveShadow = true;
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.285, 0.025, 0.285), cinnabarFootMat);
+    foot.position.y = 0.0125;
+    foot.receiveShadow = true;
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.042, 20), brassKnobMat);
+    collar.position.y = 0.48;
+    collar.receiveShadow = true;
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.062, 18, 14), brassKnobMat);
+    finial.position.y = 0.545;
+    finial.castShadow = finial.receiveShadow = true;
+    chopGroup.add(body, foot, collar, finial);
+    group.add(chopGroup);
+
+    const hitTargets = [inkMesh, body, finial];
+    let phase = "hidden"; // "hidden" | "descending" | "pressing" | "lifting" | "stamped"
+    let timer = 0;
+    let onImpactCb = null;
+
+    function stamp(instant = false, onImpact = null) {
+      onImpactCb = onImpact;
+      group.visible = true;
+      if (instant) {
+        phase = "stamped";
+        timer = 0;
+        bleedUniforms.uBleed.value = 1;
+        bleedUniforms.uOpacity.value = 1;
+        chopGroup.visible = false;
+        return getState();
+      }
+      phase = "descending";
+      timer = 0;
+      bleedUniforms.uBleed.value = 0;
+      bleedUniforms.uOpacity.value = 0;
+      chopGroup.visible = true;
+      chopGroup.position.set(0.04, 0.64, -0.04);
+      chopGroup.rotation.set(0.08, -0.05, 0.06);
+      return getState();
+    }
+
+    function hide() {
+      phase = "hidden";
+      timer = 0;
+      group.visible = false;
+      chopGroup.visible = false;
+      bleedUniforms.uBleed.value = 0;
+      bleedUniforms.uOpacity.value = 0;
+    }
+
+    function getState() {
+      return {
+        phase,
+        bleed: Number(bleedUniforms.uBleed.value.toFixed(3)),
+        visible: group.visible
+      };
+    }
+
+    function update(dt) {
+      if (phase === "hidden" || phase === "stamped") return false;
+      const step = Math.min(dt, 0.05);
+      timer += step;
+      if (phase === "descending") {
+        const u = Math.min(1, timer / 0.24);
+        const ease = u * u * (3 - 2 * u);
+        chopGroup.position.set(0.04 * (1 - ease), THREE.MathUtils.lerp(0.64, 0.015, ease), -0.04 * (1 - ease));
+        chopGroup.rotation.set(0.08 * (1 - ease), -0.05 * (1 - ease), 0.06 * (1 - ease));
+        if (u >= 1) {
+          phase = "pressing";
+          timer = 0;
+          bleedUniforms.uOpacity.value = 1;
+          onImpactCb?.();
+          onImpactCb = null;
+        }
+        return true;
+      }
+      if (phase === "pressing") {
+        const u = Math.min(1, timer / 0.20);
+        chopGroup.position.y = 0.015 - Math.sin(u * Math.PI) * 0.006;
+        bleedUniforms.uBleed.value = u * 0.65;
+        if (u >= 1) {
+          phase = "lifting";
+          timer = 0;
+        }
+        return true;
+      }
+      if (phase === "lifting") {
+        const u = Math.min(1, timer / 0.34);
+        const ease = 1 - Math.pow(1 - u, 3);
+        chopGroup.position.set(0.06 * ease, THREE.MathUtils.lerp(0.015, 0.72, ease), -0.05 * ease);
+        chopGroup.rotation.set(-0.06 * ease, 0.04 * ease, -0.07 * ease);
+        bleedUniforms.uBleed.value = THREE.MathUtils.lerp(0.65, 1.0, ease);
+        if (u >= 1) {
+          phase = "stamped";
+          chopGroup.visible = false;
+          bleedUniforms.uBleed.value = 1;
+        }
+        return true;
+      }
+      return false;
+    }
+
+    return { group, hitTargets, stamp, hide, getState, update };
+  }
+
+  // Helper: Draw subtle die-cut mountain/valley fold crease legend on flat origami apron
+  function makeDieCutApronTex(THREE, labelText) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = 128;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.clearRect(0, 0, 512, 128);
+    // Dashed valley-fold crease line
+    ctx.strokeStyle = "rgba(128, 92, 52, 0.62)";
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.moveTo(22, 34); ctx.lineTo(490, 34);
+    ctx.stroke();
+    // Dash-dot mountain-fold line
+    ctx.strokeStyle = "rgba(156, 114, 62, 0.45)";
+    ctx.setLineDash([18, 6, 3, 6]);
+    ctx.beginPath();
+    ctx.moveTo(46, 56); ctx.lineTo(466, 56);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Corner die-cut crop marks
+    ctx.strokeStyle = "rgba(116, 80, 44, 0.72)";
+    ctx.lineWidth = 2;
+    for (const [cx, sx] of [[22, 1], [490, -1]]) {
+      ctx.beginPath();
+      ctx.moveTo(cx, 20); ctx.lineTo(cx, 48);
+      ctx.moveTo(cx, 34); ctx.lineTo(cx + sx * 16, 34);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(104, 72, 42, 0.82)";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "600 16px ui-monospace, Consolas, monospace";
+    ctx.fillText(labelText, 256, 94);
+    return configureTex(THREE, new THREE.CanvasTexture(c), 4, true);
+  }
+
+  // X10: Chapter 4 3D Folded Artisan Field-Notebook Index Stand (3 staggered folio cards + die-cut crease apron)
+  // Reuses Wave-1 useExteriorShadow PBR program (0 new PBR shaders!).
+  export function buildChapter4NotebookStand(THREE) {
+    const pivot = new THREE.Group();
+    pivot.name = "chapter4-notebook-stand";
+    pivot.visible = false;
+
+    const creamCardMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xe6d6b9, roughness: 0.78, metalness: 0.04, envMapIntensity: 0.28
+    }));
+    const kraftCardMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xb99d77, roughness: 0.76, metalness: 0.06, envMapIntensity: 0.30
+    }));
+    const brassTabMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xc99c54, roughness: 0.32, metalness: 0.74, envMapIntensity: 0.85
+    }));
+
+    const makeCardFaceTex = (num, title, line1, line2, tag) => {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 384;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      const grad = ctx.createLinearGradient(0, 0, 512, 384);
+      grad.addColorStop(0, "#f5ecd9");
+      grad.addColorStop(1, "#e2d0b1");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 384);
+      // Hairline border + notebook ruled lines
+      ctx.strokeStyle = "#9c7648";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(18, 18, 476, 348);
+      ctx.strokeStyle = "rgba(156, 118, 72, 0.26)";
+      ctx.lineWidth = 1.5;
+      for (let y = 172; y <= 312; y += 34) {
+        ctx.beginPath(); ctx.moveTo(38, y); ctx.lineTo(474, y); ctx.stroke();
+      }
+      // Header index badge
+      ctx.fillStyle = "#6e4720";
+      ctx.font = "700 22px ui-monospace, Consolas, monospace";
+      ctx.fillText(num + "  ·  " + tag, 40, 62);
+      ctx.fillStyle = "#2d1d10";
+      ctx.font = "700 40px " + BOOK_SERIF;
+      ctx.fillText(title, 40, 126);
+      ctx.fillStyle = "#4b3522";
+      ctx.font = "500 25px " + BOOK_SERIF;
+      ctx.fillText(line1, 40, 204);
+      ctx.fillText(line2, 40, 250);
+      // Small engraved valley-fold marker at bottom
+      ctx.fillStyle = "rgba(120, 84, 46, 0.72)";
+      ctx.font = "600 18px ui-monospace, Consolas, monospace";
+      ctx.fillText("— — —  VALLEY FOLD · CLICK TO FAN  — — —", 40, 336);
+      return configureTex(THREE, new THREE.CanvasTexture(c), 4, true);
+    };
+
+    // Base plinth deck & die-cut crease markings
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.022, 0.54), kraftCardMat);
+    plinth.position.set(0, 0.011, -0.20);
+    plinth.castShadow = plinth.receiveShadow = true;
+    pivot.add(plinth);
+
+    const apron = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.96, 0.30),
+      new THREE.MeshBasicMaterial({ map: makeDieCutApronTex(THREE, "VALLEY FOLD - - -  ·  MTN FOLD - · -  ·  DIE-CUT 04"), transparent: true, depthWrite: false })
+    );
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.set(0, 0.026, 0.16);
+    pivot.add(apron);
+
+    const specs = [
+      { num: "01", title: "星球大战练习", line1: "Python + Pygame 入门实战", line2: "暂停状态机与窗口失焦保护", tag: "PYGAME", x: -0.62, z: -0.10, tabX: -0.16 },
+      { num: "02", title: "AI 工作流笔记", line1: "连续对话与异步任务编排", line2: "多角色协作与检查点设计", tag: "WORKFLOW", x: 0.00, z: -0.22, tabX: 0.0 },
+      { num: "03", title: "雨酱 · DeepSeek", line1: "提示词拆解与结构化评测", line2: "轻量工具链迭代实验记录", tag: "PROMPT", x: 0.62, z: -0.34, tabX: 0.16 }
+    ];
+
+    const cards = [];
+    const hitTargets = [];
+    const cardGeo = new THREE.BoxGeometry(0.68, 0.58, 0.022);
+    const strutGeo = new THREE.BoxGeometry(0.14, 0.42, 0.014);
+    const tabGeo = new THREE.BoxGeometry(0.28, 0.068, 0.026);
+    const faceGeo = new THREE.PlaneGeometry(0.64, 0.54);
+
+    specs.forEach((sp, idx) => {
+      const holder = new THREE.Group();
+      holder.position.set(sp.x, 0.022, sp.z);
+      const board = new THREE.Mesh(cardGeo, idx === 1 ? creamCardMat : kraftCardMat);
+      board.position.y = 0.29;
+      board.castShadow = board.receiveShadow = true;
+      holder.add(board);
+
+      const face = new THREE.Mesh(faceGeo, new THREE.MeshBasicMaterial({
+        map: makeCardFaceTex(sp.num, sp.title, sp.line1, sp.line2, sp.tag)
+      }));
+      face.position.set(0, 0.29, 0.013);
+      holder.add(face);
+
+      const tab = new THREE.Mesh(tabGeo, brassTabMat);
+      tab.position.set(sp.tabX, 0.61, 0);
+      tab.castShadow = tab.receiveShadow = true;
+      holder.add(tab);
+
+      // Rear V-fold paper easel strut
+      const strut = new THREE.Mesh(strutGeo, kraftCardMat);
+      strut.position.set(0, 0.21, -0.09);
+      strut.rotation.x = 0.34;
+      strut.receiveShadow = true;
+      holder.add(strut);
+
+      pivot.add(holder);
+      cards.push({ id: sp.num, title: sp.title, holder, baseZ: sp.z, tilt: 0, liftZ: 0, liftY: 0 });
+      hitTargets.push(board, face, tab);
+    });
+
+    let activeIdx = 0;
+    let foldLevel = 0;
+
+    function setFold(ratio) {
+      foldLevel = THREE.MathUtils.clamp(ratio, 0, 1);
+      pivot.visible = foldLevel > 0.002;
+      if (!pivot.visible) return;
+      const openTilt = -0.30;
+      pivot.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
+      for (let i = 0; i < cards.length; i++) {
+        cards[i].holder.position.z = (cards[i].baseZ + cards[i].liftZ) * foldLevel;
+        cards[i].holder.position.y = 0.022 + cards[i].liftY * foldLevel;
+      }
+    }
+
+    function selectCard(idx) {
+      activeIdx = ((idx % cards.length) + cards.length) % cards.length;
+      return getState();
+    }
+
+    function cycleCard() {
+      return selectCard(activeIdx + 1);
+    }
+
+    function getState() {
+      return {
+        activeIndex: activeIdx,
+        activeTitle: cards[activeIdx]?.title || "",
+        fold: Number(foldLevel.toFixed(3))
+      };
+    }
+
+    function update(dt) {
+      if (!pivot.visible) return false;
+      let dirty = false;
+      const blend = 1 - Math.exp(-Math.min(dt, 0.05) * 10);
+      for (let i = 0; i < cards.length; i++) {
+        const c = cards[i];
+        const targetTilt = i === activeIdx ? 0.12 : -0.04;
+        const targetLiftZ = i === activeIdx ? 0.14 : 0;
+        const targetLiftY = i === activeIdx ? 0.065 : 0;
+        const prevT = c.tilt, prevL = c.liftZ, prevY = c.liftY;
+        c.tilt += (targetTilt - c.tilt) * blend;
+        c.liftZ += (targetLiftZ - c.liftZ) * blend;
+        c.liftY += (targetLiftY - c.liftY) * blend;
+        if (Math.abs(c.tilt - prevT) > 0.0005 || Math.abs(c.liftZ - prevL) > 0.0005 || Math.abs(c.liftY - prevY) > 0.0005) dirty = true;
+        c.holder.rotation.x = c.tilt;
+        c.holder.position.z = (c.baseZ + c.liftZ) * foldLevel;
+        c.holder.position.y = 0.022 + c.liftY * foldLevel;
+      }
+      return dirty;
+    }
+
+    return { group: pivot, hitTargets, setFold, selectCard, cycleCard, getState, update };
+  }
+
+  // X10: Chapter 5 3D Folded Origami Milestone Staircase (mounted cleanly in Ch5 left page bottom margin, zero text overlap!)
+  export function buildChapter5TimelineSteps(THREE) {
+    const pivot = new THREE.Group();
+    pivot.name = "chapter5-timeline-steps";
+    pivot.visible = false;
+
+    const creamMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xe6d5b8, roughness: 0.78, metalness: 0.04, envMapIntensity: 0.28
+    }));
+    const kraftMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xc2a680, roughness: 0.75, metalness: 0.06, envMapIntensity: 0.30
+    }));
+    const walnutMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0x7d654d, roughness: 0.72, metalness: 0.10, envMapIntensity: 0.34
+    }));
+    const brassCapMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xd0a255, roughness: 0.30, metalness: 0.78, envMapIntensity: 0.90
+    }));
+
+    const makeStepPlaqueTex = (date, label, dark = false) => {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 160;
+      const ctx = c.getContext("2d", { willReadFrequently: true });
+      ctx.fillStyle = dark ? "#32241a" : "#f4ead7";
+      ctx.fillRect(0, 0, 256, 160);
+      ctx.strokeStyle = dark ? "#d8ac62" : "#9c7444";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, 240, 144);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = dark ? "#ecc47c" : "#805424";
+      ctx.font = "700 28px ui-monospace, Consolas, monospace";
+      ctx.fillText(date, 128, 56);
+      ctx.fillStyle = dark ? "#f8eedb" : "#2f2014";
+      ctx.font = "700 26px " + BOOK_SERIF;
+      ctx.fillText(label, 128, 108);
+      return configureTex(THREE, new THREE.CanvasTexture(c), 4, true);
+    };
+
+    const apron = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.88, 0.24),
+      new THREE.MeshBasicMaterial({ map: makeDieCutApronTex(THREE, "VALLEY FOLD - - -  ·  MILESTONE STAIRS 05"), transparent: true, depthWrite: false })
+    );
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.set(0, 0.022, 0.12);
+    pivot.add(apron);
+
+    const tiers = [
+      { date: "2026.09", label: "Python 启程", h: 0.22, mat: creamMat, dark: false },
+      { date: "2026.11", label: "边缘产品线", h: 0.32, mat: kraftMat, dark: false },
+      { date: "2026.12", label: "隔离架构原型", h: 0.43, mat: walnutMat, dark: true },
+      { date: "V2.0", label: "三维工匠模版", h: 0.54, mat: walnutMat, dark: true }
+    ];
+
+    const steps = [];
+    const hitTargets = [];
+    tiers.forEach((t, idx) => {
+      const holder = new THREE.Group();
+      const x = -0.66 + idx * 0.44;
+      const z = -0.04 - idx * 0.04;
+      holder.position.set(x, 0, z);
+      const block = new THREE.Mesh(new THREE.BoxGeometry(0.38, t.h, 0.14), t.mat);
+      block.position.y = t.h * 0.5;
+      block.castShadow = block.receiveShadow = true;
+      holder.add(block);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.022, 0.16), idx === 3 ? brassCapMat : creamMat);
+      cap.position.y = t.h + 0.011;
+      cap.castShadow = cap.receiveShadow = true;
+      holder.add(cap);
+      const plaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.34, 0.18),
+        new THREE.MeshBasicMaterial({ map: makeStepPlaqueTex(t.date, t.label, t.dark) })
+      );
+      plaque.position.set(0, Math.min(t.h * 0.52, t.h - 0.10), 0.072);
+      holder.add(plaque);
+      pivot.add(holder);
+      steps.push({ date: t.date, label: t.label, holder, liftY: 0 });
+      hitTargets.push(block, cap, plaque);
+    });
+
+    let activeStep = 3;
+    let foldLevel = 0;
+
+    function setFold(ratio) {
+      foldLevel = THREE.MathUtils.clamp(ratio, 0, 1);
+      pivot.visible = foldLevel > 0.002;
+      if (!pivot.visible) return;
+      const openTilt = -0.32;
+      pivot.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
+    }
+
+    function cycleStep() {
+      activeStep = (activeStep + 1) % steps.length;
+      return getState();
+    }
+
+    function getState() {
+      const s = steps[activeStep];
+      return { activeIndex: activeStep, date: s.date, label: s.label, fold: Number(foldLevel.toFixed(3)) };
+    }
+
+    function update(dt) {
+      if (!pivot.visible) return false;
+      let dirty = false;
+      const blend = 1 - Math.exp(-Math.min(dt, 0.05) * 10);
+      for (let i = 0; i < steps.length; i++) {
+        const s = steps[i];
+        const target = i === activeStep ? 0.055 : 0;
+        const prev = s.liftY;
+        s.liftY += (target - s.liftY) * blend;
+        if (Math.abs(s.liftY - prev) > 0.0005) dirty = true;
+        s.holder.position.y = s.liftY;
+      }
+      return dirty;
+    }
+
+    return { group: pivot, hitTargets, setFold, cycleStep, getState, update };
+  }

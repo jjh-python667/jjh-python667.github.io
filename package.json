@@ -8,6 +8,7 @@
     "preview": "node scripts/preview.mjs",
     "sync": "node scripts/sync-github.mjs",
     "prepare:pages": "node scripts/prepare-pages.mjs",
+    "qa": "node scripts/qa.mjs",
     "patrol": "node scripts/patrol.mjs --dry-run"
   },
   "engines": {
