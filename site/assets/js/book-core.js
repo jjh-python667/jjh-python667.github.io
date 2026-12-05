@@ -553,9 +553,9 @@ class FrameBudgetScheduler {
       })).then(() => { load.ready = true; });
     }
     function loadChapterPlates() {
+      if (plateLoads.size) return;
       for (const chapter of Object.keys(PORTFOLIO_IMAGES)) {
         const index = Number(chapter);
-        if (plateLoads.has(index)) continue;
         const load = { ready: false, worker: papercraft.requestRightPage(index), fallbackAt: performance.now() + 1800 };
         plateLoads.set(index, load);
         if (!load.worker) loadPlateImages(index, load);
@@ -3708,8 +3708,14 @@ class FrameBudgetScheduler {
 
     function stepBackgroundWarm(budget) {
       if (disposed) return;
+      const phase = stageShell.dataset.scene;
+      const preheatChapters = !liveHoldActive &&
+        (phase === "blank-page" || phase === "printed" || phase === "signature");
+      // Use spare opening frames so a first jump to any chapter can start with ready ink.
+      if (preheatChapters) loadChapterPlates();
       if (bgWarmCooldown > 0) {
         bgWarmCooldown--;
+        if (preheatChapters && budget.hasTime()) stepReadingAssets();
         return;
       }
       // Stage 0: During live lamp-on hold, build the 4ms CPU studio CubeUV map, stagger Wave 1 shader
@@ -3785,7 +3791,6 @@ class FrameBudgetScheduler {
         bgWarmCooldown = 2;
         return;
       }
-      const phase = stageShell.dataset.scene;
       const roomNeeded = Boolean(roomRevealGate && !roomReady && !inkHandoverPending);
       // Bind coverFlyleaf + leftBlock VBOs cleanly on their own calm lamp-on frame after shadow pass.
       if (!coverVboBound && phase === "lamp-on") {
@@ -3814,7 +3819,10 @@ class FrameBudgetScheduler {
         return;
       }
       if (!wave2AHydrated) {
-        if (!wave2APrelinks.every(p => p.isReady())) return;
+        if (!wave2APrelinks.every(p => p.isReady())) {
+          if (preheatChapters && budget.hasTime()) stepReadingAssets();
+          return;
+        }
         while (wave2AHydrateIdx < wave2APrelinks.length && budget.hasTime()) {
           wave2APrelinks[wave2AHydrateIdx++].hydrate();
         }
@@ -3933,7 +3941,10 @@ class FrameBudgetScheduler {
         turnInksPrepared = true;
       }
       if (!wave2BHydrated) {
-        if (!wave2BPrelinks.every(p => p.isReady())) return;
+        if (!wave2BPrelinks.every(p => p.isReady())) {
+          if (preheatChapters && budget.hasTime()) stepReadingAssets();
+          return;
+        }
         while (wave2BHydrateIdx < wave2BPrelinks.length && budget.hasTime()) {
           wave2BPrelinks[wave2BHydrateIdx++].hydrate();
         }
