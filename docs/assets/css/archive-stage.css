@@ -324,6 +324,27 @@ html.archive-active { overflow: hidden; }
 .archive-skip { opacity: 0.8; }
 .archive-book-tools button:hover,
 .archive-stage .archive-skip:hover { opacity: 1; }
+.archive-craft-hint {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid rgb(232 201 142 / 28%);
+  background: rgb(14 11 9 / 72%);
+  color: #f0dfbe;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+  white-space: nowrap;
+  backdrop-filter: blur(4px);
+}
+.archive-stage[data-lamp-mood="moonlight"] .archive-craft-hint {
+  border-color: rgb(172 205 238 / 34%);
+  color: #dcebf9;
+}
 .archive-dock {
   position: absolute;
   z-index: 4;

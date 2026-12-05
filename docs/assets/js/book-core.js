@@ -53,7 +53,12 @@ import {
   makePaperDust,
   windowStock
 } from "./book-papercraft.js";
-import { bindBookPointerEvents, updateBookPointer } from "./book-interactions.js";
+import {
+  bindBookPointerEvents,
+  createDragVelocityTracker,
+  detectPageCornerGrab,
+  updateBookPointer
+} from "./book-interactions.js";
 import { createBookVideoTexture, syncChapter2Media } from "./book-audio.js";
 
 class FrameBudgetScheduler {
@@ -644,6 +649,22 @@ class FrameBudgetScheduler {
       metalness: 0.90,
       envMapIntensity: 1.45
     });
+    if (edition === "portfolio") {
+      // X6: Subtle anisotropic brushed-gold sheen along raised gilded spine bands and clasps.
+      goldFoilMat.onBeforeCompile = shader => {
+        shader.vertexShader = "varying vec3 foilLocalPos;\n" + shader.vertexShader.replace(
+          "#include <begin_vertex>", "#include <begin_vertex>\nfoilLocalPos = position;"
+        );
+        shader.fragmentShader = "varying vec3 foilLocalPos;\n" + shader.fragmentShader.replace(
+          "#include <output_fragment>",
+          "float fEdge = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normalize(normal))), 0.0, 1.0), 2.3);\n" +
+          "float fBrush = 0.78 + 0.22 * sin(foilLocalPos.y * 140.0 + foilLocalPos.x * 70.0);\n" +
+          "outgoingLight += vec3(0.46, 0.34, 0.14) * fEdge * fBrush * 0.55;\n" +
+          "#include <output_fragment>"
+        );
+      };
+      goldFoilMat.customProgramCacheKey = () => "spine-aniso-foil";
+    }
     var pageEdgeMat = new THREE.MeshStandardMaterial({
       map: pageEdgeTex,
       bumpMap: edition === "portfolio" ? paperTooth : null,
@@ -660,6 +681,7 @@ class FrameBudgetScheduler {
       metalness: 0.08,
       envMapIntensity: 0.55
     });
+    const coverFoilSweep = { value: new THREE.Vector3(0.5, 0.5, 0.0) };
     var frontCoverFaceMat = new THREE.MeshStandardMaterial({
       map: coverMaps.map,
       roughnessMap: coverMaps.roughnessMap || null,
@@ -670,6 +692,29 @@ class FrameBudgetScheduler {
       metalness: edition === "portfolio" ? 0.04 : 1,
       envMapIntensity: edition === "portfolio" ? 0.4 : 1.45
     });
+    if (edition === "portfolio" && coverMaps.foilMask) {
+      // X4: Oblique-light GLSL blind-tooled gold-leaf filigree watermark reveal on the vermilion lacquer cover.
+      frontCoverFaceMat.onBeforeCompile = shader => {
+        shader.uniforms.coverFoilMask = { value: coverMaps.foilMask };
+        shader.uniforms.coverFoilSweep = coverFoilSweep;
+        shader.fragmentShader = "uniform sampler2D coverFoilMask;\nuniform vec3 coverFoilSweep;\n" +
+          shader.fragmentShader.replace(
+            "#include <output_fragment>",
+            "#ifdef USE_MAP\n" +
+            "float wm = texture2D(coverFoilMask, vUv).r;\n" +
+            "if (wm > 0.02) {\n" +
+            "  vec3 cV = normalize(vViewPosition);\n" +
+            "  vec3 cN = normalize(normal);\n" +
+            "  float cFresnel = pow(1.0 - clamp(abs(dot(cV, cN)), 0.0, 1.0), 1.75);\n" +
+            "  float band = exp(-pow((vUv.x * 0.82 + vUv.y * 0.24 - coverFoilSweep.x) * 3.1, 2.0));\n" +
+            "  float glint = wm * (0.06 + (0.48 * cFresnel + 0.76 * band) * coverFoilSweep.y);\n" +
+            "  outgoingLight += vec3(0.96, 0.75, 0.36) * glint;\n" +
+            "}\n" +
+            "#endif\n#include <output_fragment>"
+          );
+      };
+      frontCoverFaceMat.customProgramCacheKey = () => "cover-oblique-foil";
+    }
 
     /* Beveled Back Hardcover Board */
     if (edition === "portfolio") {
@@ -1076,7 +1121,10 @@ class FrameBudgetScheduler {
             float incidence = dot(geometry.normal, directLight.direction);
             float backlit = smoothstep(-.20, .64, -incidence);
             float grazing = 1. - smoothstep(.03, .72, abs(incidence));
-            float scatter = (.34 * backlit + .21 * grazing) * (${transmittance});
+            // X6: View-dependent subsurface scattering translucency when lamp backlights curved cotton stock.
+            vec3 sssHalf = normalize(directLight.direction + geometry.normal * .42);
+            float sssBack = pow(clamp(dot(geometry.viewDir, -sssHalf), 0., 1.), 2.8);
+            float scatter = (.34 * backlit + .21 * grazing + .40 * sssBack) * (${transmittance});
             paperTransmission = min(directLight.color, vec3(2.5)) * vec3(1., .58, .23) * scatter;
           #endif`
         )
@@ -1452,16 +1500,16 @@ class FrameBudgetScheduler {
       leafStiffness[col] = free * free;
       leafStiffnessSlope[col] = 6 * free * distance * distance;
     }
-    function applyLeafBend(bendAmount, travel = 0) {
+    function applyLeafBend(bendAmount, travel = 0, cornerBias = 1) {
       const fp = leafFrontGeo.attributes.position;
       const bp = leafBackGeo.attributes.position;
       const crownDirection = edition === "portfolio" ? Math.cos(turnPivot.rotation.z) : 0;
       const clampedTravel = THREE.MathUtils.clamp(travel, 0, 1);
       const baseCrestU = THREE.MathUtils.lerp(0.9, 0.12, clampedTravel);
       const sigma = 0.152;
-      // Diagonal corner-lead curl: lower outer corner (+z) initiates and leads the cardstock wave
-      // with exact analytical normals across both u and z so grazing lamp light walks silkily.
-      const diagSkew = edition === "portfolio" ? 0.085 * Math.sin(clampedTravel * Math.PI) : 0;
+      // Diagonal corner-lead curl: follows bottom corner (+1) by default, or user's grabbed corner height in X1 drag.
+      const clampedBias = THREE.MathUtils.clamp(cornerBias, -1.1, 1.1);
+      const diagSkew = edition === "portfolio" ? 0.085 * Math.sin(clampedTravel * Math.PI) * clampedBias : 0;
       const dDz = diagSkew / (sigma * PAGE_H);
       for (let col = 0; col <= leafSegsX; col++) {
         const u = col / leafSegsX;
@@ -1695,7 +1743,221 @@ class FrameBudgetScheduler {
       return ch2VideoTex;
     }
 
-    /* ---------- Raycaster + Smooth Interactive 3D Drag-Orbit ---------- */
+    /* ---------- X5: Craftsman Archive Lamp Moods + Pointer IK Tracking ---------- */
+    const LAMP_MOODS = [
+      { id: "amber", label: "暖琥珀", keyHex: null, rimHex: null, powerScale: 1.0, lensHex: 0xffcf8e, beamHex: 0xf4c78f, moteHex: 0xffedc9, switchAngle: .18, flicker: 0 },
+      { id: "moonlight", label: "月光青", keyHex: 0xc2daf8, rimHex: 0x8eb4da, powerScale: .94, lensHex: 0xd4e8ff, beamHex: 0x9ec5ef, moteHex: 0xd7ebff, switchAngle: 0, flicker: 0 },
+      { id: "candle", label: "烛火微澜", keyHex: 0xffa74f, rimHex: 0xc79263, powerScale: .98, lensHex: 0xffb35c, beamHex: 0xf7a44c, moteHex: 0xffd194, switchAngle: -.18, flicker: 1 }
+    ];
+    let lampMoodIdx = 0;
+    const lampMoodKey = new THREE.Color();
+    const lampMoodRim = new THREE.Color();
+    let hoveringLamp = false;
+    let pointerLive = false;
+    let lampAimX = 0, lampAimZ = 0;
+    let lastLampAimX = 0, lastLampAimZ = 0;
+
+    function getLampMood() {
+      const m = LAMP_MOODS[lampMoodIdx];
+      return { index: lampMoodIdx, id: m.id, label: m.label };
+    }
+    function setLampMood(index) {
+      if (edition !== "portfolio") return getLampMood();
+      lampMoodIdx = ((index % LAMP_MOODS.length) + LAMP_MOODS.length) % LAMP_MOODS.length;
+      const m = LAMP_MOODS[lampMoodIdx];
+      lamp.setMoodVisuals?.(m.lensHex, m.beamHex, m.moteHex, m.switchAngle);
+      ui.onLampMoodChange?.(getLampMood());
+      return getLampMood();
+    }
+    function cycleLampMood() {
+      return setLampMood(lampMoodIdx + 1);
+    }
+
+    /* ---------- X1: Interactive Corner-Curl Drag Page Turn ---------- */
+    const dragVel = createDragVelocityTracker();
+    const cornerDrag = {
+      active: false, settling: false, pointerId: -1,
+      side: null, forward: true, fromIdx: 1, toIdx: 2,
+      progress: 0, target: 0, cornerBias: 1,
+      startX: 0, span: 420, hadWindow: false, earlier: false
+    };
+    let hoverCorner = null;
+
+    function ensureStationaryInkForDrag(leftCh, rightCh, earlier) {
+      if (!usesStationaryTurnInk() || !ui.paintMovingInk) return;
+      for (const [ch, side, flag] of [[leftCh, "left", false], [rightCh, "right", earlier]]) {
+        const key = chapterInkKey(ch, side, flag);
+        if (!chapterInkTextures.has(key)) {
+          const canvas = stagedInkCanvases.get(key) || ui.paintMovingInk(ch, side, flag);
+          stagedInkCanvases.delete(key);
+          const tex = configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, false);
+          renderer.initTexture(tex);
+          chapterInkTextures.set(key, tex);
+        }
+      }
+      bindStationaryTurnInk(earlier);
+    }
+
+    function poseCornerDragLeaf(progress, flutter = 0) {
+      const p = THREE.MathUtils.clamp(progress, 0, 1);
+      const lift = Math.sin(p * Math.PI);
+      turnPivot.rotation.z = (cornerDrag.forward ? p : 1 - p) * Math.PI;
+      turnPivot.position.x = .02 * Math.cos(turnPivot.rotation.z);
+      turnPivot.position.y = COVER_T + BLOCK_T + .006 - leafHalfThickness + .034 * lift;
+      currentTurnBend = Math.max(0, lift * .62 + flutter);
+      applyLeafBend(currentTurnBend, p, cornerDrag.cornerBias);
+      turnWash = lift * lift;
+      turnDirection = cornerDrag.forward ? 1 : -1;
+      leafLight.value.set(0, turnWash * 1.65);
+      if (cornerDrag.hadWindow) {
+        const foldRatio = 1 - THREE.MathUtils.smoothstep(p, 0, .24);
+        setPaperRise(foldRatio, cornerDrag.fromIdx);
+      }
+    }
+
+    function beginCornerDrag(grab, ev) {
+      if (edition !== "portfolio" || cornerDrag.active || cornerDrag.settling) return;
+      const fromIdx = ui.currentChapter;
+      const toIdx = fromIdx + (grab.forward ? 1 : -1);
+      if (toIdx < 1 || toIdx >= activeChapters.length) return;
+      warmReadingTurn();
+      prepareChapter(fromIdx);
+      prepareChapter(toIdx);
+      const earlier = ui.growthExpanded === true;
+      ui.onDragTurnPrepare?.(fromIdx, toIdx);
+      craftsmanSig?.hide();
+      ui.onWindowHover?.(false);
+      ui.onCornerHover?.(null);
+
+      cornerDrag.active = true;
+      cornerDrag.settling = false;
+      cornerDrag.pointerId = ev.pointerId;
+      cornerDrag.side = grab.side;
+      cornerDrag.forward = grab.forward;
+      cornerDrag.fromIdx = fromIdx;
+      cornerDrag.toIdx = toIdx;
+      cornerDrag.progress = .025;
+      cornerDrag.target = .025;
+      cornerDrag.cornerBias = grab.cornerBias;
+      cornerDrag.startX = ev.clientX;
+      cornerDrag.span = Math.max(260, Math.min(540, renderer.domElement.clientWidth * .38));
+      cornerDrag.hadWindow = chapterHasWindow(fromIdx);
+      cornerDrag.earlier = earlier;
+      dragVel.reset(.025, performance.now());
+
+      turnBackChapter = grab.forward ? toIdx : fromIdx;
+      turnFrontChapter = grab.forward ? fromIdx : toIdx;
+      uploadMovingInk(turnInkBack, turnBackChapter, "left");
+      uploadMovingInk(turnInkFront, turnFrontChapter, "right", earlier);
+      leafFrontMat.map = rightTexes[turnFrontChapter];
+      leafBackMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[turnBackChapter];
+      leafFrontMat.needsUpdate = leafBackMat.needsUpdate = true;
+      setLeafRightPrint(grab.forward ? 1 : 0, turnFrontChapter);
+
+      if (!grab.forward) {
+        staticLeftChapter = toIdx;
+        leftBlockTopMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[toIdx];
+        leftBlockTopMat.needsUpdate = true;
+      } else {
+        staticRightChapter = toIdx;
+        rightBlockTopMat.map = rightTexes[toIdx];
+        rightBlockTopMat.needsUpdate = true;
+        setRightPrint(0, toIdx);
+      }
+      ensureStationaryInkForDrag(staticLeftChapter, staticRightChapter, earlier);
+      stationaryInkTimeline = null;
+      inkHandoverPending = false;
+      preprojectSettledInk = false;
+      turnPivot.visible = true;
+      poseCornerDragLeaf(cornerDrag.progress);
+      webglHost.style.cursor = "grabbing";
+      try { renderer.domElement.setPointerCapture(ev.pointerId); } catch (e) {}
+    }
+
+    function endCornerDrag() {
+      if (!cornerDrag.active) return;
+      cornerDrag.active = false;
+      cornerDrag.settling = true;
+      suppressNextClick = true;
+      try { renderer.domElement.releasePointerCapture(cornerDrag.pointerId); } catch (e) {}
+      const commit = cornerDrag.progress >= .34 || (cornerDrag.progress >= .12 && dragVel.value > .80);
+      const { fromIdx, toIdx, earlier, hadWindow } = cornerDrag;
+      const startP = cornerDrag.progress;
+      const state = { p: startP };
+
+      if (commit) {
+        ui.isTransitioning = true;
+        syncChapter2Media(edition, ui, toIdx, ensureChapter2VideoTexture);
+        ui.onDragTurnCommit?.(toIdx);
+        const rem = Math.max(.22, (1 - startP) * .54);
+        const timeline = gsap.timeline({
+          onComplete: () => {
+            cornerDrag.settling = false;
+            if (stationaryInkTimeline === timeline && !inkHandoverPending) stationaryInkTimeline = null;
+            if (roomRevealGate?.timeline === timeline) roomRevealGate = null;
+            ui.isTransitioning = false;
+            if (craftsmanSig && toIdx === 1) craftsmanSig.play(false);
+            syncUI();
+          }
+        });
+        activeTween = timeline;
+        stationaryInkTimeline = usesStationaryTurnInk() ? timeline : null;
+        timeline.to(state, {
+          p: 1, duration: rem, ease: "power2.out",
+          onUpdate: () => {
+            preprojectSettledInk = state.p >= .78;
+            const settle = Math.max(0, (state.p - .84) / .16);
+            const flutter = .018 * Math.sin(settle * Math.PI * 3) * (1 - settle) ** 2;
+            poseCornerDragLeaf(state.p, flutter);
+          },
+          onComplete: () => {
+            turnPivot.visible = false;
+            inkHandoverPending = stationaryInkTimeline === timeline;
+            preprojectSettledInk = false;
+            currentTurnBend = turnWash = 0;
+            turnLanding = 1;
+            leafLight.value.y = 0;
+            applyLeafBend(0);
+            setSpreadChapterTextures(toIdx);
+            if (inkHandoverPending) ensureStationaryInkForDrag(toIdx, toIdx, earlier);
+            setRightPrint(0, toIdx);
+          }
+        });
+        appendChapterReveal(timeline, toIdx, { settleDust: true, waitForRoom: toIdx === 2 });
+      } else {
+        ui.isTransitioning = true;
+        const dur = Math.max(.20, startP * .42);
+        const timeline = gsap.timeline({
+          onComplete: () => {
+            turnPivot.visible = false;
+            currentTurnBend = turnWash = 0;
+            leafLight.value.y = 0;
+            applyLeafBend(0);
+            setSpreadChapterTextures(fromIdx);
+            if (hadWindow) {
+              setRightPrint(1, fromIdx);
+              setPaperRise(1, fromIdx);
+            }
+            if (craftsmanSig && fromIdx === 1) craftsmanSig.play(true);
+            stationaryInkTimeline = null;
+            inkHandoverPending = false;
+            preprojectSettledInk = false;
+            cornerDrag.settling = false;
+            ui.isTransitioning = false;
+            syncUI();
+          }
+        });
+        activeTween = timeline;
+        stationaryInkTimeline = usesStationaryTurnInk() ? timeline : null;
+        timeline.to(state, {
+          p: 0, duration: dur, ease: "power2.out",
+          onUpdate: () => poseCornerDragLeaf(state.p)
+        });
+      }
+      webglHost.style.cursor = "default";
+    }
+
+    /* ---------- Raycaster + Smooth Interactive 3D Drag-Orbit / Corner Drag / Lamp Switch ---------- */
     var raycaster = new THREE.Raycaster();
     var pointer = new THREE.Vector2(-9, -9);
     var hoveringWindow = false;
@@ -1710,16 +1972,31 @@ class FrameBudgetScheduler {
     var suppressNextClick = false;
 
     function finishDrag() {
+      if (cornerDrag.active) {
+        endCornerDrag();
+        return;
+      }
       if (!orbitDragging) return;
       orbitDragging = false;
       if (dragMoved) suppressNextClick = true;
-      webglHost.style.cursor = (hoveringCover || hoveringWindow) ? "pointer" : "grab";
+      webglHost.style.cursor = (hoveringCover || hoveringWindow || hoveringLamp) ? "pointer" : "grab";
     }
 
     const detachPointerEvents = bindBookPointerEvents(renderer.domElement, {
       pointerdown: function (ev) {
-        if (edition === "portfolio" || ev.button !== 0 || ui.isTransitioning || ui.inDeepScene || entranceRig.active) return;
+        if (ev.button !== 0 || ui.isTransitioning || ui.inDeepScene || entranceRig.active) return;
         markInteracted();
+        if (edition === "portfolio") {
+          if (stageShell.dataset.scene !== "book-open" || ui.currentChapter < 1) return;
+          updateBookPointer(pointer, renderer.domElement, ev);
+          raycaster.setFromCamera(pointer, camera);
+          if (lamp.hitTargets && raycaster.intersectObjects(lamp.hitTargets, false).length > 0) return;
+          if (chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
+              raycaster.intersectObjects(papercraft.hitTargets, false).length > 0) return;
+          const grab = detectPageCornerGrab(raycaster, pointer, camera, leftPageTop, rightPageTop, ui.currentChapter, activeChapters.length - 1);
+          if (grab) beginCornerDrag(grab, ev);
+          return;
+        }
         orbitDragging = true;
         dragMoved = false;
         dragStartX = ev.clientX;
@@ -1731,6 +2008,18 @@ class FrameBudgetScheduler {
       pointermove: function (ev) {
         markInteracted();
         if (ui.isTransitioning || ui.inDeepScene || entranceRig.active) return;
+        updateBookPointer(pointer, renderer.domElement, ev);
+        pointerLive = true;
+        if (cornerDrag.active) {
+          const rawDx = cornerDrag.forward
+            ? (cornerDrag.startX - ev.clientX)
+            : (ev.clientX - cornerDrag.startX);
+          cornerDrag.target = THREE.MathUtils.clamp(.025 + rawDx / cornerDrag.span, .015, .965);
+          cornerDrag.cornerBias = THREE.MathUtils.clamp(-pointer.y * 1.25, -1, 1);
+          dragVel.sample(cornerDrag.target, performance.now());
+          webglHost.style.cursor = "grabbing";
+          return;
+        }
         if (orbitDragging) {
           var dx = ev.clientX - dragStartX;
           var dy = ev.clientY - dragStartY;
@@ -1742,19 +2031,36 @@ class FrameBudgetScheduler {
             return;
           }
         }
-        updateBookPointer(pointer, renderer.domElement, ev);
         raycaster.setFromCamera(pointer, camera);
+        if (edition === "portfolio" && lamp.hitTargets) {
+          hoveringLamp = raycaster.intersectObjects(lamp.hitTargets, false).length > 0;
+          lamp.setHover?.(hoveringLamp);
+          ui.onLampHover?.(hoveringLamp);
+        } else {
+          hoveringLamp = false;
+        }
         if (ui.currentChapter === 0) {
           var hitsC = raycaster.intersectObjects(coverHitTargets, false);
           hoveringCover = hitsC.length > 0;
           hoveringWindow = false;
-          webglHost.style.cursor = hoveringCover ? "pointer" : "grab";
+          hoverCorner = null;
+          ui.onCornerHover?.(null);
+          webglHost.style.cursor = (hoveringCover || hoveringLamp) ? "pointer" : "grab";
         } else {
-          hoveringWindow = chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
+          hoveringWindow = !hoveringLamp && chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
             raycaster.intersectObjects(papercraft.hitTargets,false).length > 0;
           ui.onWindowHover?.(hoveringWindow);
           hoveringCover = false;
-          webglHost.style.cursor = hoveringWindow ? "pointer" : "grab";
+          if (edition === "portfolio" && !hoveringLamp && !hoveringWindow && stageShell.dataset.scene === "book-open") {
+            hoverCorner = detectPageCornerGrab(raycaster, pointer, camera, leftPageTop, rightPageTop, ui.currentChapter, activeChapters.length - 1);
+            ui.onCornerHover?.(hoverCorner);
+          } else {
+            hoverCorner = null;
+            ui.onCornerHover?.(null);
+          }
+          webglHost.style.cursor = (hoveringWindow || hoveringLamp) ? "pointer"
+            : hoverCorner ? "grab"
+            : (edition === "portfolio" ? "default" : "grab");
         }
       },
       pointerup: finishDrag,
@@ -1762,8 +2068,14 @@ class FrameBudgetScheduler {
       pointerleave: function () {
         hoveringCover = false;
         hoveringWindow = false;
+        hoveringLamp = false;
+        hoverCorner = null;
+        pointerLive = false;
+        lamp.setHover?.(false);
+        ui.onLampHover?.(false);
+        ui.onCornerHover?.(null);
         ui.onWindowHover?.(false);
-        if (!orbitDragging) webglHost.style.cursor = "default";
+        if (!orbitDragging && !cornerDrag.active) webglHost.style.cursor = "default";
       },
       dblclick: function () {
         targetOrbitYaw = 0;
@@ -1775,6 +2087,11 @@ class FrameBudgetScheduler {
         if (ui.isTransitioning || ui.inDeepScene || entranceRig.active) return;
         updateBookPointer(pointer, renderer.domElement, ev);
         raycaster.setFromCamera(pointer, camera);
+        if (edition === "portfolio" && lamp.hitTargets &&
+            raycaster.intersectObjects(lamp.hitTargets, false).length > 0) {
+          cycleLampMood();
+          return;
+        }
         if (ui.currentChapter === 0) {
           if (raycaster.intersectObjects(coverHitTargets, false).length > 0) {
             goToChapter(1);
@@ -2437,6 +2754,9 @@ class FrameBudgetScheduler {
       inkHandoverPending = false;
       preprojectSettledInk = false;
       roomRevealGate = null;
+      cornerDrag.active = cornerDrag.settling = false;
+      pointerLive = false;
+      lampAimX = lampAimZ = 0;
       resetPassage();
       ui.isTransitioning = false;
       targetOrbitYaw = 0;
@@ -2812,8 +3132,8 @@ class FrameBudgetScheduler {
       bookGroup.updateMatrixWorld(true);
       const leafVisible = !ui.inDeepScene && turnPivot.visible;
       const inkHandover = inkHandoverPending && !ui.inDeepScene;
-      const depthInkTransition = (leafVisible || inkHandover) && stationaryInkTimeline &&
-        stationaryInkTimeline === activeTween;
+      const depthInkTransition = (leafVisible || inkHandover) &&
+        (cornerDrag.active || (stationaryInkTimeline && stationaryInkTimeline === activeTween));
       const depthInk = Boolean(depthInkTransition && stationaryInkLeft.value && stationaryInkRight.value);
       stationaryInkActive.value = depthInk ? 1 : 0;
       const preproject = depthInk && leafVisible && preprojectSettledInk;
@@ -2835,6 +3155,7 @@ class FrameBudgetScheduler {
             const along = foilHalf.y / Math.max(.15, foilHalf.z);
             foilProjection.center = THREE.MathUtils.clamp(.53 + foilHalf.x * .9 + foilHalf.y * .16, .07, .93);
             foilProjection.intensity = litAlpha * Math.exp(-(.42 * across * across + .15 * along * along));
+            coverFoilSweep.value.set(foilProjection.center, foilProjection.intensity, litAlpha);
             coverSurf.foil = foilProjection;
           }
         }
@@ -2950,13 +3271,18 @@ class FrameBudgetScheduler {
       const patternVisible = patternLight.intensity > 0;
       const keyVisible = !journey || passageProgress < .86;
       const roomMoved = Math.abs(evidenceStage.focus - lastRoomFocus) > .0007;
-      const lampMoved = Math.abs(archiveSlide - lastLampSlide) * .05 > .0015;
+      const lampMoved = Math.abs(archiveSlide - lastLampSlide) * .05 > .0015 ||
+        Math.hypot(lampAimX - lastLampAimX, lampAimZ - lastLampAimZ) > .0025;
       const needKey = keyVisible && (moved || ribbonShadowDirty || lampMoved || !keyWasVisible || !keySpot.shadow.map);
-      const needPattern = patternVisible && (moved || ribbonShadowDirty || !patternWasVisible || !patternLight.shadow.map);
+      const needPattern = patternVisible && (moved || ribbonShadowDirty || lampMoved || !patternWasVisible || !patternLight.shadow.map);
       const needRoom = roomVisible && (moved || roomMoved || !evidenceStage.shadow.map);
       patternWasVisible = patternVisible;
       keyWasVisible = keyVisible;
-      if (needKey) lastLampSlide = archiveSlide;
+      if (needKey) {
+        lastLampSlide = archiveSlide;
+        lastLampAimX = lampAimX;
+        lastLampAimZ = lampAimZ;
+      }
       if (needRoom) lastRoomFocus = evidenceStage.focus;
       if (needKey) keySpot.shadow.needsUpdate = true;
       if (needPattern) patternLight.shadow.needsUpdate = true;
@@ -2973,8 +3299,17 @@ class FrameBudgetScheduler {
       const intro = entranceRig.active ? Math.max(0, entranceRig.beamBoost) : 0;
       const slideTarget = Math.min(1, motion * .8 + intro * .35);
       archiveSlide += (slideTarget - archiveSlide) * (1 - Math.exp(-dt * 2.8));
+      // X5: Live pointer IK lamp-head tracking when reading open spread (strictly 0 when pointer is inactive).
+      const trackActive = pointerLive && !entranceRig.active && !ui.isTransitioning && !ui.inDeepScene &&
+        ui.currentChapter > 0 && !cornerDrag.active && !journey;
+      const aimTargetX = trackActive ? THREE.MathUtils.clamp(pointer.x * .38, -.42, .42) : 0;
+      const aimTargetZ = trackActive ? THREE.MathUtils.clamp(-pointer.y * .22, -.24, .24) : 0;
+      const aimBlend = 1 - Math.exp(-dt * 5.2);
+      lampAimX += (aimTargetX - lampAimX) * aimBlend;
+      lampAimZ += (aimTargetZ - lampAimZ) * aimBlend;
+      if (!trackActive && Math.abs(lampAimX) < .0004 && Math.abs(lampAimZ) < .0004) lampAimX = lampAimZ = 0;
       keySpot.position.copy(defaultSpotPos).addScaledVector(archiveAxis, archiveSlide * .05);
-      keySpot.target.position.copy(defaultSpotTarget);
+      keySpot.target.position.set(defaultSpotTarget.x + lampAimX, defaultSpotTarget.y, defaultSpotTarget.z + lampAimZ);
       sliceLight.position.copy(defaultSpotPos).addScaledVector(archiveAxis, .42);
       const washTarget = turnWash * .22;
       sliceLight.intensity += (washTarget - sliceLight.intensity) * (1 - Math.exp(-dt * 5));
@@ -3091,19 +3426,29 @@ class FrameBudgetScheduler {
       renderer.toneMappingExposure += (targetExposure - renderer.toneMappingExposure) * blend;
 
       var ambScale = entranceRig.active ? entranceRig.ambientScale : 1;
-      var targetKeyPower = palette.power * (entranceRig.active ? entranceRig.spotMultiplier : 1);
+      const mood = edition === "portfolio" ? LAMP_MOODS[lampMoodIdx] : null;
+      const candlePulse = mood?.flicker && !entranceRig.active
+        ? 1 + .042 * Math.sin(elapsed * 7.3) + .024 * Math.sin(elapsed * 13.7 + 1.1) + .015 * Math.cos(elapsed * 21.1)
+        : 1;
+      var targetKeyPower = palette.power * (entranceRig.active ? entranceRig.spotMultiplier : (mood ? mood.powerScale * candlePulse : 1));
       keySpot.intensity += (targetKeyPower - keySpot.intensity) * blend;
-      keySpot.color.lerp(palette.key, blend);
+      if (mood && mood.keyHex !== null && !entranceRig.active) {
+        lampMoodKey.setHex(mood.keyHex);
+        keySpot.color.lerp(lampMoodKey, blend);
+      } else {
+        keySpot.color.lerp(palette.key, blend);
+      }
       const windowPower = windowSpot && popupPivot.visible && !journey
         ? THREE.MathUtils.smoothstep(windowLift,.18,.84) : 0;
       const windowDrift = windowPower * Math.pow(1 - windowLift, 2);
       if (windowSpot) {
         windowSpot.intensity = windowPower * 0.32;
         windowSpot.shadow.autoUpdate = false;
-        windowSpot.color.set(0xffecd3).lerp(palette.key,.43);
-        patternLight.intensity = windowPower * 2.6;
-        // The side light rakes across the real stack during the lift, then comes to rest.
-        patternLight.target.position.x = 1.35 - windowDrift * 1.75;
+        windowSpot.color.set(0xffecd3).lerp(keySpot.color,.48);
+        patternLight.intensity = windowPower * 2.6 * candlePulse;
+        patternLight.color.copy(keySpot.color);
+        // The side light rakes across the real stack during the lift, and sweeps subtly with live lamp IK aim.
+        patternLight.target.position.x = 1.35 - windowDrift * 1.75 + lampAimX * .65;
       }
 
       /* The key light drifts across the cutouts while the spread is open. */
@@ -3133,7 +3478,12 @@ class FrameBudgetScheduler {
       keySpot.target.updateMatrixWorld();
       patternLight?.target.updateMatrixWorld();
 
-      rimLight.color.lerp(palette.rim, blend);
+      if (mood && mood.rimHex !== null && !entranceRig.active) {
+        lampMoodRim.setHex(mood.rimHex);
+        rimLight.color.lerp(lampMoodRim, blend);
+      } else {
+        rimLight.color.lerp(palette.rim, blend);
+      }
       var targetRim = (palette.rimPower * (entranceRig.active ? (0.35 + ambScale * 0.85) : 0.72) + keySpot.intensity * 0.05) * (edition === "portfolio" ? .54 : 1);
       rimLight.intensity += (targetRim - rimLight.intensity) * blend;
 
@@ -3154,6 +3504,17 @@ class FrameBudgetScheduler {
       bookGroup.position.y += (desiredLift - bookGroup.position.y) * blend;
       if (evidenceStage?.group.visible) evidenceStage.pose(ui.getReplayTime?.() ?? 0, camera.position);
 
+      // X1: Smoothly damp active corner-curl drag leaf in sync with pointer movement.
+      if (cornerDrag.active) {
+        cornerDrag.progress += (cornerDrag.target - cornerDrag.progress) * (1 - Math.exp(-dt * 24));
+        poseCornerDragLeaf(cornerDrag.progress);
+      }
+
+      // X2: Independent damped spring pointer-breeze micro-sway for standing 3D 「工匠」 origami letters.
+      const breezeActive = pointerLive && !entranceRig.active && !ui.isTransitioning && !ui.inDeepScene &&
+        ui.currentChapter === 1 && !cornerDrag.active;
+      const breezeShadowDirty = Boolean(craftsmanSig?.updateBreeze?.(dt, pointer.x, pointer.y, breezeActive));
+
       let ribbonShadowDirty = false;
       if (gutterRibbon) {
         const open = leftBlock.visible;
@@ -3167,11 +3528,11 @@ class FrameBudgetScheduler {
       if (edition === "portfolio") {
         if (leafWasVisible && !turnPivot.visible) warmResumeAt = now + 45;
         leafWasVisible = turnPivot.visible;
-        if (!warming && !leafWasVisible && !inkHandoverPending && !journey && now >= warmResumeAt) {
+        if (!warming && !leafWasVisible && !inkHandoverPending && !journey && !cornerDrag.active && now >= warmResumeAt) {
           frameBudget.run(stepBackgroundWarm, now + 13);
         }
         resumeRoomReveal();
-        if (!liveHoldActive) updateArchiveShadows(ribbonShadowDirty);
+        if (!liveHoldActive) updateArchiveShadows(ribbonShadowDirty || breezeShadowDirty);
       } else if (bookInView && (ui.isTransitioning || entranceRig.active || lightWalkActive || yawDelta > 0.0006 || liftDelta > 0.0005)) {
         renderer.shadowMap.needsUpdate = true;
       }
@@ -4505,6 +4866,22 @@ class FrameBudgetScheduler {
       getSignatureState: function () {
         return craftsmanSig ? craftsmanSig.getState() : "unsupported";
       },
+      isOrigamiReady: function () {
+        return Boolean(craftsmanSig?.isOrigamiReady?.());
+      },
+      getLampMood,
+      setLampMood,
+      cycleLampMood,
+      getDragState: function () {
+        return {
+          active: cornerDrag.active,
+          settling: cornerDrag.settling,
+          progress: Number(cornerDrag.progress.toFixed(3)),
+          forward: cornerDrag.forward,
+          fromIdx: cornerDrag.fromIdx,
+          toIdx: cornerDrag.toIdx
+        };
+      },
       resetOrbit: function () {
         targetOrbitYaw = 0;
         targetOrbitPitch = 0;
@@ -4565,6 +4942,7 @@ class FrameBudgetScheduler {
         if (leftPaperSheetTex) textures.add(leftPaperSheetTex);
         if (headbandTex) textures.add(headbandTex);
         if (lamp.brushedTex) textures.add(lamp.brushedTex);
+        if (coverMaps?.foilMask) textures.add(coverMaps.foilMask);
         if (whitePixelTex) textures.add(whitePixelTex);
         for (const tex of chapterInkTextures.values()) textures.add(tex);
         for (const tex of pendingInkTextures) textures.add(tex);
