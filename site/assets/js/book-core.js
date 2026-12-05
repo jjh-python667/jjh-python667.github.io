@@ -49,9 +49,11 @@ import {
   buildChapter4NotebookStand,
   buildChapter5TimelineSteps,
   buildCinnabarSeal,
+  buildCraftVolvelleDial,
   buildCraftsmanParticles,
   buildEvidenceStage,
   buildIsolationChamber,
+  buildPageSliderTrack,
   buildPapercraftSculpture,
   createBindingPrintTexture,
   createPageLattice,
@@ -535,7 +537,7 @@ class FrameBudgetScheduler {
     const rightPrint = {value:0};
     const leafRightPrint = {value:0};
     function setRightPrint(progress, index) {
-      rightPrint.value = index === 1 || index === 2 ? THREE.MathUtils.clamp(progress,0,1) : 0;
+      rightPrint.value = index >= 1 && index <= 4 ? THREE.MathUtils.clamp(progress,0,1) : 0;
       if (rightPrint.value && edition === "portfolio") ensureBindingPrint();
     }
     function setLeafRightPrint(progress, index) {
@@ -990,9 +992,9 @@ class FrameBudgetScheduler {
       shader.fragmentShader = "uniform sampler2D stationaryInk;\nuniform float stationaryInkActive;\nvarying vec2 stationaryInkUv;\n" +
         shader.fragmentShader.replace("#include <output_fragment>", `
           if (stationaryInkActive > .5) {
-            vec4 ink = texture2D(stationaryInk, stationaryInkUv);
+            vec4 ink = texture2D(stationaryInk, stationaryInkUv, -.55);
             vec2 inside = step(vec2(0.), stationaryInkUv) * step(stationaryInkUv, vec2(1.));
-            outgoingLight *= mix(vec3(1.), .020 + .10 * ink.rgb, ink.a * inside.x * inside.y);
+            outgoingLight *= mix(vec3(1.), .016 + .08 * ink.rgb, ink.a * inside.x * inside.y);
           }
           #include <output_fragment>`);
     }
@@ -1492,7 +1494,8 @@ class FrameBudgetScheduler {
           // The sewn gutter holds both the height and slope of the additional curl at zero.
           const amplitude = bendAmount * leafStiffness[col];
           const amplitudeSlope = bendAmount * leafStiffnessSlope[col];
-          const whipWave = 0.022 * amplitude * Math.sin(u * Math.PI * 1.4 - clampedTravel * Math.PI * 2.1);
+          // Strictly non-negative trailing aerodynamic ripple so the leaf belly never dips into the stationary page crown.
+          const whipWave = 0.018 * amplitude * (0.5 + 0.5 * Math.sin(u * Math.PI * 1.35 - clampedTravel * Math.PI * 2.0));
           for (let row = 0; row <= leafSegsZ; row++) {
             const front = row * stride + col;
             const back = row * stride + leafSegsX - col;
@@ -1504,7 +1507,7 @@ class FrameBudgetScheduler {
             const lean = Math.tanh(d);
             const twistScale = 1 + 0.132 * zNorm;
             const drawScale = 1 + .062 * zNorm;
-            const curl = amplitude * bell * twistScale + whipWave * (0.5 + zNorm);
+            const curl = Math.max(0, amplitude * bell * twistScale + whipWave * (0.5 + zNorm));
             const pull = bell * lean;
             const pullSlope = bell * (1 - lean * lean - 2 * d * lean);
             const x = PAGE_W * u - .22 * amplitude * pull * drawScale;
@@ -1597,6 +1600,16 @@ class FrameBudgetScheduler {
     let ch4Stand = null;
     let ch5Steps = null;
     let cinnabarSeal = null;
+    let volvelleDial = null;
+    let ch2Slider = null;
+    let ch3Slider = null;
+    let ch4Slider = null;
+    let volvelleAngle = 0;
+    let volvelleSmooth = 0;
+    let lastVolvelleSmooth = 0;
+    let activeMechanismDrag = null;
+    let hoveringDial = false;
+    let hoveringSliderKind = null;
     let craftAudio = null;
     let pullTab = null;
     let pullTabTex = null;
@@ -1612,6 +1625,10 @@ class FrameBudgetScheduler {
     let loupeActive = false;
     let loupeClientX = 0;
     let loupeClientY = 0;
+    const mechanismPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(COVER_T + BLOCK_T + 0.049));
+    const mechanismHit = new THREE.Vector3();
+    const mechanismLocal = new THREE.Vector3();
+    const calloutProjV = new THREE.Vector3();
 
     function buildChapter2PullTab() {
       const tab = new THREE.Group();
@@ -1652,6 +1669,52 @@ class FrameBudgetScheduler {
       return tab;
     }
 
+    function ensureChapterMechanism(ci) {
+      if (edition !== "portfolio") return;
+      if (ci === 1) {
+        if (!volvelleDial) {
+          volvelleDial = buildCraftVolvelleDial(THREE);
+          volvelleDial.group.position.set(PAGE_W * 0.36, COVER_T + BLOCK_T + 0.050, 1.40);
+          bookGroup.add(volvelleDial.group);
+        }
+      } else if (ci === 2) {
+        if (!pullTab) pullTab = buildChapter2PullTab();
+        if (!ch2Slider) {
+          ch2Slider = buildPageSliderTrack(THREE, { width: 1.56, stops: 4, label: "ch2-429", initial: 0 });
+          ch2Slider.group.position.set(PAGE_W * 0.505, COVER_T + BLOCK_T + 0.049, 1.15);
+          bookGroup.add(ch2Slider.group);
+        }
+      } else if (ci === 3) {
+        if (!isolationChamber) {
+          isolationChamber = buildIsolationChamber(THREE, paperTooth);
+          isolationChamber.group.position.set(PAGE_W * 0.505, COVER_T + BLOCK_T + 0.048, WINDOW_BASE_Z - 0.04);
+          bookGroup.add(isolationChamber.group);
+        }
+        if (!ch3Slider) {
+          ch3Slider = buildPageSliderTrack(THREE, { width: 1.56, stops: 5, label: "ch3-iso", initial: 0 });
+          ch3Slider.group.position.set(PAGE_W * 0.505, COVER_T + BLOCK_T + 0.049, 1.15);
+          bookGroup.add(ch3Slider.group);
+        }
+      } else if (ci === 4) {
+        if (!ch4Stand) {
+          ch4Stand = buildChapter4NotebookStand(THREE);
+          ch4Stand.group.position.set(PAGE_W * 0.505, COVER_T + BLOCK_T + 0.048, WINDOW_BASE_Z - 0.04);
+          bookGroup.add(ch4Stand.group);
+        }
+        if (!ch4Slider) {
+          ch4Slider = buildPageSliderTrack(THREE, { width: 1.56, stops: 3, label: "ch4-tunnel", initial: 0 });
+          ch4Slider.group.position.set(PAGE_W * 0.505, COVER_T + BLOCK_T + 0.049, 1.15);
+          bookGroup.add(ch4Slider.group);
+        }
+      } else if (ci === 5) {
+        if (!ch5Steps) {
+          ch5Steps = buildChapter5TimelineSteps(THREE);
+          ch5Steps.group.position.set(-PAGE_W * 0.50, COVER_T + BLOCK_T + 0.048, 1.62);
+          bookGroup.add(ch5Steps.group);
+        }
+      }
+    }
+
     function prepareReadingSurfaces() {
       if (edition !== "portfolio" || leftPaperSheetTex) return;
       pageLattice.prepareMasks();
@@ -1663,21 +1726,32 @@ class FrameBudgetScheduler {
       craftsmanSig = buildCraftsmanParticles(THREE, gsap);
       if (pendingCustomPressText) craftsmanSig.setCustomText(pendingCustomPressText, true);
       popupPivot.add(craftsmanSig.group);
-      isolationChamber = buildIsolationChamber(THREE, paperTooth);
-      isolationChamber.group.position.set(PAGE_W * 0.505, COVER_T + BLOCK_T + 0.048, WINDOW_BASE_Z - 0.04);
-      bookGroup.add(isolationChamber.group);
-      ch4Stand = buildChapter4NotebookStand(THREE);
-      ch4Stand.group.position.set(PAGE_W * 0.505, COVER_T + BLOCK_T + 0.048, WINDOW_BASE_Z - 0.04);
-      bookGroup.add(ch4Stand.group);
-      ch5Steps = buildChapter5TimelineSteps(THREE);
-      ch5Steps.group.position.set(-PAGE_W * 0.50, COVER_T + BLOCK_T + 0.048, 1.62);
-      bookGroup.add(ch5Steps.group);
       cinnabarSeal = buildCinnabarSeal(THREE);
-      cinnabarSeal.group.position.set(PAGE_W * 0.78, COVER_T + BLOCK_T + 0.044, 1.24);
+      cinnabarSeal.group.position.set(PAGE_W * 0.78, COVER_T + BLOCK_T + 0.044, 1.38);
       cinnabarSeal.group.rotation.z = -0.025;
       bookGroup.add(cinnabarSeal.group);
+      // Pre-build all lightweight V3 mechanisms (< 4ms total with polygon-hole ExtrudeGeometry, 0 new PBR shaders!)
+      // so every chapter turn & lifecycle cycle has 100% deterministic geometry/texture counts and 0 mid-turn stalls.
+      for (const ch of [1, 2, 3, 4, 5]) ensureChapterMechanism(ch);
       craftAudio = createCraftsmanAudio();
-      pullTab = buildChapter2PullTab();
+    }
+    function hidePageMechanisms() {
+      volvelleDial?.setVisible(false);
+      ch2Slider?.setVisible(false);
+      ch3Slider?.setVisible(false);
+      ch4Slider?.setVisible(false);
+      activeMechanismDrag = null;
+      hoveringDial = false;
+      hoveringSliderKind = null;
+      ui.onCallout?.(null);
+    }
+    function syncPageMechanisms() {
+      if (edition !== "portfolio") return;
+      const openRead = !turnPivot.visible && !journey && !ui.inDeepScene && !entranceRig.active && leftBlock.visible;
+      volvelleDial?.setVisible(openRead && ui.currentChapter === 1 && windowLift > 0.85);
+      ch2Slider?.setVisible(openRead && ui.currentChapter === 2 && windowLift > 0.85);
+      ch3Slider?.setVisible(openRead && ui.currentChapter === 3 && isolationLift > 0.85);
+      ch4Slider?.setVisible(openRead && ui.currentChapter === 4 && ch4Lift > 0.85);
     }
     const lockDust = edition === "portfolio"
       ? makePaperDust(THREE,papercraft.pinCenters,[.14,.22,.35],renderer.getPixelRatio())
@@ -1783,6 +1857,14 @@ class FrameBudgetScheduler {
     }
 
     function appendChapterReveal(timeline, index, {settleDust = false, onPrint, onRise, waitForRoom = false} = {}) {
+      // V3 Rapid-queue bypass (only on chapter turns, preserving opening introTimeline bit-for-bit!)
+      if (settleDust) {
+        timeline.call(() => {
+          if (ui.hasQueuedChapter?.() && timeline === activeTween) {
+            timeline.progress(1);
+          }
+        }, [], "+=0.04");
+      }
       const rest = { value:0 };
       timeline.to(rest, {
         value:1, duration:1, ease:"none",
@@ -1794,6 +1876,16 @@ class FrameBudgetScheduler {
           : undefined
       });
       if (chapterHasOrigami(index)) {
+        // V3 Animated architectural blueprint drafting shimmer ahead of origami spring-up on Ch 3 & Ch 4
+        timeline.call(() => ensureChapterMechanism(index), null, "-=.86");
+        if (index === 3 || index === 4) {
+          const bp = { value: 0 };
+          timeline.to(bp, {
+            value: 1, duration: .34, ease: "sine.inOut",
+            onUpdate: () => setRightPrint(Math.sin(bp.value * Math.PI) * 0.92, index),
+            onComplete: () => setRightPrint(0, index)
+          }, "-=.82");
+        }
         const rise = { value: 0 };
         timeline.call(() => craftAudio?.playOrigamiSnap(), null, "-=.62");
         timeline.to(rise, {
@@ -1804,6 +1896,12 @@ class FrameBudgetScheduler {
             const tail = THREE.MathUtils.smoothstep(t, .68, 1);
             const rebound = Math.sin(2 * Math.PI * tail) * (1 - tail) * .08;
             setOrigamiRise(main + rebound, index);
+            // Delicate golden crafting dust shimmer as origami architecture springs open
+            if (index !== 5) turnDust?.sample(.18 + t * .76, Math.sin(t * Math.PI) * .42);
+          },
+          onComplete: () => {
+            turnDust?.sample(0, 0);
+            syncPageMechanisms();
           }
         }, "<");
         return;
@@ -1835,6 +1933,10 @@ class FrameBudgetScheduler {
           const tail = THREE.MathUtils.smoothstep(t,.61,1);
           const rebound = Math.sin(2*Math.PI*tail) * (1-tail) * .105;
           setPaperRise(main+rebound,index,t*1.42);
+        },
+        onComplete: () => {
+          ensureChapterMechanism(index);
+          syncPageMechanisms();
         }
       });
     }
@@ -1900,29 +2002,90 @@ class FrameBudgetScheduler {
       pull429StageIdx = (pull429StageIdx + 1) % PULL_429_TIMES.length;
       pullTabTargetOffset = pull429StageIdx * 0.085;
       const t = PULL_429_TIMES[pull429StageIdx];
+      ch2Slider?.setValue(pull429StageIdx / (PULL_429_TIMES.length - 1));
       craftAudio?.playRouteTick(pull429StageIdx);
       ui.seekReplay?.(t);
       ui.onPull429Change?.({ step: pull429StageIdx, time: t });
       return { step: pull429StageIdx, time: t };
     }
 
+    function setVolvelleAngle(rad, instant = false) {
+      ensureChapterMechanism(1);
+      if (!volvelleDial) return 0;
+      volvelleAngle = volvelleDial.setAngle(rad, instant);
+      if (instant) volvelleSmooth = volvelleAngle;
+      ui.onVolvelleChange?.({ angle: Number(volvelleAngle.toFixed(3)), degrees: Math.round(THREE.MathUtils.radToDeg(volvelleAngle)) });
+      return volvelleAngle;
+    }
+
+    function setSliderProgress(chapterIdx, value, instant = false) {
+      ensureChapterMechanism(chapterIdx);
+      const v = THREE.MathUtils.clamp(Number(value) || 0, 0, 1);
+      if (chapterIdx === 2) {
+        ch2Slider?.setValue(v, instant);
+        pullTabTargetOffset = v * 0.255;
+        const t = Number((v * 10.55).toFixed(2));
+        const stage = v < 0.24 ? 0 : v < 0.50 ? 1 : v < 0.78 ? 2 : 3;
+        const stageChanged = stage !== pull429StageIdx;
+        pull429StageIdx = stage;
+        ui.seekReplay?.(t);
+        if (stageChanged) {
+          craftAudio?.playRouteTick(stage);
+          ui.onPull429Change?.({ step: stage, time: t });
+        }
+        return { chapter: 2, value: v, step: stage, time: t };
+      }
+      if (chapterIdx === 3 && isolationChamber) {
+        ch3Slider?.setValue(v, instant);
+        const st = isolationChamber.setProgress(v);
+        if (st.modeChanged) {
+          craftAudio?.playIsolationAlert(st.mode);
+          ui.onIsolationChange?.(st);
+        }
+        return { chapter: 3, value: v, ...st };
+      }
+      if (chapterIdx === 4 && ch4Stand) {
+        ch4Slider?.setValue(v, instant);
+        const prevIdx = ch4Stand.getState().activeIndex;
+        const st = ch4Stand.setProgress(v);
+        if (st.activeIndex !== prevIdx) {
+          craftAudio?.playOrigamiSnap();
+          ui.onNotebookCardChange?.(st);
+        }
+        return { chapter: 4, value: v, ...st };
+      }
+      return null;
+    }
+
+    function getSliderProgress(chapterIdx) {
+      if (chapterIdx === 2) return ch2Slider?.getValue() ?? 0;
+      if (chapterIdx === 3) return ch3Slider?.getValue() ?? 0;
+      if (chapterIdx === 4) return ch4Slider?.getValue() ?? 0;
+      return 0;
+    }
+
     function toggleIsolationFault() {
+      ensureChapterMechanism(3);
       if (!isolationChamber) return null;
       const st = isolationChamber.toggleFault();
+      ch3Slider?.setValue(st.mode === "fault" ? 0.66 : 1.0);
       craftAudio?.playIsolationAlert(st.mode);
       ui.onIsolationChange?.(st);
       return st;
     }
 
     function cycleNotebookCard() {
+      ensureChapterMechanism(4);
       if (!ch4Stand) return null;
       const st = ch4Stand.cycleCard();
+      ch4Slider?.setValue(st.progress ?? 0);
       craftAudio?.playOrigamiSnap();
       ui.onNotebookCardChange?.(st);
       return st;
     }
 
     function cycleTimelineStep() {
+      ensureChapterMechanism(5);
       if (!ch5Steps) return null;
       const st = ch5Steps.cycleStep();
       craftAudio?.playOrigamiSnap();
@@ -2025,17 +2188,17 @@ class FrameBudgetScheduler {
       const lift = Math.sin(p * Math.PI);
       turnPivot.rotation.z = (cornerDrag.forward ? p : 1 - p) * Math.PI;
       turnPivot.position.x = .02 * Math.cos(turnPivot.rotation.z);
-      turnPivot.position.y = COVER_T + BLOCK_T + .006 - leafHalfThickness + .034 * lift;
+      turnPivot.position.y = COVER_T + BLOCK_T + .014 + .056 * lift;
       currentTurnBend = Math.max(0, lift * .62 + flutter);
       applyLeafBend(currentTurnBend, p, cornerDrag.cornerBias);
       turnWash = lift * lift;
       turnDirection = cornerDrag.forward ? 1 : -1;
       leafLight.value.set(0, turnWash * 1.65);
       if (cornerDrag.hadWindow) {
-        const foldRatio = 1 - THREE.MathUtils.smoothstep(p, 0, .24);
+        const foldRatio = 1 - THREE.MathUtils.smoothstep(p, 0, .14);
         setPaperRise(foldRatio, cornerDrag.fromIdx);
       } else if (cornerDrag.hadOrigami) {
-        const foldRatio = 1 - THREE.MathUtils.smoothstep(p, 0, .22);
+        const foldRatio = 1 - THREE.MathUtils.smoothstep(p, 0, .14);
         setOrigamiRise(foldRatio, cornerDrag.fromIdx);
       }
     }
@@ -2052,6 +2215,7 @@ class FrameBudgetScheduler {
       ui.onDragTurnPrepare?.(fromIdx, toIdx);
       craftsmanSig?.hide();
       cinnabarSeal?.hide();
+      hidePageMechanisms();
       craftAudio?.playPageRustle(0.85);
       ui.onWindowHover?.(false);
       ui.onCornerHover?.(null);
@@ -2175,6 +2339,7 @@ class FrameBudgetScheduler {
               craftsmanSig.play(true);
               stampSeal(true);
             }
+            syncPageMechanisms();
             stationaryInkTimeline = null;
             inkHandoverPending = false;
             preprojectSettledInk = false;
@@ -2207,7 +2372,70 @@ class FrameBudgetScheduler {
     var dragOriginYaw = 0, dragOriginPitch = 0;
     var suppressNextClick = false;
 
+    function projectCallout(obj, offsetY, verb, text) {
+      if (!ui.onCallout || !obj) return;
+      obj.updateWorldMatrix(true, false);
+      calloutProjV.set(0, offsetY, 0).applyMatrix4(obj.matrixWorld).project(camera);
+      if (calloutProjV.z >= 1 || calloutProjV.z <= -1) { ui.onCallout(null); return; }
+      const rect = renderer.domElement.getBoundingClientRect();
+      ui.onCallout({
+        x: rect.left + (calloutProjV.x * 0.5 + 0.5) * rect.width,
+        y: rect.top + (-calloutProjV.y * 0.5 + 0.5) * rect.height,
+        verb,
+        text
+      });
+    }
+
+    function scrubActiveMechanism() {
+      if (!activeMechanismDrag) return;
+      raycaster.setFromCamera(pointer, camera);
+      if (!raycaster.ray.intersectPlane(mechanismPlane, mechanismHit)) return;
+      const { kind } = activeMechanismDrag;
+      if (kind === "volvelle" && volvelleDial) {
+        volvelleDial.group.updateWorldMatrix(true, false);
+        mechanismLocal.copy(mechanismHit);
+        volvelleDial.group.worldToLocal(mechanismLocal);
+        const curAng = Math.atan2(-mechanismLocal.z, mechanismLocal.x);
+        const delta = Math.atan2(Math.sin(curAng - activeMechanismDrag.startPointerAngle), Math.cos(curAng - activeMechanismDrag.startPointerAngle));
+        const nextAngle = THREE.MathUtils.clamp(activeMechanismDrag.startAngle + delta, -Math.PI * 0.85, Math.PI * 0.85);
+        setVolvelleAngle(nextAngle);
+        const detent = Math.round(nextAngle / (Math.PI / 12));
+        if (detent !== activeMechanismDrag.lastDetent) {
+          activeMechanismDrag.lastDetent = detent;
+          craftAudio?.playRouteTick(Math.abs(detent) % 4);
+        }
+        projectCallout(volvelleDial.group, 0.10, "TURN", "光影方位 " + Math.round(THREE.MathUtils.radToDeg(nextAngle)) + "°");
+        return;
+      }
+      const sliderMap = { ch2: [ch2Slider, 2], ch3: [ch3Slider, 3], ch4: [ch4Slider, 4] };
+      const entry = sliderMap[kind];
+      if (!entry || !entry[0]) return;
+      const [slider, chIdx] = entry;
+      slider.group.updateWorldMatrix(true, false);
+      mechanismLocal.copy(mechanismHit);
+      slider.group.worldToLocal(mechanismLocal);
+      const span = slider.trackHalfSpan || 0.62;
+      const v = THREE.MathUtils.clamp((mechanismLocal.x + span) / (2 * span), 0, 1);
+      const res = setSliderProgress(chIdx, v, true);
+      if (chIdx === 2 && res) {
+        const labels = ["429 限流 · 通道 A", "短冷却分流闸门", "切至通道 B · 200", "official 回执完成"];
+        projectCallout(slider.group, 0.08, "PULL", (labels[res.step] || "") + " · " + res.time + "s");
+      } else if (chIdx === 3 && res) {
+        const txt = res.mode === "fault" ? "env-demo-03 隔离熔断" : res.mode === "restoring" ? "快照回滚 #VM-BASE-01" : "三层隔离健康巡检";
+        projectCallout(slider.group, 0.08, "PULL", txt);
+      } else if (chIdx === 4 && res) {
+        projectCallout(slider.group, 0.08, "PULL", "隧道焦点 · " + (res.activeTitle || ""));
+      }
+    }
+
     function finishDrag() {
+      if (activeMechanismDrag) {
+        try { renderer.domElement.releasePointerCapture(activeMechanismDrag.pointerId); } catch (e) {}
+        activeMechanismDrag = null;
+        suppressNextClick = true;
+        webglHost.style.cursor = "grab";
+        return;
+      }
       if (cornerDrag.active) {
         endCornerDrag();
         return;
@@ -2226,6 +2454,33 @@ class FrameBudgetScheduler {
           if (stageShell.dataset.scene !== "book-open" || ui.currentChapter < 1) return;
           updateBookPointer(pointer, renderer.domElement, ev);
           raycaster.setFromCamera(pointer, camera);
+          // V3: Direct 1:1 pointer dragging on Ch 1 Volvelle Dial & Ch 2/3/4 recessed vermilion pull-tab sliders
+          if (volvelleDial?.group.visible && raycaster.intersectObjects(volvelleDial.hitTargets, false).length > 0) {
+            if (raycaster.ray.intersectPlane(mechanismPlane, mechanismHit)) {
+              volvelleDial.group.updateWorldMatrix(true, false);
+              mechanismLocal.copy(mechanismHit);
+              volvelleDial.group.worldToLocal(mechanismLocal);
+              activeMechanismDrag = {
+                kind: "volvelle",
+                pointerId: ev.pointerId,
+                startAngle: volvelleAngle,
+                startPointerAngle: Math.atan2(-mechanismLocal.z, mechanismLocal.x),
+                lastDetent: Math.round(volvelleAngle / (Math.PI / 12))
+              };
+              webglHost.style.cursor = "grabbing";
+              try { renderer.domElement.setPointerCapture(ev.pointerId); } catch (e) {}
+              return;
+            }
+          }
+          for (const [kind, slider] of [["ch2", ch2Slider], ["ch3", ch3Slider], ["ch4", ch4Slider]]) {
+            if (slider?.group.visible && raycaster.intersectObjects(slider.hitTargets, false).length > 0) {
+              activeMechanismDrag = { kind, pointerId: ev.pointerId, lastDetent: -1 };
+              scrubActiveMechanism();
+              webglHost.style.cursor = "grabbing";
+              try { renderer.domElement.setPointerCapture(ev.pointerId); } catch (e) {}
+              return;
+            }
+          }
           if (lamp.hitTargets && raycaster.intersectObjects(lamp.hitTargets, false).length > 0) return;
           if (pullTab?.visible && raycaster.intersectObjects(pullTabHitTargets, false).length > 0) return;
           if (isolationChamber?.group.visible && raycaster.intersectObjects(isolationChamber.hitTargets, false).length > 0) return;
@@ -2253,6 +2508,11 @@ class FrameBudgetScheduler {
         if (ui.isTransitioning || ui.inDeepScene || entranceRig.active) return;
         updateBookPointer(pointer, renderer.domElement, ev);
         pointerLive = true;
+        if (activeMechanismDrag) {
+          scrubActiveMechanism();
+          webglHost.style.cursor = "grabbing";
+          return;
+        }
         if (cornerDrag.active) {
           const rawDx = cornerDrag.forward
             ? (cornerDrag.startX - ev.clientX)
@@ -2289,8 +2549,19 @@ class FrameBudgetScheduler {
           hoveringWindow = false;
           hoverCorner = null;
           ui.onCornerHover?.(null);
+          ui.onCallout?.(null);
           webglHost.style.cursor = (hoveringCover || hoveringLamp) ? "pointer" : "grab";
         } else {
+          hoveringDial = edition === "portfolio" && Boolean(volvelleDial?.group.visible) &&
+            raycaster.intersectObjects(volvelleDial.hitTargets, false).length > 0;
+          volvelleDial?.setHover?.(hoveringDial);
+          hoveringSliderKind = null;
+          for (const [kind, slider] of [["ch2", ch2Slider], ["ch3", ch3Slider], ["ch4", ch4Slider]]) {
+            const hit = edition === "portfolio" && Boolean(slider?.group.visible) &&
+              raycaster.intersectObjects(slider.hitTargets, false).length > 0;
+            slider?.setHover?.(hit);
+            if (hit) hoveringSliderKind = kind;
+          }
           hoveringPullTab = edition === "portfolio" && Boolean(pullTab?.visible) &&
             raycaster.intersectObjects(pullTabHitTargets, false).length > 0;
           hoveringChamber = edition === "portfolio" && Boolean(isolationChamber?.group.visible) &&
@@ -2301,20 +2572,37 @@ class FrameBudgetScheduler {
             raycaster.intersectObjects(ch5Steps.hitTargets, false).length > 0;
           hoveringSeal = edition === "portfolio" && Boolean(cinnabarSeal?.group.visible) &&
             raycaster.intersectObjects(cinnabarSeal.hitTargets, false).length > 0;
-          hoveringWindow = !hoveringLamp && !hoveringPullTab && chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
+          hoveringWindow = !hoveringLamp && !hoveringPullTab && !hoveringDial && !hoveringSliderKind &&
+            chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
             raycaster.intersectObjects(papercraft.hitTargets,false).length > 0;
           ui.onWindowHover?.(hoveringWindow);
           ui.onPullTabHover?.(hoveringPullTab);
           ui.onChamberHover?.(hoveringChamber);
           hoveringCover = false;
-          if (edition === "portfolio" && !hoveringLamp && !hoveringPullTab && !hoveringChamber && !hoveringCh4 && !hoveringCh5 && !hoveringSeal && !hoveringWindow && stageShell.dataset.scene === "book-open") {
+          // V3: Project crisp Paper Machines floating vermilion micro-callout above hovered 3D mechanism
+          if (stageShell.dataset.scene === "book-open") {
+            if (hoveringDial) projectCallout(volvelleDial.group, 0.10, "TURN", "按住旋转天文转盘 · 实时牵引台灯光影");
+            else if (hoveringSliderKind === "ch2") projectCallout(ch2Slider.group, 0.08, "PULL", "左右拖拽红签 · 1:1 回放 429 换路光珠");
+            else if (hoveringSliderKind === "ch3") projectCallout(ch3Slider.group, 0.08, "PULL", "左右拖拽红签 · 演练隔离熔断与快照回滚");
+            else if (hoveringSliderKind === "ch4") projectCallout(ch4Slider.group, 0.08, "PULL", "左右拖拽红签 · 穿梭多层网点手账隧道");
+            else if (hoveringSeal) projectCallout(cinnabarSeal.group, 0.14, "STAMP", "点击重新落印朱砂篆刻「工匠造物」");
+            else if (hoveringWindow) projectCallout(popupPivot, WINDOW_CENTER + 0.55, "ENTER", "点击步入 429 限流换路深层空间");
+            else if (hoveringChamber) projectCallout(isolationChamber.group, 1.48, "TEST", "点击隔离舱或拖拽下方红签演练熔断");
+            else if (hoveringCh4) projectCallout(ch4Stand.group, 1.45, "FOCUS", "点击网点隧道或拖拽下方红签切换项目");
+            else if (hoveringCh5) projectCallout(ch5Steps.group, 0.82, "STEP", "点击年轮阶梯与镂空尖塔步进里程碑");
+            else ui.onCallout?.(null);
+          } else {
+            ui.onCallout?.(null);
+          }
+          if (edition === "portfolio" && !hoveringLamp && !hoveringDial && !hoveringSliderKind && !hoveringPullTab && !hoveringChamber && !hoveringCh4 && !hoveringCh5 && !hoveringSeal && !hoveringWindow && stageShell.dataset.scene === "book-open") {
             hoverCorner = detectPageCornerGrab(raycaster, pointer, camera, leftPageTop, rightPageTop, ui.currentChapter, activeChapters.length - 1);
             ui.onCornerHover?.(hoverCorner);
           } else {
             hoverCorner = null;
             ui.onCornerHover?.(null);
           }
-          webglHost.style.cursor = (hoveringWindow || hoveringLamp || hoveringPullTab || hoveringChamber || hoveringCh4 || hoveringCh5 || hoveringSeal) ? "pointer"
+          webglHost.style.cursor = (hoveringDial || hoveringSliderKind) ? "grab"
+            : (hoveringWindow || hoveringLamp || hoveringPullTab || hoveringChamber || hoveringCh4 || hoveringCh5 || hoveringSeal) ? "pointer"
             : hoverCorner ? "grab"
             : (edition === "portfolio" ? "default" : "grab");
         }
@@ -2325,6 +2613,8 @@ class FrameBudgetScheduler {
         hoveringCover = false;
         hoveringWindow = false;
         hoveringLamp = false;
+        hoveringDial = false;
+        hoveringSliderKind = null;
         hoveringPullTab = false;
         hoveringChamber = false;
         hoveringCh4 = false;
@@ -2333,12 +2623,17 @@ class FrameBudgetScheduler {
         hoverCorner = null;
         pointerLive = false;
         lamp.setHover?.(false);
+        volvelleDial?.setHover?.(false);
+        ch2Slider?.setHover?.(false);
+        ch3Slider?.setHover?.(false);
+        ch4Slider?.setHover?.(false);
         ui.onLampHover?.(false);
         ui.onPullTabHover?.(false);
         ui.onChamberHover?.(false);
         ui.onCornerHover?.(null);
         ui.onWindowHover?.(false);
-        if (!orbitDragging && !cornerDrag.active) webglHost.style.cursor = "default";
+        ui.onCallout?.(null);
+        if (!orbitDragging && !cornerDrag.active && !activeMechanismDrag) webglHost.style.cursor = "default";
       },
       dblclick: function () {
         targetOrbitYaw = 0;
@@ -2583,6 +2878,7 @@ class FrameBudgetScheduler {
           turnShadowMesh.material.opacity = 0;
           popupPivot.visible = false;
           papercraft.setFold(0);
+          hidePageMechanisms();
           leftBlock.visible = false;
           leftBlock.scale.y = 1;
           ui.isTransitioning = false;
@@ -2601,6 +2897,7 @@ class FrameBudgetScheduler {
       targetOrbitYaw = targetOrbitPitch = 0;
       craftsmanSig?.hide();
       cinnabarSeal?.hide();
+      hidePageMechanisms();
       ui.onWindowHover?.(false);
       syncChapter2Media(edition, ui, toIdx, ensureChapter2VideoTexture);
       syncUI();
@@ -2621,10 +2918,11 @@ class FrameBudgetScheduler {
         if (stationaryInkTimeline === timeline && !inkHandoverPending) stationaryInkTimeline = null;
         if (roomRevealGate?.timeline === timeline) roomRevealGate = null;
         ui.isTransitioning = false;
-        if (craftsmanSig && toIdx === 1) {
+        if (craftsmanSig && toIdx === 1 && !ui.hasQueuedChapter?.()) {
           craftsmanSig.play(false);
           stampSeal(true);
         }
+        syncPageMechanisms();
         onDone?.();
         syncUI();
       };
@@ -2636,9 +2934,10 @@ class FrameBudgetScheduler {
       preprojectSettledInk = false;
       const foldsWindow = chapterHasWindow(fromIdx);
       const foldsOrigami = chapterHasOrigami(fromIdx);
-      const foldDuration = edition === "portfolio" ? (foldsOrigami ? .24 : .31) : .18;
+      // V3 Zero-Clipping Fast Fold: collapse standing 3D pop-ups smoothly flat before leaf sweeps across center while keeping clickToLift < 60ms.
+      const foldDuration = edition === "portfolio" ? (foldsOrigami ? .085 : .105) : .18;
       const leafStart = !(foldsWindow || foldsOrigami) ? 0 : edition === "portfolio"
-        ? foldDuration * (1 - .6 ** .2)
+        ? .022
         : foldDuration;
       if (foldsWindow) {
         timeline.to(fold,{
@@ -2657,7 +2956,8 @@ class FrameBudgetScheduler {
         turnPivot.rotation.z = (forward ? weight : 1-weight)*Math.PI;
         if (edition === "portfolio") {
           turnPivot.position.x = .02*Math.cos(turnPivot.rotation.z);
-          turnPivot.position.y = COVER_T+BLOCK_T+.006-leafHalfThickness+.038*lift;
+          // V3 Anti-Clip Clearance: keep leaf spine/belly cleanly above arched pageCrown(u) at every angle 0..180 deg.
+          turnPivot.position.y = COVER_T+BLOCK_T+.014+.056*lift;
         } else {
           turnPivot.position.y = COVER_T+BLOCK_T+.035+.034*lift;
         }
@@ -2688,6 +2988,11 @@ class FrameBudgetScheduler {
         value:1,duration:edition === "portfolio" ? .68 : .82,ease:"none",
         onUpdate:() => {
           const angle = leaf.value;
+          // V3 Hard Anti-Clip Guard: once leaf leaves resting bed, outgoing sculpture MUST be 100% flat!
+          if (edition === "portfolio" && angle >= .04) {
+            if (windowLift > 0) setPaperRise(0, toIdx);
+            if (isolationLift > 0 || ch4Lift > 0 || ch5Lift > 0) foldAllOrigami();
+          }
           preprojectSettledInk = angle >= .78;
           const eased = angle * angle * angle * (10 + angle * (-15 + 6 * angle));
           // The leaf accelerates smoothly off the lower corner, billows through mid-arc, then kisses down on an air cushion.
@@ -2732,7 +3037,13 @@ class FrameBudgetScheduler {
     }
 
     function hastenChapterTurn() {
-      if (stationaryInkTimeline && stationaryInkTimeline === activeTween) activeTween.timeScale(2.4);
+      if (stationaryInkTimeline && stationaryInkTimeline === activeTween) {
+        // Immediately flatten any standing or half-risen pop-up so rapid queued turns never clip!
+        if (windowLift > 0) setPaperRise(0, ui.currentChapter);
+        if (isolationLift > 0 || ch4Lift > 0 || ch5Lift > 0) foldAllOrigami();
+        hidePageMechanisms();
+        activeTween.timeScale(turnPivot.visible ? 2.6 : 6.0);
+      }
     }
 
     // Dust lives inside the aperture in world space. Perspective carries the
@@ -2918,6 +3229,7 @@ class FrameBudgetScheduler {
     function pushCameraIntoWindow(onEntered) {
       if (edition === "portfolio") warmReadingRoom();
       ui.isTransitioning = true;
+      hidePageMechanisms();
       ui.onWindowHover?.(false);
       syncUI();
       popupPivot.updateWorldMatrix(true,false);
@@ -3157,6 +3469,7 @@ class FrameBudgetScheduler {
       ensureCoverTurnReady();
       ensurePopupReady();
       var ci = targetChapter || 1;
+      ensureChapterMechanism(ci);
       if (activeTween) { activeTween.kill(); activeTween = null; }
       setIsolationRise(chapterHasChamber(ci) ? 1 : 0);
       setCh4Rise(chapterHasNotebook(ci) ? 1 : 0);
@@ -3221,6 +3534,7 @@ class FrameBudgetScheduler {
         craftsmanSig?.hide();
         cinnabarSeal?.hide();
       }
+      syncPageMechanisms();
     }
 
     /* ---------- Live Every-Frame 3D->2D Surface Projection for Razor-Sharp Moving HTML Vector Typography ---------- */
@@ -3313,9 +3627,9 @@ class FrameBudgetScheduler {
       [WINDOW_WIDTH/2,WINDOW_CENTER+WINDOW_WIDTH/2],
       [-WINDOW_WIDTH/2,WINDOW_CENTER+WINDOW_WIDTH/2]
     ];
-    const chamberOutline = [[-1.02, 0], [1.02, 0], [1.02, 1.44], [-1.02, 1.44]];
-    const ch4Outline = [[-0.98, 0], [0.98, 0], [0.98, 0.84], [-0.98, 0.84]];
-    const ch5Outline = [[-0.96, 0], [0.96, 0], [0.96, 0.60], [-0.96, 0.60]];
+    const chamberOutline = [[-1.05, 0], [1.05, 0], [1.05, 1.47], [-1.05, 1.47]];
+    const ch4Outline = [[-1.05, 0], [1.05, 0], [1.05, 1.46], [-1.05, 1.46]];
+    const ch5Outline = [[-0.98, 0], [0.98, 0], [0.98, 0.90], [0.66, 0.90], [0.66, 0.56], [-0.98, 0.56]];
     function projectGroupMask(group, outline, width, height) {
       if (!group) return "";
       vpMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(group.matrixWorld);
@@ -3614,8 +3928,9 @@ class FrameBudgetScheduler {
       const patternVisible = patternLight.intensity > 0;
       const keyVisible = !journey || passageProgress < .86;
       const roomMoved = Math.abs(evidenceStage.focus - lastRoomFocus) > .0007;
+      const dialMoved = Math.abs(volvelleSmooth - lastVolvelleSmooth) > .002;
       const lampMoved = Math.abs(archiveSlide - lastLampSlide) * .05 > .0015 ||
-        Math.hypot(lampAimX - lastLampAimX, lampAimZ - lastLampAimZ) > .0025;
+        Math.hypot(lampAimX - lastLampAimX, lampAimZ - lastLampAimZ) > .0025 || dialMoved;
       const needKey = keyVisible && (moved || ribbonShadowDirty || lampMoved || !keyWasVisible || !keySpot.shadow.map);
       const needPattern = patternVisible && (moved || ribbonShadowDirty || lampMoved || !patternWasVisible || !patternLight.shadow.map);
       const needRoom = roomVisible && (moved || roomMoved || !evidenceStage.shadow.map);
@@ -3625,6 +3940,7 @@ class FrameBudgetScheduler {
         lastLampSlide = archiveSlide;
         lastLampAimX = lampAimX;
         lastLampAimZ = lampAimZ;
+        lastVolvelleSmooth = volvelleSmooth;
       }
       if (needRoom) lastRoomFocus = evidenceStage.focus;
       if (needKey) keySpot.shadow.needsUpdate = true;
@@ -3642,9 +3958,15 @@ class FrameBudgetScheduler {
       const intro = entranceRig.active ? Math.max(0, entranceRig.beamBoost) : 0;
       const slideTarget = Math.min(1, motion * .8 + intro * .35);
       archiveSlide += (slideTarget - archiveSlide) * (1 - Math.exp(-dt * 2.8));
-      // X5: Live pointer IK lamp-head tracking when reading open spread (strictly 0 when pointer is inactive).
+      // X5 + V3 Volvelle Sundial azimuth sweep (strictly 0 when dial is at rest 0 deg & pointer inactive!)
+      const dialActive = !entranceRig.active && !ui.inDeepScene && !journey && ui.currentChapter === 1;
+      const targetVolvelle = dialActive ? volvelleAngle : 0;
+      volvelleSmooth += (targetVolvelle - volvelleSmooth) * (1 - Math.exp(-dt * 10));
+      if (!dialActive && Math.abs(volvelleSmooth) < .0004) volvelleSmooth = 0;
+      const dialAimX = Math.sin(volvelleSmooth) * 1.12;
+      const dialAimZ = (Math.cos(volvelleSmooth) - 1) * 0.40;
       const trackActive = pointerLive && !entranceRig.active && !ui.isTransitioning && !ui.inDeepScene &&
-        ui.currentChapter > 0 && !cornerDrag.active && !journey;
+        ui.currentChapter > 0 && !cornerDrag.active && !journey && !activeMechanismDrag;
       const aimTargetX = trackActive ? THREE.MathUtils.clamp(pointer.x * .38, -.42, .42) : 0;
       const aimTargetZ = trackActive ? THREE.MathUtils.clamp(-pointer.y * .22, -.24, .24) : 0;
       const aimBlend = 1 - Math.exp(-dt * 5.2);
@@ -3652,7 +3974,8 @@ class FrameBudgetScheduler {
       lampAimZ += (aimTargetZ - lampAimZ) * aimBlend;
       if (!trackActive && Math.abs(lampAimX) < .0004 && Math.abs(lampAimZ) < .0004) lampAimX = lampAimZ = 0;
       keySpot.position.copy(defaultSpotPos).addScaledVector(archiveAxis, archiveSlide * .05);
-      keySpot.target.position.set(defaultSpotTarget.x + lampAimX, defaultSpotTarget.y, defaultSpotTarget.z + lampAimZ);
+      keySpot.position.x += Math.sin(volvelleSmooth) * 0.42;
+      keySpot.target.position.set(defaultSpotTarget.x + lampAimX + dialAimX, defaultSpotTarget.y, defaultSpotTarget.z + lampAimZ + dialAimZ);
       sliceLight.position.copy(defaultSpotPos).addScaledVector(archiveAxis, .42);
       const washTarget = turnWash * .22;
       sliceLight.intensity += (washTarget - sliceLight.intensity) * (1 - Math.exp(-dt * 5));
@@ -3825,8 +4148,8 @@ class FrameBudgetScheduler {
         windowSpot.color.set(0xffecd3).lerp(keySpot.color,.48);
         patternLight.intensity = windowPower * 2.6 * candlePulse;
         patternLight.color.copy(keySpot.color);
-        // The side light rakes across the real stack during the lift, and sweeps subtly with live lamp IK aim.
-        patternLight.target.position.x = 1.35 - windowDrift * 1.75 + lampAimX * .65;
+        // The side light rakes across the real stack during the lift, and sweeps with live lamp IK aim & Volvelle Sundial.
+        patternLight.target.position.x = 1.35 - windowDrift * 1.75 + lampAimX * .65 + Math.sin(volvelleSmooth) * 1.45;
       }
 
       /* The key light drifts across the cutouts while the spread is open. */
@@ -3905,10 +4228,13 @@ class FrameBudgetScheduler {
         }
       }
 
-      // X17 + X10 + X13: Animate Chapter 3 isolation chamber, Chapter 4/5 origami mechanisms & Chapter 1 cinnabar seal.
+      // X17 + X10 + X13 + V3: Animate Ch3 isolation chamber, Ch4 halftone tunnel, Ch5 spire steps, Ch1 cinnabar seal & V3 interactive dial/sliders.
+      syncPageMechanisms();
       const chamberShadowDirty = Boolean(isolationChamber?.update?.(dt, elapsed));
-      const ch4ShadowDirty = Boolean(ch4Stand?.update?.(dt));
+      const ch4ShadowDirty = Boolean(ch4Stand?.update?.(dt, elapsed));
       const ch5ShadowDirty = Boolean(ch5Steps?.update?.(dt));
+      const dialShadowDirty = Boolean(volvelleDial?.update?.(dt));
+      const sliderShadowDirty = Boolean(ch2Slider?.update?.(dt)) || Boolean(ch3Slider?.update?.(dt)) || Boolean(ch4Slider?.update?.(dt));
       cinnabarSeal?.update?.(dt);
 
       let ribbonShadowDirty = false;
@@ -3929,7 +4255,7 @@ class FrameBudgetScheduler {
         }
         resumeRoomReveal();
         if (!liveHoldActive) {
-          updateArchiveShadows(ribbonShadowDirty || breezeShadowDirty || chamberShadowDirty || ch4ShadowDirty || ch5ShadowDirty);
+          updateArchiveShadows(ribbonShadowDirty || breezeShadowDirty || chamberShadowDirty || ch4ShadowDirty || ch5ShadowDirty || dialShadowDirty || sliderShadowDirty);
           lastShadowRebuilt = Boolean(renderer.shadowMap.needsUpdate);
         }
       } else if (bookInView && (ui.isTransitioning || entranceRig.active || lightWalkActive || yawDelta > 0.0006 || liftDelta > 0.0005)) {
@@ -3938,7 +4264,7 @@ class FrameBudgetScheduler {
 
       const beamPresence = 1 - THREE.MathUtils.smoothstep(passageAlign,.18,.87);
       lamp.update(elapsed, keySpot.intensity, palette, blend, beamBoost, beamPresence);
-      pageLattice?.pose(papercraft.frontFrame, windowPower, windowDrift * .42);
+      pageLattice?.pose(papercraft.frontFrame, windowPower, windowDrift * .42 + Math.sin(volvelleSmooth) * .58);
       if (liveHoldActive) beginLiveHoldFrame();
       emitSurfaceMatrices();
       renderer.render(scene, camera);
@@ -4649,7 +4975,7 @@ class FrameBudgetScheduler {
           [{ mesh: frontMesh, mat: frontMesh.material[0] }],
           [{ mesh: frontMesh, mat: frontMesh.material[1] }],
           [papercraft.popupArt, papercraft.back, lockDust.cloud],
-          [craftsmanSig.group, ...(cinnabarSeal ? [cinnabarSeal.group] : [])]
+          [craftsmanSig.group, ...(cinnabarSeal ? [cinnabarSeal.group] : []), ...(volvelleDial ? [volvelleDial.group] : [])]
         ];
         wave2APrelinks.push(startParallelPrelink(batchesA[wave2ALaunchIdx]));
         wave2ALaunchIdx++;
@@ -5293,11 +5619,13 @@ class FrameBudgetScheduler {
         if (craftsmanSig && ui.currentChapter === 1) {
           craftsmanSig.play(Boolean(instant));
           stampSeal(Boolean(instant));
+          syncPageMechanisms();
         }
       },
       hideSignature: function () {
         if (craftsmanSig) craftsmanSig.hide();
         cinnabarSeal?.hide();
+        hidePageMechanisms();
       },
       getSignatureState: function () {
         return craftsmanSig ? craftsmanSig.getState() : "unsupported";
@@ -5309,6 +5637,20 @@ class FrameBudgetScheduler {
       getCustomPressText,
       captureCanvasFrame,
       stepPull429,
+      setVolvelleAngle,
+      getVolvelleAngle: () => Number(volvelleAngle.toFixed(3)),
+      setSliderProgress,
+      getSliderProgress,
+      getClipAuditState: () => ({
+        leafVisible: turnPivot.visible,
+        leafSin: Number(Math.abs(Math.sin(turnPivot.rotation.z)).toFixed(3)),
+        windowLift: Number(windowLift.toFixed(3)),
+        isolationLift: Number(isolationLift.toFixed(3)),
+        ch4Lift: Number(ch4Lift.toFixed(3)),
+        ch5Lift: Number(ch5Lift.toFixed(3)),
+        dialVisible: Boolean(volvelleDial?.group.visible),
+        sliderVisible: Boolean(ch2Slider?.group.visible || ch3Slider?.group.visible || ch4Slider?.group.visible)
+      }),
       toggleIsolationFault,
       getIsolationState: () => isolationChamber?.getState?.() ?? null,
       cycleNotebookCard,

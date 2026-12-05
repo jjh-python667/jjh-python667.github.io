@@ -984,16 +984,17 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       shader.fragmentShader.replace("#include <map_fragment>",
         "#include <map_fragment>\n#ifdef USE_MAP\n" +
         "float inkLine = texture2D(bindingPrint, vUv).a;\n" +
-        "float sweep = smoothstep(0.12, 0.0, vUv.y - bindingInk * 1.08);\n" +
-        "float stamp = smoothstep(0.18, 0.46, bindingInk) * sweep;\n" +
-        "diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.28, .19, .13), inkLine * stamp);\n#endif"
+        "float sweep = smoothstep(0.10, 0.0, vUv.y - bindingInk * 1.12);\n" +
+        "float stamp = smoothstep(0.08, 0.36, bindingInk) * sweep;\n" +
+        "diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.22, .14, .09), inkLine * stamp);\n#endif"
       ).replace("#include <output_fragment>",
         "#ifdef USE_MAP\n" +
-        "if (bindingInk > 0.18) {\n" +
-        "  float gInk = texture2D(bindingPrint, vUv).a * smoothstep(0.12, 0.0, vUv.y - bindingInk * 1.08) * smoothstep(0.18, 0.46, bindingInk);\n" +
+        "if (bindingInk > 0.05) {\n" +
+        "  float gInk = inkLine * stamp;\n" +
         "  float gView = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normalize(normal))), 0.0, 1.0), 1.9);\n" +
         "  float gGlint = smoothstep(0.12, 0.72, gView) * gInk;\n" +
-        "  outgoingLight += vec3(0.42, 0.28, 0.10) * gGlint;\n" +
+        "  float draftWave = exp(-pow((vUv.y - bindingInk * 1.12) * 18.0, 2.0)) * smoothstep(0.04, 0.14, bindingInk) * (1.0 - smoothstep(0.84, 0.99, bindingInk));\n" +
+        "  outgoingLight += vec3(0.46, 0.30, 0.11) * gGlint + vec3(0.95, 0.56, 0.22) * inkLine * draftWave * 0.95;\n" +
         "}\n" +
         "#endif\n#include <output_fragment>"
       );
