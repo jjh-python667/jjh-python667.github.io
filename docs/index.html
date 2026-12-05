@@ -89,8 +89,8 @@
 
 
 
-  <link rel="preload" as="script" href="/assets/js/portfolio-01ecbe2a466c.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
-  <link rel="preload" as="style" href="/assets/css/site-898cd241c4ca.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
+  <link rel="preload" as="script" href="/assets/js/portfolio-1dfbf84ba050.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
+  <link rel="preload" as="style" href="/assets/css/site-c9999b338ea1.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://jjh-python667.github.io/#author","name":"工匠","alternateName":"jjh-python667","url":"https://jjh-python667.github.io/","sameAs":["https://github.com/jjh-python667"],"description":"人工智能专业大一学生 · AI 产品与系统工程学习者","knowsAbout":["AI Agent Workflows","Python","Rust Systems Programming","Win32 Process Isolation","WebGL / Three.js","Cloudflare Workers"]},{"@type":"WebSite","@id":"https://jjh-python667.github.io/#website","url":"https://jjh-python667.github.io/","name":"工匠的 GitHub 工坊","description":"工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。","inLanguage":"zh-CN","author":{"@id":"https://jjh-python667.github.io/#author"}}]}</script>
   <style>
 :root { --accent: #9a6b1f; --accent-hover: #7a5212; --accent-soft: #f3ead7; }
@@ -475,10 +475,33 @@
   <button type="button" class="archive-skip" autofocus>跳过</button>
   <div class="archive-book-controls" hidden>
     <div class="archive-book-tools">
+      <button type="button" id="archive-press-toggle" aria-expanded="false" aria-controls="archive-type-press">活字立台</button>
       <button type="button" id="archive-lamp-mood" aria-label="切换工坊台灯光影模式">灯影 · 暖琥珀</button>
+      <button type="button" id="archive-xray-toggle" aria-pressed="false" title="快捷键 Shift+W">X-Ray</button>
       <button type="button" id="archive-replay-opening">重播开场</button>
       <button type="button" id="archive-close-book">浏览作品集</button>
     </div>
+    <div class="archive-xray-scanline" id="archive-xray-scanline" aria-hidden="true"></div>
+    <aside class="archive-xray-hud" id="archive-xray-hud" aria-label="引擎实时性能面板" hidden>
+      <p class="xray-hud-head"><strong>CRAFTSMAN WEBGL TELEMETRY</strong><span>Shift+W 退出</span></p>
+      <dl class="xray-hud-grid">
+        <div><dt>FPS / FRAME</dt><dd id="xray-fps">--</dd></div>
+        <div><dt>DRAW CALLS</dt><dd id="xray-calls">--</dd></div>
+        <div><dt>TRIANGLES</dt><dd id="xray-tris">--</dd></div>
+        <div><dt>BUFFER @ DPR</dt><dd id="xray-buf">--</dd></div>
+        <div><dt>GEO / TEX / SHDR</dt><dd id="xray-mem">--</dd></div>
+        <div><dt>SHADOW / MOOD</dt><dd id="xray-shadow">--</dd></div>
+      </dl>
+    </aside>
+    <form class="archive-type-press" id="archive-type-press" aria-label="工匠活字立台" hidden>
+      <label class="visually-hidden" for="archive-press-input">输入想立起的文字（最多 8 字）</label>
+      <input type="text" id="archive-press-input" maxlength="8" autocomplete="off" placeholder="刻入名字（如：张三 / Alex）">
+      <button type="submit" id="archive-press-apply">立字成印</button>
+      <button type="button" id="archive-press-share">复制专属链接</button>
+      <button type="button" id="archive-press-poster">导出海报</button>
+      <button type="button" id="archive-press-reset">恢复工匠</button>
+      <button type="button" id="archive-press-close" aria-label="关闭活字立台">×</button>
+    </form>
     <p class="archive-craft-hint" id="archive-craft-hint" aria-live="polite" hidden></p>
     <div class="archive-dock">
       <nav class="archive-chapter-rail" aria-label="作品集章节">
@@ -489,7 +512,9 @@
         <button type="button" data-home-chapter="5">成长记录</button>
       </nav>
       <div class="archive-dock-actions">
+        <button type="button" id="archive-pull-429" hidden>推拉 429 换路</button>
         <button type="button" id="archive-enter-deep" aria-controls="archive-deep-scene" hidden>进入</button>
+        <button type="button" id="archive-iso-fault" hidden>演练隔离熔断</button>
         <button type="button" id="archive-older-growth" aria-pressed="false" hidden>展开更早记录</button>
       </div>
     </div>

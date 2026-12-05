@@ -1718,6 +1718,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     const spread = .34;
     const beamUniforms = {
       power:{value:0},
+      time:{value:0},
       tone:{value:new T.Color(0xffd59c)},
       beamLength:{value:1},
       mouth:{value:mouth},
@@ -1727,10 +1728,11 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       uniforms:beamUniforms, transparent:true, depthWrite:false, blending:T.AdditiveBlending,
       vertexShader:`
         varying vec3 viewRay, surfaceNormal;
-        varying float along, height;
+        varying float along, height, coneAngle;
         uniform float beamLength, mouth, spread;
         void main() {
           along = .5 - position.y;
+          coneAngle = atan(position.z, position.x);
           vec3 p = position;
           p.xz *= (mouth + spread * along * beamLength) / (mouth + spread * along);
           p.z *= mix(.60,1.,smoothstep(0.,.23,along));
@@ -1741,16 +1743,20 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
           gl_Position = projectionMatrix * eye;
         }`,
       fragmentShader:`
-        uniform float power;
+        uniform float power, time;
         uniform vec3 tone;
         varying vec3 viewRay, surfaceNormal;
-        varying float along, height;
+        varying float along, height, coneAngle;
         void main() {
           float chord = max(0., dot(normalize(viewRay),normalize(surfaceNormal)));
           float edge = smoothstep(.03,.88,chord);
           float column = smoothstep(0.,.12,along) * (1. - smoothstep(.32,1.,along));
           float landing = smoothstep(.24,.54,height);
-          gl_FragColor = vec4(tone, power * edge * column * landing);
+          // X8: Soft crepuscular Tyndall god-ray striations drifting naturally inside the volumetric cone.
+          float rayA = .5 + .5 * sin(coneAngle * 5.0 + time * .22 + along * 1.4);
+          float rayB = .5 + .5 * cos(coneAngle * 9.0 - time * .17 - along * 2.1);
+          float tyndall = .76 + .38 * (rayA * .65 + rayB * .35);
+          gl_FragColor = vec4(tone, power * edge * column * landing * tyndall);
           #include <encodings_fragment>
         }`
     });
@@ -1768,12 +1774,14 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     grains.setAttribute("position",new T.BufferAttribute(seeds,3));
     const moteUniforms = {
       power:{value:0}, time:{value:0}, beamLength:{value:1}, mouth:{value:mouth}, spread:{value:spread},
-      ratio:{value:pixelRatio}, tone:{value:new T.Color(0xffedc9)}
+      ratio:{value:pixelRatio}, tone:{value:new T.Color(0xffedc9)},
+      vortex:{value:new T.Vector3(0, 0, 0)}
     };
     const motes = new T.Points(grains,new T.ShaderMaterial({
       uniforms:moteUniforms, transparent:true, depthWrite:false,
       vertexShader:`
         uniform float time, beamLength, mouth, spread, ratio;
+        uniform vec3 vortex;
         varying float fade, flake;
         void main() {
           flake = fract(position.z * .713);
@@ -1782,6 +1790,15 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
           float radial = sqrt(position.y)*(.81 + .07*cos(time*.53 + position.z));
           float reach = (mouth + spread * beamLength * along) * radial;
           vec3 p = vec3(cos(phase)*reach,-along*beamLength,sin(phase)*reach);
+          // X9: Divergence-free curl-noise turbulence + live pointer-vortex swirl inside the lamp shaft.
+          vec3 q = p * 1.85 + vec3(time * .16, -time * .12, time * .14);
+          vec3 curl = vec3(
+            sin(q.y * 2.1 + cos(q.z * 1.9)) - cos(q.z * 2.3),
+            sin(q.z * 1.8 + cos(q.x * 2.2)) - cos(q.x * 2.0),
+            sin(q.x * 2.0 + cos(q.y * 1.7)) - cos(q.y * 2.1)
+          ) * (.022 + .026 * flake);
+          float swirl = vortex.z * (.08 + .09 * flake) * smoothstep(.05, .95, along);
+          p += curl + vec3(-vortex.y * swirl, vortex.x * swirl * .5, vortex.x * swirl);
           p.z *= mix(.60,1.,smoothstep(0.,.23,along));
           float height = (modelMatrix * vec4(p,1.)).y;
           vec4 eye = modelViewMatrix * vec4(p,1.);
@@ -1839,12 +1856,16 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         beam.position.y = -length*.5;
         beam.scale.y = length;
         beamUniforms.beamLength.value = length;
-        beamUniforms.power.value = intensity * (.060 + palette.haze * .05 + boost * .04);
+        beamUniforms.time.value = time;
+        beamUniforms.power.value = intensity * (.062 + palette.haze * .05 + boost * .04);
         beamUniforms.tone.value.copy(moodBeamColor).lerp(light.color,.32);
         moteUniforms.time.value = time;
         moteUniforms.beamLength.value = length;
         moteUniforms.power.value = intensity * Math.min(0.28, 0.16 + boost * 0.06);
         moteUniforms.tone.value.copy(moodMoteColor).lerp(palette.dust,.38);
+      },
+      setVortex(x, y, strength) {
+        moteUniforms.vortex.value.set(x, y, strength);
       },
       setMoodVisuals(lensHex, beamHex, moteHex, switchAngle) {
         moodLensColor.setHex(lensHex);

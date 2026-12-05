@@ -14,9 +14,27 @@
   const skip = stage.querySelector(".archive-skip");
   const bookControls = stage.querySelector(".archive-book-controls");
   const rail = [...stage.querySelectorAll("[data-home-chapter]")];
+  const pull429Btn = stage.querySelector("#archive-pull-429");
   const enter = stage.querySelector("#archive-enter-deep");
+  const isoFaultBtn = stage.querySelector("#archive-iso-fault");
   const olderGrowth = stage.querySelector("#archive-older-growth");
   const launch = document.querySelector("#archive-launch");
+  const pressToggle = stage.querySelector("#archive-press-toggle");
+  const pressForm = stage.querySelector("#archive-type-press");
+  const pressInput = stage.querySelector("#archive-press-input");
+  const pressShare = stage.querySelector("#archive-press-share");
+  const pressPoster = stage.querySelector("#archive-press-poster");
+  const pressReset = stage.querySelector("#archive-press-reset");
+  const pressClose = stage.querySelector("#archive-press-close");
+  const xrayToggle = stage.querySelector("#archive-xray-toggle");
+  const xrayScanline = stage.querySelector("#archive-xray-scanline");
+  const xrayHud = stage.querySelector("#archive-xray-hud");
+  const xrayFps = stage.querySelector("#xray-fps");
+  const xrayCalls = stage.querySelector("#xray-calls");
+  const xrayTris = stage.querySelector("#xray-tris");
+  const xrayBuf = stage.querySelector("#xray-buf");
+  const xrayMem = stage.querySelector("#xray-mem");
+  const xrayShadow = stage.querySelector("#xray-shadow");
   const replay = stage.querySelector("#archive-replay-opening");
   const lampMoodBtn = stage.querySelector("#archive-lamp-mood");
   const craftHint = stage.querySelector("#archive-craft-hint");
@@ -54,6 +72,97 @@
   let preparingTurn = false;
   let turnRequest = 0;
   let growthExpanded = false;
+  let lastTelemetry = null;
+  let hintToastTimer = 0;
+  const initialForParam = (() => {
+    try {
+      const raw = new URLSearchParams(location.search).get("for");
+      return raw ? Array.from(raw.trim().replace(/[\r\n\t<>]/g, "")).slice(0, 8).join("") : "";
+    } catch { return ""; }
+  })();
+  if (pressInput && initialForParam) pressInput.value = initialForParam;
+
+  function showCraftToast(message, durationMs = 2600) {
+    if (!craftHint) return;
+    clearTimeout(hintToastTimer);
+    craftHint.textContent = message;
+    craftHint.hidden = false;
+    hintToastTimer = setTimeout(() => {
+      if (craftHint.textContent === message) craftHint.hidden = true;
+    }, durationMs);
+  }
+
+  function exportPressPoster(download = true) {
+    if (!engine) return null;
+    const frameUrl = engine.captureCanvasFrame?.();
+    if (!frameUrl) return null;
+    const name = engine.getCustomPressText?.() || "工匠";
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        const W = 2400, H = 1500;
+        const c = document.createElement("canvas");
+        c.width = W; c.height = H;
+        const ctx = c.getContext("2d");
+        // Archival cotton museum mat frame
+        ctx.fillStyle = "#f4ece0";
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = "#b58d52";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(48, 48, W - 96, H - 96);
+        ctx.strokeStyle = "rgba(181,141,82,0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(62, 62, W - 124, H - 124);
+        // Live 3D WebGL book spread framed cleanly at 16:9
+        const drawW = 2112, drawH = 1188, drawX = (W - drawW) / 2, drawY = 92;
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+        ctx.strokeStyle = "#8a6838";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(drawX, drawY, drawW, drawH);
+        // Engraved fine-press colophon footer
+        const serif = '"Noto Serif SC", "Songti SC", SimSun, serif';
+        ctx.fillStyle = "#3a2717";
+        ctx.font = "700 42px " + serif;
+        ctx.textAlign = "left";
+        ctx.fillText(name === "工匠" ? "工匠 · 3D 立体书手工艺档案" : "谨以此页赠予 · " + name, drawX, 1364);
+        ctx.fillStyle = "#7a5b3b";
+        ctx.font = "500 26px " + serif;
+        ctx.fillText("工匠活字立台 · https://jjh-python667.github.io/" + (name !== "工匠" ? "?for=" + encodeURIComponent(name) : ""), drawX, 1412);
+        // Cinnabar artisan seal stamp on bottom right
+        const sx = drawX + drawW - 92, sy = 1322;
+        ctx.fillStyle = "#a63827";
+        ctx.fillRect(sx, sy, 86, 86);
+        ctx.strokeStyle = "#f4ece0";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(sx + 6, sy + 6, 74, 74);
+        ctx.fillStyle = "#f9efe0";
+        ctx.font = "700 50px " + serif;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("工", sx + 43, sy + 45);
+        const dataUrl = c.toDataURL("image/png");
+        if (download) {
+          const a = document.createElement("a");
+          a.href = dataUrl;
+          a.download = "gongjiang-press-" + (name || "craft").replace(/[^\w\u4e00-\u9fa5-]/g, "") + ".png";
+          a.click();
+        }
+        resolve({ width: W, height: H, name, dataUrlLength: dataUrl.length });
+      };
+      img.onerror = () => resolve(null);
+      img.src = frameUrl;
+    });
+  }
+
+  function setPressOpen(open) {
+    if (!pressForm || !pressToggle) return;
+    pressForm.hidden = !open;
+    pressToggle.setAttribute("aria-expanded", String(open));
+    if (open && pressInput) {
+      pressInput.focus({ preventScroll: true });
+      pressInput.select();
+    }
+  }
   let prepareSlotsFrame = 0;
   let coverSheetVisible = false;
   let pageOverlayVisible = false;
@@ -391,7 +500,8 @@
         return imprint("429 限流换路") +
           '<p class="plate-caption plate-foot">合成回放，非生产实况<small>trace_id = demo-route-01</small></p>';
       case 3:
-        return chapters[3].bullets.map(([title], index) => caption(title, 32.8 + index * 27.8)).join("");
+        return imprint("三层嵌套隔离舱") +
+          '<p class="plate-caption plate-foot">合成演练 · Rust 12-Crate / VM 快照边界<small>trace_id = iso-synth-03</small></p>';
       case 4:
         return chapters[4].bullets.map(([title], index) => caption(title, 59 + index * 8)).join("");
       case 5: {
@@ -747,8 +857,18 @@
     bookControls.hidden = stage.dataset.scene !== "book-open";
     stage.dataset.bookOpen = String(chapter > 0);
     rail.forEach(button => button.setAttribute("aria-current", Number(button.dataset.homeChapter) === chapter ? "step" : "false"));
+    if (pull429Btn) {
+      pull429Btn.hidden = chapter !== 2;
+      pull429Btn.disabled = isTransitioning || preparingTurn;
+    }
     enter.hidden = chapter !== 2;
     enter.disabled = isTransitioning || preparingTurn;
+    if (isoFaultBtn) {
+      isoFaultBtn.hidden = chapter !== 3;
+      isoFaultBtn.disabled = isTransitioning || preparingTurn;
+      const iso = engine?.getIsolationState?.();
+      isoFaultBtn.textContent = iso?.mode === "fault" ? "回滚基线快照" : "演练隔离熔断";
+    }
     olderGrowth.hidden = chapter !== 5 || !growth?.older.length;
     olderGrowth.disabled = isTransitioning || preparingTurn;
   }
@@ -964,6 +1084,9 @@
     stage.hidden = true;
     stage.classList.remove("archive-window-hover");
     if (craftHint) craftHint.hidden = true;
+    setPressOpen(false);
+    if (xrayHud) xrayHud.hidden = true;
+    if (xrayToggle) xrayToggle.setAttribute("aria-pressed", "false");
     delete root.dataset.archiveLoading;
     root.classList.remove("archive-active");
     if (focus && !launch.hidden) launch.focus({ preventScroll: true });
@@ -1058,6 +1181,7 @@
         createMovingInkPainter,
         replayCanvas: traceCanvas,
         setReplayPlaying: trace.setPlaying,
+        seekReplay: trace.seek,
         get replayFrame() { return trace.frame; },
         getReplayTime() { return trace.time; },
         syncUI,
@@ -1082,6 +1206,55 @@
           } else if (craftHint.textContent === "点击台灯或按 L 切换三档光影") {
             craftHint.hidden = true;
           }
+        },
+        onPullTabHover(active) {
+          if (!craftHint) return;
+          if (active && stage.dataset.scene === "book-open") {
+            craftHint.textContent = "点击推拉纸签，实时推进 429 换路光珠";
+            craftHint.hidden = false;
+          } else if (craftHint.textContent === "点击推拉纸签，实时推进 429 换路光珠") {
+            craftHint.hidden = true;
+          }
+        },
+        onPull429Change(info) {
+          const labels = ["429 限流（通道 A）", "短冷却分流闸门", "切至通道 B · 200", "official 回执完成"];
+          showCraftToast("429 机械推拉：" + (labels[info.step] || "") + " · t = " + info.time + "s");
+        },
+        onChamberHover(active) {
+          if (!craftHint) return;
+          if (active && stage.dataset.scene === "book-open") {
+            craftHint.textContent = "点击三层纸雕隔离舱演练单舱熔断与快照回滚";
+            craftHint.hidden = false;
+          } else if (craftHint.textContent === "点击三层纸雕隔离舱演练单舱熔断与快照回滚") {
+            craftHint.hidden = true;
+          }
+        },
+        onIsolationChange(state) {
+          syncUI();
+          if (state.mode === "fault") {
+            showCraftToast("合成演练 trace_id = iso-synth-03 · env-demo-03 隔离熔断（其余 2 舱 0 波及）", 3200);
+          } else {
+            showCraftToast("L2 快照回滚 #vm-base-01 · env-demo-03 已恢复健康态", 2800);
+          }
+        },
+        onXrayChange(active) {
+          if (xrayToggle) xrayToggle.setAttribute("aria-pressed", String(active));
+          if (xrayHud) xrayHud.hidden = !active;
+          if (xrayScanline) {
+            xrayScanline.classList.remove("is-sweeping");
+            void xrayScanline.offsetWidth;
+            xrayScanline.classList.add("is-sweeping");
+          }
+        },
+        onTelemetry(t) {
+          lastTelemetry = t;
+          if (!xrayHud || xrayHud.hidden) return;
+          if (xrayFps) xrayFps.textContent = t.fps + " fps / " + t.frameMs + " ms";
+          if (xrayCalls) xrayCalls.textContent = String(t.calls);
+          if (xrayTris) xrayTris.textContent = (t.primitives || t.triangles).toLocaleString("en-US") + (t.lines > 0 ? " (wire)" : "");
+          if (xrayBuf) xrayBuf.textContent = t.bufferW + "×" + t.bufferH + " @ " + t.dpr + "×";
+          if (xrayMem) xrayMem.textContent = t.geometries + " / " + t.textures + " / " + t.programs;
+          if (xrayShadow) xrayShadow.textContent = (t.shadowFrozen ? "FROZEN" : "ACTIVE") + " · " + t.lampMood;
         },
         onCornerHover(grab) {
           if (!craftHint) return;
@@ -1109,6 +1282,7 @@
         set isTransitioning(active) { isTransitioning = active; }
       });
 
+      if (initialForParam) engine.setCustomPressText?.(initialForParam, true);
       await engine.warmOpening();
       if (serial !== token) return;
       warmSheetSlots();
@@ -1148,6 +1322,44 @@
   launch.addEventListener("click", () => startTheater(true));
   replay.addEventListener("click", () => { if (!isTransitioning) playEntrance(); });
   lampMoodBtn?.addEventListener("click", () => { if (engine && !isTransitioning) engine.cycleLampMood?.(); });
+  xrayToggle?.addEventListener("click", () => { if (engine && !isTransitioning) engine.toggleXray?.(); });
+  pressToggle?.addEventListener("click", () => {
+    if (!pressForm) return;
+    setPressOpen(pressForm.hidden);
+  });
+  pressClose?.addEventListener("click", () => setPressOpen(false));
+  pressForm?.addEventListener("submit", ev => {
+    ev.preventDefault();
+    if (!engine) return;
+    const val = (pressInput?.value || "").trim();
+    const applied = engine.setCustomPressText?.(val, false);
+    if (chapter !== 1 && stage.dataset.scene === "book-open") goToChapter(1);
+    showCraftToast(applied ? "已为你立起专属活字 · 「" + applied + "」" : "已恢复默认立体字 · 「工匠」");
+  });
+  pressReset?.addEventListener("click", () => {
+    if (pressInput) pressInput.value = "";
+    engine?.setCustomPressText?.("", false);
+    if (chapter !== 1 && stage.dataset.scene === "book-open") goToChapter(1);
+    showCraftToast("已恢复默认立体字 · 「工匠」");
+  });
+  pressShare?.addEventListener("click", async () => {
+    const raw = (pressInput?.value || engine?.getCustomPressText?.() || "").trim();
+    const url = new URL(location.href);
+    if (raw && raw !== "工匠") url.searchParams.set("for", raw);
+    else url.searchParams.delete("for");
+    try {
+      await navigator.clipboard?.writeText(url.toString());
+      showCraftToast("已复制专属裂变链接：" + url.search);
+    } catch {
+      showCraftToast("专属链接：" + url.toString());
+    }
+  });
+  pressPoster?.addEventListener("click", async () => {
+    const res = await exportPressPoster(true);
+    if (res) showCraftToast("已导出 2400×1500 高清活字纪念海报（" + res.name + "）");
+  });
+  pull429Btn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 2) engine.stepPull429?.(); });
+  isoFaultBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 3) engine.toggleIsolationFault?.(); });
   close.addEventListener("click", () => shutStage(true,true));
   enter.addEventListener("click", enterDeepScene);
   deepClose.addEventListener("click", exitDeepScene);
@@ -1167,12 +1379,25 @@
 
   document.addEventListener("keydown", event => {
     if (!stage.open || event.defaultPrevented) return;
+    const typing = event.target && (event.target.tagName === "INPUT" || event.target.tagName === "TEXTAREA");
     if (event.key === "Escape") {
+      if (pressForm && !pressForm.hidden) {
+        event.preventDefault();
+        setPressOpen(false);
+        return;
+      }
       handleEscape(event);
+    } else if (typing) {
+      return;
     } else if (event.key === "Tab" && (stage.dataset.scene === "loading" || introTimeline || manualOpening)) {
       event.preventDefault();
       skipIntro(true);
     } else if (stage.dataset.scene === "book-open") {
+      if (event.shiftKey && (event.key === "W" || event.key === "w") && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        engine?.toggleXray?.();
+        return;
+      }
       if ((event.key === "l" || event.key === "L") && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
         engine?.cycleLampMood?.();
@@ -1206,6 +1431,15 @@
     get turnSheetVisible() { return turnSheetVisible; },
     get signatureState() { return engine?.getSignatureState() ?? "none"; },
     get origamiReady() { return Boolean(engine?.isOrigamiReady?.()); },
+    get customName() { return engine?.getCustomPressText?.() ?? "工匠"; },
+    setCustomName(name, instant = false) { return engine?.setCustomPressText?.(name, instant); },
+    exportPoster(download = false) { return exportPressPoster(download); },
+    pull429Step() { return engine?.stepPull429?.(); },
+    get isolationState() { return engine?.getIsolationState?.() ?? null; },
+    toggleIsolationFault() { return engine?.toggleIsolationFault?.(); },
+    get xrayActive() { return Boolean(engine?.isXrayActive?.()); },
+    toggleXray() { return engine?.toggleXray?.(); },
+    get telemetry() { return lastTelemetry; },
     get lampMood() { return engine?.getLampMood?.() ?? { index: 0, id: "amber", label: "暖琥珀" }; },
     setLampMood(index) { return engine?.setLampMood?.(index); },
     cycleLampMood() { return engine?.cycleLampMood?.(); },
