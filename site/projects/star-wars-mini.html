@@ -53,35 +53,36 @@
   <div class="swm-replay-card" data-swm-replay>
     <div class="swm-replay-head">
       <div>
-        <span class="swm-replay-kicker">BEHAVIOR RECORDING · 失焦暂停与非阻塞受击演示</span>
-        <h2 id="swm-shot-title">动态行为实录：切出窗口自动暂停 → 切回原位续跑</h2>
+        <span class="swm-replay-kicker">BEHAVIOR RECORDING · 失焦暂停、切回防误死与非阻塞受击演示</span>
+        <h2 id="swm-shot-title">动态行为实录：切出自动暂停 → 切回仍暂停（按 P / Esc 继续）</h2>
       </div>
       <div class="swm-replay-meta">
         <span class="swm-replay-status" data-swm-status role="status">运行演示中</span>
-        <code class="swm-replay-time" data-swm-time>0.0s / 9.6s</code>
+        <code class="swm-replay-time" data-swm-time>0.0s / 10.4s</code>
       </div>
     </div>
     <div class="swm-replay-stage">
-      <canvas class="swm-replay-canvas" data-swm-canvas width="960" height="540" role="img" aria-label="星球大战 mini 动态行为演示：飞船正常飞行射击，窗口切出时画面与计时器立即冻结暂停，切回窗口后从原坐标无跳帧继续，受击后无敌闪烁且主循环不阻塞"></canvas>
+      <canvas class="swm-replay-canvas" data-swm-canvas width="960" height="540" role="img" aria-label="星球大战 mini 动态行为演示：飞船正常飞行射击，窗口切出时画面与计时器立即冻结暂停，切回窗口后仍保持暂停直到玩家亲手按 P 或 Esc 才从原坐标无跳帧继续，受击后无敌闪烁且主循环不阻塞"></canvas>
     </div>
     <div class="swm-replay-phases" role="group" aria-label="按阶段跳转演示">
       <button type="button" class="swm-phase-btn is-active" data-swm-phase="0" aria-pressed="true">01 · 正常飞行射击</button>
       <button type="button" class="swm-phase-btn" data-swm-phase="1" aria-pressed="false">02 · 窗口失焦自动暂停</button>
-      <button type="button" class="swm-phase-btn" data-swm-phase="2" aria-pressed="false">03 · 切回无跳帧继续</button>
-      <button type="button" class="swm-phase-btn" data-swm-phase="3" aria-pressed="false">04 · 受击非阻塞恢复</button>
+      <button type="button" class="swm-phase-btn" data-swm-phase="2" aria-pressed="false">03 · 切回后仍暂停</button>
+      <button type="button" class="swm-phase-btn" data-swm-phase="3" aria-pressed="false">04 · 按 P 继续与受击恢复</button>
     </div>
     <div class="swm-replay-actions">
-      <button type="button" class="btn btn-primary" data-swm-toggle aria-pressed="true">⏸ 暂停演示</button>
+      <button type="button" class="btn btn-primary" data-swm-resume hidden>按 P / Esc 继续</button>
+      <button type="button" class="btn btn-secondary" data-swm-toggle aria-pressed="true">⏸ 暂停演示</button>
       <button type="button" class="btn btn-secondary" data-swm-blur aria-pressed="false">模拟切出窗口 (Blur)</button>
       <button type="button" class="btn btn-ghost" data-swm-hit>模拟受击 (非阻塞)</button>
     </div>
-    <p class="swm-replay-note">行为复现演示（同步监听真实浏览器窗口失焦事件：播放中切到其他标签页也会自动暂停），对应仓库 <code>alien_invasion.py</code> 与 30 项回归测试。</p>
+    <p class="swm-replay-note">行为复现演示（同步监听真实浏览器窗口失焦事件与键盘 <code>P</code> / <code>Esc</code>：切出自动暂停，切回后仍保持暂停，需亲手按 <code>P</code> / <code>Esc</code> 或点「按 P / Esc 继续」才恢复），对应仓库 <code>alien_invasion.py</code> 与 30 项回归测试。</p>
   </div>
   <div class="detail-lead-card swm-companion-card">
     <h2 id="swm-play-title">玩法与关键改动</h2>
     <ul>
       <li>左右方向键移动飞船，空格射击（子弹上限 3 发）。</li>
-      <li><strong>失焦保护</strong>：游戏中切出窗口立即冻结主循环与计时，切回后按原坐标继续，避免后台偷跑掉命。</li>
+      <li><strong>失焦保护与防误死恢复</strong>：游戏中切出窗口立即冻结主循环与计时；切回窗口后仍保持暂停，等玩家亲手按 <code>P</code> 或 <code>Esc</code> 才按原坐标继续，避免人还没准备好就掉命。</li>
       <li><strong>非阻塞受击恢复</strong>：受击扣除生命后用状态计时器进入无敌闪烁，不再用 <code>time.sleep()</code> 锁死输入。</li>
     </ul>
     <figure class="detail-shot swm-static-ref">
@@ -105,7 +106,7 @@
       </article>
       <article data-sec="next"><div class="section-display" aria-hidden="true"><span class="display-inner">WHAT<span class="display-apostrophe">’</span>S NEXT</span></div>
         <h2>下一步</h2>
-        <ul><li>如需公开演示，可补充录屏或浏览器版（当前无在线 demo）</li></ul>
+        <ul><li>可体验上方交互行为演示，完整游戏需本地运行 Pygame（后续可补充录屏或浏览器移植版）</li></ul>
       </article>
       <article data-sec="notes"><div class="section-display" aria-hidden="true"><span class="display-inner">THE DETAILS</span></div>
         <h2>资料说明</h2>

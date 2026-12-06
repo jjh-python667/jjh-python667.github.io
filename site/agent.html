@@ -74,10 +74,10 @@
   <div class="flow-actions" data-flow-actions></div>
   <p class="flow-hint">可点步骤跳转，也可按「下一步」顺序体验 · 答错可重试 · 方向键移动焦点，Enter/空格激活</p>
 </div>
-      <div class="demo-companion"><span class="agent-eyebrow">TRY A SMALL STEP</span><h3>从这几个小动作开始</h3><p>这是列表索引的固定示例。真实模型对话、资料上传和保存进度，需要自行运行学习后台，或等待邀请试用开放。</p>
-        <button class="demo-shortcut" data-demo-step="explain" type="button">带我理解列表索引 <span>→</span></button>
-        <button class="demo-shortcut" data-demo-step="answer" type="button">我来答一道题 <span>→</span></button>
-        <button class="demo-shortcut" data-demo-step="continue" type="button">下一步可以学什么 <span>→</span></button>
+      <div class="demo-companion"><span class="agent-eyebrow">TRY A SMALL STEP</span><h3>从这几个小动作开始</h3><p id="demo-companion-desc">这是「Python 列表索引」的固定示例。真实模型对话、资料上传和保存进度，需要自行运行学习后台，或等待邀请试用开放。</p>
+        <button class="demo-shortcut" data-demo-step="explain" data-demo-explain-btn type="button">带我理解列表索引 <span>→</span></button>
+        <button class="demo-shortcut" data-demo-step="answer" data-demo-answer-btn type="button">我来答一道题 <span>→</span></button>
+        <button class="demo-shortcut" data-demo-step="continue" data-demo-continue-btn type="button">下一步可以学什么 <span>→</span></button>
       </div>
     </div>
   </section>
@@ -139,7 +139,39 @@
       var panelEl = root.querySelector("[data-flow-panel]");
       var actionsEl = root.querySelector("[data-flow-actions]");
       var stepBtns = root.querySelectorAll("[data-flow-step]");
+      var companionCopy = [
+        {
+          desc: "这是「Python 列表索引」的固定示例。真实模型对话、资料上传和保存进度，需要自行运行学习后台，或等待邀请试用开放。",
+          explain: "带我理解列表索引",
+          answer: "做一道列表索引题",
+          next: "下一步可以学什么"
+        },
+        {
+          desc: "这是「字典安全取值 .get()」的固定示例。真实模型对话、资料上传和保存进度，需要自行运行学习后台，或等待邀请试用开放。",
+          explain: "带我理解字典 .get() 取值",
+          answer: "做一道字典 .get() 题",
+          next: "下一步可以学什么"
+        },
+        {
+          desc: "这是「AI Prompt 结构化拆解」的固定示例。真实模型对话、资料上传和保存进度，需要自行运行学习后台，或等待邀请试用开放。",
+          explain: "带我理解 Prompt 结构化拆解",
+          answer: "做一道 Prompt 约束题",
+          next: "下一步可以学什么"
+        }
+      ];
+      var companionDescEl = document.getElementById("demo-companion-desc");
+      var demoExplainBtn = document.querySelector("[data-demo-explain-btn]");
+      var demoAnswerBtn = document.querySelector("[data-demo-answer-btn]");
+      var demoContinueBtn = document.querySelector("[data-demo-continue-btn]");
+      function syncCompanionCopy(idx) {
+        var copy = companionCopy[idx] || companionCopy[0];
+        if (companionDescEl) companionDescEl.textContent = copy.desc;
+        if (demoExplainBtn) demoExplainBtn.innerHTML = copy.explain + " <span>→</span>";
+        if (demoAnswerBtn) demoAnswerBtn.innerHTML = copy.answer + " <span>→</span>";
+        if (demoContinueBtn) demoContinueBtn.innerHTML = copy.next + " <span>→</span>";
+      }
       var activeLesson = 0;
+      syncCompanionCopy(0);
       var lessonStates = {
         1: { solved: false, picked: null },
         2: { solved: false, picked: null }
@@ -248,6 +280,7 @@
         btn.addEventListener("click", function () {
           var idx = Number(btn.getAttribute("data-lesson-pick"));
           activeLesson = idx;
+          syncCompanionCopy(idx);
           btns.forEach(function (b) {
             var on = Number(b.getAttribute("data-lesson-pick")) === idx;
             b.classList.toggle("is-active", on);

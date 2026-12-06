@@ -784,10 +784,29 @@
         card.inert = !show;
         if (show) visible += 1;
       });
-      /* Hide empty group wrappers cleanly during tag/search filtering */
+      /* Hide empty group wrappers cleanly & keep .works-group-nav counts/states in sync */
+      var groupCounts = {};
       grid.querySelectorAll("[data-works-group]").forEach(function (group) {
-        var anyShown = Boolean(group.querySelector(".card[data-tags]:not(.is-filtered-out)"));
-        group.hidden = !anyShown;
+        var shownCount = group.querySelectorAll(".card[data-tags]:not(.is-filtered-out)").length;
+        group.hidden = shownCount === 0;
+        if (group.id) groupCounts[group.id] = shownCount;
+      });
+      document.querySelectorAll("[data-group-jump]").forEach(function (link) {
+        var gid = link.getAttribute("data-group-jump") || "";
+        var count = Object.prototype.hasOwnProperty.call(groupCounts, gid) ? groupCounts[gid] : 0;
+        var countEl = link.querySelector(".works-group-count");
+        if (countEl) countEl.textContent = String(count);
+        var empty = count === 0;
+        link.classList.toggle("is-empty", empty);
+        if (empty) {
+          link.setAttribute("aria-disabled", "true");
+          link.setAttribute("tabindex", "-1");
+          link.setAttribute("title", "当前筛选下此分组暂无匹配作品");
+        } else {
+          link.removeAttribute("aria-disabled");
+          link.removeAttribute("tabindex");
+          link.removeAttribute("title");
+        }
       });
       if (emptyEl) {
         emptyEl.hidden = visible !== 0;
@@ -802,7 +821,31 @@
       applyProjectFilters(true);
       searchInput.focus();
     });
-    if (searchInput?.value.trim()) applyProjectFilters(false);
+    var worksGroupNav = document.querySelector(".works-group-nav");
+    if (worksGroupNav) {
+      worksGroupNav.addEventListener("click", function (e) {
+        var link = e.target.closest?.("[data-group-jump]");
+        if (!link) return;
+        if (link.getAttribute("aria-disabled") === "true" || link.classList.contains("is-empty")) {
+          e.preventDefault();
+          return;
+        }
+        var gid = link.getAttribute("data-group-jump");
+        var target = gid ? document.getElementById(gid) : null;
+        if (target && !target.hidden) {
+          e.preventDefault();
+          if (location.hash !== "#" + gid) {
+            try { history.replaceState(null, "", location.pathname + location.search + "#" + gid); } catch (err) {}
+          }
+          if (typeof window.__jjhScrollStable === "function") {
+            window.__jjhScrollStable(target, false);
+          } else {
+            target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+          }
+        }
+      });
+    }
+    applyProjectFilters(false);
     if (filterToggle) {
       filterToggle.addEventListener("click", function () {
         var collapsed = filterRoot.getAttribute("data-collapsed") !== "false";
@@ -1463,18 +1506,142 @@
     4: "#works-practice",
     5: "#growth"
   };
+  var BOOK_CH4_CARD_SLUGS = [
+    "star-wars-mini",
+    "grokbot-workflow-notes",
+    "yujiang-deepseek"
+  ];
 
-  function jumpToChapterFallback(ch, explicitHref, instant) {
-    var hash = (explicitHref && explicitHref.startsWith("#")) ? explicitHref : BOOK_CHAPTER_FALLBACKS[ch];
-    if (!hash) return false;
-    var target = document.getElementById(hash.slice(1));
+  var cancelStableScroll = null;
+  function scrollElementIntoViewStable(target, instant, pulseHighlight) {
     if (!target) return false;
-    if (location.hash !== hash) {
-      try { history.replaceState(null, "", location.pathname + location.search + hash); } catch (err) { location.hash = hash; }
+    if (cancelStableScroll) { cancelStableScroll(); cancelStableScroll = null; }
+
+    // Disable mobile content-visibility:auto BEFORE measuring so full real document height is laid out!
+    document.body.classList.add("is-anchor-jumping");
+    void document.body.offsetHeight;
+    void target.offsetHeight;
+
+    function getHeaderOffset() {
+      var hdr = document.querySelector(".site-header");
+      return (hdr ? Math.ceil(hdr.getBoundingClientRect().height) : 64) + 14;
     }
-    var behavior = (instant || reduceMotion) ? "instant" : "smooth";
-    target.scrollIntoView({ behavior: behavior, block: "start" });
+    function computeExactY() {
+      var maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      var desired = Math.round(window.scrollY + target.getBoundingClientRect().top - getHeaderOffset());
+      return Math.max(0, Math.min(maxScroll, desired));
+    }
+
+    var heading = target.querySelector("h2, h3, strong") || target;
+    var immediate = Boolean(instant || reduceMotion);
+    var firstY = computeExactY();
+    window.scrollTo({ top: firstY, behavior: immediate ? "instant" : "smooth" });
+
+    if (pulseHighlight) {
+      document.querySelectorAll(".is-shared-target").forEach(function (el) { el.classList.remove("is-shared-target"); });
+      target.classList.add("is-shared-target");
+    }
+
+    var stopped = false;
+    var timers = [];
+    var ro = null;
+    var lastY = window.scrollY;
+    var smoothSettling = !immediate;
+
+    function cleanup() {
+      if (stopped) return;
+      stopped = true;
+      timers.forEach(clearTimeout);
+      timers = [];
+      if (ro) { try { ro.disconnect(); } catch (err) {} ro = null; }
+      window.removeEventListener("wheel", onUserInterrupt);
+      window.removeEventListener("touchstart", onUserInterrupt);
+      window.removeEventListener("keydown", onUserKeyInterrupt);
+      window.removeEventListener("scrollend", onScrollEnd);
+      if (cancelStableScroll === cleanup) cancelStableScroll = null;
+    }
+    function onUserInterrupt() { cleanup(); }
+    function onUserKeyInterrupt(ev) {
+      if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(ev.key)) cleanup();
+    }
+    function verifyAndCorrect(forceNow) {
+      if (stopped || !target.isConnected) { cleanup(); return; }
+      // Avoid interrupting an active smooth scroll mid-flight unless forced at settle points
+      if (smoothSettling && !forceNow) {
+        var curY = window.scrollY;
+        var moving = Math.abs(curY - lastY) > 6;
+        lastY = curY;
+        if (moving) return;
+      }
+      var offset = getHeaderOffset();
+      var rect = target.getBoundingClientRect();
+      var hRect = heading.getBoundingClientRect();
+      var maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      var atBottom = window.scrollY >= maxScroll - 6 && rect.top <= window.innerHeight * 0.65;
+      var headingInView = hRect.top >= offset - 28 && hRect.top <= Math.min(window.innerHeight * 0.45, offset + 140);
+      if (!atBottom && (!headingInView || Math.abs(rect.top - offset) > 40)) {
+        window.scrollTo({ top: computeExactY(), behavior: "instant" });
+      }
+    }
+    function onScrollEnd() {
+      smoothSettling = false;
+      verifyAndCorrect(true);
+    }
+
+    cancelStableScroll = cleanup;
+    window.addEventListener("wheel", onUserInterrupt, { passive: true });
+    window.addEventListener("touchstart", onUserInterrupt, { passive: true });
+    window.addEventListener("keydown", onUserKeyInterrupt, { passive: true });
+    window.addEventListener("scrollend", onScrollEnd, { passive: true });
+
+    if ("ResizeObserver" in window) {
+      ro = new ResizeObserver(function () {
+        if (!stopped && !smoothSettling) verifyAndCorrect(true);
+      });
+      ro.observe(document.body);
+    }
+
+    var checkpoints = immediate ? [90, 260, 560, 960] : [420, 760, 1120, 1520];
+    checkpoints.forEach(function (ms, idx) {
+      timers.push(setTimeout(function () {
+        if (idx >= 1) smoothSettling = false;
+        verifyAndCorrect(idx >= 1);
+      }, ms));
+    });
+    timers.push(setTimeout(cleanup, immediate ? 1400 : 2100));
     return true;
+  }
+  window.__jjhScrollStable = scrollElementIntoViewStable;
+
+  function resolveChapterFallbackTarget(ch, explicitHref, opts) {
+    if (ch === 4 && opts && Number.isInteger(opts.card) && BOOK_CH4_CARD_SLUGS[opts.card]) {
+      var cardEl = document.querySelector('[data-project="' + BOOK_CH4_CARD_SLUGS[opts.card] + '"]');
+      if (cardEl && !cardEl.classList.contains("is-filtered-out")) {
+        return { target: cardEl, hash: "#works-practice", highlight: true };
+      }
+    }
+    if (ch === 5 && opts && typeof opts.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
+      var timeEl = document.querySelector('#growth time[datetime="' + opts.date + '"]');
+      var itemEl = timeEl ? timeEl.closest(".timeline-item") : null;
+      if (itemEl) {
+        var earlierDetails = itemEl.closest("details.growth-earlier");
+        if (earlierDetails) earlierDetails.open = true;
+        return { target: itemEl, hash: "#growth", highlight: true };
+      }
+    }
+    var hash = (explicitHref && explicitHref.startsWith("#")) ? explicitHref : BOOK_CHAPTER_FALLBACKS[ch];
+    if (!hash) return null;
+    var el = document.getElementById(hash.slice(1));
+    return el ? { target: el, hash: hash, highlight: false } : null;
+  }
+
+  function jumpToChapterFallback(ch, explicitHref, instant, opts) {
+    var resolved = resolveChapterFallbackTarget(ch, explicitHref, opts);
+    if (!resolved || !resolved.target) return false;
+    if (resolved.hash && location.hash !== resolved.hash) {
+      try { history.replaceState(null, "", location.pathname + location.search + resolved.hash); } catch (err) { location.hash = resolved.hash; }
+    }
+    return scrollElementIntoViewStable(resolved.target, instant, resolved.highlight);
   }
 
   document.addEventListener("click", function (e) {
@@ -1487,31 +1654,35 @@
       window.__jjhOpeningBook.openChapter(ch);
       return;
     }
-    if (jumpToChapterFallback(ch, link.getAttribute("data-fallback-href"), false)) {
+    if (jumpToChapterFallback(ch, link.getAttribute("data-fallback-href"), false, null)) {
       e.preventDefault();
     }
   });
 
-  // On initial load (pasted/shared ?book=N link on narrow/mobile or reduced-motion), land directly on the matching section!
+  // On initial load (pasted/shared ?book=N[&card=M|&date=YYYY-MM-DD] link on narrow/mobile or reduced-motion), land directly on the exact item/section!
   if (document.documentElement.dataset.archiveHome === "true") {
     try {
-      var initialBookCh = Number(new URLSearchParams(location.search).get("book"));
+      var initParams = new URLSearchParams(location.search);
+      var initialBookCh = Number(initParams.get("book"));
+      var rawInitCard = initParams.get("card");
+      var initialBookCard = (rawInitCard !== null && rawInitCard !== "" && Number.isInteger(Number(rawInitCard)))
+        ? Number(rawInitCard)
+        : null;
+      var initialBookDate = initParams.get("date") || null;
       var canRun3DBook = matchMedia("(min-width:860px)").matches &&
         !reduceMotion &&
         document.documentElement.dataset.motion !== "paused";
       if (Number.isInteger(initialBookCh) && initialBookCh >= 1 && initialBookCh <= 5 && !canRun3DBook) {
+        var initOpts = { card: initialBookCard, date: initialBookDate };
         var userScrolled = false;
         var markScroll = function () { userScrolled = true; };
         window.addEventListener("wheel", markScroll, { once: true, passive: true });
         window.addEventListener("touchstart", markScroll, { once: true, passive: true });
         requestAnimationFrame(function () {
-          jumpToChapterFallback(initialBookCh, null, true);
+          jumpToChapterFallback(initialBookCh, null, true, initOpts);
         });
-        setTimeout(function () {
-          if (!userScrolled) jumpToChapterFallback(initialBookCh, null, true);
-        }, 160);
         window.addEventListener("load", function () {
-          if (!userScrolled) jumpToChapterFallback(initialBookCh, null, true);
+          if (!userScrolled) jumpToChapterFallback(initialBookCh, null, true, initOpts);
         }, { once: true });
       }
     } catch (err) {}

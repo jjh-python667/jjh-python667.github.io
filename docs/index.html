@@ -85,11 +85,11 @@
   <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="preload" as="image" href="assets/img/screenshots/jjh-builds-replay.webp" fetchpriority="high">
-  <link rel="stylesheet" href="/assets/css/site-ec08059bc133.css">
+  <link rel="stylesheet" href="/assets/css/site-636c0e59c6c1.css">
 
 
 
-  <link rel="preload" as="script" href="/assets/js/portfolio-4c77dc8a4f1d.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
+  <link rel="preload" as="script" href="/assets/js/portfolio-89fa8e31b55b.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
   <link rel="preload" as="style" href="/assets/css/site-92e06a244e92.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://jjh-python667.github.io/#author","name":"工匠","alternateName":"jjh-python667","url":"https://jjh-python667.github.io/","sameAs":["https://github.com/jjh-python667"],"description":"人工智能专业大一学生 · 可追踪 AI 工作流、Rust 系统隔离与 Web 产品实践者","knowsAbout":["AI Agent Workflows","Python","Rust Systems Programming","Win32 Process Isolation","WebGL / Three.js","Cloudflare Workers"]},{"@type":"WebSite","@id":"https://jjh-python667.github.io/#website","url":"https://jjh-python667.github.io/","name":"工匠的 GitHub 工坊","description":"工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。","inLanguage":"zh-CN","author":{"@id":"https://jjh-python667.github.io/#author"}}]}</script>
   <style>
@@ -177,7 +177,7 @@
           <a class="hero-intro" href="https://github.com/jjh-python667" target="_blank" rel="noopener noreferrer"><img src="assets/img/optimized/avatar-64.webp" decoding="async" width="36" height="36" alt=""><span>工匠<small>@jjh-python667</small></span></a>
           <p class="hero-kicker">人工智能专业大一 · 可追踪 AI 工作流 · 系统隔离 · 边缘 Web 产品</p>
           <h1 id="hero-title">工匠的<span>作品集</span></h1>
-          <p class="lead">我是人工智能专业大一学生，已独立搭建<strong>可追踪 AI 工作流与 429 容错路由（JJH Builds）</strong>、<strong>12-Crate Rust 多环境隔离与 VM 快照原型</strong>，以及 <strong>Cloudflare Workers 边缘上线产品</strong>。这里保留全部可复查源码、合成回放与测试证据。</p>
+          <p class="lead"><strong class="lead-hook">一次 AI 请求遇到限流，我让它自动换路，并留下每一步可查的记录。</strong><span class="lead-sub">我是人工智能专业大一学生，已独立搭建 JJH Builds 本地 AI 工作平台、12-Crate Rust 多环境隔离与 VM 快照原型，以及 Cloudflare Workers 边缘上线产品，全部附可复查源码、合成回放与测试证据。</span></p>
           <ul class="hero-proof-strip" aria-label="核心代表能力与可核证据">
             <li><a href="projects/jjh-builds-platform.html"><strong>可追踪 AI 工作流</strong><span>trace_id · 429 换路</span></a></li>
             <li><a href="projects/isolation-architecture.html"><strong>Rust 12-Crate 隔离</strong><span>JobObject · VM 沙盘</span></a></li>
@@ -246,10 +246,10 @@
         <div class="works-toolbar-top">
           <div class="project-search-row"><label class="project-search"><span class="visually-hidden">找一个作品</span><input type="search" data-project-search placeholder="搜索作品名称、用途或技术（如 Rust、429、资讯台）" aria-label="搜索作品名称、用途或技术"></label><button class="btn btn-ghost" type="button" data-clear-search disabled>清空</button><span class="project-count" data-project-count role="status">9 个作品</span></div>
           <nav class="works-group-nav" aria-label="按分组快速跳转">
-            <a href="#works-flagship"><span>01</span>旗舰平台</a>
-            <a href="#works-online"><span>02</span>线上产品</a>
-            <a href="#works-local"><span>03</span>本地系统</a>
-            <a href="#works-practice"><span>04</span>练习笔记</a>
+            <a href="#works-flagship" data-group-jump="works-flagship"><span>01</span>旗舰平台<em class="works-group-count">1</em></a>
+            <a href="#works-online" data-group-jump="works-online"><span>02</span>线上产品<em class="works-group-count">2</em></a>
+            <a href="#works-local" data-group-jump="works-local"><span>03</span>本地系统<em class="works-group-count">3</em></a>
+            <a href="#works-practice" data-group-jump="works-practice"><span>04</span>练习笔记<em class="works-group-count">3</em></a>
           </nav>
         </div>
         <div class="works-filter" data-works-filter data-collapsed="true"><div class="filter-bar" role="toolbar" aria-label="按标签筛选作品"><button type="button" class="filter-chip" data-filter-tag="*" aria-pressed="true">全部作品</button><button type="button" class="filter-toggle" data-filter-toggle aria-expanded="false" aria-controls="works-filter-chips">按技术筛选</button><span class="filter-current" data-filter-current hidden></span></div><div class="filter-chips" id="works-filter-chips" data-filter-chips hidden><button type="button" class="filter-chip" data-filter-tag="Rust" aria-pressed="false">Rust</button><button type="button" class="filter-chip" data-filter-tag="系统隔离" aria-pressed="false">系统隔离</button><button type="button" class="filter-chip" data-filter-tag="TypeScript" aria-pressed="false">TypeScript</button><button type="button" class="filter-chip" data-filter-tag="JavaScript" aria-pressed="false">JavaScript</button><button type="button" class="filter-chip" data-filter-tag="Cloudflare Workers" aria-pressed="false">Cloudflare</button><button type="button" class="filter-chip" data-filter-tag="Python" aria-pressed="false">Python</button><button type="button" class="filter-chip" data-filter-tag="FastAPI" aria-pressed="false">FastAPI</button><button type="button" class="filter-chip" data-filter-tag="SQLite" aria-pressed="false">SQLite</button><button type="button" class="filter-chip" data-filter-tag="DeepSeek API" aria-pressed="false">DeepSeek API</button><button type="button" class="filter-chip" data-filter-tag="QQ Bot" aria-pressed="false">QQ Bot</button><button type="button" class="filter-chip" data-filter-tag="Pygame" aria-pressed="false">Pygame</button><button type="button" class="filter-chip" data-filter-tag="入门练习" aria-pressed="false">入门练习</button><button type="button" class="filter-chip" data-filter-tag="学习笔记" aria-pressed="false">学习笔记</button><button type="button" class="filter-chip" data-filter-tag="工作流" aria-pressed="false">工作流</button><button type="button" class="filter-chip" data-filter-tag="文档" aria-pressed="false">文档</button></div></div>
@@ -696,7 +696,7 @@
 
   <section id="archive-deep-scene" class="archive-deep-scene" data-deep-chapter="2" aria-labelledby="archive-deep-title" hidden>
     <canvas data-archive-trace-canvas width="1440" height="810" role="img" aria-label="429 限流换路合成回放"></canvas>
-    <canvas data-archive-world-canvas class="archive-world-canvas" width="1440" height="900" aria-hidden="true" hidden></canvas>
+    <canvas data-archive-world-canvas class="archive-world-canvas" width="1440" height="900" tabindex="0" aria-label="工匠造物星穹画布，聚焦画布时按空格键切换字境" hidden></canvas>
     <div class="archive-deep-exhibit" id="archive-deep-exhibit" hidden>
       <div class="archive-atelier-bar" id="archive-atelier-bar" role="toolbar" aria-label="工匠造物星穹字境切换" hidden>
         <div class="atelier-mode-group">
@@ -705,7 +705,7 @@
           <button type="button" class="atelier-mode-btn" data-atelier-mode="2" aria-pressed="false">造境 · 纸艺</button>
         </div>
         <button type="button" class="atelier-pulse-btn" id="archive-atelier-pulse">✦ 释放金箔涟漪</button>
-        <span class="atelier-hint">移动鼠标拨动流金 · 点击任意处绽放涟漪 · Space 切字境</span>
+        <span class="atelier-hint">移动鼠标拨动流金 · 点击画布绽放涟漪 · 画布聚焦时按 Space 切字境</span>
       </div>
       <div class="archive-iso-drawer" id="archive-iso-drawer" hidden></div>
       <div class="archive-deep-cards" id="archive-deep-cards"></div>
@@ -742,7 +742,7 @@
     else viewport.addEventListener("change", loadArchive, { once: true });
   }
 </script>
-<script src="/assets/js/portfolio-bd62d9725a1c.js" defer></script>
+<script src="/assets/js/portfolio-09a854c6ac24.js" defer></script>
 
 
 

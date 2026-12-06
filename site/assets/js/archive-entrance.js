@@ -103,10 +103,26 @@
   let skipPending = false;
   let activeCh4CardIdx = 0;
   let activeIsoEvidence = null;
+  let isoLifecycleState = "baseline"; // "baseline" | "fault" | "rolled_back"
   const RESUME_KEY = "jjh-book-resume";
 
+  function resolveIsoLifecycle(nextMode, opts = null) {
+    if (opts && (opts.explicit === "baseline" || opts.explicit === "fault" || opts.explicit === "rolled_back")) {
+      isoLifecycleState = opts.explicit;
+      return isoLifecycleState;
+    }
+    if (nextMode === "fault") {
+      isoLifecycleState = "fault";
+    } else if (nextMode === "restoring") {
+      isoLifecycleState = "rolled_back";
+    } else if (nextMode === "healthy") {
+      if (isoLifecycleState === "fault") isoLifecycleState = "rolled_back";
+    }
+    return isoLifecycleState;
+  }
+
   function readBookResumeState(preferStorage = false) {
-    let urlCh = null, urlCard = null, urlRoom = false, urlIso = null;
+    let urlCh = null, urlCard = null, urlRoom = false, urlIso = null, urlDate = null;
     try {
       const sp = new URLSearchParams(location.search);
       const rawCh = Number(sp.get("book"));
@@ -118,10 +134,14 @@
       }
       urlRoom = sp.get("room") === "1" || sp.get("room") === "true";
       const rawIso = sp.get("iso");
-      if (rawIso === "fault" || rawIso === "healthy") urlIso = rawIso;
+      if (rawIso === "fault" || rawIso === "rolled_back" || rawIso === "baseline" || rawIso === "healthy") {
+        urlIso = rawIso === "healthy" ? "baseline" : rawIso;
+      }
+      const rawDate = sp.get("date");
+      if (rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)) urlDate = rawDate;
     } catch {}
     if (urlCh !== null) {
-      return { chapter: urlCh, card: urlCard, room: urlRoom, iso: urlIso };
+      return { chapter: urlCh, card: urlCard, room: urlRoom, iso: urlIso, date: urlDate };
     }
     const navType = (() => {
       try { return performance.getEntriesByType?.("navigation")?.[0]?.type || ""; } catch { return ""; }
@@ -134,7 +154,8 @@
             chapter: saved.chapter,
             card: Number.isInteger(saved.card) && saved.card >= 0 && saved.card <= 2 ? saved.card : null,
             room: Boolean(saved.room),
-            iso: saved.iso === "fault" ? "fault" : null
+            iso: (saved.iso === "fault" || saved.iso === "rolled_back") ? saved.iso : null,
+            date: (typeof saved.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(saved.date)) ? saved.date : null
           };
         }
       } catch {}
@@ -147,6 +168,7 @@
   let pendingBookCard = initialResume ? initialResume.card : null;
   let pendingBookRoom = initialResume ? initialResume.room : false;
   let pendingBookIso = initialResume ? initialResume.iso : null;
+  let pendingBookDate = initialResume ? initialResume.date : null;
   if (pendingBookCard !== null) activeCh4CardIdx = pendingBookCard;
 
   function syncBookHistoryState(active) {
@@ -157,24 +179,30 @@
         const cardIdx = chapter === 4
           ? Math.max(0, Math.min(2, engine?.getNotebookState?.()?.activeIndex ?? activeCh4CardIdx))
           : activeCh4CardIdx;
-        const isoMode = chapter === 3 ? (engine?.getIsolationState?.()?.mode || "healthy") : "healthy";
+        const isoState = chapter === 3 ? isoLifecycleState : "baseline";
+        const shadowDate = chapter === 5
+          ? (SHADOW_MILESTONES[activeShadowIdx]?.date || SHADOW_MILESTONES[0]?.date || null)
+          : null;
         url.searchParams.set("book", String(chapter));
         if (chapter === 4) url.searchParams.set("card", String(cardIdx));
         else url.searchParams.delete("card");
-        if (chapter === 3 && isoMode === "fault") url.searchParams.set("iso", "fault");
+        if (chapter === 3 && (isoState === "fault" || isoState === "rolled_back")) url.searchParams.set("iso", isoState);
         else url.searchParams.delete("iso");
+        if (chapter === 5 && shadowDate) url.searchParams.set("date", shadowDate);
+        else url.searchParams.delete("date");
         if (inRoom) url.searchParams.set("room", "1");
         else url.searchParams.delete("room");
         history.replaceState(null, "", url.pathname + url.search + url.hash);
         sessionStorage.setItem(RESUME_KEY, JSON.stringify({
           chapter,
           card: cardIdx,
-          iso: isoMode,
+          iso: isoState,
+          date: shadowDate,
           room: inRoom
         }));
       } else {
         let changed = false;
-        for (const k of ["book", "card", "room", "iso"]) {
+        for (const k of ["book", "card", "room", "iso", "date"]) {
           if (url.searchParams.has(k)) { url.searchParams.delete(k); changed = true; }
         }
         if (changed) history.replaceState(null, "", url.pathname + url.search + url.hash);
@@ -483,25 +511,27 @@
     });
   }
 
-  function syncShadowMilestone(activeIdx) {
+  function syncShadowMilestone(activeIdx, persist = true) {
     activeShadowIdx = Math.max(0, Math.min(SHADOW_MILESTONES.length - 1, activeIdx));
     const slot = plateSlots.nodes.get(5);
-    if (!slot) return;
-    const m = SHADOW_MILESTONES[activeShadowIdx];
-    const stageImg = slot.querySelector("[data-shadow-stage-img]");
-    const stageDate = slot.querySelector("[data-shadow-stage-date]");
-    const stageTitle = slot.querySelector("[data-shadow-stage-title]");
-    const stageDetail = slot.querySelector("[data-shadow-stage-detail]");
-    if (stageImg && m) { stageImg.src = m.img; stageImg.alt = m.alt; }
-    if (stageDate && m) stageDate.textContent = m.date;
-    if (stageTitle && m) stageTitle.textContent = m.title;
-    if (stageDetail && m) stageDetail.textContent = m.detail;
-    slot.querySelectorAll(".shadow-milestone").forEach((item, idx) => {
-      const hit = idx === activeShadowIdx;
-      item.classList.toggle("is-shadow-hit", hit);
-      const btn = item.querySelector(".shadow-milestone-head");
-      if (btn) btn.setAttribute("aria-pressed", String(hit));
-    });
+    if (slot) {
+      const m = SHADOW_MILESTONES[activeShadowIdx];
+      const stageImg = slot.querySelector("[data-shadow-stage-img]");
+      const stageDate = slot.querySelector("[data-shadow-stage-date]");
+      const stageTitle = slot.querySelector("[data-shadow-stage-title]");
+      const stageDetail = slot.querySelector("[data-shadow-stage-detail]");
+      if (stageImg && m) { stageImg.src = m.img; stageImg.alt = m.alt; }
+      if (stageDate && m) stageDate.textContent = m.date;
+      if (stageTitle && m) stageTitle.textContent = m.title;
+      if (stageDetail && m) stageDetail.textContent = m.detail;
+      slot.querySelectorAll(".shadow-milestone").forEach((item, idx) => {
+        const hit = idx === activeShadowIdx;
+        item.classList.toggle("is-shadow-hit", hit);
+        const btn = item.querySelector(".shadow-milestone-head");
+        if (btn) btn.setAttribute("aria-pressed", String(hit));
+      });
+    }
+    if (persist && stage.open && chapter === 5) syncBookHistoryState(true);
   }
 
   function renderPage(index) {
@@ -1225,11 +1255,13 @@
     const restoreCard = opts && typeof opts.card === "number" ? opts.card : pendingBookCard;
     const restoreRoom = opts && typeof opts.room === "boolean" ? opts.room : pendingBookRoom;
     const restoreIso = opts && opts.iso ? opts.iso : pendingBookIso;
+    const restoreDate = opts && opts.date ? opts.date : pendingBookDate;
     skipPending = false;
     pendingBookChapter = null;
     pendingBookCard = null;
     pendingBookRoom = false;
     pendingBookIso = null;
+    pendingBookDate = null;
     resetSkipButton();
     introTimeline?.kill();
     introTimeline = null;
@@ -1245,12 +1277,23 @@
       syncLeftCinnabarRow(4, cardIdx);
     }
     if (ch === 3) {
-      if (restoreIso === "fault") engine.setIsolationMode?.("fault", true);
+      if (restoreIso === "fault") {
+        engine.setIsolationMode?.("fault", true);
+        resolveIsoLifecycle("fault", { explicit: "fault" });
+      } else if (restoreIso === "rolled_back") {
+        engine.setIsolationMode?.("healthy", true);
+        resolveIsoLifecycle("healthy", { explicit: "rolled_back" });
+      } else {
+        engine.setIsolationMode?.("healthy", true);
+        resolveIsoLifecycle("healthy", { explicit: "baseline" });
+      }
       syncLeftCinnabarRow(3, engine.getIsolationState?.()?.mode === "fault" ? 2 : 0);
     }
     if (ch === 5) {
-      engine.setSliderProgress?.(5, 0, true);
-      syncShadowMilestone(0);
+      const foundIdx = restoreDate ? SHADOW_MILESTONES.findIndex(m => m.date === restoreDate) : -1;
+      const targetShadowIdx = foundIdx >= 0 ? foundIdx : 0;
+      engine.setSliderProgress?.(5, targetShadowIdx / 3, true);
+      syncShadowMilestone(targetShadowIdx, false);
     }
     finishIntro(focus && !restoreRoom, ch);
     if (restoreRoom && [1, 2, 3, 4].includes(ch)) {
@@ -2303,15 +2346,53 @@
     }
   ];
 
-  function buildIsoEvidence(mode) {
-    const isFault = mode === "fault";
+  function buildIsoEvidence(lifecycle) {
+    const state = (lifecycle === "fault" || lifecycle === "rolled_back") ? lifecycle : "baseline";
+    if (state === "baseline") {
+      return {
+        diff: {
+          tag: "01 · STATE DIFF · ENV-03 · BASELINE",
+          title: "故障前后状态对照（当前：03 舱初始健康 · 尚未触发熔断）",
+          summary: "当前处于初始健康基线：env-demo-03 尚未触发熔断，也未执行快照回滚。请先点击上方「演练 03 舱隔离熔断」观察隔离收口，再执行回滚即可核对恢复后的新进程号。",
+          rows: [
+            ["JobObject 进程树", "active (pid 4812)", "BASELINE · 初始健康运行"],
+            ["Profile 独占锁", "held (env-demo-03)", "INTACT · 正常独占持有"],
+            ["熔断器状态", "CLOSED (healthy)", "STANDBY · 尚未触发熔断"],
+            ["跨舱影响半径", "0 pods", "3/3 健康基线（演练待触发）"]
+          ]
+        },
+        receipts: {
+          tag: "02 · HEALTH RECEIPTS · ENV-01 & ENV-02",
+          title: "未受影响两舱回执（当前：初始健康基线）",
+          summary: "初始基线下，env-01、env-02 与 env-03 各自持有独立 Profile 锁、只读基线层与出口隔离规则；触发 03 舱熔断后，可在此核对另外两舱持续健康回执。",
+          rows: [
+            ["env-01 · 进程/锁回执", "job_handle = OK · profile_lock = INTACT", "http 200 · p95 14ms · err 0.00%"],
+            ["env-02 · 快照/出口回执", "base_layer = #vm-base-01 (RO)", "http 200 · p95 16ms · egress isolated"],
+            ["跨舱串写检测", "shared_fd = 0 · shared_cookie = 0", "PASS · 隔离边界就绪"],
+            ["演练追踪号", "trace_id = iso-synth-03", "fleet_health = 3/3 BASELINE"]
+          ]
+        },
+        verify: {
+          tag: "03 · SNAPSHOT VERIFY · #vm-base-01",
+          title: "基线快照回滚检查（尚未执行回滚）",
+          summary: "03 舱当前为初始健康态，尚未发生故障或执行回滚，因此暂无恢复回执。先点击上方「演练 03 舱隔离熔断」，再点击「回滚 #vm-base-01 基线快照」，此处才会出示恢复回执与新进程号。",
+          rows: [
+            ["基线镜像摘要", "#vm-base-01 (read-only)", "sha256:9f4c…b81a · STANDBY"],
+            ["临时脏写叠层", "clean · 初始基线运行态", "NO FAULT YET"],
+            ["AES-GCM 凭据边界", "per-pod key · no cross-read", "SEALED · BASELINE"],
+            ["回滚恢复回执", "尚未执行回滚（暂未生成新 PID）", "PENDING DRILL"]
+          ]
+        }
+      };
+    }
+    const isFault = state === "fault";
     return {
       diff: {
-        tag: "01 · STATE DIFF · ENV-03",
+        tag: isFault ? "01 · STATE DIFF · ENV-03 · FAULT" : "01 · STATE DIFF · ENV-03 · ROLLED BACK",
         title: isFault ? "故障前后状态对照（当前：03 舱已熔断隔离）" : "故障前后状态对照（当前：03 舱已回滚健康）",
         summary: isFault
           ? "env-demo-03 触发异常句柄后，Win32 JobObject 在 18ms 内收口整棵进程树并释放独占 Profile 锁，熔断器切入 OPEN，阻断跨舱外溢。"
-          : "对照 03 舱在熔断前、故障中与快照回滚后的关键隔离指标；点击上方「演练 03 舱隔离熔断」可即时切换现场状态。",
+          : "03 舱已完成故障隔离并从 #vm-base-01 基线快照回滚：旧异常进程树已彻底收口，新进程（pid 5021）在干净隔离腔内重新拉起并通过检查。",
         rows: [
           ["JobObject 进程树", "active (pid 4812)", isFault ? "TERMINATED · 0 orphan proc" : "restored · clean pid 5021"],
           ["Profile 独占锁", "held (env-demo-03)", isFault ? "RELEASED · sealed" : "re-acquired (isolated)"],
@@ -2321,34 +2402,34 @@
       },
       receipts: {
         tag: "02 · HEALTH RECEIPTS · ENV-01 & ENV-02",
-        title: "未受影响两舱回执（凭什么算健康）",
+        title: isFault ? "未受影响两舱回执（03 舱熔断期间持续健康）" : "未受影响两舱回执（熔断与回滚全程 0 波及）",
         summary: isFault
           ? "03 舱熔断期间，env-01 与 env-02 各自持有独立 Profile 锁、只读基线层与出口规则，连续 3 轮心跳探针零报错、延迟无抖动。"
-          : "env-01 与 env-02 通过独立进程边界、独立只读快照层与独立出口隔离策略持续返回健康回执，任何单舱故障均无法越界。",
+          : "从 03 舱熔断到快照回滚全程，env-01 与 env-02 保持独立进程边界、独立只读基线层与出口隔离策略，持续返回健康回执。",
         rows: [
           ["env-01 · 进程/锁回执", "job_handle = OK · profile_lock = INTACT", "http 200 · p95 14ms · err 0.00%"],
           ["env-02 · 快照/出口回执", "base_layer = #vm-base-01 (RO)", "http 200 · p95 16ms · egress isolated"],
           ["跨舱串写检测", "shared_fd = 0 · shared_cookie = 0", "PASS · blast_radius = 0/2"],
-          ["演练追踪号", "trace_id = iso-synth-03", isFault ? "isolation_gate = ENGAGED" : "fleet_health = 3/3 HEALTHY"]
+          ["演练追踪号", "trace_id = iso-synth-03", isFault ? "isolation_gate = ENGAGED" : "fleet_health = 3/3 RECOVERED"]
         ]
       },
       verify: {
         tag: "03 · SNAPSHOT VERIFY · #vm-base-01",
-        title: "基线快照回滚后的检查结果",
+        title: isFault ? "基线快照回滚检查（等待执行回滚）" : "基线快照回滚后的检查结果（已通过验收）",
         summary: isFault
           ? "当前 03 舱处于熔断隔离态，脏写叠层已标记待丢弃；点击上方「回滚 #vm-base-01 基线快照」即可执行一键复原并验证校验和。"
           : "03 舱已从只读基线 #vm-base-01 恢复：临时脏写叠层清空、AES-GCM 凭据腔重封，且连续 3 次健康检查全部通过。",
         rows: [
           ["基线镜像摘要", "#vm-base-01 (read-only)", "sha256:9f4c…b81a · MATCH"],
           ["临时脏写叠层", isFault ? "quarantined (pending purge)" : "purged · 0 residual files", isFault ? "awaiting rollback" : "CLEAN"],
-          ["AES-GCM 凭据边界", "per-pod key · no cross-read", "RE-SEALED · PASS"],
+          ["AES-GCM 凭据边界", "per-pod key · no cross-read", isFault ? "SEALED · QUARANTINED" : "RE-SEALED · PASS"],
           ["恢复后探针验收", isFault ? "03 舱已隔离（等待回滚）" : "3/3 probes OK · ready in 420ms", isFault ? "ISOLATED" : "READY"]
         ]
       }
     };
   }
 
-  function renderIsoDrawer(evidenceKey, mode) {
+  function renderIsoDrawer(evidenceKey, lifecycle) {
     if (!isoDrawer) return;
     const cardsEl = stage.querySelector("#archive-deep-cards");
     if (!evidenceKey) {
@@ -2363,7 +2444,10 @@
       });
       return;
     }
-    const all = buildIsoEvidence(mode || engine?.getIsolationState?.()?.mode || "healthy");
+    const resolvedState = (lifecycle === "baseline" || lifecycle === "fault" || lifecycle === "rolled_back")
+      ? lifecycle
+      : isoLifecycleState;
+    const all = buildIsoEvidence(resolvedState);
     const item = all[evidenceKey];
     if (!item) return;
     activeIsoEvidence = evidenceKey;
@@ -2518,7 +2602,10 @@
             <p>核对 #vm-base-01 只读层摘要、脏写叠层清空与 AES-GCM 凭据腔重封结果。</p>
           </button>`;
       }
-      if (curMode === "fault") renderIsoDrawer("receipts", curMode);
+      if (curMode === "fault") {
+        resolveIsoLifecycle("fault");
+        renderIsoDrawer("receipts", isoLifecycleState);
+      }
       deepWorld.start(3, curMode);
     } else if (chIdx === 4) {
       if (traceCanvasEl) traceCanvasEl.hidden = true;
@@ -2633,7 +2720,11 @@
     pendingBookCard = null;
     pendingBookRoom = false;
     pendingBookIso = null;
-    if (!preserveResume) syncBookHistoryState(false);
+    pendingBookDate = null;
+    if (!preserveResume) {
+      isoLifecycleState = "baseline";
+      syncBookHistoryState(false);
+    }
     resetSkipButton();
     resetDeepExitScroll();
     renderIsoDrawer(null);
@@ -2834,13 +2925,17 @@
           }
         },
         onIsolationChange(state) {
+          resolveIsoLifecycle(state.mode);
           syncUI();
           syncLeftCinnabarRow(3, state.mode === "fault" ? 2 : state.mode === "restoring" ? 1 : 0);
           syncBookHistoryState(true);
+          if (activeIsoEvidence && stage.dataset.scene === "deep" && chapter === 3) {
+            renderIsoDrawer(activeIsoEvidence, isoLifecycleState);
+          }
           if (state.mode === "fault") {
             showCraftToast("合成演练 trace_id = iso-synth-03 · env-demo-03 隔离熔断（其余 2 舱 0 波及）", 3200);
-          } else {
-            showCraftToast("L2 快照回滚 #vm-base-01 · env-demo-03 已恢复健康态", 2800);
+          } else if (isoLifecycleState === "rolled_back") {
+            showCraftToast("L2 快照回滚 #vm-base-01 · env-demo-03 已恢复健康态（clean pid 5021）", 2800);
           }
         },
         onNotebookCardChange(st) {
@@ -3056,11 +3151,12 @@
     if (!engine) return;
     const nextState = engine.toggleIsolationFault?.();
     const nextMode = nextState?.mode || "healthy";
+    resolveIsoLifecycle(nextMode);
     syncDeepIsoBtn(nextMode);
     deepWorld.setMode(nextMode, nextMode !== "fault");
     syncBookHistoryState(true);
-    if (activeIsoEvidence) renderIsoDrawer(activeIsoEvidence, nextMode);
-    else if (nextMode === "fault") renderIsoDrawer("receipts", nextMode);
+    if (activeIsoEvidence) renderIsoDrawer(activeIsoEvidence, isoLifecycleState);
+    else if (nextMode === "fault") renderIsoDrawer("receipts", isoLifecycleState);
   });
 
   // V13 Chapter 1 「工匠造物殿」 Interactive Calligraphy Mode Switcher, Pulse Button & Anywhere-Click Shockwaves
@@ -3080,6 +3176,7 @@
   deep?.addEventListener("click", ev => {
     if (stage.dataset.scene !== "deep" || chapter !== 1) return;
     if (ev.target.closest?.("button, a, input, .archive-deep-plaque, .archive-deep-cards, .archive-atelier-bar")) return;
+    worldCanvas?.focus?.({ preventScroll: true });
     const rect = worldCanvas?.getBoundingClientRect?.();
     if (!rect || rect.width <= 0 || rect.height <= 0) return;
     const nx = Math.max(0.05, Math.min(0.95, (ev.clientX - rect.left) / rect.width));
@@ -3256,6 +3353,11 @@
       event.preventDefault();
       skipIntro(true);
     } else if (stage.dataset.scene === "deep" && chapter === 1 && event.code === "Space" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const targetEl = event.target instanceof Element ? event.target : null;
+      const interactiveEl = targetEl?.closest?.("button, a, input, select, textarea, summary, [role='button'], [role='link'], [tabindex]:not([tabindex='-1'])");
+      if (interactiveEl && interactiveEl !== worldCanvas && interactiveEl !== deep && interactiveEl !== stage) {
+        return;
+      }
       event.preventDefault();
       const nextMode = ((deepWorld.getAtelierMode?.() ?? 0) + 1) % 3;
       const customWord = engine?.getCustomPressText?.() || "工匠";
@@ -3300,6 +3402,7 @@
     pendingBookCard = resumed.card;
     pendingBookRoom = resumed.room;
     pendingBookIso = resumed.iso;
+    pendingBookDate = resumed.date;
     if (pendingBookCard !== null) activeCh4CardIdx = pendingBookCard;
     skipPending = true;
     if (!stage.open && !pending) startTheater(true);
@@ -3324,6 +3427,8 @@
     },
     get activeCh4Card() { return activeCh4CardIdx; },
     get activeIsoEvidence() { return activeIsoEvidence; },
+    get isoLifecycleState() { return isoLifecycleState; },
+    get activeShadowDate() { return SHADOW_MILESTONES[activeShadowIdx]?.date || SHADOW_MILESTONES[0]?.date || null; },
     setAtelierMode(idx) {
       const m = deepWorld.setAtelierMode(idx, engine?.getCustomPressText?.() || "工匠");
       syncAtelierModeUI(m);

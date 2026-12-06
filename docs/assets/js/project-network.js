@@ -9,6 +9,8 @@
   var labelLayer = document.getElementById("network-label-layer");
   var statusEl = document.getElementById("network-status");
   var hintEl = document.getElementById("network-stage-hint");
+  var jumpDetailBtn = document.getElementById("network-jump-detail");
+  var inspectorEl = document.querySelector(".network-inspector");
   var btn3d = document.getElementById("net-mode-3d");
   var btn2d = document.getElementById("net-mode-2d");
   var btnStatic = document.getElementById("net-mode-static");
@@ -306,6 +308,29 @@
         ? "已锁定聚焦：" + node.label + "（再次点击该节点或点击下方按钮即可跳转，点空白处恢复全景）"
         : "当前查看：" + node.label + "（悬停或点击图上任意节点点亮其邻居与连线）";
     }
+    if (jumpDetailBtn) {
+      var showJump = Boolean(userFocusedId);
+      jumpDetailBtn.hidden = !showJump;
+      if (showJump) {
+        jumpDetailBtn.setAttribute("aria-label", "查看「" + node.label + "」的完整说明");
+      }
+    }
+  }
+
+  if (jumpDetailBtn && inspectorEl) {
+    jumpDetailBtn.addEventListener("click", function () {
+      var header = document.querySelector(".site-header");
+      var offset = (header ? Math.ceil(header.getBoundingClientRect().height) : 64) + 14;
+      var top = Math.max(0, Math.round(window.scrollY + inspectorEl.getBoundingClientRect().top - offset));
+      window.scrollTo({ top: top, behavior: isReducedMotion() ? "auto" : "smooth" });
+      inspectorEl.classList.remove("is-detail-pulse");
+      void inspectorEl.offsetWidth;
+      inspectorEl.classList.add("is-detail-pulse");
+      if (inspTitle) {
+        inspTitle.setAttribute("tabindex", "-1");
+        inspTitle.focus({ preventScroll: true });
+      }
+    });
   }
 
   function destroyActive() {
@@ -1054,6 +1079,7 @@
       line.setAttribute("y2", String(p2[1]));
       line.setAttribute("stroke", hit ? linkColor(l, Boolean(focusId)) : COLORS.dimLink);
       line.setAttribute("stroke-width", hit ? (focusId ? "2.4" : "1.8") : "1");
+      line.setAttribute("pointer-events", "none");
       if (l.type === "theme") line.setAttribute("stroke-dasharray", "5 4");
       if (hit && !compact) line.setAttribute("filter", "url(#edge-glow)");
       svg.appendChild(line);
@@ -1107,6 +1133,16 @@
         ring.setAttribute("filter", "url(#hub-glow)");
         g.appendChild(ring);
       }
+
+      var hitArea = document.createElementNS(ns, "rect");
+      var hitHalfW = Math.max(r + 8, compact ? 26 : 32);
+      hitArea.setAttribute("x", String(p[0] - hitHalfW));
+      hitArea.setAttribute("y", String(p[1] - r - 6));
+      hitArea.setAttribute("width", String(hitHalfW * 2));
+      hitArea.setAttribute("height", String(r * 2 + (compact ? 28 : 34)));
+      hitArea.setAttribute("rx", "8");
+      hitArea.setAttribute("fill", "transparent");
+      g.appendChild(hitArea);
 
       var circle = document.createElementNS(ns, "circle");
       circle.setAttribute("cx", String(p[0]));
@@ -1175,9 +1211,16 @@
     if (statusEl) statusEl.textContent = "静止关系图 · 支持键盘选择项目";
     if (hintEl) {
       var focusedObj = userFocusedId ? graphData.nodes.find(function (x) { return x.id === userFocusedId; }) : null;
-      hintEl.textContent = focusedObj
-        ? "当前选中：" + focusedObj.label + "（再点打开，下方可看详情）"
-        : (compact ? "点短标签查看完整问题与相邻关系 · 再点打开页面" : "选中节点查看相邻关系 · 再次选中打开页面");
+      if (focusedObj) {
+        var displayName = compact ? (COMPACT_LABELS[focusedObj.id] || focusedObj.shortLabel || focusedObj.label) : focusedObj.label;
+        hintEl.textContent = compact
+          ? "已选：" + displayName + "（再点打开）"
+          : "当前选中：" + displayName + "（再点打开，可点右侧查看详情）";
+      } else {
+        hintEl.textContent = compact
+          ? "点短标签查看完整问题与相邻关系 · 再点打开页面"
+          : "选中节点查看相邻关系 · 再次选中打开页面";
+      }
     }
   }
 

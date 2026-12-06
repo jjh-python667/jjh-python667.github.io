@@ -3,6 +3,7 @@
   var host = document.querySelector("[data-swm-replay]");
   if (!host) return;
   var canvas = host.querySelector("[data-swm-canvas]");
+  var resumeBtn = host.querySelector("[data-swm-resume]");
   var toggleBtn = host.querySelector("[data-swm-toggle]");
   var blurBtn = host.querySelector("[data-swm-blur]");
   var hitBtn = host.querySelector("[data-swm-hit]");
@@ -14,7 +15,7 @@
   var ctx = canvas.getContext("2d");
   var W = 960;
   var H = 540;
-  var DURATION = 9.6;
+  var DURATION = 10.4;
   var reduceMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function motionPaused() {
@@ -34,57 +35,66 @@
   var playing = !motionPaused();
   var realBlurPaused = false;
   var manualBlur = false;
+  var awaitingManualResume = false;
+  var resumeToastTimer = 0;
   var manualHitTimer = 0;
   var manualMode = false;
   var timelineT = 0; // 0 .. DURATION
   var lastNow = 0;
   var rafId = 0;
 
-  // Compute deterministic simulation state at scripted time `t` so scrubbing/jumping to any phase is 100% reproducible!
-  // Phases:
-  //   0.0 - 2.8s : RUNNING (ship moves & fires, destroys 2 aliens, gameTick = t)
-  //   2.8 - 5.6s : WINDOW BLUR (OS window switch overlay -> AUTO-PAUSED, gameTick FROZEN at 2.80s!)
-  //   5.6 - 7.4s : WINDOW FOCUS RESUMED (continues cleanly from exact pre-blur coords, gameTick = 2.8 + (t - 5.6))
-  //   7.4 - 9.6s : NON-BLOCKING HIT RECOVERY (alien bolt hits ship at 7.5s, lives 3->2, ship blinks invulnerable while STILL moving!)
+  // Compute deterministic simulation state at scripted time `t`:
+  //   0.0 - 2.6s  : Phase 0 — RUNNING (ship moves & fires, destroys 1st alien, gameTick = t)
+  //   2.6 - 5.0s  : Phase 1 — WINDOW BLUR (OS window switch overlay -> AUTO-PAUSED, gameTick FROZEN at 2.60s)
+  //   5.0 - 7.4s  : Phase 2 — WINDOW FOCUS STILL PAUSED (focus returned, game STILL paused until player presses P / Esc!)
+  //   7.4 - 10.4s : Phase 3 — RESUMED BY P/ESC + NON-BLOCKING HIT RECOVERY (continues from 2.60s, hit at 8.75s, ship blinks while moving)
   function computeState(t) {
     var phase = 0;
     var isBlurred = manualBlur;
+    var isFocusPaused = awaitingManualResume;
     var gameTick = t;
     var focusToast = "";
     var invuln = manualHitTimer > 0 ? manualHitTimer : 0;
     var lives = 3;
 
     if (!manualMode) {
-      if (t < 2.8) {
+      if (t < 2.6) {
         phase = 0;
         gameTick = t;
-      } else if (t < 5.6) {
+      } else if (t < 5.0) {
         phase = 1;
         isBlurred = true;
-        gameTick = 2.8;
+        gameTick = 2.6;
       } else if (t < 7.4) {
         phase = 2;
-        gameTick = 2.8 + (t - 5.6);
-        if (t < 6.45) focusToast = "WINDOW FOCUS · 切回窗口，从 02.80s 原位继续（零跳帧）";
+        isFocusPaused = true;
+        gameTick = 2.6;
       } else {
         phase = 3;
-        gameTick = 4.6 + (t - 7.4);
-        if (t >= 7.55) {
+        gameTick = 2.6 + (t - 7.4);
+        if (t < 8.45) focusToast = "KEY [P / ESC] · 玩家手动确认继续，从 02.60s 原位续跑";
+        if (t >= 8.75) {
           lives = 2;
-          invuln = Math.max(0, 1.35 - (t - 7.55));
+          invuln = Math.max(0, 1.35 - (t - 8.75));
         }
       }
     } else {
-      phase = isBlurred ? 1 : (invuln > 0 ? 3 : 0);
+      phase = isBlurred ? 1 : (isFocusPaused ? 2 : (invuln > 0 ? 3 : 0));
       if (invuln > 0) lives = 2;
+      if (resumeToastTimer > 0 && !isBlurred && !isFocusPaused) {
+        focusToast = "KEY [P / ESC] · 玩家手动确认继续，从 0" + gameTick.toFixed(2) + "s 原位续跑";
+      }
     }
 
     if (realBlurPaused) {
       isBlurred = true;
+      isFocusPaused = false;
       phase = 1;
     }
 
-    // Ship X position based strictly on `gameTick` so it freezes dead-still during blur!
+    var isPaused = isBlurred || isFocusPaused;
+
+    // Ship X position based strictly on `gameTick` so it freezes dead-still during blur & focus-pause!
     var shipX = W * 0.5 + Math.sin(gameTick * 1.45) * 235 + Math.cos(gameTick * 0.72) * 58;
     var shipY = H - 68;
 
@@ -96,8 +106,7 @@
     for (var row = 0; row < 2; row++) {
       for (var col = 0; col < 6; col++) {
         var id = row * 6 + col;
-        // Two aliens cleanly destroyed at gameTick 1.35s and 3.45s (after resume!)
-        var deadAt = id === 9 ? 1.35 : (id === 8 ? 3.55 : 999);
+        var deadAt = id === 9 ? 1.35 : (id === 8 ? 3.25 : 999);
         if (gameTick >= deadAt) {
           score += 150;
           if (gameTick < deadAt + 0.35) {
@@ -119,7 +128,7 @@
 
     // Active player bolts (strict max 3 bullets, frozen when gameTick freezes!)
     var bullets = [];
-    var shotTimes = [0.55, 1.05, 1.95, 2.55, 3.22, 4.15, 5.15, 5.90];
+    var shotTimes = [0.55, 1.05, 1.95, 2.45, 2.92, 3.65, 4.45, 5.20];
     for (var s = 0; s < shotTimes.length; s++) {
       var st = shotTimes[s];
       if (gameTick >= st && gameTick < st + 1.05) {
@@ -129,11 +138,11 @@
       }
     }
 
-    // Incoming enemy bolt triggering non-blocking hit at t = 7.55s (gameTick = 4.75s)
+    // Incoming enemy bolt triggering non-blocking hit at t = 8.75s (gameTick = 3.95s)
     var enemyBolt = null;
-    if (!manualMode && gameTick >= 4.05 && gameTick < 4.78) {
-      var progress = (gameTick - 4.05) / 0.73;
-      var targetShipX = W * 0.5 + Math.sin(4.75 * 1.45) * 235 + Math.cos(4.75 * 0.72) * 58;
+    if (!manualMode && gameTick >= 3.25 && gameTick < 3.98) {
+      var progress = (gameTick - 3.25) / 0.73;
+      var targetShipX = W * 0.5 + Math.sin(3.95 * 1.45) * 235 + Math.cos(3.95 * 0.72) * 58;
       enemyBolt = {
         x: targetShipX,
         y: 192 + progress * (shipY - 196)
@@ -143,6 +152,8 @@
     return {
       phase: phase,
       isBlurred: isBlurred,
+      isFocusPaused: isFocusPaused,
+      isPaused: isPaused,
       gameTick: gameTick,
       shipX: shipX,
       shipY: shipY,
@@ -290,17 +301,19 @@
     ctx.fillText("LIVES " + "♥".repeat(st.lives) + "♡".repeat(3 - st.lives), 178, 22);
 
     ctx.textAlign = "center";
-    ctx.fillStyle = st.isBlurred ? "#ffb566" : (st.invuln > 0 ? "#ffd479" : "#9bd9ff");
+    ctx.fillStyle = st.isBlurred ? "#ffb566" : (st.isFocusPaused ? "#fde68a" : (st.invuln > 0 ? "#ffd479" : "#9bd9ff"));
     var stateLabel = st.isBlurred
       ? "PAUSED · 窗口失焦保护（帧冻结）"
-      : (st.invuln > 0 ? "RUNNING · 非阻塞受击无敌帧（仍可移动）" : "RUNNING · 正常主循环（60 FPS）");
+      : (st.isFocusPaused
+          ? "PAUSED · 切回后仍保持暂停（按 P / Esc 继续）"
+          : (st.invuln > 0 ? "RUNNING · 非阻塞受击无敌帧（仍可移动）" : "RUNNING · 正常主循环（60 FPS）"));
     ctx.fillText(stateLabel, W * 0.54, 22);
 
     ctx.textAlign = "right";
-    ctx.fillStyle = st.isBlurred ? "#ff9768" : "#c7d4e4";
-    ctx.fillText("TICK 00:0" + st.gameTick.toFixed(2) + (st.isBlurred ? " [FROZEN]" : ""), W - 20, 22);
+    ctx.fillStyle = st.isPaused ? "#ff9768" : "#c7d4e4";
+    ctx.fillText("TICK 00:0" + st.gameTick.toFixed(2) + (st.isPaused ? " [FROZEN]" : ""), W - 20, 22);
 
-    // Simulated OS window blur overlay when paused by blur!
+    // Simulated OS window blur overlay OR post-refocus safety pause overlay!
     if (st.isBlurred) {
       ctx.fillStyle = "rgba(6, 9, 14, 0.56)";
       ctx.fillRect(0, 44, W, H - 44);
@@ -329,7 +342,7 @@
       ctx.strokeStyle = "rgba(244, 198, 118, 0.78)";
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(W / 2 - 250, H / 2 - 58, 500, 122, 14);
+      ctx.roundRect(W / 2 - 260, H / 2 - 58, 520, 122, 14);
       ctx.fill();
       ctx.stroke();
       ctx.textAlign = "center";
@@ -340,13 +353,55 @@
       ctx.font = "500 15px system-ui, -apple-system, 'PingFang SC', sans-serif";
       ctx.fillText("飞船、外星人与 TICK 计时全部停在 00:0" + st.gameTick.toFixed(2) + "，不会后台偷跑掉命", W / 2, H / 2 + 24);
       ctx.restore();
+    } else if (st.isFocusPaused) {
+      ctx.fillStyle = "rgba(6, 11, 18, 0.46)";
+      ctx.fillRect(0, 44, W, H - 44);
+
+      // Top badge showing focus has genuinely returned to Pygame, yet game stays safely paused
+      ctx.save();
+      ctx.fillStyle = "rgba(16, 44, 38, 0.94)";
+      ctx.strokeStyle = "rgba(110, 231, 183, 0.75)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 236, 62, 472, 38, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#a7f3d0";
+      ctx.font = "700 13.5px ui-monospace, Consolas, system-ui, sans-serif";
+      ctx.fillText("WINDOW FOCUS · 已切回游戏窗口（未自动开跑，防误死）", W / 2, 81);
+      ctx.restore();
+
+      // Center manual-resume plaque mirroring real Pygame design
+      ctx.save();
+      ctx.fillStyle = "rgba(12, 18, 28, 0.94)";
+      ctx.strokeStyle = "rgba(253, 230, 138, 0.84)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 274, H / 2 - 64, 548, 134, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "700 23px system-ui, -apple-system, 'PingFang SC', sans-serif";
+      ctx.fillText("切回后仍保持暂停 · 等待玩家确认", W / 2, H / 2 - 20);
+      ctx.fillStyle = "#e2ebf5";
+      ctx.font = "600 15px system-ui, -apple-system, 'PingFang SC', sans-serif";
+      ctx.fillText("按键盘 P / Esc 或点下方「按 P / Esc 继续」从 00:0" + st.gameTick.toFixed(2) + " 续跑", W / 2, H / 2 + 16);
+      ctx.fillStyle = "#94a9c2";
+      ctx.font = "500 13px ui-monospace, Consolas, sans-serif";
+      var holdHint = awaitingManualResume
+        ? "WAITING FOR PLAYER INPUT · [P] / [ESC]"
+        : (timelineT > 6.8 ? "AUTO DEMO · SIMULATING KEY [P] → RESUMING…" : "TICK 00:0" + st.gameTick.toFixed(2) + " [PAUSED] · 随时可按 P / Esc 亲手继续");
+      ctx.fillText(holdHint, W / 2, H / 2 + 46);
+      ctx.restore();
     } else if (st.focusToast) {
       ctx.save();
       ctx.fillStyle = "rgba(18, 54, 42, 0.92)";
       ctx.strokeStyle = "#6ee7b7";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(W / 2 - 245, 62, 490, 40, 999);
+      ctx.roundRect(W / 2 - 260, 62, 520, 40, 999);
       ctx.fill();
       ctx.stroke();
       ctx.textAlign = "center";
@@ -373,8 +428,12 @@
     // Sync HUD controls outside canvas
     if (statusEl) {
       statusEl.textContent = realBlurPaused
-        ? "真实失焦已暂停（点继续恢复）"
-        : (st.isBlurred ? "窗口失焦 · 自动暂停中" : (st.invuln > 0 ? "非阻塞受击恢复中" : (playing ? "运行演示中 · 4 阶段循环" : "已暂停")));
+        ? "真实失焦已暂停 · 切回后请按 P / Esc 继续"
+        : (st.isBlurred
+            ? "窗口失焦 · 自动暂停中"
+            : (st.isFocusPaused
+                ? "已切回窗口 · 仍保持暂停（请按 P / Esc 继续）"
+                : (st.invuln > 0 ? "非阻塞受击恢复中" : (playing ? "运行演示中 · 4 阶段循环" : "已暂停"))));
     }
     if (timeEl) {
       timeEl.textContent = timelineT.toFixed(1) + "s / " + DURATION.toFixed(1) + "s";
@@ -384,14 +443,33 @@
       btn.classList.toggle("is-active", p === st.phase);
       btn.setAttribute("aria-pressed", p === st.phase ? "true" : "false");
     });
+    if (resumeBtn) {
+      var canManualResume = st.isFocusPaused || realBlurPaused;
+      resumeBtn.hidden = !canManualResume;
+    }
     if (toggleBtn) {
-      toggleBtn.textContent = playing && !realBlurPaused ? "⏸ 暂停演示" : "▶ 播放演示";
-      toggleBtn.setAttribute("aria-pressed", String(playing && !realBlurPaused));
+      toggleBtn.textContent = playing && !realBlurPaused && !awaitingManualResume ? "⏸ 暂停演示" : "▶ 播放演示";
+      toggleBtn.setAttribute("aria-pressed", String(playing && !realBlurPaused && !awaitingManualResume));
     }
     if (blurBtn) {
-      blurBtn.textContent = manualBlur ? "切回窗口 (Focus)" : "模拟切出窗口 (Blur)";
+      blurBtn.textContent = manualBlur ? "切回窗口 (Focus → 仍暂停)" : "模拟切出窗口 (Blur)";
       blurBtn.setAttribute("aria-pressed", String(manualBlur));
     }
+  }
+
+  function resumeFromPause() {
+    var st = computeState(timelineT);
+    if (!st.isFocusPaused && !realBlurPaused && !awaitingManualResume) return false;
+    realBlurPaused = false;
+    manualBlur = false;
+    awaitingManualResume = false;
+    playing = true;
+    resumeToastTimer = 1.15;
+    if (!manualMode && timelineT >= 2.6 && timelineT < 7.45) {
+      timelineT = 7.45;
+    }
+    renderFrame(performance.now());
+    return true;
   }
 
   function tick(now) {
@@ -399,7 +477,8 @@
     if (!lastNow) lastNow = now;
     var dt = Math.min(0.05, Math.max(0, (now - lastNow) * 0.001));
     lastNow = now;
-    if (playing && !realBlurPaused) {
+    if (resumeToastTimer > 0) resumeToastTimer = Math.max(0, resumeToastTimer - dt);
+    if (playing && !realBlurPaused && !awaitingManualResume) {
       if (manualMode) {
         if (!manualBlur) timelineT = (timelineT + dt) % 2.6;
         if (manualHitTimer > 0) manualHitTimer = Math.max(0, manualHitTimer - dt);
@@ -410,10 +489,13 @@
     renderFrame(now);
   }
 
+  resumeBtn?.addEventListener("click", function () {
+    resumeFromPause();
+  });
+
   toggleBtn?.addEventListener("click", function () {
-    if (realBlurPaused) {
-      realBlurPaused = false;
-      playing = true;
+    if (realBlurPaused || awaitingManualResume) {
+      resumeFromPause();
     } else {
       playing = !playing;
     }
@@ -423,7 +505,14 @@
   blurBtn?.addEventListener("click", function () {
     manualMode = true;
     realBlurPaused = false;
-    manualBlur = !manualBlur;
+    if (manualBlur) {
+      // Returning focus from blur STILL stays paused until player presses P / Esc!
+      manualBlur = false;
+      awaitingManualResume = true;
+    } else {
+      manualBlur = true;
+      awaitingManualResume = false;
+    }
     playing = true;
     renderFrame(performance.now());
   });
@@ -432,12 +521,13 @@
     manualMode = true;
     realBlurPaused = false;
     manualBlur = false;
+    awaitingManualResume = false;
     manualHitTimer = 1.6;
     playing = true;
     renderFrame(performance.now());
   });
 
-  var PHASE_STARTS = [0.4, 3.3, 5.75, 7.65];
+  var PHASE_STARTS = [0.4, 3.2, 5.6, 7.65];
   phaseBtns.forEach(function (btn) {
     btn.addEventListener("click", function () {
       var p = Number(btn.getAttribute("data-swm-phase"));
@@ -446,14 +536,36 @@
       realBlurPaused = false;
       manualHitTimer = 0;
       timelineT = PHASE_STARTS[p] || 0;
+      // Clicking Phase 3 ("切回后仍暂停") holds cleanly in pause so visitor can press P / Esc!
+      awaitingManualResume = (p === 2);
       renderFrame(performance.now());
     });
   });
 
-  // Real browser blur protection: if visitor leaves this tab/window while running, genuinely pause!
+  // Keyboard P / Esc resumes when paused after window focus (matching alien_invasion.py!)
+  document.addEventListener("keydown", function (ev) {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (document.querySelector("dialog[open]") || document.body.classList.contains("cmdk-open")) return;
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (ev.key === "p" || ev.key === "P" || ev.key === "Escape") {
+      if (resumeFromPause()) {
+        ev.preventDefault();
+      }
+    }
+  });
+
+  // Real browser blur -> focus protection: blur pauses; focus transitions to post-refocus safety pause!
   window.addEventListener("blur", function () {
     if (playing && !manualBlur) {
       realBlurPaused = true;
+      renderFrame(performance.now());
+    }
+  });
+  window.addEventListener("focus", function () {
+    if (realBlurPaused) {
+      realBlurPaused = false;
+      awaitingManualResume = true;
       renderFrame(performance.now());
     }
   });
