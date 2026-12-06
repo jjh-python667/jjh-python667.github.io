@@ -1974,14 +1974,45 @@
     resetDeepExitScroll();
     setScene("passage-in");
     stage.classList.remove("archive-window-hover");
+    deep.classList.remove("is-deep-settled", "is-deep-instant");
+    if (!snap) {
+      deep.classList.add("is-deep-revealing");
+      deep.style.setProperty("--deep-reveal", "0");
+      deep.hidden = true;
+    } else {
+      deep.classList.remove("is-deep-revealing");
+      deep.classList.add("is-deep-instant", "is-deep-settled");
+      deep.style.setProperty("--deep-reveal", "1");
+      deep.hidden = false;
+    }
+    const handlePassageReveal = alpha => {
+      if (snap) return;
+      const v = Math.max(0, Math.min(1, Number(alpha) || 0));
+      if (v > 0.004) {
+        if (deep.hidden) deep.hidden = false;
+        deep.style.setProperty("--deep-reveal", v.toFixed(4));
+      } else {
+        deep.style.setProperty("--deep-reveal", "0");
+        if (!deep.hidden) deep.hidden = true;
+      }
+    };
     engine.pushCameraIntoWindow(() => {
       deepEnteredAt = performance.now();
+      deep.hidden = false;
+      deep.style.setProperty("--deep-reveal", "1");
+      deep.classList.remove("is-deep-revealing");
+      if (snap) {
+        deep.classList.add("is-deep-instant", "is-deep-settled");
+      } else {
+        // Trigger clean staggered plaque & exhibit card glide-in on next paint frame
+        void deep.offsetWidth;
+        deep.classList.add("is-deep-settled");
+      }
       setScene("deep");
       syncUI();
       syncBookHistoryState(true);
-      deep.hidden = false;
       deepClose.focus({ preventScroll: true });
-    }, snap);
+    }, snap, handlePassageReveal);
   }
 
   function exitDeepScene() {
@@ -1989,10 +2020,14 @@
     markInteracted();
     resetDeepExitScroll();
     renderIsoDrawer(null);
-    deepWorld.stop();
-    deep.hidden = true;
+    deep.classList.remove("is-deep-settled", "is-deep-instant");
+    deep.classList.add("is-deep-revealing");
     setScene("passage-out");
     engine.pullCameraOutOfWindow(() => {
+      deepWorld.stop();
+      deep.hidden = true;
+      deep.style.setProperty("--deep-reveal", "0");
+      deep.classList.remove("is-deep-revealing", "is-deep-settled", "is-deep-instant");
       setScene("book-open");
       syncUI();
       syncBookHistoryState(true);

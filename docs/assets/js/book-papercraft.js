@@ -709,41 +709,108 @@ import {
     const rightPlates = new Map();
     let bindingBitmap = null;
     let bindingTaken = false;
-    const edge = new THREE.MeshStandardMaterial({
-      color: portfolio ? 0xe7d8be : 0xb59568,
-      roughness: portfolio ? .66 : .83,
-      metalness: .02,
-      bumpMap: portfolio ? tooth : null,
-      bumpScale: portfolio ? .0022 : 0,
-      emissive: portfolio ? 0x6e4e26 : 0x000000,
-      emissiveIntensity: portfolio ? .032 : 0
-    });
+    const makeEdgeMaterial = solidifyUniform => {
+      const mat = new THREE.MeshStandardMaterial({
+        color: portfolio ? 0xe7d8be : 0xb59568,
+        roughness: portfolio ? .66 : .83,
+        metalness: .02,
+        bumpMap: portfolio ? tooth : null,
+        bumpScale: portfolio ? .0022 : 0,
+        emissive: portfolio ? 0x6e4e26 : 0x000000,
+        emissiveIntensity: portfolio ? .032 : 0
+      });
+      if (portfolio) {
+        // Raking lamp light catches the lamp-facing cut walls and front chamfer lip brightly,
+        // while the opposite wall and exposed core fall into deep warm kraft shadow so all 4 plates read at full frame.
+        mat.onBeforeCompile = shader => {
+          shader.uniforms.uStockSolidify = solidifyUniform;
+          shader.vertexShader = "varying float stockDepth;\nvarying vec2 stockWallDir;\nvarying vec2 stockEdgeXY;\n" + shader.vertexShader.replace(
+            "#include <begin_vertex>", "#include <begin_vertex>\nstockDepth = position.z;\nstockWallDir = normal.xy;\nstockEdgeXY = position.xy;"
+          );
+          shader.fragmentShader =
+            "varying float stockDepth;\nvarying vec2 stockWallDir;\nvarying vec2 stockEdgeXY;\nuniform float uStockSolidify;\n" +
+            "float edgeSolidHash(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.23);return fract(p.x*p.y);}\n" +
+            shader.fragmentShader.replace(
+              "#include <output_fragment>",
+              "float edgeWave = clamp(stockEdgeXY.y / " + FRAME_HEIGHT.toFixed(3) + ", 0.0, 1.0) * 0.68 + (1.0 - clamp(abs(stockEdgeXY.x) / " + (FRAME_WIDTH * 0.5).toFixed(3) + ", 0.0, 1.0)) * 0.16 + edgeSolidHash(floor(stockEdgeXY * 26.0)) * 0.22;\n" +
+              "float edgeCut = uStockSolidify * 1.24;\n" +
+              "if (uStockSolidify < 0.998 && edgeWave > edgeCut) discard;\n" +
+              "float edgeBurn = (uStockSolidify < 0.998) ? (1.0 - smoothstep(0.0, 0.10, edgeCut - edgeWave)) : 0.0;\n" +
+              "float litLip = smoothstep(.0032, .0125, stockDepth);\n" +
+              "float returnEdge = smoothstep(.0065, .0125, -stockDepth);\n" +
+              "float wallLen = max(.001, length(stockWallDir));\n" +
+              "float raking = dot(stockWallDir / wallLen, normalize(vec2(-.78, .62)));\n" +
+              "float wallContrast = mix(.22, 1.72, smoothstep(-.72, .80, raking));\n" +
+              "float coreShade = .42 + .88 * litLip + .20 * returnEdge;\n" +
+              "float sssRim = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normalize(normal))), 0.0, 1.0), 2.5) * smoothstep(-.2, .85, raking);\n" +
+              "outgoingLight = outgoingLight * coreShade * wallContrast + vec3(.046, .030, .014) * litLip * max(0., raking) + vec3(.14, .072, .022) * sssRim + vec3(.52, .34, .12) * edgeBurn * .55;\n#include <output_fragment>"
+            );
+        };
+        mat.customProgramCacheKey = () => "papercraft-cut-edge";
+        useExteriorShadow(THREE, mat);
+      }
+      return mat;
+    };
+    const edge = makeEdgeMaterial({ value: 1 });
     const registerDepth = portfolio ? ARCHIVE_REGISTER_DEPTH : .074;
+
+    // Build shared architectural drafting blueprint wireframe geometry for the 4-layer 步步锦 window (0 extra PBR shaders!)
+    let stockWireGeo = null;
     if (portfolio) {
-      // Raking lamp light catches the lamp-facing cut walls and front chamfer lip brightly,
-      // while the opposite wall and exposed core fall into deep warm kraft shadow so all 4 plates read at full frame.
-      edge.onBeforeCompile = shader => {
-        shader.vertexShader = "varying float stockDepth;\nvarying vec2 stockWallDir;\n" + shader.vertexShader.replace(
-          "#include <begin_vertex>", "#include <begin_vertex>\nstockDepth = position.z;\nstockWallDir = normal.xy;"
-        );
-        shader.fragmentShader = "varying float stockDepth;\nvarying vec2 stockWallDir;\n" + shader.fragmentShader.replace(
-          "#include <output_fragment>",
-          "float litLip = smoothstep(.0032, .0125, stockDepth);\n" +
-          "float returnEdge = smoothstep(.0065, .0125, -stockDepth);\n" +
-          "float wallLen = max(.001, length(stockWallDir));\n" +
-          "float raking = dot(stockWallDir / wallLen, normalize(vec2(-.78, .62)));\n" +
-          "float wallContrast = mix(.22, 1.72, smoothstep(-.72, .80, raking));\n" +
-          "float coreShade = .42 + .88 * litLip + .20 * returnEdge;\n" +
-          "float sssRim = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normalize(normal))), 0.0, 1.0), 2.5) * smoothstep(-.2, .85, raking);\n" +
-          "outgoingLight = outgoingLight * coreShade * wallContrast + vec3(.046, .030, .014) * litLip * max(0., raking) + vec3(.14, .072, .022) * sssRim;\n#include <output_fragment>"
-        );
+      const wv = [];
+      const pushSeg = (x0, y0, x1, y1, z = 0.015) => wv.push(x0, y0, z, x1, y1, z);
+      const pushPoly = (pts, z = 0.015) => {
+        for (let k = 0; k < pts.length; k++) {
+          const a = pts[k], b = pts[(k + 1) % pts.length];
+          pushSeg(a[0], a[1], b[0], b[1], z);
+        }
       };
-      edge.customProgramCacheKey = () => "papercraft-cut-edge";
-      useExteriorShadow(THREE, edge);
+      const hx = FRAME_WIDTH * 0.5, fh = FRAME_HEIGHT;
+      const half = WINDOW_WIDTH * 0.5, bot = WINDOW_CENTER - half, top = WINDOW_CENTER + half;
+      pushPoly(outline, 0.015);
+      // Inner 1.55 window aperture + double mitered molding frame
+      pushPoly([[-half, bot], [half, bot], [half, top], [-half, top]], 0.016);
+      const m = 0.042;
+      pushPoly([[-half - m, bot - m], [half + m, bot - m], [half + m, top + m], [-half - m, top + m]], 0.015);
+      // 4 mitered diagonal architectural construction rays linking outer corners to aperture corners
+      pushSeg(-hx, 0, -half, bot, 0.014);
+      pushSeg(hx, 0, half, bot, 0.014);
+      pushSeg(-hx, fh - 0.10, -half, top, 0.014);
+      pushSeg(hx, fh - 0.10, half, top, 0.014);
+      // Precision 步步锦 register bay guide hairlines (side 3x11 & top/bottom 10x2 registration ticks)
+      const sideW = hx - half - 0.09;
+      for (const sx of [-hx + 0.049, hx - 0.049 - sideW]) {
+        for (let col = 1; col < 3; col++) pushSeg(sx + (sideW * col) / 3, 0.055, sx + (sideW * col) / 3, fh - 0.15, 0.014);
+        for (let row = 0; row <= 11; row += 2) {
+          const ry = 0.055 + ((fh - 0.205) * row) / 11;
+          pushSeg(sx, ry, sx + sideW, ry, 0.014);
+        }
+      }
+      for (let col = 0; col <= 10; col += 2) {
+        const cx = -half + 0.025 + ((WINDOW_WIDTH - 0.05) * col) / 10;
+        pushSeg(cx, 0.042, cx, bot - 0.034, 0.014);
+        pushSeg(cx, top + 0.037, cx, fh - 0.046, 0.014);
+      }
+      // 4 cardinal compass medallion circles framing the aperture axes
+      const cardinals = [[0, bot * 0.5, 0.085], [0, (top + fh) * 0.5, 0.078], [-(hx + half) * 0.5, WINDOW_CENTER, 0.11], [(hx + half) * 0.5, WINDOW_CENTER, 0.11]];
+      for (const [cx, cy, cr] of cardinals) {
+        const ring = [];
+        for (let s = 0; s < 20; s++) {
+          const a = (s / 20) * Math.PI * 2;
+          ring.push([cx + Math.cos(a) * cr, cy + Math.sin(a) * cr]);
+        }
+        pushPoly(ring, 0.016);
+      }
+      stockWireGeo = new THREE.BufferGeometry();
+      stockWireGeo.setAttribute("position", new THREE.Float32BufferAttribute(wv, 3));
     }
+
     const colors = portfolio ? [0xfcf8f0, 0xf2eada, 0xe6dcc7, 0xd8cab1] : [0xe9d9ba, 0xcbb793, 0xdcc5a2];
+    const layerMeta = [];
     colors.forEach((color, layerIdx) => {
       const useCounter = portfolio && (layerIdx === 1 || layerIdx === 3);
+      const solidifyUniform = { value: 1 };
+      const flyGlowUniform = { value: 0 };
       const face = new THREE.MeshStandardMaterial({
         color,
         roughness: portfolio ? .78 : .91,
@@ -756,28 +823,58 @@ import {
         const layerDepth = layerIdx / Math.max(1, colors.length - 1);
         face.onBeforeCompile = shader => {
           shader.uniforms.stockLayerDepth = { value: layerDepth };
+          shader.uniforms.uStockSolidify = solidifyUniform;
+          shader.uniforms.uStockFlyGlow = flyGlowUniform;
           shader.vertexShader = "varying vec2 stockLocalXY;\n" + shader.vertexShader.replace(
             "#include <begin_vertex>", "#include <begin_vertex>\nstockLocalXY = position.xy;"
           );
-          shader.fragmentShader = "varying vec2 stockLocalXY;\nuniform float stockLayerDepth;\n" + shader.fragmentShader.replace(
-            "#include <output_fragment>",
-            // Progressive inter-layer cavity shadow, base hinge contact AO, and warm grazing rim near top-left lamp.
-            "float heightGrad = smoothstep(0., " + FRAME_HEIGHT.toFixed(3) + ", stockLocalXY.y);\n" +
-            "float baseAO = mix(.78, 1., smoothstep(0., .15, stockLocalXY.y));\n" +
-            "float cavity = mix(1., mix(.54, .88, heightGrad), stockLayerDepth);\n" +
-            "float warmRim = smoothstep(.14, 1., heightGrad) * smoothstep(.9, -1.1, stockLocalXY.x) * (1. - stockLayerDepth * .58);\n" +
-            "outgoingLight = outgoingLight * cavity * baseAO + diffuseColor.rgb * vec3(.076, .050, .022) * warmRim;\n#include <output_fragment>"
-          );
+          shader.fragmentShader =
+            "varying vec2 stockLocalXY;\nuniform float stockLayerDepth;\nuniform float uStockSolidify;\nuniform float uStockFlyGlow;\n" +
+            "float stockSolidHash(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.23);return fract(p.x*p.y);}\n" +
+            "float stockSolidNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(stockSolidHash(i),stockSolidHash(i+vec2(1.,0.)),f.x),mix(stockSolidHash(i+vec2(0.,1.)),stockSolidHash(i+vec2(1.,1.)),f.x),f.y);}\n" +
+            shader.fragmentShader.replace(
+              "#include <output_fragment>",
+              "if (uStockSolidify < 0.998) {\n" +
+              "  float nFib = stockSolidNoise(stockLocalXY * 14.0) * 0.65 + stockSolidNoise(stockLocalXY * 34.0) * 0.35;\n" +
+              "  float sY = clamp(stockLocalXY.y / " + FRAME_HEIGHT.toFixed(3) + ", 0.0, 1.0);\n" +
+              "  float sEdge = 1.0 - clamp(abs(stockLocalXY.x) / " + (FRAME_WIDTH * 0.5).toFixed(3) + ", 0.0, 1.0);\n" +
+              "  float sWave = sY * 0.62 + sEdge * 0.22 + nFib * 0.34;\n" +
+              "  float sCut = uStockSolidify * 1.26;\n" +
+              "  if (sWave > sCut) discard;\n" +
+              "  float frontier = 1.0 - smoothstep(0.0, 0.095, sCut - sWave);\n" +
+              "  outgoingLight = mix(outgoingLight, outgoingLight * 0.52 + vec3(0.56, 0.36, 0.14), frontier * 0.72);\n" +
+              "}\n" +
+              // Progressive inter-layer cavity shadow, base hinge contact AO, warm grazing rim near top-left lamp & portal backlit rim bloom.
+              "float heightGrad = smoothstep(0., " + FRAME_HEIGHT.toFixed(3) + ", stockLocalXY.y);\n" +
+              "float baseAO = mix(.78, 1., smoothstep(0., .15, stockLocalXY.y));\n" +
+              "float cavity = mix(1., mix(.54, .88, heightGrad), stockLayerDepth);\n" +
+              "float warmRim = smoothstep(.14, 1., heightGrad) * smoothstep(.9, -1.1, stockLocalXY.x) * (1. - stockLayerDepth * .58);\n" +
+              "vec2 apD = abs(stockLocalXY - vec2(0., " + WINDOW_CENTER.toFixed(3) + ")) - " + (WINDOW_WIDTH * 0.5).toFixed(3) + ";\n" +
+              "float apRim = 1.0 - smoothstep(0.0, 0.18, max(apD.x, apD.y));\n" +
+              "outgoingLight = outgoingLight * cavity * baseAO + diffuseColor.rgb * vec3(.076, .050, .022) * warmRim + vec3(.34, .22, .085) * apRim * uStockFlyGlow;\n#include <output_fragment>"
+            );
         };
         face.customProgramCacheKey = () => "papercraft-stock-face";
         useDensePenumbra(THREE, face, { lattice: true });
       }
-      const frame = new THREE.Mesh(frameGeometries[Number(useCounter)] || placeholder,[face,edge]);
+      const layerEdge = portfolio ? makeEdgeMaterial(solidifyUniform) : edge;
+      const frame = new THREE.Mesh(frameGeometries[Number(useCounter)] || placeholder,[face,layerEdge]);
       frame.castShadow = frame.receiveShadow = true;
       const layer = new THREE.Group();
       layer.add(frame);
+      let wireMesh = null, wireMat = null;
+      if (portfolio && stockWireGeo) {
+        wireMat = new THREE.LineBasicMaterial({
+          color: layerIdx === 0 ? 0xfff3d8 : 0xe8d0a4,
+          transparent: true, opacity: 0, depthWrite: false, toneMapped: false
+        });
+        wireMesh = new THREE.LineSegments(stockWireGeo, wireMat);
+        wireMesh.visible = false;
+        layer.add(wireMesh);
+      }
       pivot.add(layer);
       layers.push(layer);
+      layerMeta.push({ layer, frame, wireMesh, wireMat, solidifyUniform, flyGlowUniform });
     });
     function startStockWorker() {
       if (!portfolio || stockWorkerStarted || typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") return;
@@ -933,26 +1030,81 @@ import {
       new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));
     entry.position.set(0,WINDOW_CENTER,.03);
     pivot.add(entry);
-    function setFold(ratio) {
+    let lastFoldRatio = 0;
+    let lastWireRatio = 0;
+    let flySpread = 0;
+    function setFold(ratio, wireRatio = 0, solidOnly = false) {
       const r = Math.max(0, ratio);
       const shown = Math.min(1, r);
-      layers.forEach((layer,i) => {
-        const delay = portfolio ? i * .12 : i * .14;
-        const span = portfolio ? .64 : .70;
-        const u = THREE.MathUtils.clamp((shown - delay) / span, 0, 1);
-        const rise = u * u * (3 - 2 * u);
-        const kick = portfolio ? Math.sin(Math.PI * THREE.MathUtils.clamp((u - .52) / .48, 0, 1)) : 0;
-        const rebound = portfolio ? 0 : Math.sin(Math.PI * THREE.MathUtils.clamp((u - .76) / .24, 0, 1));
-        const fold = portfolio ? rise : rise + .038 * rebound;
-        // Later sheets stay on the page while earlier ones stand, then each rocks past upright and settles.
-        layer.rotation.x = (FOLDED_ANGLE - pivot.rotation.x) * (1 - fold) + kick * (portfolio ? .46 : 0);
-        layer.position.set(0, kick * .08, -registerDepth * i * fold);
+      const wireShown = portfolio ? THREE.MathUtils.clamp(wireRatio, 0, 1) : 0;
+      lastFoldRatio = r;
+      lastWireRatio = wireShown;
+      const count = layers.length;
+      const flyZMult = portfolio ? (1 + flySpread * 1.48) : 1;
+      const flyScale = portfolio ? (1 + flySpread * 0.045) : 1;
+      layers.forEach((layer, i) => {
+        const meta = layerMeta[i];
+        if (portfolio) {
+          // V11 Intricate Rear-to-Front 4-Layer Architectural Cascade (L3 -> L2 -> L1 -> L0):
+          // Blueprint drafting cage unfolds first, then each 步步锦 plate rises & condenses sequentially with accordion relief!
+          const order = count - 1 - i;
+          const delay = solidOnly ? i * .08 : order * .135;
+          const span = solidOnly ? .72 : .56;
+          const u = THREE.MathUtils.clamp((shown - delay) / span, 0, 1);
+          const rise = u * u * u * (10 + u * (-15 + 6 * u));
+          const wireDelay = order * .10;
+          const wireU = THREE.MathUtils.clamp((wireShown - wireDelay) / (1 - wireDelay * .75), 0, 1);
+          const wireLift = wireU * wireU * (3 - 2 * wireU);
+          const lift = Math.max(rise, wireLift);
+          // Delicate cardstock kick & damped architectural lock-in rebound near upright
+          const tail = THREE.MathUtils.clamp((u - .58) / .42, 0, 1);
+          const kick = solidOnly ? 0 : Math.sin(Math.PI * tail) * (1 - tail * .35) * .28;
+          const lockBounce = solidOnly ? 0 : Math.sin(Math.PI * 2.2 * tail) * (1 - tail) * (1 - tail) * .055;
+          const fold = lift;
+          // Mid-air accordion depth bloom: plates fan apart slightly as they lift, then seat crisply at ARCHIVE_REGISTER_DEPTH (.038)!
+          const accordion = solidOnly ? 0 : Math.sin(Math.PI * u) * .042 * i;
+          layer.rotation.x = (FOLDED_ANGLE - pivot.rotation.x) * (1 - fold) + kick + lockBounce;
+          layer.position.set(0, kick * .09, (-registerDepth * i * fold - accordion) * flyZMult);
+          const layerScale = flyScale + flySpread * .022 * i;
+          layer.scale.setScalar(layerScale);
+
+          const solidify = solidOnly
+            ? 1
+            : (shown >= .995 && wireShown <= .005)
+              ? 1
+              : THREE.MathUtils.smoothstep(u, .06, .92);
+          meta.solidifyUniform.value = solidify;
+          meta.flyGlowUniform.value = flySpread * (.82 + .18 * (1 - i / Math.max(1, count - 1)));
+          meta.frame.visible = solidOnly ? (shown > .005) : (solidify > .012);
+          meta.frame.castShadow = solidOnly ? (shown > .04) : (solidify > .22);
+          if (meta.wireMesh && meta.wireMat) {
+            const wireFade = 1 - THREE.MathUtils.smoothstep(solidify, .28, .92);
+            const wireOp = (wireLift * .84 + (solidOnly ? 0 : Math.sin(Math.PI * u) * .28)) * wireFade;
+            meta.wireMesh.visible = wireOp > .012;
+            meta.wireMat.opacity = THREE.MathUtils.clamp(wireOp, 0, .86);
+          }
+        } else {
+          const delay = i * .14;
+          const span = .70;
+          const u = THREE.MathUtils.clamp((shown - delay) / span, 0, 1);
+          const rise = u * u * (3 - 2 * u);
+          const rebound = Math.sin(Math.PI * THREE.MathUtils.clamp((u - .76) / .24, 0, 1));
+          const fold = rise + .038 * rebound;
+          layer.rotation.x = (FOLDED_ANGLE - pivot.rotation.x) * (1 - fold);
+          layer.position.set(0, 0, -registerDepth * i * fold);
+        }
       });
       if (hingeTabs) {
-        hingeTabs.visible = shown > .72;
-        hingeTabs.scale.z = THREE.MathUtils.smoothstep(shown, .72, 1);
+        const tabProgress = THREE.MathUtils.smoothstep(shown, .64, .98);
+        hingeTabs.visible = tabProgress > .01 && flySpread < .5;
+        hingeTabs.scale.set(1, Math.max(.01, tabProgress), Math.max(.01, tabProgress));
+        hingeTabs.position.z = -flySpread * .08;
       }
-      gate.visible = shown > .9;
+      gate.visible = shown > .88;
+    }
+    function setFlySpread(ratio) {
+      flySpread = portfolio ? THREE.MathUtils.clamp(ratio, 0, 1) : 0;
+      if (pivot.visible) setFold(lastFoldRatio, lastWireRatio, true);
     }
     setFold(0);
     const pinCenters = cuts.slice(1).map(cut => {
@@ -963,7 +1115,7 @@ import {
       return [(cut[0]+cut[2])/2,(cut[1]+cut[3])/2,.028];
     });
     return {pivot,gate,back,popupArt,frontFrame:layers[0],stockMaps,pinCenters,hitTargets:[entry],
-      layerCount:portfolio ? layers.length : layers.length+1,setFold,startStockWorker,fitStock,disposeStockWorker,
+      layerCount:portfolio ? layers.length : layers.length+1,setFold,setFlySpread,startStockWorker,fitStock,disposeStockWorker,
       requestRightPage,takeRightPage,takeBindingPrint,pauseStockWorker};
   }
 
@@ -2822,6 +2974,8 @@ import {
     }
     cardGeo.setAttribute("uv", new THREE.BufferAttribute(uvArr, 2));
 
+    const solidifyUniform = { value: 1 };
+    const flyGlowUniform = { value: 0 };
     const cardMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
       map: tex,
       alphaTest: 0.45,
@@ -2832,6 +2986,39 @@ import {
       emissive: 0x766855,
       emissiveIntensity: 0.22
     }));
+    {
+      const priorCompile = cardMat.onBeforeCompile;
+      const priorKey = cardMat.customProgramCacheKey ? cardMat.customProgramCacheKey.bind(cardMat) : () => "";
+      cardMat.onBeforeCompile = (shader, renderer) => {
+        priorCompile.call(cardMat, shader, renderer);
+        shader.uniforms.uWallSolidify = solidifyUniform;
+        shader.uniforms.uWallFlyGlow = flyGlowUniform;
+        shader.vertexShader = "varying vec2 vWallUv;\n" + shader.vertexShader.replace(
+          "#include <begin_vertex>", "#include <begin_vertex>\nvWallUv = uv;"
+        );
+        shader.fragmentShader =
+          "varying vec2 vWallUv;\nuniform float uWallSolidify;\nuniform float uWallFlyGlow;\n" +
+          "float wallSolidHash(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.23);return fract(p.x*p.y);}\n" +
+          "float wallSolidNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(wallSolidHash(i),wallSolidHash(i+vec2(1.,0.)),f.x),mix(wallSolidHash(i+vec2(0.,1.)),wallSolidHash(i+vec2(1.,1.)),f.x),f.y);}\n" +
+          shader.fragmentShader.replace(
+            "#include <output_fragment>",
+            "if (uWallSolidify < 0.998) {\n" +
+            "  float wf = wallSolidNoise(vWallUv * vec2(18.0, 14.0)) * 0.62 + wallSolidNoise(vWallUv * 42.0) * 0.38;\n" +
+            "  float wWave = vWallUv.y * 0.58 + (1.0 - abs(vWallUv.x - 0.5) * 2.0) * 0.24 + wf * 0.36;\n" +
+            "  float wCut = uWallSolidify * 1.28;\n" +
+            "  if (wWave > wCut) discard;\n" +
+            "  float wFront = 1.0 - smoothstep(0.0, 0.095, wCut - wWave);\n" +
+            "  outgoingLight = mix(outgoingLight, outgoingLight * 0.50 + vec3(0.58, 0.38, 0.16), wFront * 0.78);\n" +
+            "}\n" +
+            "if (uWallFlyGlow > 0.005) {\n" +
+            "  float radialCenter = 1.0 - smoothstep(0.18, 0.58, length((vWallUv - vec2(0.5, 0.48)) * vec2(1.0, 0.92)));\n" +
+            "  outgoingLight += vec3(0.32, 0.23, 0.11) * radialCenter * uWallFlyGlow;\n" +
+            "}\n" +
+            "#include <output_fragment>"
+          );
+      };
+      cardMat.customProgramCacheKey = () => priorKey() + "|halftone-solidify";
+    }
     const depthMat = new THREE.MeshDepthMaterial({
       depthPacking: THREE.RGBADepthPacking,
       map: tex,
@@ -2873,32 +3060,55 @@ import {
     rimMesh.receiveShadow = true;
     group.add(rimMesh);
 
-    // 6. Synchronized Translucent Ghost Wireframe Blueprint Layer (rises BEFORE solid card condenses — ref_10!)
+    // 6. Synchronized Translucent Architectural Drafting Blueprint Wireframe (rises BEFORE solid card condenses — rise1_c_71!)
     const wireVerts = [];
+    const pushSeg = (x0, y0, x1, y1) => wireVerts.push(x0, y0, 0.007, x1, y1, 0.007);
     const pushLoop = pts => {
       for (let i = 0; i < pts.length; i++) {
         const a = pts[i], b = pts[(i + 1) % pts.length];
-        wireVerts.push(a[0], a[1], 0.006, b[0], b[1], 0.006);
+        pushSeg(a[0], a[1], b[0], b[1]);
       }
     };
     pushLoop(outerLoop);
-    // Add inner aperture wireframe outline
+    // Precision corner drafting crop brackets + horizontal fold hem & optical axis hairlines
+    pushSeg(-w * 0.46, 0.05, w * 0.46, 0.05);
+    pushSeg(-w * 0.46, 0.05, -w * 0.46, topYAt(-w * 0.46) - 0.04);
+    pushSeg(w * 0.46, 0.05, w * 0.46, topYAt(w * 0.46) - 0.04);
+    for (const sx of [-1, 1]) {
+      pushSeg(sx * w * 0.48, 0.14, sx * w * 0.40, 0.14);
+      pushSeg(sx * w * 0.48, h - 0.08, sx * w * 0.40, h - 0.08);
+    }
+    // Add inner aperture wireframe outline + outer concentric drafting ring / compass axes
     if (aperture.type === "circle") {
-      const cPts = [];
-      for (let i = 0; i < 40; i++) {
-        const a = (i / 40) * Math.PI * 2;
-        cPts.push([(aperture.cx || 0) + Math.cos(a) * aperture.r, aperture.cy + Math.sin(a) * aperture.r]);
+      const acx = aperture.cx || 0, acy = aperture.cy;
+      for (const rad of [aperture.r, aperture.r + 0.065, aperture.r + 0.15]) {
+        const cPts = [];
+        for (let i = 0; i < 40; i++) {
+          const a = (i / 40) * Math.PI * 2;
+          cPts.push([acx + Math.cos(a) * rad, acy + Math.sin(a) * rad]);
+        }
+        pushLoop(cPts);
       }
-      pushLoop(cPts);
+      // Compass hairlines extending cleanly from aperture rim
+      pushSeg(acx - aperture.r - 0.18, acy, acx - aperture.r, acy);
+      pushSeg(acx + aperture.r, acy, acx + aperture.r + 0.18, acy);
+      pushSeg(acx, acy + aperture.r, acx, Math.min(topYAt(acx) - 0.03, acy + aperture.r + 0.16));
+      pushSeg(acx, Math.max(0.03, acy - aperture.r - 0.14), acx, acy - aperture.r);
     } else if (aperture.type === "arch") {
       const hw = aperture.w * 0.5, cx = aperture.cx || 0;
       const archCy = aperture.bottom + aperture.h - hw;
-      const aPts = [[cx - hw, aperture.bottom], [cx + hw, aperture.bottom]];
-      for (let i = 0; i <= 20; i++) {
-        const a = (i / 20) * Math.PI;
-        aPts.push([cx + Math.cos(a) * hw, archCy + Math.sin(a) * hw]);
+      for (const pad of [0, 0.055]) {
+        const pw = hw + pad;
+        const aPts = [[cx - pw, aperture.bottom - pad * 0.5], [cx + pw, aperture.bottom - pad * 0.5]];
+        for (let i = 0; i <= 20; i++) {
+          const a = (i / 20) * Math.PI;
+          aPts.push([cx + Math.cos(a) * pw, archCy + Math.sin(a) * pw]);
+        }
+        pushLoop(aPts);
       }
-      pushLoop(aPts);
+      pushSeg(cx - hw - 0.14, archCy, cx - hw, archCy);
+      pushSeg(cx + hw, archCy, cx + hw + 0.14, archCy);
+      pushSeg(cx, archCy + hw, cx, topYAt(cx) - 0.03);
     } else if (aperture.type === "triple-arch") {
       for (const ox of [-aperture.span, 0, aperture.span]) {
         const hw = aperture.w * 0.5;
@@ -2910,20 +3120,22 @@ import {
         }
         pushLoop(aPts);
       }
+      pushSeg(-w * 0.44, aperture.bottom + aperture.h + 0.06, w * 0.44, aperture.bottom + aperture.h + 0.06);
     } else {
       const hw = aperture.w * 0.5, hh = aperture.h * 0.5, cy = aperture.bottom + hh, cx = aperture.cx || 0;
       pushLoop([[cx - hw, cy - hh], [cx + hw, cy - hh], [cx + hw, cy + hh], [cx - hw, cy + hh]]);
+      pushLoop([[cx - hw - 0.05, cy - hh - 0.05], [cx + hw + 0.05, cy - hh - 0.05], [cx + hw + 0.05, cy + hh + 0.05], [cx - hw - 0.05, cy + hh + 0.05]]);
     }
     const wireGeo = new THREE.BufferGeometry();
     wireGeo.setAttribute("position", new THREE.Float32BufferAttribute(wireVerts, 3));
     const wireMat = new THREE.LineBasicMaterial({
-      color: 0xf7eedc, transparent: true, opacity: 0, depthWrite: false, toneMapped: false
+      color: 0xfbf0d8, transparent: true, opacity: 0, depthWrite: false, toneMapped: false
     });
     const wireMesh = new THREE.LineSegments(wireGeo, wireMat);
     wireMesh.visible = false;
     group.add(wireMesh);
 
-    return { group, cardMesh, rimMesh, wireMesh, wireMat, cardMat, tex };
+    return { group, cardMesh, rimMesh, wireMesh, wireMat, cardMat, tex, solidifyUniform, flyGlowUniform };
   }
 
   // V4 Upgraded Mechanism: Ultra-Sleek Paper Machines Recessed Pull-Tab Slider (`PULL ▸`)
@@ -3499,35 +3711,61 @@ import {
     let portalGlow = 0;
     let flySpread = 0;
 
+    const wallArchCenters = [0.72, 0.68, 0.59, 0.60, 0.58];
     function applyDepthLayout() {
-      const spread = (1 + layerSpread * 0.26) * (1 + flySpread * 1.45);
-      const openTilt = -0.24;
+      const flyEase = THREE.MathUtils.smoothstep(flySpread, 0, 0.48);
+      const spread = (1 + layerSpread * 0.26) * (1 + flySpread * 1.78);
+      const openTilt = THREE.MathUtils.lerp(-0.24, 0.0, flyEase);
+      const isFullRest = foldLevel >= 0.995 && wireLevel <= 0.005;
       for (let i = 0; i < walls.length; i++) {
         const wObj = walls[i];
-        // Back-to-front harmonic cascade pop-up during reveal!
-        const delay = (walls.length - 1 - i) * 0.075;
-        const u = THREE.MathUtils.clamp((foldLevel - delay) / (1 - delay * 0.85), 0, 1);
-        const rise = u * u * (3 - 2 * u);
-        const wireU = THREE.MathUtils.clamp(Math.max(wireLevel, foldLevel * 1.35) - delay * 0.5, 0, 1);
-        const angleBase = FOLDED_ANGLE + Math.max(rise, wireU) * (openTilt - FOLDED_ANGLE);
-        wObj.group.rotation.x = angleBase;
-        wObj.group.position.z = wObj.baseZ * Math.max(rise, wireU) * spread;
-        const flyScale = 1 + flySpread * (0.14 + (walls.length - 1 - i) * 0.045);
+        // V11 Slow Back-to-Front 5-Layer Cascade + Organic Paper-Fiber Condensation + Dead-Center Portal Tunnel Alignment!
+        const order = walls.length - 1 - i;
+        const delay = order * 0.118;
+        const u = THREE.MathUtils.clamp((foldLevel - delay) / 0.52, 0, 1);
+        const rise = u * u * u * (10 + u * (-15 + 6 * u));
+        const tail = THREE.MathUtils.clamp((u - 0.64) / 0.36, 0, 1);
+        const bounce = isFullRest ? 0 : Math.sin(Math.PI * 2.0 * tail) * (1 - tail) * (1 - tail) * 0.055;
+        const wireDelay = order * 0.095;
+        const wireU = THREE.MathUtils.clamp((wireLevel - wireDelay) / (1 - wireDelay * 0.72), 0, 1);
+        const wireLift = wireU * wireU * (3 - 2 * wireU);
+        const lift = Math.max(rise, wireLift);
+        const accordion = isFullRest ? 0 : Math.sin(Math.PI * u) * 0.048 * i;
+        wObj.group.rotation.x = FOLDED_ANGLE + lift * (openTilt - FOLDED_ANGLE) + bounce;
+        const alignY = (0.62 - (wallArchCenters[i] || 0.62)) * flyEase * 0.92;
+        wObj.group.position.set(0, 0.008 + alignY, (wObj.baseZ * lift - accordion) * spread);
+        const flyScale = 1 + flySpread * (0.16 + order * 0.055);
         wObj.group.scale.setScalar(flyScale);
-        wObj.cardMesh.visible = rise > 0.04;
-        wObj.rimMesh.visible = rise > 0.12;
-        const wireOp = Math.max(0, wireU * (1 - THREE.MathUtils.smoothstep(rise, 0.35, 0.92))) * 0.78;
-        wObj.wireMesh.visible = wireOp > 0.01;
-        wObj.wireMat.opacity = wireOp;
+        const solidify = isFullRest ? 1 : THREE.MathUtils.smoothstep(u, 0.04, 0.90);
+        wObj.solidifyUniform.value = solidify;
+        wObj.flyGlowUniform.value = flySpread * (0.72 + 0.28 * (i / Math.max(1, walls.length - 1)));
+        wObj.cardMesh.visible = solidify > 0.012;
+        wObj.cardMesh.castShadow = solidify > 0.24;
+        wObj.rimMesh.visible = solidify > 0.22;
+        const wireOp = Math.max(0, (wireLift * 0.88 + (isFullRest ? 0 : Math.sin(Math.PI * u) * 0.24)) * (1 - THREE.MathUtils.smoothstep(solidify, 0.26, 0.90)));
+        wObj.wireMesh.visible = wireOp > 0.012;
+        wObj.wireMat.opacity = Math.min(0.88, wireOp);
       }
-      const coreVis = foldLevel > 0.32;
-      l1Group.visible = coreVis;
+      const coreFade = THREE.MathUtils.smoothstep(foldLevel, 0.42, 0.86);
+      const podClear = Math.max(0, 1 - flySpread * 2.8);
+      l1Group.visible = coreFade > 0.01 && podClear > 0.02;
       backStage.visible = foldLevel > 0.22;
-      l1Group.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
+      l1Group.rotation.x = FOLDED_ANGLE + coreFade * (openTilt - FOLDED_ANGLE);
       backStage.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
       l1Group.position.z = -0.35 * foldLevel * spread;
-      l1Group.position.y = 0.018 - flySpread * 0.34;
+      l1Group.position.y = 0.018 - flySpread * 0.64;
+      l1Group.scale.setScalar(0.35 + 0.65 * podClear);
+      // Sequential 1-2-3 sandbox pod unfolding right after the outer halftone arches stand!
+      for (let pIdx = 0; pIdx < pods.length; pIdx++) {
+        const pu = THREE.MathUtils.smoothstep(foldLevel, 0.54 + pIdx * 0.09, 0.78 + pIdx * 0.09);
+        const pe = pu * pu * (3 - 2 * pu);
+        pods[pIdx].pivot.scale.set(1, Math.max(0.01, pe), 1);
+      }
       backStage.position.z = -0.64 * foldLevel * spread;
+      // Expand luminous vaulted backdrop smoothly during deep fly-through so 0px of book edge ever peeks underneath!
+      coreGlow.scale.setScalar(1 + flySpread * 1.45);
+      coreGlow.position.y = 0.62 - flySpread * 0.08;
+      coreGlowMat.opacity = Math.min(1, 0.78 + flySpread * 0.22);
     }
 
     function setPortalHover(active) {
@@ -4179,7 +4417,7 @@ import {
       });
       wall.group.position.set(0, 0.008, sp.z);
       pivot.add(wall.group);
-      tunnelLayers.push({ ...wall, baseZ: sp.z, baseX: sp.aperture.cx, idx });
+      tunnelLayers.push({ ...wall, baseZ: sp.z, baseX: sp.aperture.cx, baseCy: sp.aperture.cy, idx });
       hitTargets.push(wall.cardMesh);
     });
 
@@ -4319,50 +4557,79 @@ import {
     let flySpread = 0;
 
     function layoutTunnelAndCards() {
-      const spread = (1 + Math.sin(scrubProgress * Math.PI) * 0.22) * (1 + flySpread * 1.55);
-      const openTilt = -0.24;
+      const flyEase = THREE.MathUtils.smoothstep(flySpread, 0, 0.48);
+      const spread = (1 + Math.sin(scrubProgress * Math.PI) * 0.22) * (1 + flySpread * 1.92);
+      const openTilt = THREE.MathUtils.lerp(-0.24, 0.0, flyEase);
+      const isFullRest = foldLevel >= 0.995 && wireLevel <= 0.005;
       for (let i = 0; i < tunnelLayers.length; i++) {
         const l = tunnelLayers[i];
-        const delay = (tunnelLayers.length - 1 - i) * 0.075;
-        const u = THREE.MathUtils.clamp((foldLevel - delay) / (1 - delay * 0.85), 0, 1);
-        const rise = u * u * (3 - 2 * u);
-        const wireU = THREE.MathUtils.clamp(Math.max(wireLevel, foldLevel * 1.35) - delay * 0.5, 0, 1);
-        const lift = Math.max(rise, wireU);
-        l.group.rotation.x = FOLDED_ANGLE + lift * (openTilt - FOLDED_ANGLE);
-        l.group.position.z = l.baseZ * lift * spread;
-        l.group.position.x = (displayFocus - 1) * -0.055 * i * lift * (1 - flySpread * 0.85);
-        const flyScale = 1 + flySpread * (0.12 + (tunnelLayers.length - 1 - i) * 0.042);
+        const order = tunnelLayers.length - 1 - i;
+        const delay = order * 0.118;
+        const u = THREE.MathUtils.clamp((foldLevel - delay) / 0.52, 0, 1);
+        const rise = u * u * u * (10 + u * (-15 + 6 * u));
+        const tail = THREE.MathUtils.clamp((u - 0.64) / 0.36, 0, 1);
+        const bounce = isFullRest ? 0 : Math.sin(Math.PI * 2.0 * tail) * (1 - tail) * (1 - tail) * 0.055;
+        const wireDelay = order * 0.095;
+        const wireU = THREE.MathUtils.clamp((wireLevel - wireDelay) / (1 - wireDelay * 0.72), 0, 1);
+        const wireLift = wireU * wireU * (3 - 2 * wireU);
+        const lift = Math.max(rise, wireLift);
+        const accordion = isFullRest ? 0 : Math.sin(Math.PI * u) * 0.045 * i;
+        l.group.rotation.x = FOLDED_ANGLE + lift * (openTilt - FOLDED_ANGLE) + bounce;
+        // Align all 5 eccentric lotus apertures dead-center onto pure vertical optical axis (0, 0.76) during fly-through!
+        const restX = (displayFocus - 1) * -0.055 * i * lift;
+        const centerX = -l.baseX * flyEase;
+        const alignY = (0.76 - l.baseCy) * flyEase;
+        l.group.position.set(
+          THREE.MathUtils.lerp(restX, centerX, flyEase),
+          0.008 + alignY,
+          (l.baseZ * lift - accordion) * spread
+        );
+        const flyScale = 1 + flySpread * (0.16 + order * 0.055);
         l.group.scale.setScalar(flyScale);
-        l.cardMesh.visible = rise > 0.04;
-        l.rimMesh.visible = rise > 0.12;
-        const wireOp = Math.max(0, wireU * (1 - THREE.MathUtils.smoothstep(rise, 0.35, 0.92))) * 0.78;
-        l.wireMesh.visible = wireOp > 0.01;
-        l.wireMat.opacity = wireOp;
+        const solidify = isFullRest ? 1 : THREE.MathUtils.smoothstep(u, 0.04, 0.90);
+        l.solidifyUniform.value = solidify;
+        l.flyGlowUniform.value = flySpread * (0.74 + 0.26 * (i / Math.max(1, tunnelLayers.length - 1)));
+        l.cardMesh.visible = solidify > 0.012;
+        l.cardMesh.castShadow = solidify > 0.24;
+        l.rimMesh.visible = solidify > 0.22;
+        const wireOp = Math.max(0, (wireLift * 0.88 + (isFullRest ? 0 : Math.sin(Math.PI * u) * 0.24)) * (1 - THREE.MathUtils.smoothstep(solidify, 0.26, 0.90)));
+        l.wireMesh.visible = wireOp > 0.012;
+        l.wireMat.opacity = Math.min(0.88, wireOp);
       }
-      slotGroup.visible = foldLevel > 0.26 && flySpread < 0.35;
-      slotGroup.scale.y = Math.max(0.01, foldLevel * (1 - flySpread * 2.5));
+      const slotReveal = THREE.MathUtils.smoothstep(foldLevel, 0.44, 0.76);
+      // Gracefully retract foreground card & brass slot during Act 1 hero alignment so the full 5-layer lotus mandala shines unobstructed!
+      const cardClear = Math.max(0, 1 - flySpread * 4.2);
+      slotGroup.visible = slotReveal > 0.01 && cardClear > 0.02;
+      slotGroup.scale.y = Math.max(0.01, slotReveal * cardClear);
       lanternGroup.visible = foldLevel > 0.22;
       lanternGroup.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
-      lanternGroup.position.z = -0.58 * foldLevel * spread;
-      webMat.opacity = (0.24 + scrubProgress * 0.44 + portalGlow * 0.38 + flySpread * 0.32) * THREE.MathUtils.smoothstep(foldLevel, 0.3, 0.9);
+      lanternGroup.position.set(
+        THREE.MathUtils.lerp(-0.05, 0, flyEase),
+        THREE.MathUtils.lerp(0.82, 0.76, flyEase),
+        -0.58 * foldLevel * spread
+      );
+      lanternBack.scale.setScalar(1 + flySpread * 1.35);
+      focalDot.position.set(0.02 * (1 - flyEase), 0.08 * (1 - flyEase), 0.04);
+      webMat.opacity = (0.24 + scrubProgress * 0.44 + portalGlow * 0.38 + flySpread * 0.46) * THREE.MathUtils.smoothstep(foldLevel, 0.38, 0.92);
+      // Theatrical 2nd-beat card emergence: active sketchbook card slides forward out of the brass slot AFTER the 5 lotus rings stand!
+      const cardSlide = isFullRest ? 1 : THREE.MathUtils.smoothstep(foldLevel, 0.56, 0.98);
+      const cardSlideEase = cardSlide * cardSlide * (3 - 2 * cardSlide);
       for (let i = 0; i < cards.length; i++) {
         const c = cards[i];
         const offset = i - displayFocus;
         const abs = Math.abs(offset);
-        // Active card pulls smoothly out along the foreground paper slot to z = +0.20, tilted squarely toward default camera!
         const pullOut = Math.max(0, 1 - abs * 1.35);
         const smoothPull = pullOut * pullOut * (3 - 2 * pullOut);
-        const cardClear = Math.max(0, 1 - flySpread * 2.6);
-        c.holder.visible = foldLevel > 0.34 && abs < 1.35 && cardClear > 0.02;
+        c.holder.visible = cardSlideEase > 0.02 && abs < 1.35 && cardClear > 0.02;
         const tx = THREE.MathUtils.clamp(offset * 0.44 * (1 - smoothPull * 0.55), -0.52, 0.52);
-        const ty = THREE.MathUtils.lerp(0.15, 0.24, smoothPull) * foldLevel + 0.02 - flySpread * 0.58;
-        const tz = THREE.MathUtils.lerp(-0.22 - abs * 0.12, 0.21, smoothPull) * foldLevel + flySpread * 0.30;
-        const sc = THREE.MathUtils.lerp(0.64, 1.0, smoothPull) * (0.4 + 0.6 * cardClear);
-        const rx = THREE.MathUtils.lerp(openTilt, -0.52, smoothPull) - flySpread * 0.72;
+        const ty = THREE.MathUtils.lerp(0.06, THREE.MathUtils.lerp(0.15, 0.24, smoothPull), cardSlideEase) + 0.02 - flySpread * 0.95;
+        const tz = THREE.MathUtils.lerp(-0.18, THREE.MathUtils.lerp(-0.22 - abs * 0.12, 0.21, smoothPull), cardSlideEase) + flySpread * 0.24;
+        const sc = THREE.MathUtils.lerp(0.64, 1.0, smoothPull) * (0.45 + 0.55 * cardSlideEase) * (0.30 + 0.70 * cardClear);
+        const rx = THREE.MathUtils.lerp(-0.92, THREE.MathUtils.lerp(openTilt, -0.52, smoothPull), cardSlideEase) - flySpread * 1.15;
         c.holder.position.set(tx, ty, tz);
         c.holder.rotation.set(rx, -offset * 0.18 * (1 - smoothPull * 0.75), 0);
         c.holder.scale.setScalar(sc);
-        c.shadowPlate.visible = smoothPull > 0.2 && flySpread < 0.15;
+        c.shadowPlate.visible = smoothPull > 0.2 && cardSlideEase > 0.65 && flySpread < 0.08;
       }
     }
 
@@ -4719,19 +4986,25 @@ import {
       wireLevel = THREE.MathUtils.clamp(wireRatio, 0, 1);
       pivot.visible = foldLevel > 0.002 || wireLevel > 0.002;
       if (!pivot.visible) return;
-      // Paper City rises straight vertical (0 deg) so the skyscraper casts an authentic architectural sundial shadow!
+      const isFullRest = foldLevel >= 0.995 && wireLevel <= 0.005;
+      // V11 Staggered Architectural Skyline Rise: 3 carved pavilions unfold left-to-right, then the gilded pagoda spire unfolds majestically last!
       for (let i = 0; i < steps.length; i++) {
         const s = steps[i];
-        const delay = i * 0.08;
-        const u = THREE.MathUtils.clamp((foldLevel - delay) / (1 - delay * 0.8), 0, 1);
-        const rise = u * u * (3 - 2 * u);
-        const wireU = THREE.MathUtils.clamp(Math.max(wireLevel, foldLevel * 1.35) - delay * 0.5, 0, 1);
-        const lift = Math.max(rise, wireU);
-        s.bld.grp.rotation.x = FOLDED_ANGLE * (1 - lift);
-        s.bld.solid.visible = rise > 0.05;
-        const wireOp = Math.max(0, wireU * (1 - THREE.MathUtils.smoothstep(rise, 0.35, 0.92))) * 0.82;
-        s.bld.wire.visible = wireOp > 0.01;
-        s.bld.wireMat.opacity = wireOp;
+        const delay = i * 0.145;
+        const u = THREE.MathUtils.clamp((foldLevel - delay) / 0.56, 0, 1);
+        const rise = u * u * u * (10 + u * (-15 + 6 * u));
+        const tail = THREE.MathUtils.clamp((u - 0.66) / 0.34, 0, 1);
+        const bounce = isFullRest ? 0 : Math.sin(Math.PI * 2.0 * tail) * (1 - tail) * (1 - tail) * 0.048;
+        const wireDelay = i * 0.09;
+        const wireU = THREE.MathUtils.clamp((wireLevel - wireDelay) / (1 - wireDelay * 0.72), 0, 1);
+        const wireLift = wireU * wireU * (3 - 2 * wireU);
+        const lift = Math.max(rise, wireLift);
+        s.bld.grp.rotation.x = FOLDED_ANGLE * (1 - lift) + bounce;
+        s.bld.solid.visible = rise > 0.03;
+        s.bld.solid.scale.set(1, Math.max(0.01, THREE.MathUtils.smoothstep(u, 0.02, 0.88)), 1);
+        const wireOp = Math.max(0, (wireLift * 0.88 + (isFullRest ? 0 : Math.sin(Math.PI * u) * 0.25)) * (1 - THREE.MathUtils.smoothstep(rise, 0.32, 0.90)));
+        s.bld.wire.visible = wireOp > 0.012;
+        s.bld.wireMat.opacity = Math.min(0.88, wireOp);
       }
     }
 

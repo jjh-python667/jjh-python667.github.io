@@ -644,6 +644,60 @@ html.archive-active { overflow: hidden; }
   inset: 0;
   z-index: 5;
   contain: layout style;
+  opacity: var(--deep-reveal, 1);
+  will-change: opacity;
+}
+.archive-deep-scene.is-deep-revealing {
+  pointer-events: none;
+}
+.archive-deep-scene .archive-world-canvas {
+  transform: scale(calc(1.045 - 0.045 * var(--deep-reveal, 1)));
+  transform-origin: center center;
+  will-change: transform;
+}
+.archive-deep-scene.is-deep-revealing .archive-deep-plaque {
+  opacity: 0;
+  transform: translateY(-14px);
+}
+.archive-deep-scene.is-deep-revealing .archive-replay-controls {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.archive-deep-scene.is-deep-revealing .deep-exhibit-card {
+  opacity: 0;
+  transform: translateY(20px);
+}
+.archive-deep-scene.is-deep-settled .archive-deep-plaque {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 580ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.archive-deep-scene.is-deep-settled .archive-replay-controls {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 480ms cubic-bezier(0.22, 1, 0.36, 1) 80ms, transform 540ms cubic-bezier(0.22, 1, 0.36, 1) 80ms;
+}
+@keyframes deepCardEmerge {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes deepCardEmergeFocused {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(-5px); }
+}
+.archive-deep-scene.is-deep-settled:not(.is-deep-instant) .deep-exhibit-card {
+  animation: deepCardEmerge 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.archive-deep-scene.is-deep-settled:not(.is-deep-instant) .deep-exhibit-card.is-focused-card {
+  animation: deepCardEmergeFocused 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.archive-deep-scene.is-deep-settled:not(.is-deep-instant) .deep-exhibit-card:nth-child(1) { animation-delay: 70ms; }
+.archive-deep-scene.is-deep-settled:not(.is-deep-instant) .deep-exhibit-card:nth-child(2) { animation-delay: 145ms; }
+.archive-deep-scene.is-deep-settled:not(.is-deep-instant) .deep-exhibit-card:nth-child(3) { animation-delay: 220ms; }
+.archive-deep-scene.is-deep-instant,
+.archive-deep-scene.is-deep-instant * {
+  transition: none !important;
+  animation: none !important;
 }
 .archive-deep-scene canvas {
   position: absolute;
