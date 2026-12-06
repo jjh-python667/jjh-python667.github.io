@@ -51,9 +51,10 @@
     revealTargets.forEach(function (el) { io.observe(el); });
   }
 
-  /* 4. Desktop Tactile Paper Card Tilt & Gold Foil Edge Sheen (0 mobile cost) */
+  /* 4. Desktop Tactile Paper Card Tilt & Machined-Brass Edge Sheen (0 mobile cost) */
   if (finePointer && !reduced) {
-    document.querySelectorAll(".card-interactive").forEach(function (card) {
+    document.querySelectorAll(".card-interactive, .hero-shell, .works-toolbar, .about-next-step, #updates .updates").forEach(function (card) {
+      var isTiltCard = card.classList.contains("card-interactive");
       var raf = 0;
       var lastEv = null;
       function updateTilt() {
@@ -64,8 +65,10 @@
         var py = (lastEv.clientY - r.top) / Math.max(1, r.height);
         card.style.setProperty("--sheen-x", (px * 100).toFixed(1) + "%");
         card.style.setProperty("--sheen-y", (py * 100).toFixed(1) + "%");
-        card.style.setProperty("--tilt-y", ((px - 0.5) * 3.4).toFixed(2) + "deg");
-        card.style.setProperty("--tilt-x", ((0.5 - py) * 2.6).toFixed(2) + "deg");
+        if (isTiltCard) {
+          card.style.setProperty("--tilt-y", ((px - 0.5) * 3.0).toFixed(2) + "deg");
+          card.style.setProperty("--tilt-x", ((0.5 - py) * 2.2).toFixed(2) + "deg");
+        }
       }
       card.addEventListener("pointermove", function (ev) {
         if (ev.pointerType !== "mouse") return;
@@ -74,8 +77,10 @@
       }, { passive: true });
       card.addEventListener("pointerleave", function () {
         lastEv = null;
-        card.style.setProperty("--tilt-x", "0deg");
-        card.style.setProperty("--tilt-y", "0deg");
+        if (isTiltCard) {
+          card.style.setProperty("--tilt-x", "0deg");
+          card.style.setProperty("--tilt-y", "0deg");
+        }
       });
     });
   }

@@ -1240,21 +1240,21 @@ class FrameBudgetScheduler {
                   float coreAlpha = sharpAlpha * smoothstep(0., .88, bloomEnv * .42 + crispEnv * .58);
                   inkCoverage = clamp(max(coreAlpha, bleedAlpha), 0., 1.);
                   inkRgb = mix(wetInk.rgb * vec3(1.12, 1.02, .88), ink.rgb, crispEnv);
-                  float meniscus = exp(-pow((front - (coord + xuanNoise * .055)) * 7.6, 2.)) * smoothstep(.04, .18, rev) * (1. - smoothstep(.86, .995, rev));
-                  goldAmt = max(sharpAlpha, wetAlpha * .68) * meniscus;
+                  float meniscus = exp(-pow((front - (coord + xuanNoise * .055)) * 6.4, 2.)) * smoothstep(.03, .16, rev) * (1. - smoothstep(.87, .996, rev));
+                  goldAmt = max(sharpAlpha, wetAlpha * .74) * meniscus * 1.18;
                 } else {
                   inkCoverage = 0.;
                 }
               }
               if (inkCoverage > .003 || goldAmt > .003) {
-                // Invertible perceptual-sRGB HDR ink compositing: ZERO spotlight washout, saturated antique-gold meniscus even in peak glare!
+                // Invertible perceptual-sRGB HDR ink compositing: V16 24K hot-foil molten-gold leading meniscus -> razor-sharp pine-soot ink!
                 vec3 posLight = max(outgoingLight, vec3(0.));
                 vec3 bgPercep = pow(posLight / (posLight + vec3(.58)), vec3(1. / 2.2));
                 float bgLum = max(bgPercep.r, max(bgPercep.g, bgPercep.b));
                 vec3 inkPercep = inkRgb * mix(.52, 1., smoothstep(.18, .72, bgLum));
-                vec3 giltPercep = vec3(.78, .50, .16) * mix(.62, 1.06, smoothstep(.20, .82, bgLum));
-                float strokeMask = clamp(max(inkCoverage, goldAmt * .82), 0., 1.);
-                vec3 strokeColor = mix(inkPercep, giltPercep, clamp(goldAmt * .85, 0., .85));
+                vec3 giltPercep = vec3(.93, .69, .26) * mix(.72, 1.14, smoothstep(.20, .82, bgLum));
+                float strokeMask = clamp(max(inkCoverage, goldAmt * .92), 0., 1.);
+                vec3 strokeColor = mix(inkPercep, giltPercep, clamp(goldAmt * .94, 0., .94));
                 vec3 resPercep = mix(bgPercep, strokeColor, strokeMask);
                 vec3 linRes = pow(clamp(resPercep, 0., .9985), vec3(2.2));
                 outgoingLight = (.58 * linRes) / max(vec3(1.) - linRes, vec3(.0015));
@@ -1377,21 +1377,21 @@ class FrameBudgetScheduler {
                 float coreAlpha = sharpAlpha * smoothstep(0., .88, bloomEnv * .40 + crispEnv * .60);
                 inkCoverage = clamp(max(coreAlpha, bleedAlpha), 0., 1.);
                 inkRgb = mix(wetInk.rgb * vec3(1.12, 1.02, .88), ink.rgb, crispEnv);
-                float meniscus = exp(-pow((front - (waveCoord + xuanNoise * .055)) * 7.4, 2.)) * smoothstep(.04, .18, rev) * (1. - smoothstep(.86, .995, rev));
-                goldAmt = max(sharpAlpha, wetAlpha * .70) * meniscus;
+                float meniscus = exp(-pow((front - (waveCoord + xuanNoise * .055)) * 6.2, 2.)) * smoothstep(.03, .16, rev) * (1. - smoothstep(.87, .996, rev));
+                goldAmt = max(sharpAlpha, wetAlpha * .76) * meniscus * 1.18;
               } else {
                 inkCoverage = 0.;
               }
             }
             if (inkCoverage > .003 || goldAmt > .003) {
-              // Invertible perceptual-sRGB HDR ink compositing: jet-black charcoal, vivid cinnabar & burnished antique-gold leaf even in direct brass glare!
+              // Invertible perceptual-sRGB HDR ink compositing: V16 24K liquid-gold meniscus -> charcoal & cinnabar!
               vec3 posLight = max(outgoingLight, vec3(0.));
               vec3 bgPercep = pow(posLight / (posLight + vec3(.58)), vec3(1. / 2.2));
               float bgLum = max(bgPercep.r, max(bgPercep.g, bgPercep.b));
               vec3 inkPercep = inkRgb * mix(.52, 1., smoothstep(.18, .72, bgLum));
-              vec3 giltPercep = vec3(.78, .50, .16) * mix(.62, 1.06, smoothstep(.20, .82, bgLum));
-              float strokeMask = clamp(max(inkCoverage, goldAmt * .86), 0., 1.);
-              vec3 strokeColor = mix(inkPercep, giltPercep, clamp(goldAmt * .88, 0., .88));
+              vec3 giltPercep = vec3(.93, .69, .26) * mix(.72, 1.14, smoothstep(.20, .82, bgLum));
+              float strokeMask = clamp(max(inkCoverage, goldAmt * .92), 0., 1.);
+              vec3 strokeColor = mix(inkPercep, giltPercep, clamp(goldAmt * .94, 0., .94));
               vec3 resPercep = mix(bgPercep, strokeColor, strokeMask);
               vec3 linRes = pow(clamp(resPercep, 0., .9985), vec3(2.2));
               outgoingLight = (.58 * linRes) / max(vec3(1.) - linRes, vec3(.0015));
@@ -2240,7 +2240,7 @@ class FrameBudgetScheduler {
     var turnFrontChapter = 1;
     var turnBackChapter = 1;
     var currentTurnBend = 0;
-    let turnWash = 0, turnLanding = 0, turnDirection = 1;
+    let turnWash = 0, turnLanding = 0, turnDirection = 1, pageLandGlow = 0;
     let windowLift = 0;
 
     function syncHollowPortal(chIdx) {
@@ -2861,6 +2861,7 @@ class FrameBudgetScheduler {
             preprojectSettledInk = false;
             currentTurnBend = turnWash = 0;
             turnLanding = 1;
+            pageLandGlow = 1;
             leafLight.value.y = 0;
             applyLeafBend(0);
             turnShadowMesh.material.opacity = 0;
@@ -2869,6 +2870,7 @@ class FrameBudgetScheduler {
             setSpreadChapterTextures(toIdx);
             if (inkHandoverPending) ensureStationaryInkForDrag(toIdx, toIdx, earlier);
             setRightPrint(0, toIdx);
+            ui.onChapterLanded?.(toIdx);
           }
         });
         appendChapterReveal(timeline, toIdx, { settleDust: true, waitForRoom: toIdx === 2 });
@@ -3670,6 +3672,7 @@ class FrameBudgetScheduler {
           preprojectSettledInk = false;
           currentTurnBend = turnWash = 0;
           turnLanding = edition === "portfolio" ? 1 : 0;
+          if (edition === "portfolio") pageLandGlow = 1;
           leafLight.value.y = 0;
           turnRevealFront.value = turnRevealBack.value = stationaryRevealLeft.value = stationaryRevealRight.value = 1;
           applyLeafBend(0);
@@ -3678,6 +3681,7 @@ class FrameBudgetScheduler {
           setSpreadChapterTextures(toIdx);
           if (inkHandoverPending) bindStationaryTurnInk(earlier);
           setRightPrint(0,toIdx);
+          ui.onChapterLanded?.(toIdx);
         }
       }, leafStart);
       if (edition === "portfolio") {
@@ -4845,10 +4849,21 @@ class FrameBudgetScheduler {
         keySpot.target.position.y = THREE.MathUtils.lerp(keySpot.target.position.y, sunTgtY, ch5SundialBlend);
         keySpot.target.position.z = THREE.MathUtils.lerp(keySpot.target.position.z, sunTgtZ, ch5SundialBlend);
       }
-      sliceLight.position.copy(defaultSpotPos).addScaledVector(archiveAxis, .42);
-      const washTarget = turnWash * .22;
-      sliceLight.intensity += (washTarget - sliceLight.intensity) * (1 - Math.exp(-dt * 5));
-      return .015 + archiveSlide * .03;
+      if (pageLandGlow > 0.001) {
+        pageLandGlow *= Math.exp(-dt * 2.15);
+        if (pageLandGlow < 0.002) pageLandGlow = 0;
+      }
+      // V16 Post-Turn Champagne Optical Kiss: warm golden light glides smoothly across the freshly settled spread!
+      if (pageLandGlow > 0.004 && !entranceRig.active) {
+        const sweepT = 1 - pageLandGlow;
+        sliceLight.position.set(THREE.MathUtils.lerp(-1.55, 1.38, sweepT), 1.56, 0.72);
+      } else {
+        sliceLight.position.copy(defaultSpotPos).addScaledVector(archiveAxis, .42);
+      }
+      const landKiss = pageLandGlow > 0.004 ? Math.sin(pageLandGlow * Math.PI) * 0.74 : 0;
+      const washTarget = turnWash * .26 + landKiss;
+      sliceLight.intensity += (washTarget - sliceLight.intensity) * (1 - Math.exp(-dt * 6.5));
+      return .028 + archiveSlide * .034 + pageLandGlow * .24;
     }
 
     function tick(now) {

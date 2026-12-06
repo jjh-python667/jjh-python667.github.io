@@ -2126,7 +2126,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     beam.frustumCulled = false;
     optics.add(beam);
 
-    const count = 280;
+    const count = 360;
     const seeds = new Float32Array(count * 3);
     for (let i=0; i<count; ++i) {
       seeds.set([(i*149%count)/count,(i*73%count)/count,i*2.39996], i*3);
@@ -2139,14 +2139,14 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       vortex:{value:new T.Vector3(0, 0, 0)}
     };
     const motes = new T.Points(grains,new T.ShaderMaterial({
-      uniforms:moteUniforms, transparent:true, depthWrite:false,
+      uniforms:moteUniforms, transparent:true, depthWrite:false, blending:T.AdditiveBlending,
       vertexShader:`
         uniform float time, beamLength, mouth, spread, ratio;
         uniform vec3 vortex;
-        varying float fade, flake;
+        varying float fade, flake, glint;
         void main() {
           flake = fract(position.z * .713);
-          float along = fract(position.x + time*(.020 + flake*.012));
+          float along = fract(position.x + time*(.018 + flake*.011));
           float phase = position.z + .19*sin(time*.7 + position.z);
           float radial = sqrt(position.y)*(.81 + .07*cos(time*.53 + position.z));
           float reach = (mouth + spread * beamLength * along) * radial;
@@ -2164,20 +2164,26 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
           float height = (modelMatrix * vec4(p,1.)).y;
           vec4 eye = modelViewMatrix * vec4(p,1.);
           gl_Position = projectionMatrix * eye;
-          gl_PointSize = clamp((7.0 + 18.0*flake*flake)/max(.2,-eye.z),1.3,5.1)*ratio;
+          // V16 Haute-Horlogerie 24K Gold-Leaf Specular Twinkle (~16% of tumbling motes briefly catch jewel-like light)
+          float sparkleGate = smoothstep(.78, .96, flake);
+          glint = sparkleGate * pow(.5 + .5 * sin(time * (2.5 + flake * 3.6) + phase * 3.7), 6.0);
+          gl_PointSize = clamp((7.0 + 18.0*flake*flake + 8.5*glint)/max(.2,-eye.z),1.3,5.8)*ratio;
           fade = smoothstep(.025,.14,along) * (1.-smoothstep(.80,1.,along)) *
             smoothstep(.26,.52,height) * (1.-.32*radial) * (.62 + .38*sin(time*.8+phase)*sin(time*.8+phase));
         }`,
       fragmentShader:`
         uniform float power;
         uniform vec3 tone;
-        varying float fade, flake;
+        varying float fade, flake, glint;
         void main() {
           vec2 p = gl_PointCoord - .5;
           float edge = 1. - smoothstep(.09,.5,length(vec2(p.x,p.y*(1.15+flake*.9))));
-          vec3 ink = mix(tone,vec3(.79,.44,.19),smoothstep(.22,.65,flake)*.79);
-          ink = mix(ink,vec3(.58,.63,.62),smoothstep(.91,.995,flake)*.79);
-          gl_FragColor = vec4(ink, edge*fade*power);
+          // Subtle 4-point optical star cross exclusively on specular gold-leaf twinkle peaks
+          float star = exp(-abs(p.x) * 18.0) * exp(-abs(p.y) * 5.2) + exp(-abs(p.y) * 18.0) * exp(-abs(p.x) * 5.2);
+          float shape = max(edge, star * glint * 0.82);
+          vec3 ink = mix(tone,vec3(.88,.58,.22),smoothstep(.22,.65,flake)*.76);
+          ink = mix(ink,vec3(1.0,.91,.66),glint * 0.85);
+          gl_FragColor = vec4(ink, shape*fade*(power + glint * 0.24));
           #include <encodings_fragment>
         }`
     }));

@@ -50,6 +50,10 @@
   const calloutEl = stage.querySelector("#archive-callout");
   const calloutVerb = stage.querySelector("#archive-callout-verb");
   const calloutText = stage.querySelector("#archive-callout-text");
+  const turnCrestEl = stage.querySelector("#archive-turn-crest");
+  const crestNumEl = stage.querySelector("#archive-crest-num");
+  const crestTitleEl = stage.querySelector("#archive-crest-title");
+  const crestSubEl = stage.querySelector("#archive-crest-sub");
   const close = stage.querySelector("#archive-close-book");
   const deep = stage.querySelector("#archive-deep-scene");
   const deepClose = stage.querySelector("#archive-deep-close");
@@ -186,6 +190,30 @@
     } catch { return ""; }
   })();
   if (pressInput && initialForParam) pressInput.value = initialForParam;
+
+  const CREST_META = {
+    1: { num: "卷 壹", title: "卷首自述", sub: "ATELIER MONOGRAPH · I" },
+    2: { num: "卷 贰", title: "JJH Builds", sub: "429 ROUTING & RECEIPT · II" },
+    3: { num: "卷 叁", title: "隔离架构", sub: "RUST 12-CRATE · VM SANDBOX · III" },
+    4: { num: "卷 肆", title: "练习与笔记", sub: "FIELD NOTEBOOK ARCHIVE · IV" },
+    5: { num: "卷 伍", title: "成长记录", sub: "SUNDIAL CHRONICLE · V" }
+  };
+  let turnCrestTimer = 0;
+  function triggerTurnCrest(chIdx) {
+    if (!turnCrestEl || stage.dataset.scene === "deep") return;
+    const meta = CREST_META[Number(chIdx)];
+    if (!meta) return;
+    clearTimeout(turnCrestTimer);
+    if (crestNumEl) crestNumEl.textContent = meta.num;
+    if (crestTitleEl) crestTitleEl.textContent = meta.title;
+    if (crestSubEl) crestSubEl.textContent = meta.sub;
+    turnCrestEl.classList.remove("is-showing");
+    void turnCrestEl.offsetWidth;
+    turnCrestEl.classList.add("is-showing");
+    turnCrestTimer = setTimeout(() => {
+      turnCrestEl.classList.remove("is-showing");
+    }, 2450);
+  }
 
   function showCraftToast(message, durationMs = 2600) {
     if (!craftHint) return;
@@ -500,8 +528,13 @@
     ) : "";
     const activeRow = index === 4 ? activeCh4Row : (index === 3 ? activeCh3Row : -1);
     const bodyClass = index === 1 ? "sheet-body sheet-body-ch1" : (index === 5 ? "sheet-body sheet-body-compact" : "sheet-body");
+    const titleGlyphs = Array.from(String(entry.title ?? "")).map((ch, gi) =>
+      ch === " "
+        ? '<span class="title-glyph is-space" style="--gi:' + gi + '">&nbsp;</span>'
+        : '<span class="title-glyph" style="--gi:' + gi + '">' + escapeHtml(ch) + "</span>"
+    ).join("");
     return "<span class=\"sheet-folio\" aria-hidden=\"true\">" + entry.num + "</span>" +
-      "<h2 class=\"sheet-title\">" + escapeHtml(entry.title) + "</h2>" +
+      "<h2 class=\"sheet-title\">" + titleGlyphs + "</h2>" +
       (lead ? "<p class=\"sheet-lead\">" + escapeHtml(lead) + "</p>" : "") +
       paragraphs +
       ch2Quiz +
@@ -1249,6 +1282,7 @@
     markInteracted();
     syncUI();
     syncBookHistoryState(true);
+    triggerTurnCrest(chapter);
     const railTarget = rail[Math.max(0, Math.min(rail.length - 1, chapter - 1))] || rail[0];
     if (focus || document.activeElement === skip) railTarget?.focus({ preventScroll: true });
   }
@@ -2757,6 +2791,9 @@
         onSurfaceMatrices: handleSurfaceMatrices,
         onChapterRevealPhase(name) {
           if (manualOpening) setScene(name);
+        },
+        onChapterLanded(chIdx) {
+          triggerTurnCrest(chIdx);
         },
         onWindowHover(active) {
           stage.classList.toggle("archive-window-hover", active && stage.dataset.scene === "book-open");

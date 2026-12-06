@@ -5177,3 +5177,160 @@ body:has(> main.detail-page[data-detail-root]) > .site-header.is-scrolled {
     gap: 6px;
   }
 }
+
+/* ==========================================================================
+   V16: Flat Portfolio Haute-Editorial Luxury Effects (Zero Background Noise)
+   ========================================================================== */
+
+/* 1. Brushed 24K Liquid-Gold Specular Hero Accent Typography */
+.portfolio-home .platform-hero .hero-copy h1 > span {
+  background-image: linear-gradient(
+    112deg,
+    #885814 0%,
+    #b5822b 28%,
+    #ebd088 46%,
+    #fff4d0 50%,
+    #c49034 56%,
+    #8c5c16 78%,
+    #774d10 100%
+  );
+  background-size: 260% 100%;
+  background-position: 82% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme="dark"] .portfolio-home .platform-hero .hero-copy h1 > span {
+  background-image: linear-gradient(
+    112deg,
+    #cfa04b 0%,
+    #ebd088 30%,
+    #fff7dc 48%,
+    #f6d992 54%,
+    #c8963e 76%,
+    #e5be70 100%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="running"] .portfolio-home .platform-hero .hero-copy h1 > span {
+    animation: v16HeroGoldBreath 8.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  }
+}
+@keyframes v16HeroGoldBreath {
+  0%, 18% { background-position: 92% 0; }
+  48%, 62% { background-position: 12% 0; }
+  100% { background-position: 92% 0; }
+}
+
+/* 2. Precision 1px Machined-Brass Perimeter Border Glint on Desktop Fine-Pointer Hover */
+@media (min-width: 860px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .portfolio-home .hero-shell,
+  .portfolio-home .works-toolbar,
+  .portfolio-home .about-next-step,
+  .portfolio-home #updates .updates {
+    position: relative;
+  }
+  .portfolio-home .hero-shell::after,
+  .portfolio-home .works-toolbar::after,
+  .portfolio-home .about-next-step::after,
+  .portfolio-home #updates .updates::after,
+  .portfolio-home .card-interactive::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1.25px;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 6;
+    background: radial-gradient(
+      280px circle at var(--sheen-x, 50%) var(--sheen-y, 0%),
+      rgba(232, 188, 96, 0.92),
+      rgba(196, 148, 62, 0.42) 34%,
+      transparent 70%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 280ms var(--ease-out);
+  }
+  [data-theme="dark"] .portfolio-home .hero-shell::after,
+  [data-theme="dark"] .portfolio-home .works-toolbar::after,
+  [data-theme="dark"] .portfolio-home .about-next-step::after,
+  [data-theme="dark"] .portfolio-home #updates .updates::after,
+  [data-theme="dark"] .portfolio-home .card-interactive::after {
+    background: radial-gradient(
+      300px circle at var(--sheen-x, 50%) var(--sheen-y, 0%),
+      rgba(250, 224, 158, 0.95),
+      rgba(226, 185, 111, 0.46) 36%,
+      transparent 72%
+    );
+  }
+  .portfolio-home .hero-shell:hover::after,
+  .portfolio-home .works-toolbar:hover::after,
+  .portfolio-home .about-next-step:hover::after,
+  .portfolio-home #updates .updates:hover::after,
+  .portfolio-home .card-interactive:hover::after {
+    opacity: 1;
+  }
+  /* Soften interior card wash so the machined 1px perimeter border carries the luxury precision */
+  .portfolio-home .card-interactive::before {
+    background: radial-gradient(
+      360px circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+      color-mix(in srgb, var(--artisan-brass-bright) 9%, transparent),
+      transparent 66%
+    );
+  }
+}
+
+/* 3. Satin 24K Gold-Foil Diagonal Hover Sweep on Primary CTAs */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.36), 0 6px 18px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.btn-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 28%, rgba(255, 248, 224, 0.34) 48%, rgba(255, 255, 255, 0.14) 54%, transparent 72%);
+  transform: translateX(-130%);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btn-primary:hover::before,
+.btn-primary:focus-visible::before {
+  transform: translateX(130%);
+}
+[data-theme="dark"] .btn-primary {
+  box-shadow: inset 0 1px 0 rgba(255, 252, 240, 0.52), 0 8px 22px rgba(226, 185, 111, 0.20);
+}
+.btn-primary:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.44), 0 10px 26px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* 4. Elevated Jewel-Like Finish on Floating 3D Book Return Bookmark */
+.archive-return-bookmark {
+  overflow: hidden;
+  border-color: rgb(236 198 128 / 52%);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 36%), inset 0 1px 0 rgb(255 244 214 / 22%);
+}
+.archive-return-bookmark::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 30%, rgb(246 216 146 / 26%) 50%, transparent 70%);
+  transform: translateX(-130%);
+  transition: transform 660ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.archive-return-bookmark:hover::before {
+  transform: translateX(130%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary::before,
+  .archive-return-bookmark::before {
+    display: none;
+  }
+}
