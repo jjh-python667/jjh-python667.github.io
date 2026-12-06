@@ -114,19 +114,20 @@
           </ul>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#works">浏览精选作品</a>
-            <a class="btn btn-secondary" href="projects/jjh-builds-platform.html">主项目 · JJH Builds 案例</a>
+            <a class="btn btn-secondary btn-hero-flagship" href="projects/jjh-builds-platform.html">主项目 · JJH Builds 案例</a>
+            <a class="btn btn-secondary btn-hero-mobile-about" href="#about">实习与合作</a>
             <button type="button" class="btn btn-ghost" id="archive-launch" hidden>打开三维典藏书</button>
           </div>
           <article class="mobile-featured-card" aria-label="手机首屏代表作速览">
             <div class="mobile-featured-head">
               <span class="status">代表作 · 旗舰平台</span>
-              <span class="mobile-featured-proof">可复查公开回放</span>
+              <span class="mobile-featured-proof">demo-route-01 可核查</span>
             </div>
-            <h2><a href="projects/jjh-builds-platform.html">JJH Builds 本地 AI 工作平台</a></h2>
-            <p>把一次 AI 任务拆成可审计闭环：429 限流按通道评分自动换路、独立审批与检查点续跑，并按官方用量入账。</p>
+            <h2>JJH Builds 本地 AI 工作平台</h2>
+            <p class="mobile-featured-outcome"><strong>实测结果：</strong>通道 A 返回 429 限流后，同一次请求沿原追踪号自动换到通道 B 返回 200 并完成入账；敏感动作经独立审批与检查点续跑。</p>
             <div class="mobile-featured-actions">
               <a class="btn btn-primary" href="projects/jjh-builds-platform.html">读案例（痛点/做法）</a>
-              <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">看 429 回放 ↗</a>
+              <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=3" target="_blank" rel="noopener noreferrer">看 429 换路回放 ↗</a>
             </div>
           </article>
           <p class="platform-latest" data-latest-delivery></p>
@@ -157,7 +158,6 @@
                 <source src="assets/video/jjh-builds-replay-429.webm" type="video/webm">
                 <source src="assets/video/jjh-builds-replay-429.mp4" type="video/mp4">
               </video>
-              <button type="button" class="btn btn-secondary platform-preview-play" data-replay-play hidden>▶ 播放静音回放</button>
             </div>
           </div>
           <div class="device-base" aria-hidden="true"></div>
@@ -224,10 +224,10 @@
                     <div class="receipt-step-body">
                       <div class="receipt-step-top">
                         <strong>通道 A 返回 HTTP 429</strong>
-                        <span class="receipt-tag is-warn">短冷却 30s</span>
+                        <span class="receipt-tag is-warn">attempt = 1 · 短冷却 30s</span>
                       </div>
                       <p>第 1 次尝试触发限流，立即记入尝试轨迹并切出，30s 恢复窗内按比例回权。</p>
-                      <a class="receipt-jump" href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">打开 429 换路回放 ↗</a>
+                      <a class="receipt-jump" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=3" target="_blank" rel="noopener noreferrer">打开 429 换路回放 ↗</a>
                     </div>
                   </li>
                   <li class="receipt-step is-ok">
@@ -235,10 +235,10 @@
                     <div class="receipt-step-body">
                       <div class="receipt-step-top">
                         <strong>通道 B 返回 HTTP 200</strong>
-                        <span class="receipt-tag is-ok">健康评分 0.77</span>
+                        <span class="receipt-tag is-ok">attempt = 2 · channel-b</span>
                       </div>
-                      <p>沿原追踪号切换备用通道，六项健康指标加权择优，避免人工重跑或丢上下文。</p>
-                      <a class="receipt-jump" href="projects/jjh-builds-platform.html#algorithms">核对评分公式与源码 →</a>
+                      <p>沿原追踪号切换备用通道并返回 200，保留第 1 次 429 尝试轨迹，避免人工重跑或丢上下文。</p>
+                      <a class="receipt-jump" href="projects/jjh-builds-platform.html#algorithms">用示例输入复算 0.77 →</a>
                     </div>
                   </li>
                   <li class="receipt-step is-done">
@@ -617,6 +617,7 @@
 
   <section id="archive-deep-scene" class="archive-deep-scene" data-deep-chapter="2" aria-labelledby="archive-deep-title" hidden>
     <canvas data-archive-trace-canvas width="1440" height="810" role="img" aria-label="429 限流换路合成回放"></canvas>
+    <canvas data-archive-world-canvas class="archive-world-canvas" width="1440" height="900" aria-hidden="true" hidden></canvas>
     <div class="archive-deep-exhibit" id="archive-deep-exhibit" hidden>
       <div class="archive-deep-cards" id="archive-deep-cards"></div>
     </div>
@@ -624,9 +625,12 @@
       <h2 id="archive-deep-title">JJH Builds · 429 限流换路</h2>
       <p class="archive-deep-meta" id="archive-deep-meta">合成回放，非生产实况 <code>trace_id = demo-route-01</code></p>
       <p id="archive-deep-desc">第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却。第 4 步同一请求沿原追踪号切至通道 B 返回 200。</p>
-      <a id="archive-deep-link" href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">打开完整公开回放</a>
+      <div class="archive-deep-cta-row">
+        <a id="archive-deep-link" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=3" target="_blank" rel="noopener noreferrer">打开完整 429 公开回放 ↗</a>
+        <button type="button" class="archive-deep-action-btn" id="archive-deep-iso-toggle" hidden>演练 03 舱熔断</button>
+      </div>
       <div class="archive-deep-back">
-        <button type="button" id="archive-deep-close">退回书页</button>
+        <button type="button" id="archive-deep-close">← 退回书页</button>
         <span>滚动或按 Esc</span>
       </div>
     </header>

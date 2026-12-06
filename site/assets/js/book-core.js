@@ -2631,6 +2631,8 @@ class FrameBudgetScheduler {
             isolationLift > 0.85 && raycaster.intersectObjects(isolationChamber.portalHitTargets || [], false).length > 0;
           hoveringPortalCh4 = edition === "portfolio" && ui.currentChapter === 4 && Boolean(ch4Stand?.group.visible) &&
             ch4Lift > 0.85 && raycaster.intersectObjects(ch4Stand.portalHitTargets || [], false).length > 0;
+          isolationChamber?.setPortalHover?.(hoveringPortalCh3);
+          ch4Stand?.setPortalHover?.(hoveringPortalCh4);
           hoveringChamber = edition === "portfolio" && Boolean(isolationChamber?.group.visible) &&
             raycaster.intersectObjects(isolationChamber.hitTargets, false).length > 0;
           hoveringCh4 = edition === "portfolio" && Boolean(ch4Stand?.group.visible) &&
@@ -2700,6 +2702,8 @@ class FrameBudgetScheduler {
         ch3Slider?.setHover?.(false);
         ch4Slider?.setHover?.(false);
         ch5Slider?.setHover?.(false);
+        isolationChamber?.setPortalHover?.(false);
+        ch4Stand?.setPortalHover?.(false);
         ui.onLampHover?.(false);
         ui.onPullTabHover?.(false);
         ui.onChamberHover?.(false);
@@ -3227,6 +3231,12 @@ class FrameBudgetScheduler {
     passage.frustumCulled = false;
     popupPivot.add(passage);
     passage.visible=false;
+    // Shared zero-overhead world-space golden starburst warp cloud for Ch 3 & Ch 4 halftone tunnel fly-throughs
+    const portalWarp = new THREE.Points(volume, dustInk);
+    portalWarp.renderOrder = 6;
+    portalWarp.frustumCulled = false;
+    portalWarp.visible = false;
+    scene.add(portalWarp);
     // The same media surface stays on the optical axis through the full passage.
     const backingTone = new THREE.Color(0x0d100e).convertSRGBToLinear();
     const backingUniforms = {
@@ -3286,21 +3296,26 @@ class FrameBudgetScheduler {
       return ratio;
     }
 
+    let activePassageChapter = 2;
+
     function renderPassage(percent, initial) {
       const t = THREE.MathUtils.smoothstep(percent,0,1);
       const archive = edition === "portfolio";
-      const align = THREE.MathUtils.smoothstep(t,0,archive ? .48 : .61);
+      const isHalftonePortal = archive && (activePassageChapter === 3 || activePassageChapter === 4);
+      const align = THREE.MathUtils.smoothstep(t,0,isHalftonePortal ? .42 : (archive ? .48 : .61));
       // Settle onto the opening before the rim fills the view. Interpolating
       // inverse distance keeps the paper edges from accelerating near the lens.
-      const advance = THREE.MathUtils.smoothstep(t,.29,1);
-      const depth = archive
-        ? 1 / THREE.MathUtils.lerp(1 / 2.15, 1 / .84, advance)
-        : THREE.MathUtils.lerp(2.95,-.43,t);
+      const advance = THREE.MathUtils.smoothstep(t,isHalftonePortal ? .22 : .29,1);
+      const depth = isHalftonePortal
+        ? THREE.MathUtils.lerp(2.05, -.76, advance * advance * (3 - 2 * advance))
+        : archive
+          ? 1 / THREE.MathUtils.lerp(1 / 2.15, 1 / .84, advance)
+          : THREE.MathUtils.lerp(2.95,-.43,t);
       passageAlign = align;
       passageProgress = t;
       enterTarget.copy(apertureCenter).addScaledVector(normal,depth);
       // Approach from the left, letting the near and far jambs leave at different times.
-      if (archive) enterTarget.addScaledVector(portalRight, -.18 * Math.sin(Math.PI * t));
+      if (archive) enterTarget.addScaledVector(portalRight, (isHalftonePortal ? -.11 : -.18) * Math.sin(Math.PI * t));
       enterPosition.set(initial.px,initial.py,initial.pz).lerp(enterTarget,align);
       enterTarget.set(initial.tx,initial.ty,initial.tz).lerp(passageTarget,align);
       camState.px = enterPosition.x;
@@ -3309,6 +3324,11 @@ class FrameBudgetScheduler {
       camState.tx = enterTarget.x;
       camState.ty = enterTarget.y;
       camState.tz = enterTarget.z;
+      if (isHalftonePortal) {
+        camState.fov = openFov + 11.5 * Math.sin(Math.PI * THREE.MathUtils.smoothstep(t, .18, .96));
+        if (activePassageChapter === 3) isolationChamber?.setFlySpread?.(advance);
+        else if (activePassageChapter === 4) ch4Stand?.setFlySpread?.(advance);
+      }
 
       const travel = THREE.MathUtils.smoothstep(t,.23,.89);
       const z = edition === "portfolio" ? previewDepth : THREE.MathUtils.lerp(previewDepth,-.88,travel);
@@ -3322,29 +3342,30 @@ class FrameBudgetScheduler {
       papercraft.gate.scale.setScalar(edition === "portfolio" ? 1 : THREE.MathUtils.lerp(1,fit,THREE.MathUtils.smoothstep(t,.22,.48)));
       papercraft.back.visible = edition === "portfolio" ? false : t < .87;
       inside.visible = edition === "portfolio" ? false : t > .48;
-      const bloom = THREE.MathUtils.smoothstep(t,.12,.4) * (1-THREE.MathUtils.smoothstep(t,.62,.96));
+      const bloom = THREE.MathUtils.smoothstep(t,.10,.42) * (1-THREE.MathUtils.smoothstep(t,isHalftonePortal ? .76 : .62, .98));
       dustInk.uniforms.bloom.value = bloom;
-      dustInk.uniforms.density.value = bloom * (edition === "portfolio" ? 1.85 : .94);
+      dustInk.uniforms.density.value = bloom * (isHalftonePortal ? 2.45 : (edition === "portfolio" ? 1.85 : .94));
       if (edition === "portfolio") {
-        dustInk.uniforms.scatter.value = THREE.MathUtils.smoothstep(t,.38,.82);
-        dustInk.uniforms.apertureBurst.value = THREE.MathUtils.smoothstep(t,.08,.32) * (1-THREE.MathUtils.smoothstep(t,.48,.78));
+        dustInk.uniforms.scatter.value = THREE.MathUtils.smoothstep(t,isHalftonePortal ? .28 : .38,isHalftonePortal ? .92 : .82);
+        dustInk.uniforms.apertureBurst.value = THREE.MathUtils.smoothstep(t,.08,.34) * (1-THREE.MathUtils.smoothstep(t,isHalftonePortal ? .62 : .48,isHalftonePortal ? .92 : .78));
       }
     }
 
     function pushCameraIntoWindow(onEntered) {
+      activePassageChapter = ui.currentChapter;
       if (edition === "portfolio" && ui.currentChapter === 2) warmReadingRoom();
       ui.isTransitioning = true;
       hidePageMechanisms();
       ui.onWindowHover?.(false);
       syncUI();
-      // V4 Multi-Chapter Portal Fly-Through: Ch 2 (429 Arch), Ch 3 (Halftone Isolation Vault), Ch 4 (Halftone Light Vortex)
+      // V8 Paper Machines Multi-Chapter Portal Fly-Through: Ch 2 (429 Arch), Ch 3 (5-Layer Isolation Vault), Ch 4 (5-Layer Lotus Light Vortex)
       const portalObj = ui.currentChapter === 3 && isolationChamber?.group.visible
         ? isolationChamber.group
         : ui.currentChapter === 4 && ch4Stand?.group.visible
           ? ch4Stand.group
           : popupPivot;
       const portalY = ui.currentChapter === 3 ? 0.64 : ui.currentChapter === 4 ? 0.74 : WINDOW_CENTER;
-      const portalZ = (ui.currentChapter === 3 || ui.currentChapter === 4) ? -0.18 : 0;
+      const portalZ = (ui.currentChapter === 3 || ui.currentChapter === 4) ? -0.14 : 0;
       portalObj.updateWorldMatrix(true, false);
       apertureCenter.set(0, portalY, portalZ);
       portalObj.localToWorld(apertureCenter);
@@ -3362,7 +3383,15 @@ class FrameBudgetScheduler {
       orbitYaw = orbitPitch = targetOrbitYaw = targetOrbitPitch = 0;
       hoverParallaxX = hoverParallaxY = 0;
       const move = {fraction:0};
+      const isHalftonePortal = edition === "portfolio" && (ui.currentChapter === 3 || ui.currentChapter === 4);
       passage.visible = ui.currentChapter === 2 || edition === "platform";
+      if (isHalftonePortal) {
+        portalWarp.quaternion.copy(rotation);
+        portalWarp.position.copy(apertureCenter).addScaledVector(portalUp, -WINDOW_CENTER).addScaledVector(normal, 0.08);
+        portalWarp.visible = true;
+      } else {
+        portalWarp.visible = false;
+      }
       journey = gsap.timeline({
         onComplete() {
           ui.isTransitioning = false;
@@ -3370,7 +3399,7 @@ class FrameBudgetScheduler {
         }
       });
       activeTween = journey;
-      journey.to(move,{fraction:1,duration:.98,ease:"none",onUpdate:() => renderPassage(move.fraction,initial)});
+      journey.to(move,{fraction:1,duration:isHalftonePortal ? 1.08 : .98,ease:"none",onUpdate:() => renderPassage(move.fraction,initial)});
     }
 
     function pullCameraOutOfWindow(onExited) {
@@ -3399,9 +3428,12 @@ class FrameBudgetScheduler {
       journey?.kill();
       journey = null;
       readingPose = null;
-      passage.visible = inside.visible = false;
+      passage.visible = portalWarp.visible = inside.visible = false;
       passageAlign = 0;
       passageProgress = 0;
+      camState.fov = openFov;
+      isolationChamber?.setFlySpread?.(0);
+      ch4Stand?.setFlySpread?.(0);
       papercraft.gate.position.z = previewDepth;
       evidenceGlaze.value = 1;
       papercraft.gate.scale.setScalar(1);

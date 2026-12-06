@@ -53,7 +53,9 @@
   const close = stage.querySelector("#archive-close-book");
   const deep = stage.querySelector("#archive-deep-scene");
   const deepClose = stage.querySelector("#archive-deep-close");
+  const deepIsoToggle = stage.querySelector("#archive-deep-iso-toggle");
   const traceCanvas = stage.querySelector("[data-archive-trace-canvas]");
+  const worldCanvas = stage.querySelector("[data-archive-world-canvas]");
   const videoToggle = stage.querySelector("#archive-video-toggle");
   const videoTime = stage.querySelector("#archive-video-time");
 
@@ -89,6 +91,13 @@
   let growthExpanded = false;
   let lastTelemetry = null;
   let hintToastTimer = 0;
+  let skipPending = false;
+  let pendingBookChapter = (() => {
+    try {
+      const raw = Number(new URLSearchParams(location.search).get("book"));
+      return Number.isInteger(raw) && raw >= 1 && raw <= 5 ? raw : null;
+    } catch { return null; }
+  })();
   const initialForParam = (() => {
     try {
       const raw = new URLSearchParams(location.search).get("for");
@@ -395,23 +404,23 @@
     }).join("");
     const ch2Quiz = index === 2 ? (
       '<section class="sheet-quiz" aria-label="429 恢复选路快问">' +
-        '<p class="sheet-quiz-q">先猜一步 · 30s 短冷却刚过 15s，下一次请求通道 A 怎么算？</p>' +
+        '<p class="sheet-quiz-q">先猜一步 · 通道 A 的冷却已结束，进入 30 秒恢复窗口后的第 15 秒，它能否参选？</p>' +
         '<div class="sheet-quiz-opts">' +
-          '<button type="button" class="sheet-quiz-btn" data-quiz-choice="drop">A. 直接踢出候选</button>' +
-          '<button type="button" class="sheet-quiz-btn" data-quiz-choice="half">B. 冷却项折半，参与评分</button>' +
-          '<button type="button" class="sheet-quiz-btn" data-quiz-choice="full">C. 立刻恢复满分</button>' +
+          '<button type="button" class="sheet-quiz-btn" data-quiz-choice="drop">A. 不能，须等满 30 秒</button>' +
+          '<button type="button" class="sheet-quiz-btn" data-quiz-choice="half">B. 可以，冷却项按 0.5 折半参评</button>' +
+          '<button type="button" class="sheet-quiz-btn" data-quiz-choice="full">C. 可以，立即恢复满分权重</button>' +
         '</div>' +
         '<p class="sheet-quiz-verdict" data-quiz-verdict>点一项验证工程判断，右侧 429 机关同步推演</p>' +
       '</section>'
     ) : "";
     const activeRow = index === 4 ? activeCh4Row : (index === 3 ? activeCh3Row : -1);
-    const compactRows = index === 5 || index === 1;
+    const bodyClass = index === 1 ? "sheet-body sheet-body-ch1" : (index === 5 ? "sheet-body sheet-body-compact" : "sheet-body");
     return "<span class=\"sheet-folio\" aria-hidden=\"true\">" + entry.num + "</span>" +
       "<h2 class=\"sheet-title\">" + escapeHtml(entry.title) + "</h2>" +
       (lead ? "<p class=\"sheet-lead\">" + escapeHtml(lead) + "</p>" : "") +
       paragraphs +
       ch2Quiz +
-      (rows.length ? "<dl class=\"sheet-body" + (compactRows ? " sheet-body-compact" : "") + "\">" + rows.map(([title, detail], rowIdx) =>
+      (rows.length ? "<dl class=\"" + bodyClass + "\">" + rows.map(([title, detail], rowIdx) =>
         "<div class=\"sheet-row" + (rowIdx === activeRow ? " is-cinnabar-active" : "") + "\" data-row-idx=\"" + rowIdx + "\"><dt>" + escapeHtml(title) + "</dt><dd>" + escapeHtml(detail) + "</dd></div>"
       ).join("") + "</dl>" : "") +
       (index === 1 ? '<footer class="sheet-foot sheet-imprint">工匠 · @jjh-python667 · 接下来继续学习 C/C++、算法与 NumPy</footer>' :
@@ -1041,28 +1050,57 @@
     lastInteraction = performance.now();
   }
 
-  function skipIntro(focus = false) {
-    if (!engine || stage.dataset.scene === "loading") {
-      shutStage(focus);
-      return;
-    }
-    introTimeline?.kill();
-    introTimeline = null;
-    chapter = 1;
-    engine.snapToOpen(1, true);
-    finishIntro(focus);
+  function resetSkipButton() {
+    skip.disabled = false;
+    skip.textContent = "跳过动画 · 看三维书";
   }
 
-  function finishIntro(focus = false) {
+  function openDirectToChapter(targetCh = 1, focus = false) {
+    const ch = Math.max(1, Math.min(chapters.length - 1 || 5, Number(targetCh) || 1));
+    skipPending = false;
+    pendingBookChapter = null;
+    resetSkipButton();
+    introTimeline?.kill();
     introTimeline = null;
     manualOpening = false;
-    chapter = 1;
+    chapter = ch;
+    prepareSheetSlot(pageSlots, ch);
+    prepareSheetSlot(plateSlots, ch, ch === 5 && growthExpanded);
+    engine.snapToOpen(ch, true);
+    if (ch === 4) syncLeftCinnabarRow(4, engine.getNotebookState?.()?.activeIndex ?? 0);
+    if (ch === 3) syncLeftCinnabarRow(3, engine.getIsolationState?.()?.mode === "fault" ? 2 : 0);
+    if (ch === 5) {
+      engine.setSliderProgress?.(5, 0, true);
+      syncShadowMilestone(0);
+    }
+    finishIntro(focus, ch);
+  }
+
+  function skipIntro(focus = false) {
+    if (!engine || stage.dataset.scene === "loading") {
+      skipPending = true;
+      if (pendingBookChapter === null) pendingBookChapter = 1;
+      skip.disabled = true;
+      skip.textContent = "已跳过动画 · 资源就绪后直开第一章…";
+      return;
+    }
+    openDirectToChapter(pendingBookChapter || 1, focus);
+  }
+
+  function finishIntro(focus = false, targetCh = 1) {
+    introTimeline = null;
+    manualOpening = false;
+    skipPending = false;
+    pendingBookChapter = null;
+    resetSkipButton();
+    chapter = targetCh;
     if (introActions) introActions.hidden = true;
     skip.hidden = true;
     setScene("book-open");
     markInteracted();
     syncUI();
-    if (focus || document.activeElement === skip) rail[0].focus({ preventScroll: true });
+    const railTarget = rail[Math.max(0, Math.min(rail.length - 1, chapter - 1))] || rail[0];
+    if (focus || document.activeElement === skip) railTarget?.focus({ preventScroll: true });
   }
 
   function openFromIndex() {
@@ -1187,6 +1225,341 @@
     });
   }
 
+  function createDeepWorldRenderer(canvas) {
+    if (!canvas) return { start() {}, stop() {}, setMode() {} };
+    const ctx = canvas.getContext("2d");
+    let rafId = 0;
+    let activeChapter = 0;
+    let isoMode = "healthy";
+    let restorePulse = 0;
+    let ptrX = 0.5, ptrY = 0.45;
+    let smoothX = 0.5, smoothY = 0.45;
+    let t0 = 0;
+
+    // Deterministic starfield & dust seeds for cosmic Ch 4 & telemetry particles for Ch 3
+    let rng = 20261206;
+    const rand = () => { rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0; return rng / 4294967296; };
+    const stars = Array.from({ length: 180 }, () => ({
+      x: rand(), y: rand() * 0.72, z: 0.25 + rand() * 0.95,
+      r: 0.7 + rand() * 1.9, phase: rand() * Math.PI * 2,
+      warm: rand() < 0.72
+    }));
+    const packets = Array.from({ length: 42 }, (_, i) => ({
+      lane: i % 3, u: rand(), speed: 0.14 + rand() * 0.18, size: 2.2 + rand() * 2.4
+    }));
+
+    function onMove(ev) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        ptrX = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+        ptrY = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+      }
+    }
+
+    function sizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(640, Math.round((rect.width || window.innerWidth) * dpr));
+      const h = Math.max(400, Math.round((rect.height || window.innerHeight) * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    }
+
+    function drawCh3(w, h, sec, dt) {
+      const cx = w * (0.50 + (smoothX - 0.5) * 0.06);
+      const cy = h * (0.43 + (smoothY - 0.5) * 0.05);
+      const isFault = isoMode === "fault";
+
+      // Obsidian-bronze architectural atmosphere
+      const bg = ctx.createRadialGradient(cx, cy, h * 0.04, cx, cy, Math.max(w, h) * 0.75);
+      bg.addColorStop(0, isFault ? "#291410" : "#221a12");
+      bg.addColorStop(0.45, "#110e0b");
+      bg.addColorStop(1, "#060505");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle architectural blueprint grid receding toward the vault core
+      ctx.save();
+      ctx.strokeStyle = "rgba(224, 186, 122, 0.065)";
+      ctx.lineWidth = 1;
+      const step = Math.max(40, Math.round(w / 24));
+      for (let x = (cx % step); x < w; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = (cy % step); y < h; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      ctx.restore();
+
+      // Rotating holographic JobObject & VM Snapshot concentric containment rings (p_445 aesthetic)
+      const baseR = Math.min(w, h) * 0.24;
+      ctx.save();
+      ctx.translate(cx, cy);
+      for (let ring = 0; ring < 3; ring++) {
+        const R = baseR * (0.64 + ring * 0.24);
+        ctx.save();
+        ctx.rotate(sec * (ring % 2 === 0 ? 0.14 : -0.10) + ring * 1.1);
+        ctx.strokeStyle = ring === 2 && isFault
+          ? "rgba(232, 82, 54, 0.42)"
+          : `rgba(234, 198, 132, ${0.30 - ring * 0.06})`;
+        ctx.lineWidth = ring === 0 ? 2.2 : 1.3;
+        ctx.setLineDash(ring === 1 ? [14, 10] : ring === 2 ? [4, 12] : []);
+        ctx.beginPath();
+        ctx.arc(0, 0, R, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Fine calibrated brass vernier ticks around the containment ring
+        const ticks = 36;
+        for (let k = 0; k < ticks; k++) {
+          const a = (k / ticks) * Math.PI * 2;
+          const len = k % 6 === 0 ? 11 : 5;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * R, Math.sin(a) * R);
+          ctx.lineTo(Math.cos(a) * (R + len), Math.sin(a) * (R + len));
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 3 Luminous Isolation Sandbox Telemetry Lanes (ENV-01 / ENV-02 / ENV-03)
+      const laneLabels = [
+        { id: "ENV-01", meta: "JOBOBJECT · PROFILE LOCK · HEALTHY", fault: false },
+        { id: "ENV-02", meta: "VM SNAPSHOT #vm-base-01 · HEALTHY", fault: false },
+        { id: "ENV-03", meta: isFault ? "CIRCUIT BROKEN · ISOLATED (0 BLAST RADIUS)" : "LIFECYCLE SCHEDULER · HEALTHY", fault: isFault }
+      ];
+      const laneSpacing = Math.min(h * 0.115, 92);
+      const laneW = Math.min(w * 0.68, 920);
+      const x0 = cx - laneW * 0.5;
+      const x1 = cx + laneW * 0.5;
+
+      laneLabels.forEach((lane, i) => {
+        const y = cy + (i - 1) * laneSpacing;
+        const accent = lane.fault ? "#eb593c" : "#56c99a";
+        const glow = lane.fault ? "rgba(235, 89, 60, 0.22)" : "rgba(86, 201, 154, 0.16)";
+
+        // Glowing rail
+        const g = ctx.createLinearGradient(x0, y, x1, y);
+        g.addColorStop(0, "transparent");
+        g.addColorStop(0.18, glow);
+        g.addColorStop(0.82, glow);
+        g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.fillRect(x0, y - 16, laneW, 32);
+
+        ctx.strokeStyle = lane.fault ? "rgba(235, 89, 60, 0.72)" : "rgba(116, 214, 172, 0.44)";
+        ctx.lineWidth = lane.fault ? 2.2 : 1.4;
+        ctx.beginPath();
+        if (lane.fault) {
+          // Segmented fault lane terminated cleanly at containment wall
+          const wallX = cx + laneW * 0.12;
+          ctx.moveTo(x0 + 24, y);
+          ctx.lineTo(wallX - 8, y);
+          ctx.stroke();
+          // Vertical cinnabar isolation shutter bar preventing blast propagation!
+          ctx.save();
+          ctx.strokeStyle = "#f26344";
+          ctx.lineWidth = 4;
+          ctx.shadowColor = "#eb4d2c";
+          ctx.shadowBlur = 18;
+          ctx.beginPath();
+          ctx.moveTo(wallX, y - 34);
+          ctx.lineTo(wallX, y + 34);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          ctx.moveTo(x0 + 24, y);
+          ctx.lineTo(x1 - 24, y);
+          ctx.stroke();
+        }
+
+        // Crisp monospace telemetry readout per lane
+        ctx.fillStyle = accent;
+        ctx.font = `700 ${Math.round(Math.max(12, w * 0.0095))}px ui-monospace, Consolas, monospace`;
+        ctx.textAlign = "left";
+        ctx.fillText(lane.id, x0 + 28, y - 10);
+        ctx.fillStyle = lane.fault ? "#f9c4b6" : "rgba(235, 224, 202, 0.72)";
+        ctx.font = `600 ${Math.round(Math.max(11, w * 0.0082))}px ui-monospace, Consolas, monospace`;
+        ctx.textAlign = "right";
+        ctx.fillText(lane.meta, x1 - 28, y - 10);
+      });
+
+      // Flowing live telemetry pulse particles along the 3 lanes
+      for (const p of packets) {
+        const blocked = p.lane === 2 && isFault;
+        p.u = (p.u + dt * p.speed * (blocked ? 0.45 : 1)) % 1;
+        const maxU = blocked ? 0.61 : 0.96;
+        const u = 0.04 + (p.u * maxU);
+        const px = x0 + u * laneW;
+        const py = cy + (p.lane - 1) * laneSpacing + (blocked ? Math.sin(sec * 24 + p.u * 12) * 3 : 0);
+        ctx.beginPath();
+        ctx.fillStyle = blocked ? "#ff7759" : "#7ee6ba";
+        ctx.arc(px, py, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Expanding golden VM Snapshot restore wave when returning to healthy state!
+      if (restorePulse > 0) {
+        restorePulse = Math.max(0, restorePulse - dt * 0.85);
+        const u = 1 - restorePulse;
+        const rWave = baseR * (0.25 + u * 2.1);
+        ctx.save();
+        ctx.strokeStyle = `rgba(246, 204, 118, ${restorePulse * 0.85})`;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy + laneSpacing, rWave, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawCh4(w, h, sec) {
+      const cx = w * (0.50 + (smoothX - 0.5) * 0.08);
+      const horizonY = h * (0.54 + (smoothY - 0.5) * 0.05);
+
+      // Deep Tianwen obsidian-indigo twilight sky fading to warm parchment gold at horizon (p_145!)
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, "#05060a");
+      sky.addColorStop(0.45, "#0d0f17");
+      sky.addColorStop(0.55, "#231a12");
+      sky.addColorStop(0.72, "#0d0a08");
+      sky.addColorStop(1, "#050404");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Luminous golden celestial corona rising at the horizon center
+      const sun = ctx.createRadialGradient(cx, horizonY, 6, cx, horizonY, Math.min(w, h) * 0.42);
+      sun.addColorStop(0, "rgba(255, 240, 204, 0.52)");
+      sun.addColorStop(0.28, "rgba(232, 184, 102, 0.20)");
+      sun.addColorStop(0.65, "rgba(186, 118, 52, 0.06)");
+      sun.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, w, h);
+
+      // Twinkling golden & ivory stardust field with subtle parallax (p_162!)
+      for (const s of stars) {
+        const px = ((s.x + (smoothX - 0.5) * 0.06 * s.z + 1) % 1) * w;
+        const py = s.y * h + (smoothY - 0.5) * 18 * s.z;
+        const alpha = (0.32 + 0.55 * (0.5 + 0.5 * Math.sin(sec * 1.9 + s.phase))) * s.z;
+        ctx.fillStyle = s.warm
+          ? `rgba(248, 224, 174, ${alpha.toFixed(3)})`
+          : `rgba(182, 214, 242, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, s.r * (0.7 + 0.4 * s.z), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Perspective golden code-horizon lattice plane (Tianwen p_145 inspired!)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, horizonY, w, h - horizonY);
+      ctx.clip();
+      ctx.strokeStyle = "rgba(232, 190, 118, 0.20)";
+      ctx.lineWidth = 1.1;
+      const cols = 18;
+      for (let i = -cols; i <= cols; i++) {
+        const bx = cx + i * (w * 0.14);
+        ctx.beginPath();
+        ctx.moveTo(cx + i * 8, horizonY);
+        ctx.lineTo(bx, h);
+        ctx.stroke();
+      }
+      const scroll = (sec * 0.28) % 1;
+      for (let row = 0; row < 12; row++) {
+        const f = ((row + scroll) / 12);
+        const y = horizonY + Math.pow(f, 2.25) * (h - horizonY);
+        ctx.strokeStyle = `rgba(232, 190, 118, ${(0.06 + f * 0.26).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Glowing 3-node constellation arc above horizon linking the 3 notebook milestones
+      const nodes = [
+        { x: cx - w * 0.22, y: horizonY - h * 0.14, label: "01 · PYGAME 失焦暂停" },
+        { x: cx, y: horizonY - h * 0.23, label: "02 · AI 多角色工作流" },
+        { x: cx + w * 0.22, y: horizonY - h * 0.14, label: "03 · DEEPSEEK 本地边界" }
+      ];
+      ctx.save();
+      ctx.strokeStyle = "rgba(238, 194, 118, 0.42)";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.moveTo(nodes[0].x, nodes[0].y);
+      ctx.quadraticCurveTo(cx, horizonY - h * 0.30, nodes[2].x, nodes[2].y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      nodes.forEach((n, idx) => {
+        const bob = Math.sin(sec * 1.8 + idx * 1.9) * 5;
+        const ny = n.y + bob;
+        const halo = ctx.createRadialGradient(n.x, ny, 2, n.x, ny, 26);
+        halo.addColorStop(0, "rgba(255, 224, 158, 0.92)");
+        halo.addColorStop(0.45, "rgba(218, 86, 48, 0.40)");
+        halo.addColorStop(1, "rgba(218, 86, 48, 0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(n.x, ny, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff5dc";
+        ctx.beginPath(); ctx.arc(n.x, ny, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(247, 232, 200, 0.88)";
+        ctx.font = `700 ${Math.round(Math.max(12, w * 0.0092))}px ui-monospace, Consolas, monospace`;
+        ctx.textAlign = "center";
+        ctx.fillText(n.label, n.x, ny - 18);
+      });
+      ctx.restore();
+    }
+
+    let lastFrame = 0;
+    function tick(now) {
+      if (!activeChapter) return;
+      rafId = requestAnimationFrame(tick);
+      if (!t0) t0 = now;
+      const dt = Math.min(0.05, Math.max(0.001, (now - (lastFrame || now)) * 0.001));
+      lastFrame = now;
+      smoothX += (ptrX - smoothX) * Math.min(1, dt * 6);
+      smoothY += (ptrY - smoothY) * Math.min(1, dt * 6);
+      sizeCanvas();
+      const sec = (now - t0) * 0.001;
+      if (activeChapter === 3) drawCh3(canvas.width, canvas.height, sec, dt);
+      else if (activeChapter === 4) drawCh4(canvas.width, canvas.height, sec);
+    }
+
+    return {
+      start(chIdx, mode = "healthy") {
+        activeChapter = chIdx;
+        isoMode = mode;
+        canvas.hidden = false;
+        t0 = 0;
+        lastFrame = 0;
+        window.addEventListener("pointermove", onMove, { passive: true });
+        cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(tick);
+      },
+      setMode(mode, pulseRestore = false) {
+        isoMode = mode;
+        if (pulseRestore) restorePulse = 1;
+      },
+      stop() {
+        activeChapter = 0;
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+        canvas.hidden = true;
+        window.removeEventListener("pointermove", onMove);
+      }
+    };
+  }
+  const deepWorld = createDeepWorldRenderer(worldCanvas);
+
+  function syncDeepIsoBtn(mode) {
+    if (!deepIsoToggle) return;
+    const isFault = mode === "fault";
+    deepIsoToggle.dataset.mode = isFault ? "fault" : "healthy";
+    deepIsoToggle.textContent = isFault ? "回滚 #vm-base-01 基线快照" : "演练 03 舱隔离熔断";
+  }
+
   function populateDeepExhibit(chIdx) {
     const titleEl = stage.querySelector("#archive-deep-title");
     const metaEl = stage.querySelector("#archive-deep-meta");
@@ -1198,42 +1571,49 @@
     const traceCanvasEl = stage.querySelector("[data-archive-trace-canvas]");
     deep.dataset.deepChapter = String(chIdx);
     if (chIdx === 2) {
+      deepWorld.stop();
       if (traceCanvasEl) traceCanvasEl.hidden = false;
       if (exhibitEl) exhibitEl.hidden = true;
       if (replayCtrl) replayCtrl.hidden = false;
+      if (deepIsoToggle) deepIsoToggle.hidden = true;
       if (titleEl) titleEl.textContent = "JJH Builds · 429 限流换路";
       if (metaEl) metaEl.innerHTML = '合成回放，非生产实况 <code>trace_id = demo-route-01</code>';
       if (descEl) descEl.textContent = "第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却。第 4 步同一请求沿原追踪号切至通道 B 返回 200。";
-      if (linkEl) { linkEl.href = "https://jjh-python667.github.io/jjh-builds-platform-public/"; linkEl.target = "_blank"; linkEl.textContent = "打开完整公开回放"; }
+      if (linkEl) { linkEl.href = "https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&step=3"; linkEl.target = "_blank"; linkEl.textContent = "打开完整 429 公开回放 ↗"; }
     } else if (chIdx === 3) {
       if (traceCanvasEl) traceCanvasEl.hidden = true;
       if (exhibitEl) exhibitEl.hidden = false;
       if (replayCtrl) replayCtrl.hidden = true;
-      if (titleEl) titleEl.textContent = "线上产品 · 五层半调隔离架构展厅";
+      const curMode = engine?.getIsolationState?.()?.mode || "healthy";
+      if (deepIsoToggle) { deepIsoToggle.hidden = false; syncDeepIsoBtn(curMode); }
+      if (titleEl) titleEl.textContent = "隔离架构 · 三层沙盘实时展厅";
       if (metaEl) metaEl.innerHTML = '合成隔离演练 <code>trace_id = iso-synth-03</code> · Rust 12-Crate + VM Snapshot';
-      if (descEl) descEl.textContent = "穿过 5 层激光半调拱龛，直达多环境隔离沙盘与线上工具矩阵：每个环境独享 Profile 锁、JobObject 监管与一键快照回滚。";
+      if (descEl) descEl.textContent = "穿过 5 层激光半调拱龛，直达多环境隔离实时沙盘：点击右侧按钮可现场演练 03 舱熔断隔离与基线快照回滚。";
       if (linkEl) { linkEl.href = "projects/isolation-architecture.html"; linkEl.removeAttribute("target"); linkEl.textContent = "打开隔离架构专题页 →"; }
       if (cardsEl) {
         cardsEl.innerHTML = `
           <a class="deep-exhibit-card" href="projects/isolation-architecture.html"><span>L1–L3 · RUST + VM</span><h3>多环境隔离架构专题</h3><p>12-Crate 进程监管、独占 Profile 锁、VM 基线快照边界与六阶段健康调度。</p></a>
-          <a class="deep-exhibit-card" href="projects/dealhunter.html"><span>EDGE · PRODUCT</span><h3>Deal Hunter</h3><p>汇集 AI 工具、云服务与学生数字优惠，提供中文导读与原文对照。</p></a>
-          <a class="deep-exhibit-card" href="projects/antou-office-agent.html"><span>LOCAL · AGENT</span><h3>案头 Office Agent</h3><p>本地文档与表格处理原型，完整保留工具调用轨迹、会话与任务历史。</p></a>
-          <a class="deep-exhibit-card" href="agent.html"><span>INTERACTIVE · LAB</span><h3>学习搭子 · 在线体验</h3><p>用自己的资料分步讲解、出题与即时校验，含互动 Python/AI 微课。</p></a>`;
+          <a class="deep-exhibit-card" href="projects/dealhunter.html"><span>EDGE · PRODUCT</span><h3>Deal Hunter</h3><p>汇集 AI 工具、云服务与学生数字优惠，44 项本机测试跑通。</p></a>
+          <a class="deep-exhibit-card" href="projects/antou-office-agent.html"><span>LOCAL · AGENT</span><h3>案头 Office Agent</h3><p>本地文档与表格处理原型，完整保留工具调用轨迹与会话历史。</p></a>
+          <a class="deep-exhibit-card" href="agent.html"><span>INTERACTIVE · LAB</span><h3>学习空间（免登录示例）</h3><p>3 组互动微课，直接体验分步讲解、出题与即时校验。</p></a>`;
       }
+      deepWorld.start(3, curMode);
     } else if (chIdx === 4) {
       if (traceCanvasEl) traceCanvasEl.hidden = true;
       if (exhibitEl) exhibitEl.hidden = false;
       if (replayCtrl) replayCtrl.hidden = true;
-      if (titleEl) titleEl.textContent = "练习与笔记 · 激光半调光隧展厅";
-      if (metaEl) metaEl.innerHTML = '穿越 5 层偏心圆弧半调隧道 · <code>SHAPE OF LEARNING</code>';
-      if (descEl) descEl.textContent = "从大一第一行 Pygame 练习、多角色 AI 工作流拆解到 DeepSeek 本地部署文档，记录每一次工程拆解与核对。";
+      if (deepIsoToggle) deepIsoToggle.hidden = true;
+      if (titleEl) titleEl.textContent = "练习与笔记 · 星图代码视界";
+      if (metaEl) metaEl.innerHTML = '穿越 5 层莲花半调光隧 · <code>SHAPE OF LEARNING</code>';
+      if (descEl) descEl.textContent = "从大一第一行 Pygame 失焦暂停、多角色 AI 工作流拆解到 DeepSeek 本地部署边界，每张卡片都可直达源码与笔记。";
       if (linkEl) { linkEl.href = "projects/grokbot-workflow-notes.html"; linkEl.removeAttribute("target"); linkEl.textContent = "阅读 AI 工作流笔记 →"; }
       if (cardsEl) {
         cardsEl.innerHTML = `
-          <a class="deep-exhibit-card" href="projects/star-wars-mini.html"><span>01 · PYGAME</span><h3>星球大战入门练习</h3><p>Python + Pygame 入门实战，补齐暂停状态机与窗口失焦保护机制。</p></a>
-          <a class="deep-exhibit-card" href="projects/grokbot-workflow-notes.html"><span>02 · WORKFLOW</span><h3>AI 工具工作流笔记</h3><p>记录连续对话、异步任务队列、检查点恢复与多角色协作架构。</p></a>
-          <a class="deep-exhibit-card" href="projects/yujiang-deepseek.html"><span>03 · DEPLOY</span><h3>雨酱 · DeepSeek 本地部署</h3><p>本地接入记录与两项 MIT 公开独立校验/集成组件边界梳理。</p></a>`;
+          <a class="deep-exhibit-card" href="projects/star-wars-mini.html"><span>01 · PYGAME</span><h3>星球大战入门练习</h3><p>「窗口失焦时，游戏为什么还在跑？」补齐暂停状态机与 30 项本地测试。</p></a>
+          <a class="deep-exhibit-card" href="projects/grokbot-workflow-notes.html"><span>02 · WORKFLOW</span><h3>AI 工具工作流笔记</h3><p>「任务断掉后，怎样沿检查点续跑？」记录连续对话与多角色边界。</p></a>
+          <a class="deep-exhibit-card" href="projects/yujiang-deepseek.html"><span>03 · DEPLOY</span><h3>雨酱 · DeepSeek 部署记录</h3><p>「哪些留本机，哪些抽成 MIT 组件？」清晰划定密钥与公仓边界。</p></a>`;
       }
+      deepWorld.start(4);
     }
   }
 
@@ -1254,6 +1634,7 @@
   function exitDeepScene() {
     if (stage.dataset.scene !== "deep" || isTransitioning) return;
     markInteracted();
+    deepWorld.stop();
     deep.hidden = true;
     setScene("passage-out");
     engine.pullCameraOutOfWindow(() => {
@@ -1268,6 +1649,10 @@
     prepareSlotsFrame = 0;
     serial++;
     pending = false;
+    skipPending = false;
+    pendingBookChapter = null;
+    resetSkipButton();
+    deepWorld.stop();
     introTimeline?.kill();
     introTimeline = null;
     manualOpening = false;
@@ -1387,7 +1772,9 @@
       if (engine) {
         trace.seek(0);
         engine.setRendering(true);
-        if (fromIndex) openFromIndex();
+        if (skipPending || pendingBookChapter !== null) {
+          openDirectToChapter(pendingBookChapter || 1, true);
+        } else if (fromIndex) openFromIndex();
         else playEntrance();
         return;
       }
@@ -1560,7 +1947,9 @@
       if (serial !== token) return;
       warmSheetSlots();
       engine.setRendering(true);
-      if (fromIndex) openFromIndex();
+      if (skipPending || pendingBookChapter !== null) {
+        openDirectToChapter(pendingBookChapter || 1, true);
+      } else if (fromIndex) openFromIndex();
       else playEntrance(true);
     } catch {
       if (serial === token) {
@@ -1578,8 +1967,26 @@
     event.preventDefault();
     const scene = stage.dataset.scene;
     if (scene === "deep") exitDeepScene();
-    else if (scene === "loading" || introTimeline || manualOpening) skipIntro(true);
+    else if (scene === "loading") shutStage(true, Boolean(engine));
+    else if (introTimeline || manualOpening) skipIntro(true);
     else if (scene === "book-open") shutStage(true,true);
+  }
+
+  function openBookAtChapter(targetCh) {
+    const ch = Math.max(1, Math.min(5, Number(targetCh) || 1));
+    if (!syncEligibility()) return false;
+    if (stage.open && stage.dataset.scene === "book-open" && engine) {
+      goToChapter(ch);
+      return true;
+    }
+    if (stage.open && stage.dataset.scene === "deep") {
+      exitDeepScene();
+    }
+    pendingBookChapter = ch;
+    skipPending = true;
+    if (!stage.open && !pending) startTheater(true);
+    else if (engine && stage.open && stage.dataset.scene !== "loading") openDirectToChapter(ch, true);
+    return true;
   }
 
   videoToggle.addEventListener("click", () => trace.setPlaying(!trace.playing));
@@ -1639,7 +2046,14 @@
   isoFaultBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 3) engine.toggleIsolationFault?.(); });
   ch4NextBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 4) engine.cycleNotebookCard?.(); });
   ch5NextBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 5) engine.cycleTimelineStep?.(); });
-  // V6: Ch 2 Left-Page Interactive 429 Recovery Routing Guess + Ch 5 Spine-Date Click-to-Aim Pagoda Shadow
+  deepIsoToggle?.addEventListener("click", () => {
+    if (!engine) return;
+    const nextState = engine.toggleIsolationFault?.();
+    const nextMode = nextState?.mode || "healthy";
+    syncDeepIsoBtn(nextMode);
+    deepWorld.setMode(nextMode, nextMode !== "fault");
+  });
+  // V8: Ch 2 Left-Page Interactive 429 Recovery Routing Guess (unambiguous recovery window phrasing)
   pageSlots.host.addEventListener("click", ev => {
     const btn = ev.target.closest?.(".sheet-quiz-btn");
     if (!btn || stage.dataset.scene !== "book-open" || chapter !== 2) return;
@@ -1651,7 +2065,7 @@
     if (choice === "half") {
       btn.classList.add("is-picked", "is-correct");
       if (verdict) {
-        verdict.textContent = "✓ 判断准确：15 ÷ 30 = 0.5 → 冷却项按 0.5 × 0.15 = 0.075 计入，状态 recovering 参与六项评分，避免冷启动流量尖刺。";
+        verdict.textContent = "✓ 判断准确：冷却结束后已恢复参选资格；恢复窗第 15s 按 15 ÷ 30 = 0.5 折半，冷却项拿 0.075（recovering）温和回权。";
         verdict.dataset.state = "ok";
       }
       showCraftToast("工程判断准确 · 通道 A 以 recovering(0.075) 参与评分", 2800);
@@ -1659,7 +2073,7 @@
       btn.classList.add("is-picked", "is-wrong");
       box.querySelector('[data-quiz-choice="half"]')?.classList.add("is-correct");
       if (verdict) {
-        verdict.textContent = "× 并非直接剔除：短冷却后进入 30s 恢复窗，第 15s 恢复系数 0.5，冷却项拿 0.075（recovering）温和回权。";
+        verdict.textContent = "× 冷却已结束，通道 A 已可参选：在 30s 恢复窗的第 15s，冷却项按 15 ÷ 30 = 0.5 折半计 0.075 参与评分。";
         verdict.dataset.state = "hint";
       }
     } else {
@@ -1765,6 +2179,9 @@
   reduced.addEventListener("change", syncEligibility);
 
   window.__jjhOpeningBook = {
+    get available() { return Boolean(permitted()); },
+    openChapter(ch) { return openBookAtChapter(ch); },
+    get skipPending() { return skipPending; },
     get chapter() { return chapter; },
     get inDeep() { return stage.dataset.scene === "deep"; },
     get isTransitioning() { return isTransitioning; },

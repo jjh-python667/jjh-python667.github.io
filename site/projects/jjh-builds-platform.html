@@ -104,7 +104,7 @@
         </figure>
         <p>我先在路由处看到 A 的第 1 次尝试返回 429。下一步还在同一个节点，通道变成 B，尝试次数变成 2。B 随后返回 200。末尾的回执把结果记为 <code>completed</code>，两次尝试都能沿原追踪号查到。</p>
         <p>对账时，我到 <code>route_attempts</code> 核对用量和来源。样例中的 <code>usage_source = official</code> 表示采用供应商回传的用量。这份合成回执只展示来源字段，实际 token 数要看对应的用量记录。</p>
-        <p><a href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放</a>，选择「限流换路」对照这两次尝试。</p>
+        <p><a href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=3" target="_blank" rel="noopener noreferrer">打开 429 换路回放 ↗</a>，直达 <code>demo-route-01</code> 通道 A 返回 429 的第 3 步对照这两次尝试。</p>
       </section>
 
       <section id="algorithms" aria-labelledby="algorithm-title" tabindex="-1">

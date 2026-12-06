@@ -32,6 +32,11 @@
       {
         "label": "学习空间（免登录示例）",
         "url": "agent.html"
+      },
+      {
+        "label": "实习与合作",
+        "url": "index.html#about",
+        "section": "about"
       }
     ]
   },
@@ -72,20 +77,20 @@
       "num": "01",
       "title": "卷首自述",
       "paragraphs": [
-        "我是人工智能专业的大一学生，关注 AI 产品的界面与执行可审计性：先理清一个问题怎样被拆解和核对，再借助 AI 编程助手一步步实现、检查与迭代。"
+        "我是人工智能专业的大一学生，专注可审计的 AI 工作流与系统原型：先理清怎样核对与容错，再逐步实现和验证。"
       ],
       "bullets": [
         [
-          "可追踪 AI 工作流 · JJH Builds",
-          "同一 trace_id 串起 429 短冷却换路、独立审批检查点与官方用量入账。"
+          "遇 429 自动换路，同号全程可查",
+          "JJH Builds 平台 · 路由短冷却、独立审批检查点与 official 用量入账"
         ],
         [
-          "Rust 12-Crate 隔离原型",
-          "Win32 JobObject、独占锁与虚拟机快照边界，拆清三层故障隔离。"
+          "单舱熔断隔离，其余实例零波及",
+          "Rust 12-Crate 隔离原型 · Win32 JobObject、独占锁与 VM 快照边界"
         ],
         [
-          "边缘上线产品 · Workers + D1",
-          "全球羊毛情报中心已部署上线，本机 44 项测试与 24 项交互验收通过。"
+          "边缘门户上线，44 项测试跑通",
+          "Deal Hunter · Cloudflare Workers + D1 · 24 项响应式交互验收通过"
         ]
       ]
     },
@@ -287,19 +292,25 @@
   ],
   "cmdk": [
     { "label": "JJH Builds 平台案例", "hint": "主项目 · 429/雷达", "href": "projects/jjh-builds-platform.html", "keywords": "jjh builds 429 路由 雷达 算法 平台 主项目" },
+    { "label": "打开 429 换路回放", "hint": "demo-route-01 · 第 3 步 ↗", "href": "https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&step=3", "external": true, "keywords": "replay 回放 429 限流 换路 演示 demo-route-01" },
     { "label": "JJH Browser 与隔离执行流水线", "hint": "Rust · VM · 沙箱", "href": "projects/isolation-architecture.html", "keywords": "rust browser 浏览器 指纹 虚拟机 vm 隔离 沙箱 流水线 jobobject" },
-    { "label": "打开工作回放", "hint": "合成回放 ↗", "href": "https://jjh-python667.github.io/jjh-builds-platform-public/", "external": true, "keywords": "replay 回放 429 限流 演示" },
-    { "label": "算法与算例", "hint": "429 · 模块示例", "href": "projects/jjh-builds-platform.html#algorithms", "keywords": "算法 算例 429 推荐 评分 route health" },
-    { "label": "平台结构树", "hint": "从属层级", "href": "projects/platform-tree.html", "keywords": "tree 结构树 层级 架构" },
-    { "label": "项目网络", "hint": "关系图谱", "href": "projects/network.html", "keywords": "network 网络 关系图 3d" },
-    { "label": "JJH Builds 平台案例册", "hint": "五章证据", "href": "projects/platform-folio.html", "keywords": "folio 案例册 翻页 证据" },
-    { "label": "全球羊毛情报中心", "hint": "Deal Hunter", "href": "projects/dealhunter.html", "keywords": "dealhunter 优惠 workers d1" },
-    { "label": "案头 ANTOU v3.2", "hint": "办公 Agent", "href": "projects/antou-office-agent.html", "keywords": "antou 案头 excel word 办公" },
+    { "label": "全球羊毛情报中心 Deal Hunter", "hint": "线上产品 · Workers + D1", "href": "projects/dealhunter.html", "keywords": "dealhunter 全球羊毛情报中心 羊毛 优惠 workers d1 44 测试" },
+    { "label": "资讯台 Newsdesk", "hint": "线上产品 · RSS 阅读", "href": "projects/newsdesk.html", "keywords": "newsdesk 资讯台 资讯 科技 rss workers d1 聚合 阅读" },
+    { "label": "案头 ANTOU v3.2", "hint": "本地办公 Agent", "href": "projects/antou-office-agent.html", "keywords": "antou 案头 excel word 办公 agent python sqlite" },
+    { "label": "学习搭子（项目详情）", "hint": "本地学习 Agent · FastAPI", "href": "projects/personal-learning-agent.html", "keywords": "personal learning agent 学习搭子 搭子 fastapi qq bot deepseek python" },
     { "label": "学习空间（免登录流程示例）", "hint": "3 组互动微课 · 无需登录", "href": "agent.html", "keywords": "agent 学习 搭子 空间 答题 示例 免登录" },
+    { "label": "星球大战 mini", "hint": "Python + Pygame 练习", "href": "projects/star-wars-mini.html", "keywords": "star wars mini 星球大战 pygame python 游戏 入门 练习 失焦" },
+    { "label": "AI 工具工作流笔记", "hint": "多角色协作与异步记录", "href": "projects/grokbot-workflow-notes.html", "keywords": "grokbot workflow 工作流 笔记 对话 异步 多角色 文档" },
+    { "label": "雨酱 DeepSeek 本地部署记录", "hint": "部署边界 · 2 项 MIT 组件", "href": "projects/yujiang-deepseek.html", "keywords": "yujiang 雨酱 deepseek qq bot 部署 本地 组件" },
+    { "label": "算法与算例（复算 0.77）", "hint": "429 · 模块示例", "href": "projects/jjh-builds-platform.html#algorithms", "keywords": "算法 算例 0.77 429 推荐 评分 route health" },
+    { "label": "平台结构树", "hint": "从属层级", "href": "projects/platform-tree.html", "keywords": "tree 结构树 层级 架构" },
+    { "label": "项目网络", "hint": "17 节点关系图谱", "href": "projects/network.html", "keywords": "network 网络 关系图 3d 节点" },
+    { "label": "JJH Builds 平台案例册", "hint": "五章证据", "href": "projects/platform-folio.html", "keywords": "folio 案例册 翻页 证据" },
     { "label": "精选作品", "hint": "#works", "href": "index.html#works", "keywords": "works 作品 首页" },
     { "label": "近期交付", "hint": "#updates", "href": "index.html#updates", "keywords": "updates 动态 交付" },
     { "label": "成长记录", "hint": "#growth", "href": "index.html#growth", "keywords": "growth 成长 时间线" },
-    { "label": "打开三维古籍作品集书", "hint": "桌面 3D 开场", "action": "open-book", "href": "index.html", "fallback": "projects/platform-folio.html", "keywords": "book 3d 古籍 书 步步锦 开场" },
+    { "label": "实习与合作联系", "hint": "#about · GitHub Issue", "href": "index.html#about", "keywords": "about 关于 简介 实习 合作 联系 沟通 issue" },
+    { "label": "打开三维古籍作品集书", "hint": "桌面 3D 开场", "action": "open-book", "href": "index.html", "fallback": "projects/platform-folio.html", "keywords": "book 3d 古籍 书 步步锦 开场 抽卡 塔影" },
     { "label": "切换浅色 / 深色主题", "hint": "水墨扩散切换", "action": "theme", "keywords": "theme 主题 浅色 深色 暗黑 dark light" },
     { "label": "查看键盘快捷键", "hint": "按 ? 呼出", "action": "shortcuts", "keywords": "shortcut 快捷键 help 帮助 ?" },
     { "label": "打开 GitHub 主页", "hint": "@jjh-python667 ↗", "href": "https://github.com/jjh-python667", "external": true, "keywords": "github 源码 仓库" }

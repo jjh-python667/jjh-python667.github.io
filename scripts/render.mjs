@@ -276,12 +276,18 @@ export async function renderSite(directory, { requireIcp = false } = {}) {
   const e = escapeHtml;
   const milestones = JSON.parse(await readFile(path.join(directory, 'data/milestones.json'), 'utf8'));
   const deliveryDate = item => '<time datetime="' + e(item.date) + '">' + e(item.date) + '</time>';
+  const renderBookLinks = item => Array.isArray(item.bookLinks) && item.bookLinks.length
+    ? ' <span class="book-chapter-jumps">' + item.bookLinks.map(link =>
+        '<a class="book-chapter-jump" href="?book=' + e(link.chapter) + '" data-open-book-chapter="' +
+        e(link.chapter) + '" data-fallback-href="' + e(link.fallback || '#works') + '">' + e(link.label) + '</a>'
+      ).join('') + '</span>'
+    : '';
   const updateHtml = milestones.map(item => '<article class="update-item">' + deliveryDate(item) +
     '<div><h3><a href="' + e(item.href) + '">' + e(item.title) + '</a></h3><p>' +
-    e(item.summary) + '</p></div></article>').join('');
+    e(item.summary) + '</p>' + renderBookLinks(item) + '</div></article>').join('');
   const latest = milestones[0];
   const latestDelivery = latest ? deliveryDate(latest) + ' <a href="' + e(latest.href) + '">' +
-    e(latest.title) + '</a>' : '';
+    e(latest.title) + '</a>' + renderBookLinks(latest) : '';
   const renderTimelineItem = item => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(item.date)) throw new Error('Invalid growth date');
     if (item.href && !/^(?:#works|projects\/[a-z0-9-]+\.html)$/.test(item.href)) throw new Error('Invalid growth link');

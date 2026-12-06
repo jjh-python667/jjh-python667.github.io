@@ -764,7 +764,9 @@
       grid.querySelectorAll(".card[data-tags]").forEach(function (card) {
         var tags = (card.getAttribute("data-tags") || "").split(",");
         var matchesTag = activeFilterTag === "*" || tags.indexOf(activeFilterTag) >= 0;
-        var matchesText = !query || card.textContent.toLocaleLowerCase().includes(query);
+        var cardHay = (card.textContent + " " + (card.getAttribute("data-tags") || "") + " " +
+          Array.from(card.querySelectorAll("img[alt]")).map(function (im) { return im.alt; }).join(" ")).toLocaleLowerCase();
+        var matchesText = !query || cardHay.includes(query);
         var show = matchesTag && matchesText;
         card.classList.toggle("is-filtered-out", !show);
         card.inert = !show;
@@ -854,9 +856,29 @@
       details: searchText((hint?.textContent || "") + " " + (button.dataset.keywords || ""))
     };
   });
+  var worksFallbackLi = null;
+  var worksFallbackBtn = null;
+  if (commandList) {
+    worksFallbackLi = document.createElement("li");
+    worksFallbackLi.setAttribute("role", "presentation");
+    worksFallbackLi.hidden = true;
+    worksFallbackBtn = document.createElement("button");
+    worksFallbackBtn.type = "button";
+    worksFallbackBtn.className = "cmdk-item";
+    worksFallbackBtn.id = "cmdk-option-works-fallback";
+    worksFallbackBtn.setAttribute("role", "option");
+    worksFallbackBtn.setAttribute("data-cmdk-action", "filter-works");
+    worksFallbackBtn.setAttribute("aria-selected", "false");
+    worksFallbackLi.appendChild(worksFallbackBtn);
+    worksFallbackBtn.addEventListener("click", function () {
+      runCmdk(worksFallbackBtn);
+    });
+  }
+
   function filterCommands() {
     if (!commandSearch) return;
-    var tokens = searchText(commandSearch.value.trim()).split(/\s+/).filter(Boolean);
+    var rawQuery = commandSearch.value.trim();
+    var tokens = searchText(rawQuery).split(/\s+/).filter(Boolean);
     var ranked = commandOptions.map(function (button, index) {
       var terms = commandTerms[index];
       var score = tokens.reduce(function (sum, token) {
@@ -868,6 +890,30 @@
     ranked.forEach(function (entry) { commandList.append(entry.button.parentElement); });
     visibleCommands = ranked.filter(function (entry) { return Number.isFinite(entry.score); })
       .map(function (entry) { return entry.button; });
+    if (worksFallbackLi && worksFallbackBtn) {
+      worksFallbackLi.hidden = true;
+      if (visibleCommands.length === 0 && rawQuery) {
+        var lower = rawQuery.toLocaleLowerCase();
+        var worksCards = document.querySelectorAll("#works .card[data-tags]");
+        var matchedWorks = 0;
+        worksCards.forEach(function (card) {
+          var hay = (card.textContent + " " + (card.getAttribute("data-tags") || "") + " " +
+            Array.from(card.querySelectorAll("img[alt]")).map(function (im) { return im.alt; }).join(" ")).toLocaleLowerCase();
+          if (hay.includes(lower)) matchedWorks += 1;
+        });
+        if (matchedWorks > 0) {
+          worksFallbackBtn.dataset.query = rawQuery;
+          worksFallbackBtn.textContent = "在全部作品中找到 " + matchedWorks + " 项";
+          var hintEl = document.createElement("span");
+          hintEl.className = "hint";
+          hintEl.textContent = "跳转筛选「" + rawQuery + "」 →";
+          worksFallbackBtn.appendChild(hintEl);
+          worksFallbackLi.hidden = false;
+          commandList.append(worksFallbackLi);
+          visibleCommands = [worksFallbackBtn];
+        }
+      }
+    }
     commandEmpty.hidden = visibleCommands.length > 0;
     setCmdkSelected(0);
   }
@@ -878,6 +924,9 @@
     commandOptions.forEach(function (button) {
       button.setAttribute("aria-selected", String(button === active));
     });
+    if (worksFallbackBtn) {
+      worksFallbackBtn.setAttribute("aria-selected", String(worksFallbackBtn === active));
+    }
     if (active?.id) commandSearch?.setAttribute("aria-activedescendant", active.id);
     else commandSearch?.removeAttribute("aria-activedescendant");
     return active;
@@ -924,6 +973,19 @@
     }
     if (action === "shortcuts") {
       shortcuts?.showModal();
+      return;
+    }
+    if (action === "filter-works") {
+      var query = btn.dataset.query || "";
+      var worksSearch = document.querySelector("[data-project-search]");
+      var worksSection = document.getElementById("works");
+      if (worksSearch) {
+        worksSearch.value = query;
+        worksSearch.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      if (worksSection) {
+        worksSection.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      }
       return;
     }
     if (action === "open-book") {
@@ -1099,9 +1161,9 @@
         try { video.load(); } catch (e) {}
       }
       syncToggleButton(false);
-      if (playButton) playButton.hidden = !(optIn && touchOrNarrow.matches && video.hidden);
+      if (playButton) playButton.hidden = true;
       if (!motionAllowed()) setBadge("静态封面 · 点击按钮可播");
-      else setBadge(touchOrNarrow.matches ? "点击播放 · 静音" : "点击按钮或悬停播放 · 静音");
+      else setBadge(touchOrNarrow.matches ? "点击按钮播放 · 静音" : "点击按钮或悬停播放 · 静音");
     }
 
     function startPlayback(explicit) {
@@ -1115,7 +1177,7 @@
       }
       if (optIn) {
         video.hidden = false;
-        video.controls = touchOrNarrow.matches;
+        video.controls = false;
         if (playButton) playButton.hidden = true;
       }
       video.muted = true;
@@ -1130,7 +1192,7 @@
           syncToggleButton(false);
           if (optIn) {
             video.hidden = true;
-            if (playButton && touchOrNarrow.matches) playButton.hidden = false;
+            if (playButton) playButton.hidden = true;
           }
         });
       } else {
@@ -1143,12 +1205,12 @@
     function syncVideoState() {
       if (optIn) {
         var nativeControls = touchOrNarrow.matches;
-        if (playButton) playButton.hidden = !nativeControls || !video.hidden;
-        if (video.controls !== (nativeControls && !video.hidden)) video.controls = nativeControls && !video.hidden;
+        if (playButton) playButton.hidden = true;
+        if (video.controls) video.controls = false;
         if (nativeControls) {
           if (document.hidden) stopToPoster(false);
           else if (video.paused) {
-            setBadge("点按播放 · 静音");
+            setBadge("点击按钮播放 · 静音");
             syncToggleButton(false);
           }
           return;
@@ -1380,6 +1442,27 @@
         };
       }
     });
+  });
+  /* ---------- 3.10 Direct 3D book chapter jumps with graceful non-desktop fallback ---------- */
+  document.addEventListener("click", function (e) {
+    var link = e.target.closest?.("[data-open-book-chapter]");
+    if (!link) return;
+    var ch = Number(link.getAttribute("data-open-book-chapter"));
+    if (!Number.isInteger(ch) || ch < 1 || ch > 5) return;
+    if (window.__jjhOpeningBook && typeof window.__jjhOpeningBook.openChapter === "function" && window.__jjhOpeningBook.available) {
+      e.preventDefault();
+      window.__jjhOpeningBook.openChapter(ch);
+      return;
+    }
+    var fallback = link.getAttribute("data-fallback-href");
+    if (fallback && fallback.startsWith("#")) {
+      var target = document.getElementById(fallback.slice(1));
+      if (target) {
+        e.preventDefault();
+        location.hash = fallback;
+        target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      }
+    }
   });
 })();
 

@@ -755,7 +755,7 @@ body.portfolio-home main :focus-visible {
 }
 .platform-hero h1 span { color: var(--accent); }
 .portfolio-home .platform-hero .hero-copy h1 > span { display: inline-block; }
-@media (min-width: 740px) {
+@media (min-width: 900px) {
   .portfolio-home .platform-hero .hero {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   }
@@ -3797,6 +3797,40 @@ html.artisan-theme-ripple::view-transition-new(root) {
 .mobile-featured-card {
   display: none;
 }
+.btn-hero-mobile-about {
+  display: none;
+}
+.book-chapter-jumps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.update-item .book-chapter-jumps {
+  display: flex;
+  margin: 10px 0 0;
+}
+.book-chapter-jump {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 44%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 64%, var(--bg-elevated));
+  color: var(--accent-hover) !important;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none !important;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.book-chapter-jump:hover,
+.book-chapter-jump:focus-visible {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent) !important;
+}
 
 .replay-ctrl-btn {
   appearance: none;
@@ -3930,22 +3964,21 @@ html.artisan-theme-ripple::view-transition-new(root) {
     margin-bottom: 10px;
   }
   .hero-proof-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-    margin-top: 8px;
-  }
-  .hero-proof-strip a {
-    padding: 7px 6px;
-    border-radius: 10px;
-    height: 100%;
-    align-content: center;
-    text-align: center;
-  }
-  .hero-proof-strip strong {
-    font-size: 0.73rem;
-  }
-  .hero-proof-strip span {
     display: none;
+  }
+  .btn-hero-flagship {
+    display: none !important;
+  }
+  .btn-hero-mobile-about {
+    display: inline-flex;
+  }
+  .mobile-featured-outcome strong {
+    color: var(--text);
+    font-weight: 700;
+  }
+  .platform-latest .book-chapter-jumps {
+    display: flex;
+    margin: 7px 0 0;
   }
   .portfolio-home .hero-actions {
     margin-top: 10px;

@@ -3389,7 +3389,15 @@ import {
     coreGlow.position.set(0, 0.62, 0);
     backStage.add(coreGlow);
 
-    // Clickable portal glass plane inside the arch to dive straight through the 5 halftone layers!
+    // Clickable portal glass plane + subtle backlit golden arch halo inside the chamber
+    const portalHaloGeo = new THREE.RingGeometry(0.46, 0.50, 48, 1, 0, Math.PI * 2);
+    const portalHaloMat = new THREE.MeshBasicMaterial({
+      color: 0xf7d288, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending
+    });
+    const portalHalo = new THREE.Mesh(portalHaloGeo, portalHaloMat);
+    portalHalo.position.set(0, 0.64, 0.04);
+    backStage.add(portalHalo);
+
     const portalHit = new THREE.Mesh(
       new THREE.PlaneGeometry(1.04, 0.88),
       new THREE.MeshBasicMaterial({ visible: false })
@@ -3487,9 +3495,12 @@ import {
     let wireLevel = 0;
     let scrubProgress = 0;
     let layerSpread = 0;
+    let portalHovered = false;
+    let portalGlow = 0;
+    let flySpread = 0;
 
     function applyDepthLayout() {
-      const spread = 1 + layerSpread * 0.26;
+      const spread = (1 + layerSpread * 0.26) * (1 + flySpread * 1.45);
       const openTilt = -0.24;
       for (let i = 0; i < walls.length; i++) {
         const wObj = walls[i];
@@ -3501,6 +3512,8 @@ import {
         const angleBase = FOLDED_ANGLE + Math.max(rise, wireU) * (openTilt - FOLDED_ANGLE);
         wObj.group.rotation.x = angleBase;
         wObj.group.position.z = wObj.baseZ * Math.max(rise, wireU) * spread;
+        const flyScale = 1 + flySpread * (0.14 + (walls.length - 1 - i) * 0.045);
+        wObj.group.scale.setScalar(flyScale);
         wObj.cardMesh.visible = rise > 0.04;
         wObj.rimMesh.visible = rise > 0.12;
         const wireOp = Math.max(0, wireU * (1 - THREE.MathUtils.smoothstep(rise, 0.35, 0.92))) * 0.78;
@@ -3513,7 +3526,17 @@ import {
       l1Group.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
       backStage.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
       l1Group.position.z = -0.35 * foldLevel * spread;
+      l1Group.position.y = 0.018 - flySpread * 0.34;
       backStage.position.z = -0.64 * foldLevel * spread;
+    }
+
+    function setPortalHover(active) {
+      portalHovered = Boolean(active);
+    }
+
+    function setFlySpread(ratio) {
+      flySpread = THREE.MathUtils.clamp(ratio, 0, 1);
+      if (pivot.visible) applyDepthLayout();
     }
 
     function setFold(ratio, wireRatio = 0) {
@@ -3650,10 +3673,17 @@ import {
       } else if (mode === "healthy") {
         restoreRingMat.opacity = 0;
       }
+      const targetPortal = portalHovered ? 1 : 0;
+      if (Math.abs(portalGlow - targetPortal) > 0.002) {
+        portalGlow += (targetPortal - portalGlow) * blend;
+        dirty = true;
+      }
+      portalHaloMat.opacity = (0.20 + 0.56 * portalGlow + 0.34 * flySpread) * (0.88 + 0.12 * Math.sin(elapsed * 3.0));
+      portalHalo.scale.setScalar(1 + 0.08 * portalGlow + 0.22 * flySpread);
       return dirty;
     }
 
-    return { group: pivot, hitTargets, portalHitTargets, setFold, setProgress, injectFault, restoreSnapshot, toggleFault, getState, update };
+    return { group: pivot, hitTargets, portalHitTargets, setFold, setProgress, setPortalHover, setFlySpread, injectFault, restoreSnapshot, toggleFault, getState, update };
   }
 
   // X13: 3D Sculpted Cinnabar Craftsman Seal Stamp + GLSL Xuan-Paper Capillary Ink-Bleed
@@ -4284,9 +4314,12 @@ import {
     let displayFocus = 0;
     let foldLevel = 0;
     let wireLevel = 0;
+    let portalHovered = false;
+    let portalGlow = 0;
+    let flySpread = 0;
 
     function layoutTunnelAndCards() {
-      const spread = 1 + Math.sin(scrubProgress * Math.PI) * 0.22;
+      const spread = (1 + Math.sin(scrubProgress * Math.PI) * 0.22) * (1 + flySpread * 1.55);
       const openTilt = -0.24;
       for (let i = 0; i < tunnelLayers.length; i++) {
         const l = tunnelLayers[i];
@@ -4297,19 +4330,21 @@ import {
         const lift = Math.max(rise, wireU);
         l.group.rotation.x = FOLDED_ANGLE + lift * (openTilt - FOLDED_ANGLE);
         l.group.position.z = l.baseZ * lift * spread;
-        l.group.position.x = (displayFocus - 1) * -0.055 * i * lift;
+        l.group.position.x = (displayFocus - 1) * -0.055 * i * lift * (1 - flySpread * 0.85);
+        const flyScale = 1 + flySpread * (0.12 + (tunnelLayers.length - 1 - i) * 0.042);
+        l.group.scale.setScalar(flyScale);
         l.cardMesh.visible = rise > 0.04;
         l.rimMesh.visible = rise > 0.12;
         const wireOp = Math.max(0, wireU * (1 - THREE.MathUtils.smoothstep(rise, 0.35, 0.92))) * 0.78;
         l.wireMesh.visible = wireOp > 0.01;
         l.wireMat.opacity = wireOp;
       }
-      slotGroup.visible = foldLevel > 0.26;
-      slotGroup.scale.y = Math.max(0.01, foldLevel);
+      slotGroup.visible = foldLevel > 0.26 && flySpread < 0.35;
+      slotGroup.scale.y = Math.max(0.01, foldLevel * (1 - flySpread * 2.5));
       lanternGroup.visible = foldLevel > 0.22;
       lanternGroup.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
       lanternGroup.position.z = -0.58 * foldLevel * spread;
-      webMat.opacity = (0.24 + scrubProgress * 0.48) * THREE.MathUtils.smoothstep(foldLevel, 0.3, 0.9);
+      webMat.opacity = (0.24 + scrubProgress * 0.44 + portalGlow * 0.38 + flySpread * 0.32) * THREE.MathUtils.smoothstep(foldLevel, 0.3, 0.9);
       for (let i = 0; i < cards.length; i++) {
         const c = cards[i];
         const offset = i - displayFocus;
@@ -4317,17 +4352,27 @@ import {
         // Active card pulls smoothly out along the foreground paper slot to z = +0.20, tilted squarely toward default camera!
         const pullOut = Math.max(0, 1 - abs * 1.35);
         const smoothPull = pullOut * pullOut * (3 - 2 * pullOut);
-        c.holder.visible = foldLevel > 0.34 && abs < 1.35;
+        const cardClear = Math.max(0, 1 - flySpread * 2.6);
+        c.holder.visible = foldLevel > 0.34 && abs < 1.35 && cardClear > 0.02;
         const tx = THREE.MathUtils.clamp(offset * 0.44 * (1 - smoothPull * 0.55), -0.52, 0.52);
-        const ty = THREE.MathUtils.lerp(0.15, 0.24, smoothPull) * foldLevel + 0.02;
-        const tz = THREE.MathUtils.lerp(-0.22 - abs * 0.12, 0.21, smoothPull) * foldLevel;
-        const sc = THREE.MathUtils.lerp(0.64, 1.0, smoothPull);
-        const rx = THREE.MathUtils.lerp(openTilt, -0.52, smoothPull);
+        const ty = THREE.MathUtils.lerp(0.15, 0.24, smoothPull) * foldLevel + 0.02 - flySpread * 0.58;
+        const tz = THREE.MathUtils.lerp(-0.22 - abs * 0.12, 0.21, smoothPull) * foldLevel + flySpread * 0.30;
+        const sc = THREE.MathUtils.lerp(0.64, 1.0, smoothPull) * (0.4 + 0.6 * cardClear);
+        const rx = THREE.MathUtils.lerp(openTilt, -0.52, smoothPull) - flySpread * 0.72;
         c.holder.position.set(tx, ty, tz);
         c.holder.rotation.set(rx, -offset * 0.18 * (1 - smoothPull * 0.75), 0);
         c.holder.scale.setScalar(sc);
-        c.shadowPlate.visible = smoothPull > 0.2;
+        c.shadowPlate.visible = smoothPull > 0.2 && flySpread < 0.15;
       }
+    }
+
+    function setPortalHover(active) {
+      portalHovered = Boolean(active);
+    }
+
+    function setFlySpread(ratio) {
+      flySpread = THREE.MathUtils.clamp(ratio, 0, 1);
+      if (pivot.visible) layoutTunnelAndCards();
     }
 
     function setFold(ratio, wireRatio = 0) {
@@ -4370,12 +4415,15 @@ import {
       const blend = 1 - Math.exp(-Math.min(dt, 0.05) * 11);
       const prev = displayFocus;
       displayFocus += (targetFocus - displayFocus) * blend;
-      const pulse = 0.88 + 0.09 * Math.sin(elapsed * 2.2);
-      lanternBackMat.opacity = pulse;
-      lanternRing.scale.setScalar(1 + 0.03 * Math.sin(elapsed * 2.2));
-      focalDot.scale.setScalar(1 + 0.12 * Math.sin(elapsed * 3.4));
-      neuralWeb.rotation.z = elapsed * 0.08 + scrubProgress * 1.4;
-      if (Math.abs(displayFocus - prev) > 0.0005) {
+      const targetGlow = portalHovered ? 1 : 0;
+      portalGlow += (targetGlow - portalGlow) * blend;
+      const pulse = 0.88 + 0.09 * Math.sin(elapsed * 2.2) + 0.12 * portalGlow;
+      lanternBackMat.opacity = Math.min(1, pulse);
+      lanternRingMat.opacity = 0.52 + 0.36 * portalGlow + 0.18 * flySpread;
+      lanternRing.scale.setScalar(1 + 0.03 * Math.sin(elapsed * 2.2) + 0.14 * portalGlow + 0.24 * flySpread);
+      focalDot.scale.setScalar(1 + 0.12 * Math.sin(elapsed * 3.4) + 0.32 * portalGlow);
+      neuralWeb.rotation.z = elapsed * (0.08 + 0.18 * portalGlow + 0.45 * flySpread) + scrubProgress * 1.4;
+      if (Math.abs(displayFocus - prev) > 0.0005 || Math.abs(portalGlow - targetGlow) > 0.002) {
         layoutTunnelAndCards();
         return true;
       }
@@ -4383,7 +4431,7 @@ import {
       return false;
     }
 
-    return { group: pivot, hitTargets, portalHitTargets, setFold, setProgress, selectCard, cycleCard, getState, update };
+    return { group: pivot, hitTargets, portalHitTargets, setFold, setProgress, setPortalHover, setFlySpread, selectCard, cycleCard, getState, update };
   }
 
   // V5 National-Treasure Heritage Chapter 5: "营造纸城 · Paper City" —
