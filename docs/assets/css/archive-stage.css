@@ -1416,7 +1416,15 @@ html.archive-active { overflow: hidden; }
   bottom: 8px;
   width: 6px;
   border-radius: 3px;
+  transform-origin: top center;
   background: linear-gradient(180deg, #b82c16, #cf4624);
+}
+.archive-sheet-slot.is-just-landed .sheet-row.is-cinnabar-active::before {
+  animation: cinnabarStrokeDraw 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes cinnabarStrokeDraw {
+  from { transform: scaleY(0.18); opacity: 0.45; }
+  to { transform: scaleY(1); opacity: 1; }
 }
 .sheet-row.is-cinnabar-active dt {
   display: inline-block;

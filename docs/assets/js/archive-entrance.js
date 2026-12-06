@@ -299,6 +299,7 @@
     if (slots.active !== visible) {
       if (slots.active) {
         setInkOpacity(slots.active, "0");
+        slots.active.classList.remove("is-just-landed");
         slots.active.inert = true;
         slots.active.setAttribute("aria-hidden", "true");
       }
@@ -306,6 +307,9 @@
         setInkOpacity(visible, "1");
         visible.inert = false;
         visible.removeAttribute("aria-hidden");
+        visible.classList.remove("is-just-landed");
+        void visible.offsetWidth;
+        visible.classList.add("is-just-landed");
       }
       slots.active = visible;
     }
@@ -450,8 +454,10 @@
     let ascentCache;
     let ruleNodes;
     let ruleNodeIndex = 0;
+    const fills = [];
     const glyphs = [];
     const rules = [];
+    let drawFillIndex = 0;
     let drawIdx = 0;
     let drawRuleIndex = 0;
     let lastFont = "";
@@ -491,7 +497,11 @@
             nextTextNode = walker.nextNode();
             measureContext = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
             ascentCache = new Map();
-            ruleNodes = sheet.querySelectorAll(".sheet-title, .sheet-row, .sheet-foot, .plate-imprint, .plate-growth li");
+            ruleNodes = sheet.querySelectorAll(
+              ".sheet-title, .sheet-row, .sheet-row.is-cinnabar-active dt, .sheet-foot, " +
+              ".sheet-quiz, .sheet-quiz-btn, .sheet-quiz-verdict, " +
+              ".plate-imprint, .plate-growth li, .plate-shadow-head, .shadow-stage, .shadow-stage-pill, .shadow-hit-badge, .shadow-spine-tick"
+            );
             textRuns = [];
           }
           let scanned = 0;
@@ -513,11 +523,25 @@
           while (!nextTextNode && ruleNodeIndex < ruleNodes.length && scanned < batchSize && performance.now() < deadline) {
             const rule = ruleNodes[ruleNodeIndex++];
             const style = getComputedStyle(rule);
+            if (style.display === "none") { scanned++; continue; }
             const box = rule.getBoundingClientRect();
+            const bx = box.left - bounds.left, by = box.top - bounds.top;
+            const bg = style.backgroundColor;
+            if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent" && !rule.classList.contains("sheet-quiz-btn") && !rule.classList.contains("shadow-stage")) {
+              fills.push([bg, bx, by, box.width, box.height]);
+            }
+            if (rule.classList.contains("is-cinnabar-active")) {
+              fills.push(["rgba(186, 48, 24, 0.08)", bx, by, box.width, box.height]);
+              rules.push(["#b82c16", bx, by + 14, 6, Math.max(8, box.height - 22)]);
+            }
             const top = parseFloat(style.borderTopWidth);
             const bottom = parseFloat(style.borderBottomWidth);
-            if (top) rules.push([style.borderTopColor, box.left - bounds.left, box.top - bounds.top, box.width, top]);
-            if (bottom) rules.push([style.borderBottomColor, box.left - bounds.left, box.bottom - bounds.top - bottom, box.width, bottom]);
+            const left = parseFloat(style.borderLeftWidth);
+            const right = parseFloat(style.borderRightWidth);
+            if (top) rules.push([style.borderTopColor, bx, by, box.width, top]);
+            if (bottom) rules.push([style.borderBottomColor, bx, by + box.height - bottom, box.width, bottom]);
+            if (left) rules.push([style.borderLeftColor, bx, by, left, box.height]);
+            if (right) rules.push([style.borderRightColor, bx + box.width - right, by, right, box.height]);
             scanned++;
           }
           if (!nextTextNode && ruleNodeIndex === ruleNodes.length) {
@@ -562,6 +586,13 @@
           }
           return false;
         }
+        while (drawFillIndex < fills.length && performance.now() < deadline) {
+          const [color, x, y, w, h] = fills[drawFillIndex++];
+          ctx.fillStyle = color;
+          ctx.fillRect(x, y, w, h);
+          lastColor = color;
+        }
+        if (drawFillIndex < fills.length) return false;
         const drawBatch = Math.max(batchSize * 2, 24);
         const end = Math.min(glyphs.length, drawIdx + drawBatch);
         for (; drawIdx < end && performance.now() < deadline; drawIdx++) {

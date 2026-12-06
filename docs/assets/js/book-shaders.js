@@ -1210,17 +1210,21 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
 
   export function createTurnShadowTexture(THREE) {
     var c = document.createElement("canvas");
-    c.width = 1024; c.height = 256;
+    c.width = 512; c.height = 512;
     var ctx = c.getContext("2d", { willReadFrequently: true });
-    var g = ctx.createLinearGradient(0, 0, 1024, 0);
-    g.addColorStop(0, "rgba(8, 7, 6, 0)");
-    g.addColorStop(0.28, "rgba(8, 7, 6, 0.16)");
-    g.addColorStop(0.46, "rgba(8, 7, 6, 0.54)");
-    g.addColorStop(0.54, "rgba(8, 7, 6, 0.54)");
-    g.addColorStop(0.72, "rgba(8, 7, 6, 0.16)");
-    g.addColorStop(1, "rgba(8, 7, 6, 0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 1024, 256);
+    ctx.clearRect(0, 0, 512, 512);
+    // Soft 2D elliptical feathered gutter-crevice contact AO (zero hard rectangular edges on pages!)
+    ctx.save();
+    ctx.translate(256, 256);
+    ctx.scale(1.0, 1.38);
+    var rg = ctx.createRadialGradient(0, 0, 12, 0, 0, 232);
+    rg.addColorStop(0, "rgba(10, 7, 5, 0.34)");
+    rg.addColorStop(0.35, "rgba(10, 7, 5, 0.16)");
+    rg.addColorStop(0.72, "rgba(10, 7, 5, 0.04)");
+    rg.addColorStop(1, "rgba(10, 7, 5, 0)");
+    ctx.fillStyle = rg;
+    ctx.fillRect(-256, -256, 512, 512);
+    ctx.restore();
     var tex = new THREE.CanvasTexture(c);
     tex.generateMipmaps = true;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
