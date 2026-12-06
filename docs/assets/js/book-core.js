@@ -1,6 +1,7 @@
 import {
   PORTFOLIO_IMAGES,
   buildArchiveLamp,
+  buildAtelierDeskProps,
   buildReadingLamp,
   configureTex,
   createBlotterTexture,
@@ -9,6 +10,7 @@ import {
   createEndpaperTexture,
   createGroundAOTexture,
   createHeadbandTexture,
+  createLeatherPebbleBump,
   createLeftPageTexture,
   createLeftPaperSheetTexture,
   createPageEdgeTexture,
@@ -19,6 +21,7 @@ import {
   createStudioEnvDataTexture,
   createStudioEnvironment,
   createTurnShadowTexture,
+  createWalnutGrainBump,
   createWindowArtTexture,
   shadeBindingPrint,
   shadeDeskBookContact,
@@ -496,19 +499,26 @@ class FrameBudgetScheduler {
 
     let tableEdge;
     let whitePixelTex = null;
+    let walnutBump = null;
+    let leatherBump = null;
     if (edition === "portfolio") {
+      walnutBump = createWalnutGrainBump(THREE, maxAniso);
+      leatherBump = createLeatherPebbleBump(THREE, maxAniso);
       whitePixelTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
       whitePixelTex.encoding = THREE.sRGBEncoding;
       whitePixelTex.needsUpdate = true;
       desk.position.set(0, -0.034, 0.2);
       desk.material.color.set(0xffffff);
-      desk.material.roughness = 0.44;
-      desk.material.metalness = 0.18;
-      desk.material.envMapIntensity = 0.42;
+      desk.material.bumpMap = walnutBump;
+      desk.material.bumpScale = 0.0022;
+      desk.material.roughness = 0.36;
+      desk.material.metalness = 0.22;
+      desk.material.envMapIntensity = 0.68;
       tableEdge = new THREE.Mesh(
         new THREE.BoxGeometry(9.2, 0.07, 0.16),
         new THREE.MeshStandardMaterial({
-          map: whitePixelTex, color: 0x161311, roughness: 0.28, metalness: 0.24, envMapIntensity: 0.4
+          map: whitePixelTex, color: 0x1b120d, roughness: 0.26, metalness: 0.26, envMapIntensity: 0.55,
+          bumpMap: walnutBump, bumpScale: 0.0014
         })
       );
       tableEdge.position.set(0, -0.055, 2.05);
@@ -516,8 +526,17 @@ class FrameBudgetScheduler {
       tableEdge.receiveShadow = true;
       tableEdge.castShadow = true;
       scene.add(tableEdge);
-      rimLight.color.setHex(0xc4ad96);
-      rimLight.intensity = 0.22;
+      // V14 Subtle brushed-brass inlay molding inset along the front walnut desk edge
+      const deskBrassTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(9.18, 0.010, 0.018),
+        useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+          color: 0xc99c4a, roughness: 0.26, metalness: 0.88, envMapIntensity: 1.4
+        }))
+      );
+      deskBrassTrim.position.set(0, 0.030, 0.074);
+      tableEdge.add(deskBrassTrim);
+      rimLight.color.setHex(0xd2b798);
+      rimLight.intensity = 0.26;
     }
     const lamp = edition === "portfolio"
       ? buildArchiveLamp(THREE, scene, keySpot, renderer.getPixelRatio(), desk.position.y)
@@ -550,7 +569,7 @@ class FrameBudgetScheduler {
         key: new THREE.Color(value("--scene-key") || "#ffda9e"),
         rim: new THREE.Color(edition === "portfolio" ? "#b29f88" : value("--lamp-rim") || "#9bbad1"),
         paper: new THREE.Color(value("--archive-paper") || "#faf4e6"),
-        cloth: new THREE.Color(value("--archive-cloth") || "#17171b"),
+        cloth: new THREE.Color(value("--archive-cloth") || (edition === "portfolio" ? "#1b0a0a" : "#17171b")),
         dust: new THREE.Color(value("--dust") || "#ffe7bc"),
         surround: new THREE.Color(value("--gallery-black") || "#0a0a0c")
       };
@@ -666,46 +685,63 @@ class FrameBudgetScheduler {
     scene.add(bookGroup);
 
     var coverClothMat = new THREE.MeshStandardMaterial({
-      color: 0x16171d,
-      roughness: 0.62,
-      metalness: 0.14,
-      envMapIntensity: 0.85
+      color: edition === "portfolio" ? 0x1b0a0a : 0x16171d,
+      bumpMap: leatherBump,
+      bumpScale: leatherBump ? 0.0055 : 0,
+      roughness: edition === "portfolio" ? 0.62 : 0.62,
+      metalness: edition === "portfolio" ? 0.06 : 0.14,
+      envMapIntensity: edition === "portfolio" ? 0.42 : 0.85
     });
     var goldFoilMat = new THREE.MeshStandardMaterial({
-      color: 0xdcb467,
-      roughness: 0.24,
-      metalness: 0.90,
-      envMapIntensity: 1.45
+      color: 0xe2b968,
+      roughness: 0.21,
+      metalness: 0.92,
+      envMapIntensity: 1.62
     });
     if (edition === "portfolio") {
-      // X6: Subtle anisotropic brushed-gold sheen along raised gilded spine bands and clasps.
+      // X6 + V14: Anisotropic 24K brushed-gold sheen along raised gilded spine bands, corner guards, clasps & desk props.
       goldFoilMat.onBeforeCompile = shader => {
         shader.vertexShader = "varying vec3 foilLocalPos;\n" + shader.vertexShader.replace(
           "#include <begin_vertex>", "#include <begin_vertex>\nfoilLocalPos = position;"
         );
         shader.fragmentShader = "varying vec3 foilLocalPos;\n" + shader.fragmentShader.replace(
           "#include <output_fragment>",
-          "float fEdge = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normalize(normal))), 0.0, 1.0), 2.3);\n" +
+          "float fEdge = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normalize(normal))), 0.0, 1.0), 2.1);\n" +
           "float fBrush = 0.78 + 0.22 * sin(foilLocalPos.y * 140.0 + foilLocalPos.x * 70.0);\n" +
-          "outgoingLight += vec3(0.46, 0.34, 0.14) * fEdge * fBrush * 0.55;\n" +
+          "outgoingLight += vec3(0.54, 0.39, 0.16) * fEdge * fBrush * 0.65;\n" +
           "#include <output_fragment>"
         );
       };
-      goldFoilMat.customProgramCacheKey = () => "spine-aniso-foil";
+      goldFoilMat.customProgramCacheKey = () => "spine-aniso-foil-v14";
     }
     var pageEdgeMat = new THREE.MeshStandardMaterial({
       map: pageEdgeTex,
       bumpMap: edition === "portfolio" ? paperTooth : null,
-      bumpScale: edition === "portfolio" ? .0007 : 0,
-      roughness: edition === "portfolio" ? .44 : .88,
-      metalness: edition === "portfolio" ? 0.34 : 0.02,
-      envMapIntensity: edition === "portfolio" ? 0.88 : 0.35
+      bumpScale: edition === "portfolio" ? .0010 : 0,
+      roughness: edition === "portfolio" ? .36 : .88,
+      metalness: edition === "portfolio" ? 0.48 : 0.02,
+      envMapIntensity: edition === "portfolio" ? 1.12 : 0.35
     });
+    if (edition === "portfolio") {
+      // V14 Burnished 24K Gold-Leaf Fore-Edge Anisotropic Shimmer across the 5 folded signatures
+      pageEdgeMat.onBeforeCompile = shader => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <output_fragment>",
+          "vec3 gV = normalize(vViewPosition);\n" +
+          "vec3 gN = normalize(normal);\n" +
+          "float gHalf = clamp(dot(gN, normalize(gV + vec3(-0.36, 0.78, 0.50))), 0.0, 1.0);\n" +
+          "float gGlint = pow(gHalf, 10.0) * 0.34 + pow(1.0 - clamp(abs(dot(gV, gN)), 0.0, 1.0), 2.5) * 0.16;\n" +
+          "outgoingLight += vec3(0.84, 0.64, 0.24) * gGlint;\n" +
+          "#include <output_fragment>"
+        );
+      };
+      pageEdgeMat.customProgramCacheKey = () => "gilded-edge-shimmer-v14";
+    }
     var endpaperMat = new THREE.MeshStandardMaterial({
       map: endpaperTex,
       bumpMap: edition === "portfolio" ? paperTooth : null,
-      bumpScale: edition === "portfolio" ? 0.0008 : 0,
-      roughness: 0.82,
+      bumpScale: edition === "portfolio" ? 0.0010 : 0,
+      roughness: 0.80,
       metalness: 0.08,
       envMapIntensity: 0.55
     });
@@ -715,13 +751,13 @@ class FrameBudgetScheduler {
       roughnessMap: coverMaps.roughnessMap || null,
       metalnessMap: coverMaps.metalnessMap || null,
       bumpMap: coverMaps.bumpMap || null,
-      bumpScale: edition === "portfolio" ? 0.0045 : 0.008,
-      roughness: edition === "portfolio" ? 0.72 : 1,
-      metalness: edition === "portfolio" ? 0.04 : 1,
-      envMapIntensity: edition === "portfolio" ? 0.4 : 1.45
+      bumpScale: edition === "portfolio" ? 0.0068 : 0.008,
+      roughness: edition === "portfolio" ? 0.58 : 1,
+      metalness: edition === "portfolio" ? 0.08 : 1,
+      envMapIntensity: edition === "portfolio" ? 0.62 : 1.45
     });
     if (edition === "portfolio" && coverMaps.foilMask) {
-      // X4: Oblique-light GLSL blind-tooled gold-leaf filigree watermark reveal on the vermilion lacquer cover.
+      // X4 + V14: 24K Gold-Leaf Embossed Filigree Glint + Subtle Hand-Burnished Calfskin Satin Fresnel Clearcoat
       frontCoverFaceMat.onBeforeCompile = shader => {
         shader.uniforms.coverFoilMask = { value: coverMaps.foilMask };
         shader.uniforms.coverFoilSweep = coverFoilSweep;
@@ -729,19 +765,21 @@ class FrameBudgetScheduler {
           shader.fragmentShader.replace(
             "#include <output_fragment>",
             "#ifdef USE_MAP\n" +
+            "vec3 cV = normalize(vViewPosition);\n" +
+            "vec3 cN = normalize(normal);\n" +
+            "float cFresnel = pow(1.0 - clamp(abs(dot(cV, cN)), 0.0, 1.0), 1.9);\n" +
+            // Hand-oiled Florentine leather micro-sheen at grazing light angles
+            "outgoingLight += vec3(0.18, 0.08, 0.05) * cFresnel * 0.24;\n" +
             "float wm = texture2D(coverFoilMask, vUv).r;\n" +
             "if (wm > 0.02) {\n" +
-            "  vec3 cV = normalize(vViewPosition);\n" +
-            "  vec3 cN = normalize(normal);\n" +
-            "  float cFresnel = pow(1.0 - clamp(abs(dot(cV, cN)), 0.0, 1.0), 1.75);\n" +
-            "  float band = exp(-pow((vUv.x * 0.82 + vUv.y * 0.24 - coverFoilSweep.x) * 3.1, 2.0));\n" +
-            "  float glint = wm * (0.06 + (0.48 * cFresnel + 0.76 * band) * coverFoilSweep.y);\n" +
-            "  outgoingLight += vec3(0.96, 0.75, 0.36) * glint;\n" +
+            "  float band = exp(-pow((vUv.x * 0.82 + vUv.y * 0.24 - coverFoilSweep.x) * 2.9, 2.0));\n" +
+            "  float glint = wm * (0.14 + (0.58 * cFresnel + 0.92 * band) * (0.45 + 0.65 * coverFoilSweep.y));\n" +
+            "  outgoingLight += vec3(1.0, 0.80, 0.40) * glint;\n" +
             "}\n" +
             "#endif\n#include <output_fragment>"
           );
       };
-      frontCoverFaceMat.customProgramCacheKey = () => "cover-oblique-foil";
+      frontCoverFaceMat.customProgramCacheKey = () => "cover-oblique-foil-v14";
     }
 
     /* Beveled Back Hardcover Board */
@@ -1062,7 +1100,7 @@ class FrameBudgetScheduler {
       metalness: 0.0,
       envMapIntensity: 0.28,
       bumpMap: paperTooth,
-      bumpScale: paperTooth ? 0.0008 : 0
+      bumpScale: paperTooth ? 0.0014 : 0
     });
     const interiorGround = { value: 0 };
     const paperShadowSpread = { value: 0 };
@@ -1117,7 +1155,7 @@ class FrameBudgetScheduler {
       metalness: 0.0,
       envMapIntensity: 0.28,
       bumpMap: paperTooth,
-      bumpScale: paperTooth ? 0.0008 : 0
+      bumpScale: paperTooth ? 0.0014 : 0
     });
     if (pageLattice) {
       leftBlockTopMat.onBeforeCompile = shader =>
@@ -1644,7 +1682,8 @@ class FrameBudgetScheduler {
         bookGroup.add(backGuard);
       }
     }
-    /* Bookbinder French-joint spine hinge groove fillet along the front cover board */
+    /* Bookbinder French-joint spine hinge groove fillet + V14 Sculpted 24K Brushed-Brass Fore-Edge Book Clasps & Peripheral Museum Desk Props */
+    let atelierDeskProps = null;
     if (edition === "portfolio") {
       const hingeGroove = new THREE.Mesh(
         createRoundedRectGeo(THREE, 0.014, BOARD_H - 0.09, 0.006, 0.005, 0.002),
@@ -1653,6 +1692,37 @@ class FrameBudgetScheduler {
       hingeGroove.position.set(0.096, COVER_T / 2 + 0.001, 0);
       hingeGroove.receiveShadow = true;
       coverPivot.add(hingeGroove);
+
+      // Twin heirloom brushed-brass fore-edge clasp plates with dome rivets (锁书铜扣) along z = ±0.88!
+      const claspPlateGeo = createRoundedRectGeo(THREE, 0.145, 0.135, 0.014, 0.022, 0.004);
+      const claspTongueGeo = createRoundedRectGeo(THREE, 0.048, 0.098, 0.022, 0.012, 0.004);
+      for (const cz of [-0.88, 0.88]) {
+        const frontClasp = new THREE.Group();
+        const fPlate = new THREE.Mesh(claspPlateGeo, goldFoilMat);
+        fPlate.position.set(BOARD_W - 0.072, COVER_T / 2 + 0.004, cz);
+        fPlate.receiveShadow = true;
+        const fLip = new THREE.Mesh(claspTongueGeo, goldFoilMat);
+        fLip.position.set(BOARD_W + 0.006, 0, cz);
+        fLip.receiveShadow = true;
+        frontClasp.add(fPlate, fLip);
+        if (guardPinGeo) {
+          for (const rz of [-0.036, 0.036]) {
+            const rivet = new THREE.Mesh(guardPinGeo, goldFoilMat);
+            rivet.position.set(BOARD_W - 0.098, COVER_T / 2 + 0.013, cz + rz);
+            frontClasp.add(rivet);
+          }
+        }
+        coverPivot.add(frontClasp);
+
+        const backClasp = new THREE.Mesh(claspPlateGeo, goldFoilMat);
+        backClasp.position.set(BOARD_W - 0.072, COVER_T + 0.003, cz);
+        backClasp.receiveShadow = true;
+        bookGroup.add(backClasp);
+      }
+
+      // Museum collector's desk vignette props: Ebony & 24K-Gold Nib Fountain Pen on Brass Rest + Rosewood Cinnabar Seal Inkpad Box
+      atelierDeskProps = buildAtelierDeskProps(THREE, desk.position.y, goldFoilMat, walnutBump);
+      scene.add(atelierDeskProps);
     }
 
     var coverHitTargets = [frontCoverBoard, frontCoverFace];
@@ -5580,7 +5650,7 @@ class FrameBudgetScheduler {
         { roots: [desk], depth: true },
         { roots: [frontCoverFace], depth: false },
         { roots: [endpaperFace, rightCutEdges], depth: false },
-        { roots: [backBoard, coverGuards[0], ribbonMesh, companionRibbon, openBindingGroup].filter(Boolean), depth: false },
+        { roots: [backBoard, coverGuards[0], ribbonMesh, companionRibbon, openBindingGroup, atelierDeskProps].filter(Boolean), depth: false },
         { roots: [rightPageTop], depth: false },
         { roots: [leftPageTop], depth: false },
         { roots: [coverFlyleaf, coverEdge], depth: false },

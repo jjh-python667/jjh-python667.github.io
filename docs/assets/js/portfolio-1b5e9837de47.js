@@ -1510,11 +1510,11 @@
         for (let i = 0; i < ATELIER_COUNT; i++) {
           const p = atelierParticles[i];
           const ang = (i * 2.39996) % (Math.PI * 2);
-          const r = 0.14 + (i / ATELIER_COUNT) * 0.38;
+          const r = 0.08 + (i / ATELIER_COUNT) * 0.22;
           p.x = p.px = 0.5 + Math.cos(ang) * r;
-          p.y = p.py = 0.425 + Math.sin(ang) * r * 0.65;
-          p.vx = -Math.sin(ang) * 0.24;
-          p.vy = Math.cos(ang) * 0.24;
+          p.y = p.py = 0.425 + Math.sin(ang) * r * 0.62;
+          p.vx = -Math.sin(ang) * 0.11;
+          p.vy = Math.cos(ang) * 0.11;
         }
         atelierInitialized = true;
       }
@@ -1708,32 +1708,52 @@
       }
 
       // 7. Physics step + render all 1,800 Kinetic Liquid-Gold & Cinnabar Calligraphy Particles + subtle embossed Songti whisper underlay!
-      atelierSettle = Math.min(1, atelierSettle + dt * 0.72);
-      const damp = Math.exp(-dt * 6.0);
-      const springK = 15.2;
+      atelierSettle = Math.min(1, atelierSettle + dt * 0.92);
+      const damp = Math.exp(-dt * 7.2);
+      const springK = 22.0;
       const ptrVelX = (smoothX - prevSmoothX) / Math.max(0.008, dt);
       const ptrVelY = (smoothY - prevSmoothY) / Math.max(0.008, dt);
       const cursorR = 0.145;
       const parallaxShiftX = (smoothX - 0.5) * 0.032;
       const parallaxShiftY = (smoothY - 0.5) * 0.024;
 
-      // Subtle gilded Songti whisper halo drawn from the exact same offscreen glyph canvas (100% pixel-exact registration at every aspect ratio!)
+      // Subtle gilded Songti whisper halo + V14 mirrored obsidian-floor liquid-gold caustic reflection & anamorphic crown glint!
       if (atelierSettle > 0.15) {
         const word = atelierMode === 0 ? (atelierWord0 || "工匠") : ATELIER_WORDS[atelierMode];
         const cached = sampleAtelierWord(word);
         if (cached?.canvas) {
+          const baseLeft = (0.5 + parallaxShiftX - 0.22) * w;
+          const baseTop = (0.425 + parallaxShiftY - 0.15) * h;
+          const drawW = w * 0.44;
+          const drawH = h * 0.30;
           ctx.save();
           ctx.globalAlpha = (atelierSettle - 0.15) * 0.20;
-          ctx.drawImage(
-            cached.canvas,
-            (0.5 + parallaxShiftX - 0.22) * w,
-            (0.425 + parallaxShiftY - 0.15) * h,
-            w * 0.44,
-            h * 0.30
-          );
+          ctx.drawImage(cached.canvas, baseLeft, baseTop, drawW, drawH);
+          // Inverted soft liquid-gold mirror reflection across the polished obsidian vault floor right above the toolbar
+          ctx.translate(0, baseTop + drawH * 1.98);
+          ctx.scale(1, -0.34);
+          ctx.globalAlpha = (atelierSettle - 0.15) * 0.11;
+          ctx.filter = "blur(4px)";
+          ctx.drawImage(cached.canvas, baseLeft, 0, drawW, drawH);
+          ctx.filter = "none";
           ctx.restore();
         }
       }
+      // Subtle film-grade anamorphic horizontal gold lens flare skimming the top astrolabe crown
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const flareY = cy - astroR * 0.92;
+      const flareX = cx + Math.sin(sec * 0.42) * astroR * 0.32;
+      const flareW = astroR * 1.45;
+      const fGrad = ctx.createLinearGradient(flareX - flareW, flareY, flareX + flareW, flareY);
+      fGrad.addColorStop(0, "rgba(255, 224, 152, 0)");
+      fGrad.addColorStop(0.42, "rgba(246, 206, 122, 0.12)");
+      fGrad.addColorStop(0.50, "rgba(255, 246, 218, 0.36)");
+      fGrad.addColorStop(0.58, "rgba(246, 206, 122, 0.12)");
+      fGrad.addColorStop(1, "rgba(255, 224, 152, 0)");
+      ctx.fillStyle = fGrad;
+      ctx.fillRect(flareX - flareW, flareY - 1.5, flareW * 2, 3);
+      ctx.restore();
 
       ctx.save();
       ctx.globalCompositeOperation = "lighter";

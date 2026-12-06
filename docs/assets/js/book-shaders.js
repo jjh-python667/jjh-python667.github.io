@@ -100,37 +100,132 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
     var c = document.createElement("canvas");
     c.width = w; c.height = h;
     var ctx = c.getContext("2d", { willReadFrequently: true });
-    ctx.fillStyle = "#060505";
+    ctx.fillStyle = "#080605";
     ctx.fillRect(0, 0, w, h);
-    var rg = ctx.createRadialGradient(w * 0.46, h * 0.50, 90, w * 0.48, h * 0.50, w * 0.52);
-    rg.addColorStop(0, portfolio ? "#231a14" : "#241d17");
-    rg.addColorStop(0.32, portfolio ? "#15100d" : "#161311");
-    rg.addColorStop(0.68, portfolio ? "#0a0807" : "#0c0b0c");
-    rg.addColorStop(1, portfolio ? "#040303" : "#050507");
+    var rg = ctx.createRadialGradient(w * 0.46, h * 0.50, 90, w * 0.48, h * 0.50, w * 0.54);
+    rg.addColorStop(0, portfolio ? "#332217" : "#241d17");
+    rg.addColorStop(0.28, portfolio ? "#22160f" : "#161311");
+    rg.addColorStop(0.62, portfolio ? "#120c09" : "#0c0b0c");
+    rg.addColorStop(1, portfolio ? "#050403" : "#050507");
     ctx.fillStyle = rg;
     ctx.fillRect(0, 0, w, h);
 
-    /* Subtle smoked-walnut darkroom micro-grain that falls off smoothly into obsidian velvet */
-    for (var y = 0; y < h; y += 4) {
-      var alpha = (portfolio ? 0.006 : 0.014) + (Math.sin(y * 0.09) + 1) * (portfolio ? 0.004 : 0.008);
-      ctx.fillStyle = "rgba(220, 188, 146, " + alpha.toFixed(4) + ")";
-      ctx.fillRect(0, y, w, 1);
-    }
     if (portfolio) {
-      for (let band = 0; band < 12; band++) {
-        const y0 = (band * 157 + 60) % h;
-        ctx.fillStyle = band % 2 ? "rgba(68, 46, 28, 0.018)" : "rgba(8, 6, 5, 0.032)";
-        ctx.fillRect(0, y0, w, 10 + (band % 4) * 3);
+      // V14 Hand-Rubbed Smoked American Black Walnut Cathedral & Flowing Burl Woodgrain
+      let seed = 41927;
+      const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+      for (let row = 0; row < h; row += 3) {
+        const yn = row / h;
+        const cathedral = Math.sin(yn * 28.0) * 0.5 + Math.sin(yn * 63.0 + 1.4) * 0.32 + Math.cos(yn * 119.0) * 0.18;
+        const bright = cathedral > 0;
+        const a = Math.abs(cathedral) * (bright ? 0.046 : 0.068);
+        ctx.strokeStyle = bright
+          ? `rgba(146, 102, 64, ${a.toFixed(4)})`
+          : `rgba(8, 4, 2, ${a.toFixed(4)})`;
+        ctx.lineWidth = bright ? 1.8 : 2.4;
+        ctx.beginPath();
+        const waveAmp = 5 + (row % 7) * 1.4;
+        const waveFreq = 0.0024 + (row % 5) * 0.00045;
+        const phase = row * 0.031;
+        ctx.moveTo(0, row);
+        for (let x = 128; x <= w; x += 128) {
+          const dy = Math.sin(x * waveFreq + phase) * waveAmp + Math.cos(x * waveFreq * 2.1 - phase * 0.6) * (waveAmp * 0.35);
+          ctx.lineTo(x, row + dy);
+        }
+        ctx.stroke();
       }
+      // Subtle warm burl figuring whorls & dark open walnut wood pores
+      for (let k = 0; k < 2800; k++) {
+        const px = rand() * w;
+        const py = rand() * h;
+        const len = 10 + rand() * 38;
+        ctx.fillStyle = k % 3 === 0 ? "rgba(182, 134, 84, 0.028)" : "rgba(6, 3, 2, 0.085)";
+        ctx.fillRect(px, py, len, 1.1);
+      }
+      // Warm hand-oiled French-polish center glow pooling naturally beneath the monograph & brass desk lamp
+      const polish = ctx.createRadialGradient(w * 0.44, h * 0.48, 80, w * 0.46, h * 0.49, w * 0.44);
+      polish.addColorStop(0, "rgba(128, 86, 48, 0.14)");
+      polish.addColorStop(0.55, "rgba(64, 40, 22, 0.05)");
+      polish.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = polish;
+      ctx.fillRect(0, 0, w, h);
+
       /* Deep velvet vignette around outer perimeter so back horizon seamlessly merges into obsidian darkroom */
-      const vig = ctx.createRadialGradient(w * 0.5, h * 0.52, w * 0.16, w * 0.5, h * 0.50, w * 0.52);
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.52, w * 0.18, w * 0.5, h * 0.50, w * 0.53);
       vig.addColorStop(0, "rgba(0, 0, 0, 0)");
-      vig.addColorStop(0.62, "rgba(4, 3, 3, 0.35)");
-      vig.addColorStop(1, "rgba(2, 2, 2, 0.92)");
+      vig.addColorStop(0.64, "rgba(5, 3, 3, 0.32)");
+      vig.addColorStop(1, "rgba(2, 2, 2, 0.90)");
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, w, h);
+    } else {
+      for (var y = 0; y < h; y += 4) {
+        var alpha = 0.014 + (Math.sin(y * 0.09) + 1) * 0.008;
+        ctx.fillStyle = "rgba(220, 188, 146, " + alpha.toFixed(4) + ")";
+        ctx.fillRect(0, y, w, 1);
+      }
     }
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
+  }
+
+  /* V14 Tileable Satin-Lacquer Smoked Walnut Pore Bump Map for Photorealistic Desk Specular Shimmer */
+  export function createWalnutGrainBump(THREE, maxAniso) {
+    const size = 512;
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, size, size);
+    let seed = 88421;
+    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let y = 0; y < size; y += 2) {
+      const wave = Math.sin((y / size) * Math.PI * 16) * 14 + Math.cos((y / size) * Math.PI * 34) * 7;
+      const v = Math.max(96, Math.min(164, Math.round(128 + wave)));
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(0, y, size, 1.5);
+    }
+    for (let i = 0; i < 1600; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const len = 8 + rand() * 34;
+      ctx.fillStyle = i % 3 === 0 ? "rgba(182,182,182,0.22)" : "rgba(62,62,62,0.34)";
+      ctx.fillRect(x, y, len, 1.2);
+    }
+    const tex = configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, false);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 4);
+    return tex;
+  }
+
+  /* V14 Fine Florentine Morocco Calfskin Leather Pebble Bump Map for Book Spine, Bevels & Hardcover Boards */
+  export function createLeatherPebbleBump(THREE, maxAniso) {
+    const size = 512;
+    const c = document.createElement("canvas");
+    c.width = c.height = size;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#767676";
+    ctx.fillRect(0, 0, size, size);
+    let seed = 73109;
+    const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+    // Dense organic Moroccan calfskin pebble grains (raised smooth tops separated by fine dark crevices)
+    for (let i = 0; i < 4200; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const rx = 2.0 + rand() * 3.4;
+      const ry = 1.6 + rand() * 2.8;
+      const ang = rand() * Math.PI;
+      const shade = 138 + Math.floor(rand() * 44);
+      ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, ang, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(44,44,44,0.38)";
+      ctx.lineWidth = 0.7;
+      ctx.stroke();
+    }
+    const tex = configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, false);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(6, 6);
+    return tex;
   }
 
   export function createPaperToothTexture(THREE, maxAniso, canvas = document.createElement("canvas")) {
@@ -197,107 +292,175 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
   }
 
-  /* Cover PBR Texture Suite: 2560x3300 print-sharp diffuse + synchronized foil metalness/roughness/bump maps */
+  /* Cover PBR Texture Suite: V14 1536x2024 Hand-Tooled Moroccan Burgundy Calfskin Leather + 24K Gold-Leaf Filigree */
   export function createCoverTextures(THREE, maxAniso, edition) {
     if (edition === "portfolio") {
+      const cw = 1536, ch = 2024;
       const canvas = document.createElement("canvas");
-      canvas.width = 1024;
-      canvas.height = 1350;
+      canvas.width = cw;
+      canvas.height = ch;
       const ink = canvas.getContext("2d", { willReadFrequently: true });
-      const lacquer = ink.createLinearGradient(0, 0, canvas.width, canvas.height);
-      lacquer.addColorStop(0, "#361814");
-      lacquer.addColorStop(0.4, "#261517");
-      lacquer.addColorStop(1, "#211415");
+      // Deep Imperial Oxblood-Burgundy Florentine Calfskin Leather Base with Hand-Burnished Edge Patina
+      const lacquer = ink.createRadialGradient(cw * 0.44, ch * 0.42, cw * 0.08, cw * 0.50, ch * 0.50, ch * 0.72);
+      lacquer.addColorStop(0, "#461b16");
+      lacquer.addColorStop(0.36, "#321312");
+      lacquer.addColorStop(0.74, "#230e0f");
+      lacquer.addColorStop(1, "#16090a");
       ink.fillStyle = lacquer;
-      ink.fillRect(0, 0, canvas.width, canvas.height);
-      for (let i = 0; i < 38000; i++) {
-        const x = (173 * i + 13 * (i % 97)) % canvas.width;
-        const y = (271 * i + 23 * (i % 101)) % canvas.height;
-        ink.fillStyle = i % 2 ? "#efc28b0d" : "#00000017";
-        ink.fillRect(x, y, i % 3 + 1, 1);
-      }
-      ink.globalAlpha = 0.07;
-      for (let y = 1; y < canvas.height; y += 3) {
-        ink.fillStyle = y % 9 === 0 ? "#d7b48a" : "#1c1210";
-        const gap = 14 + (y * 5) % 11;
-        for (let x = (y * 7) % gap; x < canvas.width; x += gap) {
-          ink.fillRect(x, y + ((x * 3) % 5) - 2, 7 + (x % 5), 1);
-        }
-      }
-      ink.globalAlpha = 1;
-      const bump = document.createElement("canvas");
-      bump.width = 512;
-      bump.height = 676;
-      const grain = bump.getContext("2d", { willReadFrequently: true });
-      grain.fillStyle = "#808080";
-      grain.fillRect(0, 0, 512, 676);
-      for (let y = 0; y < 676; y += 3) {
-        grain.fillStyle = y % 9 === 0 ? "#949494" : "#6e6e6e";
-        const gap = 9 + (y % 7);
-        for (let x = (y * 3) % gap; x < 512; x += gap) grain.fillRect(x, y, 5, 1);
-      }
+      ink.fillRect(0, 0, cw, ch);
 
-      // X4: Oblique-light blind-tooled gold-leaf filigree watermark mask (Bubujin corner joinery + compass ticks).
+      // Authentic hand-dyed leather cloud patina & subtle spine-hinge creasing
+      let seed = 55103;
+      const rand = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+      for (let i = 0; i < 16000; i++) {
+        const x = rand() * cw;
+        const y = rand() * ch;
+        const r = 1.4 + rand() * 3.2;
+        ink.fillStyle = i % 3 === 0 ? "rgba(232, 174, 126, 0.032)" : "rgba(8, 2, 2, 0.085)";
+        ink.beginPath();
+        ink.ellipse(x, y, r * 1.25, r * 0.85, rand() * Math.PI, 0, Math.PI * 2);
+        ink.fill();
+      }
+      // French-joint spine crease shadow + outer hand-burnished dark leather border patina
+      const spGrad = ink.createLinearGradient(0, 0, 120, 0);
+      spGrad.addColorStop(0, "rgba(8, 2, 2, 0.65)");
+      spGrad.addColorStop(0.45, "rgba(220, 165, 118, 0.07)");
+      spGrad.addColorStop(0.60, "rgba(8, 2, 2, 0.52)");
+      spGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ink.fillStyle = spGrad;
+      ink.fillRect(0, 0, 120, ch);
+      // Fine blind-tooled saddle-stitch welt framing the full-grain calfskin board
+      ink.strokeStyle = "rgba(12, 4, 4, 0.65)";
+      ink.lineWidth = 5;
+      ink.strokeRect(54, 52, cw - 108, ch - 104);
+      ink.strokeStyle = "rgba(226, 178, 108, 0.24)";
+      ink.lineWidth = 2;
+      ink.setLineDash([12, 8]);
+      ink.strokeRect(66, 64, cw - 132, ch - 128);
+      ink.setLineDash([]);
+
+      // High-resolution 1024x1350 Synchronized Moroccan Leather Pebble Bump Map
+      const bw = 1024, bh = 1350;
+      const bump = document.createElement("canvas");
+      bump.width = bw;
+      bump.height = bh;
+      const grain = bump.getContext("2d", { willReadFrequently: true });
+      grain.fillStyle = "#787878";
+      grain.fillRect(0, 0, bw, bh);
+      for (let i = 0; i < 14000; i++) {
+        const x = rand() * bw;
+        const y = rand() * bh;
+        const rx = 1.8 + rand() * 3.0;
+        const ry = 1.4 + rand() * 2.4;
+        const shade = 136 + Math.floor(rand() * 40);
+        grain.fillStyle = `rgb(${shade},${shade},${shade})`;
+        grain.beginPath();
+        grain.ellipse(x, y, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
+        grain.fill();
+      }
+      // Embossed blind-stitch trench along perimeter
+      grain.strokeStyle = "#484848";
+      grain.lineWidth = 4;
+      grain.strokeRect(36, 35, bw - 72, bh - 70);
+
+      // X4 + V14: Ultra-crisp 1024x1350 24K Gold-Leaf Filigree Mask (double gilded borders, pearl beading, 步步锦 joinery & celestial medallion)
       const foil = document.createElement("canvas");
-      foil.width = 512;
-      foil.height = 676;
+      foil.width = bw;
+      foil.height = bh;
       const fctx = foil.getContext("2d", { willReadFrequently: true });
       fctx.fillStyle = "#000000";
-      fctx.fillRect(0, 0, 512, 676);
+      fctx.fillRect(0, 0, bw, bh);
+      // Outer & inner mitered 24K gold fillets
       fctx.strokeStyle = "#ffffff";
-      fctx.lineWidth = 2.4;
-      fctx.strokeRect(48, 44, 416, 588);
-      fctx.lineWidth = 1.25;
-      fctx.strokeStyle = "rgba(255,255,255,0.68)";
-      fctx.strokeRect(58, 54, 396, 568);
-      // Four Bubujin step-fretwork corner brackets (original Chinese joinery craft geometry)
+      fctx.lineWidth = 4.6;
+      fctx.strokeRect(86, 80, bw - 172, bh - 160);
+      fctx.lineWidth = 2.2;
+      fctx.strokeStyle = "rgba(255,255,255,0.82)";
+      fctx.strokeRect(108, 102, bw - 216, bh - 204);
+      // Delicate imperial pearl-beading (联珠纹) dotted rule nested between outer and inner fillets!
+      fctx.fillStyle = "rgba(255,255,255,0.72)";
+      for (let bx = 112; bx <= bw - 112; bx += 16) {
+        fctx.beginPath(); fctx.arc(bx, 91, 2.2, 0, Math.PI * 2); fctx.fill();
+        fctx.beginPath(); fctx.arc(bx, bh - 91, 2.2, 0, Math.PI * 2); fctx.fill();
+      }
+      for (let by = 106; by <= bh - 106; by += 16) {
+        fctx.beginPath(); fctx.arc(97, by, 2.2, 0, Math.PI * 2); fctx.fill();
+        fctx.beginPath(); fctx.arc(bw - 97, by, 2.2, 0, Math.PI * 2); fctx.fill();
+      }
+      // Four intricate 步步锦 Chinese joinery corner brackets (scaled crisp to 1024x1350)
       const drawCornerFret = (cx, cy, sx, sy) => {
         fctx.save();
         fctx.translate(cx, cy);
         fctx.scale(sx, sy);
         fctx.strokeStyle = "#ffffff";
-        fctx.lineWidth = 2.2;
+        fctx.lineWidth = 4.2;
         fctx.beginPath();
-        fctx.moveTo(0, 48); fctx.lineTo(0, 0); fctx.lineTo(48, 0);
-        fctx.moveTo(12, 36); fctx.lineTo(12, 12); fctx.lineTo(36, 12);
-        fctx.moveTo(12, 24); fctx.lineTo(24, 24); fctx.lineTo(24, 12);
-        fctx.moveTo(0, 24); fctx.lineTo(12, 24);
-        fctx.moveTo(24, 0); fctx.lineTo(24, 12);
+        fctx.moveTo(0, 108); fctx.lineTo(0, 0); fctx.lineTo(108, 0);
+        fctx.moveTo(24, 84); fctx.lineTo(24, 24); fctx.lineTo(84, 24);
+        fctx.moveTo(24, 52); fctx.lineTo(52, 52); fctx.lineTo(52, 24);
+        fctx.moveTo(0, 52); fctx.lineTo(24, 52);
+        fctx.moveTo(52, 0); fctx.lineTo(52, 24);
+        fctx.moveTo(76, 0); fctx.lineTo(76, 14);
+        fctx.moveTo(0, 76); fctx.lineTo(14, 76);
         fctx.stroke();
+        // Tiny corner gold rosette diamond
+        fctx.fillStyle = "#ffffff";
+        fctx.beginPath();
+        fctx.moveTo(38, 30); fctx.lineTo(46, 38); fctx.lineTo(38, 46); fctx.lineTo(30, 38);
+        fctx.closePath(); fctx.fill();
         fctx.restore();
       };
-      drawCornerFret(64, 60, 1, 1);
-      drawCornerFret(448, 60, -1, 1);
-      drawCornerFret(64, 616, 1, -1);
-      drawCornerFret(448, 616, -1, -1);
-      // Fine architectural vernier registration ticks along top/bottom centerlines
-      fctx.strokeStyle = "rgba(255,255,255,0.75)";
-      fctx.lineWidth = 1.4;
-      for (let i = -4; i <= 4; i++) {
-        const tx = 256 + i * 16;
-        const th = i === 0 ? 12 : (i % 2 === 0 ? 8 : 5);
+      drawCornerFret(120, 114, 1, 1);
+      drawCornerFret(bw - 120, 114, -1, 1);
+      drawCornerFret(120, bh - 114, 1, -1);
+      drawCornerFret(bw - 120, bh - 114, -1, -1);
+      // Fine vernier registration ticks + cardinal diamonds along top & bottom centerlines
+      fctx.strokeStyle = "rgba(255,255,255,0.84)";
+      fctx.lineWidth = 2.6;
+      for (let i = -6; i <= 6; i++) {
+        const tx = bw * 0.5 + i * 28;
+        const th = i === 0 ? 24 : (i % 2 === 0 ? 16 : 10);
         fctx.beginPath();
-        fctx.moveTo(tx, 54); fctx.lineTo(tx, 54 + th);
-        fctx.moveTo(tx, 622); fctx.lineTo(tx, 622 - th);
+        fctx.moveTo(tx, 102); fctx.lineTo(tx, 102 + th);
+        fctx.moveTo(tx, bh - 102); fctx.lineTo(tx, bh - 102 - th);
         fctx.stroke();
       }
-      // Subtle geometric craft medallion concentric arcs centered on the cover
-      fctx.strokeStyle = "rgba(255,255,255,0.42)";
-      fctx.lineWidth = 1.3;
-      fctx.beginPath(); fctx.arc(256, 338, 126, 0, Math.PI * 2); fctx.stroke();
-      fctx.strokeStyle = "rgba(255,255,255,0.28)";
-      fctx.beginPath(); fctx.arc(256, 338, 136, 0, Math.PI * 2); fctx.stroke();
-      for (let a = 0; a < 12; a++) {
-        const ang = (a * Math.PI) / 6;
+      // Monumental celestial astrolabe medallion concentric rings centered beneath the cover title
+      fctx.strokeStyle = "rgba(255,255,255,0.52)";
+      fctx.lineWidth = 2.6;
+      fctx.beginPath(); fctx.arc(bw * 0.5, bh * 0.5, 252, 0, Math.PI * 2); fctx.stroke();
+      fctx.strokeStyle = "rgba(255,255,255,0.36)";
+      fctx.lineWidth = 1.8;
+      fctx.beginPath(); fctx.arc(bw * 0.5, bh * 0.5, 274, 0, Math.PI * 2); fctx.stroke();
+      fctx.beginPath(); fctx.arc(bw * 0.5, bh * 0.5, 294, 0, Math.PI * 2); fctx.stroke();
+      for (let a = 0; a < 24; a++) {
+        const ang = (a * Math.PI) / 12;
+        const r0 = a % 2 === 0 ? 246 : 254;
+        const r1 = a % 6 === 0 ? 306 : 278;
         fctx.beginPath();
-        fctx.moveTo(256 + Math.cos(ang) * 124, 338 + Math.sin(ang) * 124);
-        fctx.lineTo(256 + Math.cos(ang) * 138, 338 + Math.sin(ang) * 138);
+        fctx.moveTo(bw * 0.5 + Math.cos(ang) * r0, bh * 0.5 + Math.sin(ang) * r0);
+        fctx.lineTo(bw * 0.5 + Math.cos(ang) * r1, bh * 0.5 + Math.sin(ang) * r1);
         fctx.stroke();
       }
-      // Also emboss the foil filigree lightly into the bump map for tactile surface relief
+      // Tint a warm burnished-gold copy of the filigree mask (leaving black pixels 100% transparent via lighter/multiply!)
+      const goldTint = document.createElement("canvas");
+      goldTint.width = bw; goldTint.height = bh;
+      const gt = goldTint.getContext("2d");
+      gt.fillStyle = "#cfa049";
+      gt.fillRect(0, 0, bw, bh);
+      gt.globalCompositeOperation = "multiply";
+      gt.drawImage(foil, 0, 0);
+      ink.save();
+      ink.globalCompositeOperation = "lighter";
+      ink.globalAlpha = 0.34;
+      ink.drawImage(goldTint, 0, 0, cw, ch);
+      ink.restore();
+      // Lightly emboss the 24K gold filigree into the bump map while leaving surrounding calfskin pebble grain untouched!
+      grain.save();
       grain.globalAlpha = 0.28;
+      grain.globalCompositeOperation = "lighter";
       grain.drawImage(foil, 0, 0);
-      grain.globalAlpha = 1;
+      grain.restore();
 
       return {
         map: configureTex(THREE, new THREE.CanvasTexture(canvas), maxAniso, true),
@@ -2393,4 +2556,124 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         geom.attributes.color.needsUpdate = true;
       }
     };
+  }
+
+  /* V14 Museum Collector's Desk Vignette Props (100% peripheral, zero book/lamp collision):
+   * 1) Hand-Turned Ebony & 24K-Gold Nib Fountain Pen resting on a Beveled Brass Pen Rest (乌木金笔 · 黄铜笔枕)
+   * 2) Turned Rosewood & Brass-Rimmed Cinnabar Inkpad Box with Resting Lid (紫檀铜边朱砂印泥盒) */
+  export function buildAtelierDeskProps(T, deskY, goldFoilMat, walnutBump) {
+    const group = new T.Group();
+    group.name = "atelier-desk-props";
+
+    const ebonyMat = useExteriorShadow(T, new T.MeshStandardMaterial({
+      color: 0x0d0907, roughness: 0.22, metalness: 0.14, envMapIntensity: 0.95,
+      bumpMap: walnutBump || null, bumpScale: walnutBump ? 0.0005 : 0
+    }));
+    const rosewoodMat = useExteriorShadow(T, new T.MeshStandardMaterial({
+      color: 0x160806, roughness: 0.30, metalness: 0.10, envMapIntensity: 0.65,
+      bumpMap: walnutBump || null, bumpScale: walnutBump ? 0.0011 : 0
+    }));
+    const cinnabarPasteMat = useExteriorShadow(T, new T.MeshStandardMaterial({
+      color: 0x6e0e0a, roughness: 0.84, metalness: 0.02, envMapIntensity: 0.22,
+      emissive: 0x1c0302, emissiveIntensity: 0.18
+    }));
+
+    // 1. Hand-Turned Ebony & 24K-Gold Nib Fountain Pen on Sculpted Brass Pen Rest (100% framed along lower-left walnut periphery!)
+    const penUnit = new T.Group();
+    penUnit.position.set(-3.46, deskY + 0.002, 0.78);
+    penUnit.rotation.y = 1.44;
+
+    // Beveled antique-brass pillow pen rest (黄铜笔枕)
+    const restMesh = new T.Mesh(createRoundedRectGeo(T, 0.34, 0.095, 0.056, 0.022, 0.010), goldFoilMat);
+    restMesh.position.set(0.06, 0.028, 0);
+    restMesh.castShadow = restMesh.receiveShadow = true;
+    penUnit.add(restMesh);
+    const restGroove = new T.Mesh(new T.CylinderGeometry(0.044, 0.044, 0.11, 20), ebonyMat);
+    restGroove.rotation.x = Math.PI / 2;
+    restGroove.position.set(0.06, 0.068, 0);
+    penUnit.add(restGroove);
+
+    // Fountain pen assembly tilted organically atop the brass rest
+    const pen = new T.Group();
+    pen.position.set(0.02, 0.088, 0);
+    pen.rotation.z = -0.058;
+    const barrelPts = [
+      [0.001, -0.78], [0.024, -0.75], [0.046, -0.58], [0.056, -0.22],
+      [0.058, 0.12], [0.054, 0.26], [0.042, 0.36], [0.034, 0.50], [0.001, 0.51]
+    ].map(([r, y]) => new T.Vector2(r, y));
+    const barrelGeo = new T.LatheGeometry(barrelPts, 32);
+    barrelGeo.rotateZ(-Math.PI / 2);
+    const barrel = new T.Mesh(barrelGeo, ebonyMat);
+    barrel.castShadow = barrel.receiveShadow = true;
+    pen.add(barrel);
+    // Triple 24K gold-plated center cap ring + tail finial ring + sculpted pocket clip
+    for (const [rx, rad, len] of [[-0.755, 0.027, 0.026], [0.06, 0.061, 0.044], [0.115, 0.060, 0.014], [0.355, 0.044, 0.020]]) {
+      const ring = new T.Mesh(new T.CylinderGeometry(rad, rad, len, 28), goldFoilMat);
+      ring.rotation.z = Math.PI / 2;
+      ring.position.x = rx;
+      ring.castShadow = ring.receiveShadow = true;
+      pen.add(ring);
+    }
+    // Pocket clip running neatly along top of barrel
+    const clipBar = new T.Mesh(new T.BoxGeometry(0.42, 0.012, 0.020), goldFoilMat);
+    clipBar.position.set(-0.22, 0.066, 0);
+    clipBar.castShadow = true;
+    const clipBall = new T.Mesh(new T.SphereGeometry(0.015, 12, 10), goldFoilMat);
+    clipBall.position.set(-0.42, 0.062, 0);
+    pen.add(clipBar, clipBall);
+    // Faceted 24K Gold Fountain Nib extending cleanly from the grip section
+    const nibShape = new T.Shape();
+    nibShape.moveTo(0, -0.028);
+    nibShape.lineTo(0.11, -0.032);
+    nibShape.lineTo(0.24, -0.004);
+    nibShape.lineTo(0.24, 0.004);
+    nibShape.lineTo(0.11, 0.032);
+    nibShape.lineTo(0, 0.028);
+    nibShape.closePath();
+    const nibGeo = new T.ExtrudeGeometry(nibShape, { depth: 0.007, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 2 });
+    nibGeo.rotateX(-Math.PI / 2);
+    const nib = new T.Mesh(nibGeo, goldFoilMat);
+    nib.position.set(0.48, 0.002, 0);
+    nib.castShadow = nib.receiveShadow = true;
+    pen.add(nib);
+    penUnit.add(pen);
+    group.add(penUnit);
+
+    // 2. Turned Dark Rosewood & Brass-Bezel Cinnabar Seal Inkpad Dish (紫檀铜边朱砂印泥盒 — clean non-intersecting resting lid!)
+    const inkBox = new T.Group();
+    inkBox.position.set(-3.84, deskY + 0.002, -0.68);
+    const dishPts = [
+      [0.001, 0.0], [0.25, 0.0], [0.29, 0.026], [0.305, 0.082], [0.292, 0.132], [0.260, 0.142], [0.232, 0.114], [0.001, 0.108]
+    ].map(([r, y]) => new T.Vector2(r, y));
+    const dish = new T.Mesh(new T.LatheGeometry(dishPts, 48), rosewoodMat);
+    dish.castShadow = dish.receiveShadow = true;
+    // Brushed brass lip rim crowning the rosewood seal inkbox
+    const dishRim = new T.Mesh(new T.TorusGeometry(0.276, 0.010, 12, 48), goldFoilMat);
+    dishRim.rotation.x = Math.PI / 2;
+    dishRim.position.y = 0.136;
+    // Rich velvety mounded deep vermilion cinnabar silk-paste cushion inside
+    const paste = new T.Mesh(new T.SphereGeometry(0.236, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.44), cinnabarPasteMat);
+    paste.scale.set(1, 0.24, 1);
+    paste.position.y = 0.084;
+    paste.receiveShadow = true;
+    inkBox.add(dish, dishRim, paste);
+
+    // Resting companion turned rosewood lid placed cleanly flat on the walnut desk beside the open inkbox (zero intersection!)
+    const lid = new T.Group();
+    lid.position.set(0.18, 0.002, -0.64);
+    const lidPts = [
+      [0.285, 0.0], [0.292, 0.028], [0.255, 0.064], [0.14, 0.084], [0.001, 0.088]
+    ].map(([r, y]) => new T.Vector2(r, y));
+    const lidBody = new T.Mesh(new T.LatheGeometry(lidPts, 40), rosewoodMat);
+    lidBody.castShadow = lidBody.receiveShadow = true;
+    const lidRim = new T.Mesh(new T.TorusGeometry(0.288, 0.0085, 10, 40), goldFoilMat);
+    lidRim.rotation.x = Math.PI / 2;
+    lidRim.position.y = 0.011;
+    const lidKnob = new T.Mesh(new T.CylinderGeometry(0.028, 0.042, 0.032, 24), goldFoilMat);
+    lidKnob.position.y = 0.100;
+    lid.add(lidBody, lidRim, lidKnob);
+    inkBox.add(lid);
+    group.add(inkBox);
+
+    return group;
   }

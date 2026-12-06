@@ -1294,14 +1294,15 @@ import {
         "vec3 oV = normalize(vViewPosition);\n" +
         "vec3 oN = normalize(normal);\n" +
         "float oFresnel = pow(1.0 - clamp(abs(dot(oV, oN)), 0.0, 1.0), 2.1);\n" +
-        // Diagonal imperial gold-foil sheen sweeping rhythmically across the deep ebony-lacquer strokes!
+        // Diagonal imperial gold-foil sheen sweeping rhythmically across the hand-hammered deep ebony-lacquer strokes!
         "float diag = vCraftLocal.x * 2.4 + vCraftLocal.y * 1.9;\n" +
         "float sweepPhase = mod(uCraftTime * 0.52, 4.2) - 1.4;\n" +
-        "float sweep = exp(-pow((diag - sweepPhase) * 4.2, 2.0)) * (0.24 + 0.54 * uCraftHover + 0.78 * uPortalGlow);\n" +
-        "vec3 goldRim = vec3(0.94, 0.72, 0.34) * oFresnel * (0.36 + 0.55 * uCraftHover + 0.68 * uPortalGlow);\n" +
-        "vec3 goldSweep = vec3(1.0, 0.84, 0.48) * sweep;\n" +
+        "float sweep = exp(-pow((diag - sweepPhase) * 4.2, 2.0)) * (0.26 + 0.56 * uCraftHover + 0.78 * uPortalGlow);\n" +
+        "float hammer = 0.88 + 0.12 * sin(vCraftLocal.x * 95.0) * cos(vCraftLocal.y * 95.0);\n" +
+        "vec3 goldRim = vec3(0.96, 0.74, 0.34) * oFresnel * (0.40 + 0.58 * uCraftHover + 0.70 * uPortalGlow) * hammer;\n" +
+        "vec3 goldSweep = vec3(1.0, 0.86, 0.50) * sweep * hammer;\n" +
         // Clamp specular washout from overhead lamp so faces remain deep regal imperial obsidian-bronze at every viewing angle!
-        "vec3 deepLacquer = min(outgoingLight * 0.34, vec3(0.22, 0.15, 0.09)) + vec3(0.045, 0.028, 0.014);\n" +
+        "vec3 deepLacquer = (min(outgoingLight * 0.34, vec3(0.22, 0.15, 0.09)) + vec3(0.045, 0.028, 0.014)) * hammer;\n" +
         "outgoingLight = deepLacquer + goldRim + goldSweep;\n" +
         "#include <output_fragment>"
       );
@@ -1347,9 +1348,16 @@ import {
     const sillLower = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.009, 0.092), strutMat);
     sillLower.position.set(0, -0.010, 0.004);
     sillLower.receiveShadow = true;
-    const sillBrassLine = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.0042, 0.006), goldInlayMat);
+    const sillBrassLine = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.0046, 0.006), goldInlayMat);
     sillBrassLine.position.set(0, 0.003, 0.038);
-    sillGroup.add(sillMesh, sillLower, sillBrassLine);
+    // Tiny carved cinnabar jewel cabochon inset dead-center on the plinth apron (朱砂宝珠镶嵌)
+    const sillJewel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.014, 0.016, 0.008, 16),
+      useExteriorShadow(THREE, new THREE.MeshStandardMaterial({ color: 0xa61d14, roughness: 0.24, metalness: 0.18, emissive: 0x380704, emissiveIntensity: 0.34 }))
+    );
+    sillJewel.rotation.x = Math.PI / 2;
+    sillJewel.position.set(0, 0.002, 0.041);
+    sillGroup.add(sillMesh, sillLower, sillBrassLine, sillJewel);
     origamiRoot.add(sillGroup);
 
     // V13 Suspended Precision Brass Astrolabe Gimbal Rings + Whisper-Warm Lantern Corona behind 「工」「匠」
