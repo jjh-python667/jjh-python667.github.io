@@ -369,14 +369,9 @@
       };
     }
 
-    var pageCanvas = document.createElement("canvas");
-    pageCanvas.className = "ambient-particles";
-    pageCanvas.setAttribute("aria-hidden", "true");
-    field.appendChild(pageCanvas);
-
+    /* V15: Keep the flat portfolio background serene and speckle-free for comfortable reading.
+       Darkroom stage particles remain available on demand via __jjhMountStageParticles. */
     var controllers = [];
-    var pageCtrl = createParticleField(pageCanvas, { darkroom: false, count: 78 });
-    if (pageCtrl) controllers.push(pageCtrl);
 
     function syncAll() {
       controllers.forEach(function (c) { c.sync(); });
@@ -400,7 +395,7 @@
     };
     window.__jjhAmbientParticles = {
       get count() { return controllers.length; },
-      get animating() { return Boolean(pageCtrl && pageCtrl.isAnimating()); }
+      get animating() { return controllers.some(function (c) { return c.isAnimating(); }); }
     };
   })();
 })();

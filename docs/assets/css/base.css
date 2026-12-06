@@ -52,6 +52,7 @@ body { line-height: 1.75; -webkit-font-smoothing: antialiased; }
 
 body { text-rendering: optimizeLegibility; }
 
+/* V15: Unified, serene, eye-comfortable architectural atmosphere (zero coarse noise or speckles) */
 .ambient-field {
   position: fixed;
   inset: 0;
@@ -61,147 +62,85 @@ body { text-rendering: optimizeLegibility; }
   isolation: isolate;
   contain: strict;
   background:
-    radial-gradient(ellipse at 86% 6%, rgba(var(--cinema-blue), .09), transparent 58%),
-    linear-gradient(135deg, rgba(255, 252, 244, .18), transparent 60%);
+    radial-gradient(ellipse 72% 54% at 88% -8%, rgba(214, 174, 102, 0.115), rgba(214, 174, 102, 0.03) 48%, transparent 76%),
+    radial-gradient(ellipse 68% 58% at 8% 92%, rgba(124, 154, 176, 0.08), rgba(124, 154, 176, 0.02) 48%, transparent 76%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.56) 0%, rgba(247, 246, 242, 0) 38%, rgba(238, 234, 226, 0.28) 100%);
 }
 .ambient-orb {
   position: absolute;
   display: block;
   border-radius: 50%;
-  opacity: .85;
+  opacity: .56;
 }
 .ambient-orb.orb-one {
-  left: -29vw;
-  top: -36vh;
-  width: 104vw;
-  height: 118vh;
-  background: radial-gradient(ellipse at 50% 50%, rgba(var(--cinema-blue), .15), rgba(var(--cinema-blue), .04) 40%, transparent 69%);
+  left: -24vw;
+  top: -34vh;
+  width: 82vw;
+  height: 92vh;
+  background: radial-gradient(ellipse at 50% 50%, rgba(222, 186, 122, 0.095), rgba(222, 186, 122, 0.022) 46%, transparent 72%);
 }
 .ambient-orb.orb-two {
-  right: -36vw;
-  top: -2vh;
-  width: 106vw;
-  height: 130vh;
-  background: radial-gradient(ellipse at 50% 44%, rgba(var(--cinema-cyan), .06), rgba(var(--cinema-cyan), .02) 44%, transparent 69%);
+  right: -28vw;
+  top: 6vh;
+  width: 78vw;
+  height: 96vh;
+  background: radial-gradient(ellipse at 50% 45%, rgba(126, 158, 182, 0.068), rgba(126, 158, 182, 0.015) 48%, transparent 72%);
 }
 .ambient-orb.orb-three {
-  bottom: -67vh;
-  left: 4vw;
-  width: 122vw;
-  height: 132vh;
-  background: radial-gradient(ellipse at 45% 45%, rgba(168, 130, 74, .09), rgba(201, 155, 68, .04) 36%, transparent 65%);
+  bottom: -58vh;
+  left: 12vw;
+  width: 86vw;
+  height: 94vh;
+  background: radial-gradient(ellipse at 50% 50%, rgba(204, 174, 126, 0.055), transparent 68%);
 }
+.ambient-contour {
+  display: none;
+}
+/* Whisper-soft archival paper tooth (keeps asset referenced cleanly at imperceptible micro-opacity) */
 .ambient-field::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 2;
-  opacity: .14;
-  mix-blend-mode: soft-light;
-  background-image: url("../img/optimized/grain.webp");
-  background-repeat: repeat;
-}
-.ambient-contour {
-  position: absolute;
-  inset: -30% -12%;
-  opacity: .16;
-  background: repeating-radial-gradient(ellipse at 90% 18%, transparent 0 89px, rgba(var(--cinema-blue), .09) 90px 91px, transparent 92px 132px);
-  -webkit-mask-image: linear-gradient(180deg, #000, transparent 72%);
-  mask-image: linear-gradient(180deg, #000, transparent 72%);
-}
-[data-theme="dark"] .ambient-field {
-  background: radial-gradient(ellipse at 82% 8%, rgba(var(--cinema-blue), .08), transparent 64%);
-}
-[data-theme="dark"] .ambient-orb.orb-one {
-  background: radial-gradient(ellipse at 50% 50%, rgba(var(--cinema-blue), .09), rgba(164, 124, 62, .035) 40%, transparent 68%);
-}
-[data-theme="dark"] .ambient-orb.orb-two {
-  background: radial-gradient(ellipse at 50% 44%, rgba(var(--cinema-cyan), .06), rgba(92, 118, 140, .02) 44%, transparent 68%);
-}
-[data-theme="dark"] .ambient-orb.orb-three {
-  background: radial-gradient(ellipse at 45% 45%, rgba(168, 128, 66, .06), rgba(86, 68, 42, .03) 40%, transparent 65%);
-}
-[data-theme="dark"] .ambient-field::before { opacity: .14; }
-[data-theme="dark"] .ambient-contour { opacity: .14; }
-@keyframes cinema-light-drift {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(5vw, 3vh, 0); }
-}
-@media (max-width: 899px) {
-  .ambient-orb.orb-one { left: -48vw; width: 150vw; }
-  .ambient-orb.orb-two { right: -65vw; width: 150vw; }
-}
-
-.ambient-field { background:radial-gradient(ellipse at 86% 6%,rgba(201,155,68,.095),transparent 58%),radial-gradient(ellipse at 14% 88%,rgba(104,133,157,.04),transparent 54%); }
-.ambient-field::before { background-image:url("../img/optimized/grain.webp"); opacity:.15; mix-blend-mode:soft-light; }
-.ambient-orb.orb-one { background:radial-gradient(ellipse,rgba(208,162,76,.14),rgba(182,138,68,.035) 45%,transparent 68%); width:90vw; height:100vh; }
-.ambient-orb.orb-two { background:radial-gradient(ellipse,rgba(104,133,157,.055),rgba(120,142,162,.018) 44%,transparent 68%); width:88vw; height:104vh; }
-.ambient-orb.orb-three { background:radial-gradient(ellipse,rgba(164,128,74,.08),transparent 65%); width:95vw; height:100vh; }
-.ambient-contour { opacity:.11; background:repeating-radial-gradient(ellipse at 90% 18%,transparent 0 89px,rgba(154,107,31,.09) 90px 91px,transparent 92px 132px); }
-[data-theme="dark"] .ambient-field { background:radial-gradient(ellipse at 84% 8%,rgba(229,188,111,.075),transparent 60%),radial-gradient(ellipse at 16% 85%,rgba(137,173,200,.04),transparent 58%); }
-[data-theme="dark"] .ambient-orb.orb-one { background:radial-gradient(ellipse,rgba(229,188,111,.085),transparent 64%); }
-[data-theme="dark"] .ambient-orb.orb-two { background:radial-gradient(ellipse,rgba(137,173,200,.055),transparent 64%); }
-[data-theme="dark"] .ambient-orb.orb-three { background:radial-gradient(ellipse,rgba(156,118,58,.055),transparent 65%); }
-[data-theme="dark"] .ambient-contour { opacity:.14; background:repeating-radial-gradient(ellipse at 90% 18%,transparent 0 89px,rgba(229,188,111,.10) 90px 91px,transparent 92px 132px); }
-@media(prefers-reduced-motion:reduce) { .ambient-orb { animation:none!important; } }
-
-[hidden] { display: none !important; }
-
-/* V6: Long paper fibers stay strictly along outer page margins, fading cleanly out behind the central reading column & card gaps. */
-.ambient-field::before {
-  content: "";
-  position: absolute;
-  inset: -6%;
-  z-index: 2;
   pointer-events: none;
   background-image: url("../img/optimized/grain.webp");
   background-repeat: repeat;
-  background-size: 92px 92px;
-  opacity: .095;
+  background-size: 220px 220px;
+  opacity: .004;
   mix-blend-mode: soft-light;
-  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.28) 12%, rgba(0, 0, 0, 0) 23%, rgba(0, 0, 0, 0) 77%, rgba(0, 0, 0, 0.28) 88%, rgba(0, 0, 0, 0.88) 100%);
-  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.28) 12%, rgba(0, 0, 0, 0) 23%, rgba(0, 0, 0, 0) 77%, rgba(0, 0, 0, 0.28) 88%, rgba(0, 0, 0, 0.88) 100%);
 }
 .ambient-field::after {
-  content: "";
-  position: absolute;
-  inset: -6%;
-  z-index: 3;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' viewBox='0 0 260 260'%3E%3Cfilter id='fg'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.14 0.88' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23fg)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 260px 260px;
-  opacity: .042;
-  mix-blend-mode: multiply;
-  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.30) 13%, rgba(0, 0, 0, 0) 24%, rgba(0, 0, 0, 0) 76%, rgba(0, 0, 0, 0.30) 87%, rgba(0, 0, 0, 0.92) 100%);
-  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.30) 13%, rgba(0, 0, 0, 0) 24%, rgba(0, 0, 0, 0) 76%, rgba(0, 0, 0, 0.30) 87%, rgba(0, 0, 0, 0.92) 100%);
+  content: none;
+}
+[data-theme="dark"] .ambient-field {
+  background:
+    radial-gradient(ellipse 68% 52% at 86% -6%, rgba(226, 185, 111, 0.082), rgba(226, 185, 111, 0.02) 46%, transparent 74%),
+    radial-gradient(ellipse 68% 58% at 10% 90%, rgba(114, 154, 192, 0.072), rgba(114, 154, 192, 0.018) 48%, transparent 74%),
+    linear-gradient(180deg, rgba(255, 250, 240, 0.022) 0%, rgba(17, 18, 20, 0) 36%, rgba(7, 8, 10, 0.34) 100%);
+}
+[data-theme="dark"] .ambient-orb.orb-one {
+  background: radial-gradient(ellipse at 50% 50%, rgba(226, 185, 111, 0.068), transparent 66%);
+}
+[data-theme="dark"] .ambient-orb.orb-two {
+  background: radial-gradient(ellipse at 50% 45%, rgba(118, 158, 194, 0.058), transparent 66%);
+}
+[data-theme="dark"] .ambient-orb.orb-three {
+  background: radial-gradient(ellipse at 50% 50%, rgba(186, 148, 86, 0.042), transparent 65%);
 }
 [data-theme="dark"] .ambient-field::before {
-  opacity: .044;
+  opacity: .004;
   mix-blend-mode: soft-light;
 }
-[data-theme="dark"] .ambient-field::after {
-  opacity: .028;
-  mix-blend-mode: soft-light;
+@keyframes cinema-light-drift {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(3.5vw, 2vh, 0); }
+}
+@media (max-width: 899px) {
+  .ambient-orb.orb-one { left: -44vw; width: 140vw; }
+  .ambient-orb.orb-two { right: -56vw; width: 140vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient-orb { animation: none !important; }
 }
 
-@media (min-width: 860px) and (prefers-reduced-motion: no-preference) {
-  html[data-motion="running"][data-page-visible="true"] .ambient-field::before {
-    animation: archive-grain-drift 20s ease-in-out infinite alternate;
-    will-change: transform;
-  }
-  html[data-motion="running"][data-page-visible="true"] .ambient-field::after {
-    animation: archive-fiber-drift 31s ease-in-out infinite alternate;
-    will-change: transform;
-  }
-}
-@keyframes archive-grain-drift {
-  0% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(18px, -11px, 0); }
-  100% { transform: translate3d(-14px, 16px, 0); }
-}
-@keyframes archive-fiber-drift {
-  0% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(-16px, 12px, 0); }
-  100% { transform: translate3d(14px, -14px, 0); }
-}
+[hidden] { display: none !important; }
