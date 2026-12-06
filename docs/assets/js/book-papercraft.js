@@ -1155,27 +1155,60 @@ import {
     geometry.setAttribute("color",new THREE.Float32BufferAttribute(color,3));
     const material = new THREE.ShaderMaterial({
       transparent:true, depthWrite:false, vertexColors:true,
-      uniforms:{gather:{value:0}},
+      blending: THREE.NormalBlending,
+      uniforms:{
+        gather:{value:0},
+        uTime:{value:0},
+        uHover:{value:0},
+        uSplit:{value:0}
+      },
       vertexShader:`
-        uniform float gather;
+        uniform float gather, uTime, uHover, uSplit;
         attribute vec3 drift;
         varying vec3 ink;
+        varying float vSpark;
         void main() {
-          float beat = smoothstep(0.,.88,gather-.15*fract(position.x*13.+.5));
-          vec3 p = mix(drift,position,beat);
-          p.y += sin(beat*3.14159)*(.12+.08*cos(drift.x*17.));
-          vec4 eye = modelViewMatrix*vec4(p,1.);
-          gl_Position = projectionMatrix*eye;
-          gl_PointSize = clamp((10.+5.*fract(drift.y*29.))/max(.2,-eye.z),1.,4.);
-          ink=color;
+          float seed = fract(position.x * 13.7 + position.y * 29.3 + drift.z * 7.1);
+          float beat = smoothstep(0., .88, gather - .15 * fract(position.x * 13. + .5));
+          vec3 p = mix(drift, position, beat);
+          p.y += sin(beat * 3.14159) * (.12 + .08 * cos(drift.x * 17.));
+          // V13 Living ambient gold-leaf halo once formed + magnetic hover swirl + radial portal burst!
+          float formed = smoothstep(.78, 1.02, gather);
+          float orbitA = uTime * (.55 + seed * .55) + seed * 6.2831;
+          float hoverSpread = .018 + uHover * .048;
+          vec3 ambient = vec3(
+            cos(orbitA) * hoverSpread,
+            sin(orbitA * 1.15 + seed * 3.1) * hoverSpread + mod(uTime * (.055 + seed * .04) + seed, .34) * .12 * uHover,
+            sin(orbitA * .8) * .018 + uHover * .032
+          ) * formed;
+          // Radial golden vortex burst when camera enters 「工匠」 portal
+          vec2 dir = p.xy - vec2(0., ${WINDOW_CENTER.toFixed(2)});
+          float rLen = max(.06, length(dir));
+          vec2 radial = dir / rLen;
+          vec2 tang = vec2(-radial.y, radial.x);
+          float splitCurve = uSplit * uSplit;
+          vec3 burst = vec3(
+            radial * splitCurve * (.62 + seed * .75) + tang * uSplit * (.22 + seed * .34),
+            uSplit * (.45 + seed * .85)
+          );
+          p += ambient + burst;
+          vec4 eye = modelViewMatrix * vec4(p, 1.);
+          gl_Position = projectionMatrix * eye;
+          float pBoost = 1. + uHover * .42 + uSplit * .85;
+          gl_PointSize = clamp(((10.5 + 5.5 * fract(drift.y * 29.)) * pBoost) / max(.2, -eye.z), 1.1, 6.2);
+          ink = color * (1. + uHover * .28 + uSplit * .48);
+          vSpark = .65 + .35 * sin(uTime * (2.6 + seed * 3.2) + seed * 19.0);
         }`,
       fragmentShader:`
-        uniform float gather;
+        uniform float gather, uHover, uSplit;
         varying vec3 ink;
+        varying float vSpark;
         void main() {
-          float fadeOut = 1. - smoothstep(.82, 1.05, gather) * .68;
-          float alpha=(1.-smoothstep(.16,.51,length(gl_PointCoord-.5)))*smoothstep(0.,.16,gather)*.72*fadeOut;
-          gl_FragColor=vec4(ink,alpha);
+          float restHalo = mix(.34, .68, uHover) * vSpark;
+          float fadeOut = mix(1., restHalo, smoothstep(.82, 1.05, gather));
+          float portalBoost = mix(1., 1.38 * (1. - smoothstep(.78, 1.0, uSplit)), step(.001, uSplit));
+          float alpha = (1. - smoothstep(.14, .51, length(gl_PointCoord - .5))) * smoothstep(0., .16, gather) * .78 * fadeOut * portalBoost;
+          gl_FragColor = vec4(ink, alpha);
           #include <encodings_fragment>
         }`
     });
@@ -1199,7 +1232,7 @@ import {
     signature.position.set(0,WINDOW_CENTER+12*pixel,.032);
     group.add(signature);
 
-    // X2: Sculptural 3D standing origami 「工」 & 「匠」 pop-up letters with V-fold hinges + oblique gold sheen
+    // X2 + V13: Sculptural Cloisonné Obsidian-Lacquer & Brushed-Gold 「工」 & 「匠」 Monument + Kinetic Astrolabe Halo
     const makePolyShape = pts => {
       const s = new THREE.Shape();
       s.moveTo(pts[0][0], pts[0][1]);
@@ -1208,12 +1241,12 @@ import {
       return s;
     };
     const extrudeOpts = {
-      depth: 0.022,
+      depth: 0.028,
       bevelEnabled: true,
-      bevelThickness: 0.0032,
-      bevelSize: 0.0024,
-      bevelSegments: 2,
-      curveSegments: 8
+      bevelThickness: 0.0042,
+      bevelSize: 0.0032,
+      bevelSegments: 3,
+      curveSegments: 10
     };
     const gongShape = makePolyShape([
       [-0.245, 0.0], [0.245, 0.0], [0.245, 0.084],
@@ -1236,39 +1269,66 @@ import {
       [0.050, 0.228]
     ]);
 
+    const craftShaderUniforms = {
+      uTime: { value: 0 },
+      uHover: { value: 0 },
+      uPortalGlow: { value: 0 }
+    };
     const origamiFaceMatBase = new THREE.MeshStandardMaterial({
-      color: 0x0c0907,
-      roughness: 0.72,
-      metalness: 0.04,
-      envMapIntensity: 0.16,
-      emissive: 0x000000,
-      emissiveIntensity: 0
+      color: 0x0e0906,
+      roughness: 0.56,
+      metalness: 0.14,
+      envMapIntensity: 0.22,
+      emissive: 0x160c04,
+      emissiveIntensity: 0.08
     });
     origamiFaceMatBase.onBeforeCompile = shader => {
-      shader.fragmentShader = shader.fragmentShader.replace(
+      shader.uniforms.uCraftTime = craftShaderUniforms.uTime;
+      shader.uniforms.uCraftHover = craftShaderUniforms.uHover;
+      shader.uniforms.uPortalGlow = craftShaderUniforms.uPortalGlow;
+      shader.vertexShader = "varying vec3 vCraftLocal;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>", "#include <begin_vertex>\nvCraftLocal = position;"
+      );
+      shader.fragmentShader = "uniform float uCraftTime, uCraftHover, uPortalGlow;\nvarying vec3 vCraftLocal;\n" + shader.fragmentShader.replace(
         "#include <output_fragment>",
         "vec3 oV = normalize(vViewPosition);\n" +
         "vec3 oN = normalize(normal);\n" +
-        "float oFresnel = pow(1.0 - clamp(abs(dot(oV, oN)), 0.0, 1.0), 2.8);\n" +
-        "outgoingLight = outgoingLight * 0.42 + vec3(0.26, 0.17, 0.08) * oFresnel * 0.18;\n" +
+        "float oFresnel = pow(1.0 - clamp(abs(dot(oV, oN)), 0.0, 1.0), 2.1);\n" +
+        // Diagonal imperial gold-foil sheen sweeping rhythmically across the deep ebony-lacquer strokes!
+        "float diag = vCraftLocal.x * 2.4 + vCraftLocal.y * 1.9;\n" +
+        "float sweepPhase = mod(uCraftTime * 0.52, 4.2) - 1.4;\n" +
+        "float sweep = exp(-pow((diag - sweepPhase) * 4.2, 2.0)) * (0.24 + 0.54 * uCraftHover + 0.78 * uPortalGlow);\n" +
+        "vec3 goldRim = vec3(0.94, 0.72, 0.34) * oFresnel * (0.36 + 0.55 * uCraftHover + 0.68 * uPortalGlow);\n" +
+        "vec3 goldSweep = vec3(1.0, 0.84, 0.48) * sweep;\n" +
+        // Clamp specular washout from overhead lamp so faces remain deep regal imperial obsidian-bronze at every viewing angle!
+        "vec3 deepLacquer = min(outgoingLight * 0.34, vec3(0.22, 0.15, 0.09)) + vec3(0.045, 0.028, 0.014);\n" +
+        "outgoingLight = deepLacquer + goldRim + goldSweep;\n" +
         "#include <output_fragment>"
       );
     };
-    origamiFaceMatBase.customProgramCacheKey = () => "origami-gilded-face";
+    origamiFaceMatBase.customProgramCacheKey = () => "origami-gilded-face-v13r2";
     const origamiFaceMat = useExteriorShadow(THREE, origamiFaceMatBase);
 
     const origamiEdgeMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0x9b8262,
-      roughness: 0.68,
-      metalness: 0.04,
-      envMapIntensity: 0.24,
-      emissive: 0x000000,
-      emissiveIntensity: 0
+      color: 0xcf9f48,
+      roughness: 0.34,
+      metalness: 0.62,
+      envMapIntensity: 1.08,
+      emissive: 0x3b2408,
+      emissiveIntensity: 0.24
+    }));
+    const goldInlayMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+      color: 0xdfb25c,
+      roughness: 0.30,
+      metalness: 0.70,
+      envMapIntensity: 1.12,
+      emissive: 0x422808,
+      emissiveIntensity: 0.24
     }));
     const strutMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xdccbb0,
-      roughness: 0.72,
-      metalness: 0.04,
+      color: 0xe2d3ba,
+      roughness: 0.68,
+      metalness: 0.06,
       side: THREE.DoubleSide
     }));
 
@@ -1279,14 +1339,130 @@ import {
     origamiRoot.visible = false;
     group.add(origamiRoot);
 
-    // Fine folded cardstock baseline sill grounding both standing characters
-    const sillMesh = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.014, 0.072), strutMat);
-    sillMesh.position.set(0, baseY - 0.007, baseZ + 0.008);
+    // V13 Two-tier stepped architectural ivory & inlaid-brass plinth grounding 「工」「匠」
+    const sillGroup = new THREE.Group();
+    sillGroup.position.set(0, baseY - 0.008, baseZ + 0.008);
+    const sillMesh = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.015, 0.076), strutMat);
     sillMesh.receiveShadow = true;
-    origamiRoot.add(sillMesh);
+    const sillLower = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.009, 0.092), strutMat);
+    sillLower.position.set(0, -0.010, 0.004);
+    sillLower.receiveShadow = true;
+    const sillBrassLine = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.0042, 0.006), goldInlayMat);
+    sillBrassLine.position.set(0, 0.003, 0.038);
+    sillGroup.add(sillMesh, sillLower, sillBrassLine);
+    origamiRoot.add(sillGroup);
+
+    // V13 Suspended Precision Brass Astrolabe Gimbal Rings + Whisper-Warm Lantern Corona behind 「工」「匠」
+    // (castShadow = false so idle silky orbital rotation costs ZERO shadow-map rebuilds!)
+    const astrolabeGroup = new THREE.Group();
+    astrolabeGroup.name = "craftsman-astrolabe-halo";
+    astrolabeGroup.position.set(0, WINDOW_CENTER + 0.015, -0.018);
+    const ringBrassMat = new THREE.MeshStandardMaterial({
+      color: 0xb68432, roughness: 0.36, metalness: 0.62, envMapIntensity: 0.92,
+      emissive: 0x2c1a06, emissiveIntensity: 0.16
+    });
+    const outerGimbal = new THREE.Group();
+    const outerRingMesh = new THREE.Mesh(new THREE.TorusGeometry(0.615, 0.0092, 10, 72), ringBrassMat);
+    outerGimbal.add(outerRingMesh);
+    const tickGeo = new THREE.BoxGeometry(0.0085, 0.032, 0.0085);
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      const tick = new THREE.Mesh(tickGeo, ringBrassMat);
+      tick.position.set(Math.cos(a) * 0.615, Math.sin(a) * 0.615, 0);
+      tick.rotation.z = a + Math.PI / 2;
+      if (k % 3 === 0) tick.scale.set(1.45, 1.55, 1.3);
+      outerGimbal.add(tick);
+    }
+    const innerGimbal = new THREE.Group();
+    innerGimbal.rotation.x = 0.22;
+    const innerRingMesh = new THREE.Mesh(new THREE.TorusGeometry(0.505, 0.0062, 10, 64), ringBrassMat);
+    innerGimbal.add(innerRingMesh);
+    const studGeo = new THREE.OctahedronGeometry(0.015, 0);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+      const stud = new THREE.Mesh(studGeo, goldInlayMat);
+      stud.position.set(Math.cos(a) * 0.505, Math.sin(a) * 0.505, 0);
+      innerGimbal.add(stud);
+    }
+    // Deep obsidian-cosmos portal veil inside the 步步锦 aperture: invisible at rest (0% opacity so hollow window stays pure),
+    // smoothly deepening to starry imperial obsidian during portal fly-through so zero white paper glare bleeds behind the parting gates!
+    const portalVoidMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: {
+        uVeil: { value: 0 },
+        uTime: craftShaderUniforms.uTime
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        }`,
+      fragmentShader: `
+        uniform float uVeil, uTime;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = vUv * 2.0 - 1.0;
+          float r = length(p);
+          float a = atan(p.y, p.x);
+          float rays = 0.5 + 0.5 * sin(a * 14.0 + uTime * 0.9) * cos(a * 7.0 - uTime * 0.5);
+          vec3 col = mix(vec3(0.03, 0.022, 0.016), vec3(0.18, 0.11, 0.05), exp(-r * r * 2.8) * (0.65 + 0.35 * rays));
+          col += vec3(0.42, 0.26, 0.10) * exp(-r * r * 7.5) * uVeil;
+          gl_FragColor = vec4(col, uVeil * 0.97);
+          #include <encodings_fragment>
+        }`
+    });
+    const portalVoidDisc = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 1.52), portalVoidMat);
+    portalVoidDisc.position.set(0, WINDOW_CENTER, -0.042);
+    portalVoidDisc.visible = false;
+    origamiRoot.add(portalVoidDisc);
+    // Whisper-soft golden aperture corona shader (subtle warm sheen at rest; golden corona rays on hover & portal entry!)
+    const coronaMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: {
+        uTime: craftShaderUniforms.uTime,
+        uHover: craftShaderUniforms.uHover,
+        uPortalGlow: craftShaderUniforms.uPortalGlow
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        }`,
+      fragmentShader: `
+        uniform float uTime, uHover, uPortalGlow;
+        varying vec2 vUv;
+        void main() {
+          vec2 p = vUv * 2.0 - 1.0;
+          float r = length(p);
+          float a = atan(p.y, p.x);
+          float rays = 0.82 + 0.18 * sin(a * 12.0 + uTime * 0.85) * cos(a * 6.0 - uTime * 0.45);
+          float core = exp(-r * r * 5.2) * (0.04 + 0.24 * uHover + 0.52 * uPortalGlow);
+          float ring = exp(-pow((r - 0.72) * 11.0, 2.0)) * (0.05 + 0.22 * uHover + 0.42 * uPortalGlow);
+          float fade = smoothstep(1.0, 0.35, r);
+          vec3 col = mix(vec3(0.88, 0.60, 0.24), vec3(1.0, 0.86, 0.56), core + uPortalGlow * 0.35);
+          gl_FragColor = vec4(col, (core + ring) * rays * fade);
+          #include <encodings_fragment>
+        }`
+    });
+    const coronaDisc = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 1.42), coronaMat);
+    coronaDisc.position.z = -0.025;
+    astrolabeGroup.add(coronaDisc, outerGimbal, innerGimbal);
+    origamiRoot.add(astrolabeGroup);
+
+    // Generous invisible clickable hit plane across the 「工匠」 aperture so clicking anywhere on the sculpture or frame opens the Sanctuary!
+    const portalHitPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.44, 1.24),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })
+    );
+    portalHitPlane.position.set(0, WINDOW_CENTER, baseZ + 0.032);
+    portalHitPlane.name = "craftsman-portal-hit";
+    origamiRoot.add(portalHitPlane);
 
     const strutShape = makePolyShape([[0, 0], [0.065, 0], [0, 0.22]]);
     const strutGeo = new THREE.ShapeGeometry(strutShape);
+    const hitTargets = [portalHitPlane];
 
     const buildStandingChar = (name, xPos, shapes) => {
       const hinge = new THREE.Group();
@@ -1294,16 +1470,23 @@ import {
       hinge.position.set(xPos, baseY, baseZ);
       for (const sh of shapes) {
         const geo = new THREE.ExtrudeGeometry(sh, extrudeOpts);
-        geo.translate(0, 0, -0.014);
+        geo.translate(0, 0, -0.015);
         const mesh = new THREE.Mesh(geo, [origamiFaceMat, origamiEdgeMat]);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         hinge.add(mesh);
+        hitTargets.push(mesh);
+        // Micro-offset gold-foil cloisonné relief rim behind each stroke so every contour shimmers delicately!
+        const inlayGeo = new THREE.ShapeGeometry(sh, 10);
+        const inlay = new THREE.Mesh(inlayGeo, goldInlayMat);
+        inlay.scale.set(1.035, 1.028, 1);
+        inlay.position.set(0, -0.006, -0.019);
+        hinge.add(inlay);
       }
       // Subtle paper V-fold easel brace tucked behind each standing glyph
       const brace = new THREE.Mesh(strutGeo, strutMat);
       brace.rotation.y = Math.PI / 2;
-      brace.position.set(0, 0.006, -0.016);
+      brace.position.set(0, 0.006, -0.021);
       hinge.add(brace);
       origamiRoot.add(hinge);
       return hinge;
@@ -1318,6 +1501,9 @@ import {
       { hinge: jiangHinge, xCenter: 0.325, restX: -0.14, fold: 0, rx: 0, ry: 0, vx: 0, vy: 0 }
     ];
     let activeBreeze = defaultBreeze;
+    let hovering = false;
+    let hoverLevel = 0;
+    let portalSplit = 0;
     const customRoot = new THREE.Group();
     customRoot.name = "custom-standing-press";
     customRoot.visible = false;
@@ -1442,47 +1628,115 @@ import {
       return customText;
     }
 
+    function applyPortalSplitLayout() {
+      const p = portalSplit;
+      const ignite = THREE.MathUtils.smoothstep(p, 0.0, 0.34);
+      const part = THREE.MathUtils.smoothstep(p, 0.22, 0.90);
+      const partEased = part * part * (3 - 2 * part);
+      const veilAmt = THREE.MathUtils.smoothstep(p, 0.04, 0.44);
+      portalVoidMat.uniforms.uVeil.value = veilAmt;
+      portalVoidDisc.visible = veilAmt > 0.005;
+      portalVoidDisc.scale.setScalar(1 + 0.35 * partEased);
+      craftShaderUniforms.uPortalGlow.value = ignite;
+      material.uniforms.uSplit.value = partEased;
+      origamiEdgeMat.emissiveIntensity = 0.22 + 0.36 * hoverLevel + 0.58 * ignite;
+      goldInlayMat.emissiveIntensity = 0.24 + 0.34 * hoverLevel + 0.60 * ignite;
+      ringBrassMat.emissiveIntensity = 0.18 + 0.32 * hoverLevel + 0.55 * ignite;
+      const ringScale = (0.92 + 0.08 * THREE.MathUtils.smoothstep(material.uniforms.gather.value, 0.42, 0.96)) *
+        (1 + 0.055 * hoverLevel + 0.62 * partEased);
+      astrolabeGroup.scale.setScalar(Math.max(0.001, ringScale));
+      astrolabeGroup.position.z = -0.018 - 0.14 * partEased;
+      sillGroup.position.y = baseY - 0.008 - 0.18 * partEased;
+      sillGroup.scale.y = Math.max(0.01, 1 - partEased * 0.85);
+      const count = activeBreeze.length;
+      for (let i = 0; i < count; i++) {
+        const b = activeBreeze[i];
+        const dir = b.xCenter === 0 ? (i % 2 === 0 ? -1 : 1) : Math.sign(b.xCenter);
+        b.hinge.position.x = b.xCenter + dir * 0.84 * partEased;
+        b.hinge.position.z = baseZ + 0.022 * hoverLevel + 0.16 * partEased;
+        b.hinge.position.y = baseY + 0.012 * hoverLevel * (1 - partEased);
+        if (p > 0.001) {
+          b.hinge.rotation.y = b.ry - dir * 0.52 * partEased;
+          b.hinge.rotation.x = b.restX + b.rx * (1 - partEased) + 0.14 * ignite * (1 - partEased);
+        }
+      }
+    }
+
     function applyOrigamiPose(g) {
       const showOrigami = g > 0.36;
       origamiRoot.visible = showOrigami;
       if (!showOrigami) return;
-      sillMesh.scale.x = THREE.MathUtils.smoothstep(g, 0.36, 0.62);
+      const sillReveal = THREE.MathUtils.smoothstep(g, 0.36, 0.64);
+      sillGroup.scale.set(sillReveal, 1, 1);
+      const haloReveal = THREE.MathUtils.smoothstep(g, 0.44, 0.92);
+      astrolabeGroup.visible = haloReveal > 0.01;
       const count = activeBreeze.length;
       for (let i = 0; i < count; i++) {
         const b = activeBreeze[i];
         const startAt = 0.38 + (count > 1 ? (i / (count - 1)) * 0.16 : 0);
-        const raw = THREE.MathUtils.clamp((g - startAt) / 0.42, 0, 1);
+        const raw = THREE.MathUtils.clamp((g - startAt) / 0.44, 0, 1);
         const smooth = raw * raw * (3 - 2 * raw);
-        const bounce = Math.sin(raw * Math.PI * 1.85) * (1 - raw) * (1 - raw) * 0.14;
-        b.fold = THREE.MathUtils.clamp(smooth + bounce, 0, 1.08);
+        const bounce = Math.sin(raw * Math.PI * 1.85) * (1 - raw) * (1 - raw) * 0.12;
+        b.fold = THREE.MathUtils.clamp(smooth + bounce, 0, 1.06);
         const foldedAngle = -Math.PI * 0.48;
         b.hinge.rotation.x = foldedAngle + b.fold * (b.restX - foldedAngle) + b.rx;
         b.hinge.rotation.y = b.ry;
         const sc = 0.86 + 0.14 * smooth;
         b.hinge.scale.set(sc, Math.max(0.01, sc), sc);
       }
+      applyPortalSplitLayout();
+      if (astrolabeGroup.visible && portalSplit <= 0.001) {
+        astrolabeGroup.scale.setScalar(Math.max(0.01, haloReveal * (1 + 0.055 * hoverLevel)));
+      }
     }
 
-    function updateBreeze(dt, pointerX, pointerY, active) {
+    function setHover(active) {
+      hovering = Boolean(active);
+    }
+
+    function setPortalSplit(progress) {
+      portalSplit = THREE.MathUtils.clamp(Number(progress) || 0, 0, 1);
+      if (origamiRoot.visible) applyPortalSplitLayout();
+    }
+
+    function updateBreeze(dt, pointerX, pointerY, active, elapsed = 0) {
+      if (!group.visible) return false;
+      const step = Math.min(Math.max(dt, 0), 0.05);
+      craftShaderUniforms.uTime.value = elapsed || (craftShaderUniforms.uTime.value + step);
+      material.uniforms.uTime.value = craftShaderUniforms.uTime.value;
+
+      const hoverTarget = active && hovering && portalSplit < 0.05 ? 1 : 0;
+      const prevHover = hoverLevel;
+      hoverLevel += (hoverTarget - hoverLevel) * (1 - Math.exp(-step * 9.5));
+      if (Math.abs(hoverLevel - hoverTarget) < 0.0005) hoverLevel = hoverTarget;
+      craftShaderUniforms.uHover.value = hoverLevel;
+      material.uniforms.uHover.value = hoverLevel;
+
+      // Silky harmonic counter-rotation of the brushed-brass astrolabe gimbal rings (0 shadow rebuild cost!)
+      if (astrolabeGroup.visible) {
+        const spinBoost = 1 + hoverLevel * 2.8 + portalSplit * 5.2;
+        outerGimbal.rotation.z -= step * 0.14 * spinBoost;
+        innerGimbal.rotation.z += step * 0.21 * spinBoost;
+        innerGimbal.rotation.y = Math.sin(craftShaderUniforms.uTime.value * 0.45) * 0.18 + hoverLevel * 0.16;
+      }
+
       if (phase !== "formed" || !origamiRoot.visible) return false;
-      const step = Math.min(dt, 0.05);
-      let moving = false;
+      let moving = Math.abs(hoverLevel - prevHover) > 0.001;
       for (let i = 0; i < activeBreeze.length; i++) {
         const b = activeBreeze[i];
         let targetY = 0;
         let targetX = 0;
-        if (active) {
-          // Pointer is in NDC (-1..1); right-page aperture sits around x ≈ 0.05..0.72, y ≈ -0.35..0.55
+        if (active && portalSplit < 0.05) {
           const localX = pointerX - (0.34 + b.xCenter * 0.42);
           const localY = pointerY - 0.10;
           const dist = Math.hypot(localX, localY);
-          const influence = Math.max(0, 1 - dist / 0.78);
+          const influence = Math.max(0, 1 - dist / 0.82);
           const gust = influence * influence;
-          targetY = THREE.MathUtils.clamp(-localX * 0.68 * gust, -0.28, 0.28);
-          targetX = THREE.MathUtils.clamp(localY * 0.36 * gust, -0.15, 0.15);
+          targetY = THREE.MathUtils.clamp(-localX * 0.62 * gust, -0.26, 0.26);
+          targetX = THREE.MathUtils.clamp(localY * 0.32 * gust + hoverLevel * 0.06, -0.14, 0.16);
         }
-        const k = 42.0;
-        const damp = 7.4;
+        const k = 38.0;
+        const damp = 8.4;
         b.vx += ((targetX - b.rx) * k - b.vx * damp) * step;
         b.vy += ((targetY - b.ry) * k - b.vy * damp) * step;
         b.rx += b.vx * step;
@@ -1493,9 +1747,12 @@ import {
         } else {
           b.rx = b.ry = b.vx = b.vy = 0;
         }
-        b.hinge.rotation.x = b.restX + b.rx;
-        b.hinge.rotation.y = b.ry;
+        if (portalSplit < 0.001) {
+          b.hinge.rotation.x = b.restX + b.rx;
+          b.hinge.rotation.y = b.ry;
+        }
       }
+      applyPortalSplitLayout();
       return moving;
     }
 
@@ -1503,13 +1760,40 @@ import {
     function hide() {
       tween?.kill();
       phase = "hidden";
+      hovering = false;
+      hoverLevel = 0;
+      portalSplit = 0;
+      portalVoidDisc.visible = false;
+      portalVoidMat.uniforms.uVeil.value = 0;
+      craftShaderUniforms.uHover.value = 0;
+      craftShaderUniforms.uPortalGlow.value = 0;
+      material.uniforms.uHover.value = 0;
+      material.uniforms.uSplit.value = 0;
       group.visible = false;
       origamiRoot.visible = false;
       for (const b of activeBreeze) b.rx = b.ry = b.vx = b.vy = 0;
     }
+    function foldDown(duration = 0.19) {
+      if (!group.visible) return;
+      tween?.kill();
+      hovering = false;
+      phase = "folding";
+      const proxy = { g: material.uniforms.gather.value };
+      tween = gsap.to(proxy, {
+        g: 0.34, duration, ease: "power3.inOut",
+        onUpdate: () => {
+          material.uniforms.gather.value = proxy.g;
+          applyOrigamiPose(proxy.g);
+        },
+        onComplete: () => hide()
+      });
+    }
     function play(instant) {
       tween?.kill();
       group.visible = true;
+      portalSplit = 0;
+      craftShaderUniforms.uPortalGlow.value = 0;
+      material.uniforms.uSplit.value = 0;
       for (const b of activeBreeze) b.rx = b.ry = b.vx = b.vy = 0;
       material.uniforms.gather.value = instant ? 1.05 : 0;
       signature.material.opacity = 0;
@@ -1517,7 +1801,7 @@ import {
       phase = instant ? "formed" : "forming";
       if (!instant) {
         tween = gsap.to(material.uniforms.gather,{
-          value:1.05,duration:1.62,ease:"power2.inOut",
+          value:1.05,duration:1.52,ease:"power2.inOut",
           onUpdate:() => {
             const g = material.uniforms.gather.value;
             signature.material.opacity = 0;
@@ -1532,8 +1816,12 @@ import {
     }
     return {
       group,
+      hitTargets,
       play,
       hide,
+      foldDown,
+      setHover,
+      setPortalSplit,
       setCustomText,
       getCustomText: () => customText || "工匠",
       updateBreeze,

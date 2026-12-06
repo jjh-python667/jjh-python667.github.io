@@ -618,8 +618,9 @@ html.archive-active { overflow: hidden; }
   border-bottom: 1px solid #a9967d60;
   color: #dbceb7;
   white-space: nowrap;
+  transition: color 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.archive-chapter-rail button:hover { color: #fff1d3; }
+.archive-chapter-rail button:hover { color: #fff1d3; transform: translateY(-1px); }
 .archive-chapter-rail button[aria-current="step"] {
   border-color: #e5be78;
   color: #fff0ce;
@@ -1420,7 +1421,8 @@ html.archive-active { overflow: hidden; }
   text-align: left;
   font-family: inherit;
   cursor: pointer;
-  transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, background-color 0.24s ease;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-color 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1), background-color 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
 }
 .deep-exhibit-card:hover,
 .deep-exhibit-card:focus-visible {
@@ -1558,11 +1560,13 @@ html.archive-active { overflow: hidden; }
   color: #8ee5c2;
   text-align: right;
 }
+.archive-deep-scene[data-deep-chapter="1"] .archive-deep-plaque,
 .archive-deep-scene[data-deep-chapter="3"] .archive-deep-plaque,
 .archive-deep-scene[data-deep-chapter="4"] .archive-deep-plaque {
   padding: 20px clamp(24px, 4vw, 56px) 32px;
   background: linear-gradient(180deg, rgb(7 6 6 / 82%) 0%, rgb(7 6 6 / 44%) 65%, transparent 100%);
 }
+.archive-deep-scene[data-deep-chapter="1"] .archive-deep-back button,
 .archive-deep-scene[data-deep-chapter="3"] .archive-deep-back button,
 .archive-deep-scene[data-deep-chapter="4"] .archive-deep-back button {
   padding: 6px 16px;
@@ -1570,12 +1574,90 @@ html.archive-active { overflow: hidden; }
   border-radius: 999px;
   background: rgb(16 12 9 / 76%);
   backdrop-filter: blur(8px);
+  transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+.archive-deep-scene[data-deep-chapter="1"] .archive-deep-back button:hover,
 .archive-deep-scene[data-deep-chapter="3"] .archive-deep-back button:hover,
 .archive-deep-scene[data-deep-chapter="4"] .archive-deep-back button:hover {
   background: rgb(166 108 34 / 86%);
   border-color: #f5d897;
   color: #fff;
+  transform: translateY(-1px);
+}
+/* V13 Chapter 1 「工匠造物殿」 Interactive Calligraphy Morph & Shockwave Toolbar */
+.archive-deep-scene[data-deep-chapter="1"] .archive-world-canvas {
+  cursor: crosshair;
+}
+.archive-atelier-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+  padding: 8px 14px;
+  border: 1px solid rgb(236 198 128 / 34%);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(18 13 9 / 78%), rgb(10 8 6 / 86%));
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 50%);
+  pointer-events: auto;
+  transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.archive-atelier-bar[hidden] {
+  display: none;
+}
+.archive-deep-scene.is-deep-revealing .archive-atelier-bar {
+  opacity: 0;
+  transform: translateY(14px);
+}
+.atelier-mode-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.archive-stage .atelier-mode-btn,
+.archive-stage .atelier-pulse-btn {
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 1px solid rgb(232 194 124 / 36%);
+  border-radius: 999px;
+  background: rgb(255 244 218 / 5%);
+  color: #ebdcc2;
+  font-family: var(--book-serif);
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+}
+.archive-stage .atelier-mode-btn:hover,
+.archive-stage .atelier-pulse-btn:hover {
+  border-color: #f3ce84;
+  background: rgb(216 164 78 / 22%);
+  color: #fff8ea;
+  transform: translateY(-1px);
+}
+.archive-stage .atelier-mode-btn.is-active {
+  border-color: #f4cc7c;
+  background: linear-gradient(135deg, rgb(186 58 34 / 86%), rgb(138 30 22 / 92%));
+  color: #fff6e4;
+  box-shadow: 0 0 18px rgb(224 94 46 / 38%);
+}
+.archive-stage .atelier-pulse-btn {
+  border-color: rgb(242 198 112 / 64%);
+  background: linear-gradient(135deg, rgb(184 128 42 / 34%), rgb(124 78 24 / 30%));
+  color: #fce2aa;
+}
+.archive-stage .atelier-pulse-btn:hover {
+  background: linear-gradient(135deg, rgb(214 152 54 / 58%), rgb(154 96 28 / 52%));
+  box-shadow: 0 0 20px rgb(242 194 98 / 36%);
+}
+.atelier-hint {
+  font-size: 0.76rem;
+  color: rgb(232 214 184 / 72%);
+  letter-spacing: 0.03em;
+  padding-inline: 4px;
 }
 .deep-exhibit-card span {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -1739,7 +1821,7 @@ html.archive-active { overflow: hidden; }
 }
 .plate-ch1-colophon {
   top: 92.2%;
-  left: 62%;
+  left: 44%;
   right: 7.2%;
   text-align: right;
   font-size: 19px;

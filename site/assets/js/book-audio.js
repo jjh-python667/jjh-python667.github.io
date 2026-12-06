@@ -216,6 +216,40 @@ export function createBookVideoTexture(THREE, video) {
       });
     }
 
+    function playAtelierChime(kind = "enter") {
+      const ac = ensureContext();
+      if (!ac) return;
+      const now = ac.currentTime;
+      const seq = kind === "pulse"
+        ? [[659.25, 0, 0.42, 0.045], [987.77, 0.045, 0.55, 0.032]]
+        : kind === "morph"
+          ? [[587.33, 0, 0.36, 0.038], [880.0, 0.06, 0.48, 0.036], [1174.66, 0.13, 0.62, 0.026]]
+          : [[523.25, 0, 0.55, 0.042], [783.99, 0.085, 0.65, 0.038], [1046.5, 0.18, 0.82, 0.032], [1318.51, 0.29, 0.96, 0.024]];
+      for (const [hz, delay, dur, peak] of seq) {
+        const t = now + delay;
+        const osc = ac.createOscillator();
+        const over = ac.createOscillator();
+        const g = ac.createGain();
+        const og = ac.createGain();
+        osc.type = "sine";
+        over.type = "triangle";
+        osc.frequency.setValueAtTime(hz, t);
+        over.frequency.setValueAtTime(hz * 2, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(peak, t + 0.014);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        og.gain.setValueAtTime(0.0001, t);
+        og.gain.linearRampToValueAtTime(peak * 0.22, t + 0.01);
+        og.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.65);
+        osc.connect(g).connect(ac.destination);
+        over.connect(og).connect(ac.destination);
+        osc.start(t);
+        over.start(t);
+        osc.stop(t + dur + 0.03);
+        over.stop(t + dur * 0.7);
+      }
+    }
+
     function dispose() {
       enabled = false;
       if (ctx) {
@@ -235,6 +269,7 @@ export function createBookVideoTexture(THREE, video) {
       playSealStamp,
       playRouteTick,
       playIsolationAlert,
+      playAtelierChime,
       dispose
     };
   }

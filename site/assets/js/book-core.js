@@ -1994,6 +1994,7 @@ class FrameBudgetScheduler {
     let activeMechanismDrag = null;
     let hoveringDial = false;
     let hoveringSliderKind = null;
+    let hoveringPortalCh1 = false;
     let hoveringPortalCh3 = false;
     let hoveringPortalCh4 = false;
     let craftAudio = null;
@@ -2135,8 +2136,10 @@ class FrameBudgetScheduler {
       activeMechanismDrag = null;
       hoveringDial = false;
       hoveringSliderKind = null;
+      hoveringPortalCh1 = false;
       hoveringPortalCh3 = false;
       hoveringPortalCh4 = false;
+      craftsmanSig?.setHover?.(false);
       ui.onCallout?.(null);
     }
     function syncPageMechanisms() {
@@ -2191,7 +2194,7 @@ class FrameBudgetScheduler {
       return edition === "portfolio" && (index === 3 || index === 4 || index === 5);
     }
     function chapterCanEnter(index) {
-      return edition === "platform" || index === 2 || index === 3 || index === 4;
+      return edition === "platform" || index === 1 || index === 2 || index === 3 || index === 4;
     }
     function setIsolationRise(ratio, wireRatio = 0) {
       const value = Math.max(0, Math.min(1, ratio));
@@ -2354,6 +2357,15 @@ class FrameBudgetScheduler {
           syncPageMechanisms();
         }
       }, "-=.28");
+      // V13 Seamless Overlap: on Chapter 1 turns, begin condensing 「工匠」 golden dust & bronze typography right as the 步步锦 arch finishes rising!
+      if (edition === "portfolio" && index === 1 && settleDust) {
+        timeline.call(() => {
+          if (craftsmanSig && !ui.hasQueuedChapter?.() && craftsmanSig.getState() === "hidden") {
+            craftsmanSig.play(false);
+            stampSeal(true);
+          }
+        }, null, "-=1.05");
+      }
     }
 
     function ensureChapter2VideoTexture() {
@@ -2967,6 +2979,8 @@ class FrameBudgetScheduler {
           if (ch5Steps?.group.visible && raycaster.intersectObjects(ch5Steps.hitTargets, false).length > 0) return;
           if (cinnabarSeal?.group.visible && raycaster.intersectObjects(cinnabarSeal.hitTargets, false).length > 0) return;
           if (gutterRibbon?.visible && bookmarkHitTargets.length && raycaster.intersectObjects(bookmarkHitTargets, false).length > 0) return;
+          if (ui.currentChapter === 1 && craftsmanSig?.group.visible && windowLift > 0.85 &&
+              raycaster.intersectObjects(craftsmanSig.hitTargets || [], false).length > 0) return;
           if (chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
               raycaster.intersectObjects(papercraft.hitTargets, false).length > 0) return;
           const grab = detectPageCornerGrab(raycaster, pointer, camera, leftPageTop, rightPageTop, ui.currentChapter, activeChapters.length - 1);
@@ -3044,6 +3058,11 @@ class FrameBudgetScheduler {
           }
           hoveringPullTab = edition === "portfolio" && Boolean(pullTab?.visible) &&
             raycaster.intersectObjects(pullTabHitTargets, false).length > 0;
+          hoveringPortalCh1 = edition === "portfolio" && ui.currentChapter === 1 && Boolean(craftsmanSig?.group.visible) &&
+            windowLift > 0.85 && !hoveringDial && !hoveringSeal && !hoveringBookmark &&
+            (raycaster.intersectObjects(craftsmanSig.hitTargets || [], false).length > 0 ||
+             (popupPivot.visible && raycaster.intersectObjects(papercraft.hitTargets, false).length > 0));
+          craftsmanSig?.setHover?.(hoveringPortalCh1);
           hoveringPortalCh3 = edition === "portfolio" && ui.currentChapter === 3 && Boolean(isolationChamber?.group.visible) &&
             isolationLift > 0.85 && raycaster.intersectObjects(isolationChamber.portalHitTargets || [], false).length > 0;
           hoveringPortalCh4 = edition === "portfolio" && ui.currentChapter === 4 && Boolean(ch4Stand?.group.visible) &&
@@ -3062,14 +3081,15 @@ class FrameBudgetScheduler {
             raycaster.intersectObjects(bookmarkHitTargets, false).length > 0;
           gutterFlex?.setHover?.(hoveringBookmark);
           companionFlex?.setHover?.(hoveringBookmark);
-          hoveringWindow = !hoveringLamp && !hoveringPullTab && !hoveringDial && !hoveringSliderKind && !hoveringBookmark &&
-            ((ui.currentChapter === 2 && popupPivot.visible && raycaster.intersectObjects(papercraft.hitTargets, false).length > 0) ||
+          hoveringWindow = !hoveringLamp && !hoveringPullTab && !hoveringDial && !hoveringSliderKind && !hoveringBookmark && !hoveringSeal &&
+            (hoveringPortalCh1 ||
+             (ui.currentChapter === 2 && popupPivot.visible && raycaster.intersectObjects(papercraft.hitTargets, false).length > 0) ||
              hoveringPortalCh3 || hoveringPortalCh4);
           ui.onWindowHover?.(hoveringWindow);
           ui.onPullTabHover?.(hoveringPullTab);
           ui.onChamberHover?.(hoveringChamber);
           hoveringCover = false;
-          // V4: Project crisp Paper Machines floating vermilion micro-callout above hovered 3D mechanism
+          // V4 + V13: Project crisp Paper Machines floating vermilion micro-callout above hovered 3D mechanism
           if (stageShell.dataset.scene === "book-open") {
             if (hoveringDial) projectCallout(volvelleDial.group, 0.12, "TURN", "按住旋转激光星盘 · 实时牵引拉丝黄铜台灯");
             else if (hoveringSliderKind === "ch2") projectCallout(ch2Slider.group, 0.08, "PULL", "左右拖拽红签 · 1:1 回放 429 换路光廊");
@@ -3078,6 +3098,7 @@ class FrameBudgetScheduler {
             else if (hoveringSliderKind === "ch5") projectCallout(ch5Slider.group, 0.08, "SUNDIAL", "拖拽日晷红签 · 转动黄铜灯影扫过 Paper City 桁架塔");
             else if (hoveringSeal) projectCallout(cinnabarSeal.group, 0.14, "STAMP", "点击重新落印朱砂篆刻「工匠造物」");
             else if (hoveringBookmark) projectCallout(bookmarkCharm || gutterRibbon, 0.48, "BOOKMARK", "点击轻拨真丝织锦书签 · 标记当前章节");
+            else if (hoveringPortalCh1) projectCallout(popupPivot, WINDOW_CENTER + 0.56, "ENTER ▸", "点击「工匠」穿窗入殿 · 步入流金活字造物星穹");
             else if (hoveringPortalCh3) projectCallout(isolationChamber.group, 1.56, "ENTER ▸", "点击穿孔入镜 · 步入多环境隔离交互展厅");
             else if (hoveringPortalCh4) projectCallout(ch4Stand.group, 1.56, "ENTER ▸", "点击穿孔入镜 · 飞穿激光半调光隧查看笔记");
             else if (hoveringWindow) projectCallout(popupPivot, WINDOW_CENTER + 0.55, "ENTER ▸", "点击步入 429 限流换路深层空间");
@@ -3109,6 +3130,7 @@ class FrameBudgetScheduler {
         hoveringLamp = false;
         hoveringDial = false;
         hoveringSliderKind = null;
+        hoveringPortalCh1 = false;
         hoveringPortalCh3 = false;
         hoveringPortalCh4 = false;
         hoveringPullTab = false;
@@ -3117,6 +3139,7 @@ class FrameBudgetScheduler {
         hoveringCh5 = false;
         hoveringSeal = false;
         hoveringBookmark = false;
+        craftsmanSig?.setHover?.(false);
         gutterFlex?.setHover?.(false);
         companionFlex?.setHover?.(false);
         hoverCorner = null;
@@ -3194,6 +3217,12 @@ class FrameBudgetScheduler {
           craftAudio?.playPageRustle?.(0.55);
           ui.onCallout?.(null);
           ui.onBookmarkToggle?.(ui.currentChapter);
+          return;
+        }
+        if (edition === "portfolio" && ui.currentChapter === 1 && craftsmanSig?.group.visible && windowLift > 0.85 &&
+            (raycaster.intersectObjects(craftsmanSig.hitTargets || [], false).length > 0 ||
+             (popupPivot.visible && raycaster.intersectObjects(papercraft.hitTargets, false).length > 0))) {
+          enterDeepScene();
           return;
         }
         if (ui.currentChapter === 0) {
@@ -3426,7 +3455,8 @@ class FrameBudgetScheduler {
       ui.isTransitioning = true;
       suppressNextClick = false;
       targetOrbitYaw = targetOrbitPitch = 0;
-      craftsmanSig?.hide();
+      if (fromIdx === 1 && craftsmanSig?.group.visible) craftsmanSig.foldDown(0.19);
+      else craftsmanSig?.hide();
       cinnabarSeal?.hide();
       hidePageMechanisms();
       ui.onWindowHover?.(false);
@@ -3449,7 +3479,7 @@ class FrameBudgetScheduler {
         if (stationaryInkTimeline === timeline && !inkHandoverPending) stationaryInkTimeline = null;
         if (roomRevealGate?.timeline === timeline) roomRevealGate = null;
         ui.isTransitioning = false;
-        if (craftsmanSig && toIdx === 1 && !ui.hasQueuedChapter?.()) {
+        if (craftsmanSig && toIdx === 1 && !ui.hasQueuedChapter?.() && craftsmanSig.getState() === "hidden") {
           craftsmanSig.play(false);
           stampSeal(true);
         }
@@ -3465,20 +3495,20 @@ class FrameBudgetScheduler {
       preprojectSettledInk = false;
       const foldsWindow = chapterHasWindow(fromIdx);
       const foldsOrigami = chapterHasOrigami(fromIdx);
-      // V3 Zero-Clipping Fast Fold: collapse standing 3D pop-ups smoothly flat before leaf sweeps across center while keeping clickToLift < 60ms.
-      const foldDuration = edition === "portfolio" ? (foldsOrigami ? .085 : .105) : .18;
+      // V13 Silky Pop-Up Fold-Down: velvety 0.21s power3.inOut fold flat right before the leaf catches air (zero harsh 2-frame snap!).
+      const foldDuration = edition === "portfolio" ? (foldsOrigami ? .21 : .22) : .18;
       const leafStart = !(foldsWindow || foldsOrigami) ? 0 : edition === "portfolio"
-        ? .022
+        ? .16
         : foldDuration;
       if (foldsWindow) {
         timeline.to(fold,{
-          value:0,duration:foldDuration,ease:edition === "portfolio" ? "power4.out" : "sine.inOut",
+          value:0,duration:foldDuration,ease:edition === "portfolio" ? "power3.inOut" : "sine.inOut",
           onUpdate:() => setPaperRise(fold.value,fromIdx,0,0,true),
           onComplete:() => setPaperRise(0,toIdx,0,0,true)
         }, 0);
       } else if (foldsOrigami) {
         timeline.to(fold,{
-          value:0,duration:foldDuration,ease:"power4.out",
+          value:0,duration:foldDuration,ease:"power3.inOut",
           onUpdate:() => setOrigamiRise(fold.value, fromIdx),
           onComplete:() => foldAllOrigami()
         }, 0);
@@ -3530,8 +3560,8 @@ class FrameBudgetScheduler {
         value:1,duration:edition === "portfolio" ? .94 : .82,ease:"none",
         onUpdate:() => {
           const angle = leaf.value;
-          // V3 Hard Anti-Clip Guard: once leaf leaves resting bed, outgoing sculpture MUST be 100% flat!
-          if (edition === "portfolio" && angle >= .04) {
+          // V13 Anti-Clip Guard (fires cleanly after 0.21s velvety fold finishes): once leaf lifts past 0.08, outgoing sculpture is 100% flat!
+          if (edition === "portfolio" && angle >= .08) {
             if (windowLift > 0) setPaperRise(0, toIdx);
             if (isolationLift > 0 || ch4Lift > 0 || ch5Lift > 0) foldAllOrigami();
           }
@@ -3784,17 +3814,19 @@ class FrameBudgetScheduler {
     function renderPassage(percent, initial) {
       const t = THREE.MathUtils.clamp(percent, 0, 1);
       const archive = edition === "portfolio";
+      const isCraftsmanPortal = archive && activePassageChapter === 1;
       const isHalftonePortal = archive && (activePassageChapter === 3 || activePassageChapter === 4);
+      const isFullPassPortal = isCraftsmanPortal || isHalftonePortal;
 
-      // V11 3-Act Cinema Portal Rail (inspired by Paper Machines fly1_b_120 -> fly1_d_126 -> fly5_e_428):
-      // Act 1 (0.00 -> 0.36): Graceful jib-arm arc onto exact symmetrical optical centerline (ZERO oblique skew!)
+      // V11 + V13 3-Act Cinema Portal Rail (Ch 1 「工匠」 Parting Monoliths, Ch 2 429 Arch, Ch 3 Isolation Vault, Ch 4 Lotus Tunnel):
+      // Act 1 (0.00 -> 0.35): Graceful jib-arm arc onto exact symmetrical optical centerline (ZERO 1-frame snap!)
       // Act 2 (0.34 -> 0.90): Dramatic threshold breath -> measured glide dead-center THROUGH every carved layer
       // Act 3 (0.76 -> 1.00): Luminous golden stardust emergence & silky cross-dissolve handover into deep world!
-      const align = quinticStep(t, 0, isHalftonePortal ? .35 : (archive ? .36 : .52));
-      const advance = quinticStep(t, isHalftonePortal ? .34 : (archive ? .36 : .22), isHalftonePortal ? .96 : .98);
-      const heroDist = isHalftonePortal ? 3.05 : (archive ? 3.55 : 2.95);
-      const endDist = isHalftonePortal ? (activePassageChapter === 3 ? -1.42 : -1.38) : (archive ? .78 : -.43);
-      const depth = isHalftonePortal
+      const align = quinticStep(t, 0, isFullPassPortal ? .35 : (archive ? .36 : .52));
+      const advance = quinticStep(t, isFullPassPortal ? .34 : (archive ? .36 : .22), isFullPassPortal ? .96 : .98);
+      const heroDist = isCraftsmanPortal ? 3.45 : isHalftonePortal ? 3.05 : (archive ? 3.55 : 2.95);
+      const endDist = isCraftsmanPortal ? -0.92 : isHalftonePortal ? (activePassageChapter === 3 ? -1.42 : -1.38) : (archive ? .78 : -.43);
+      const depth = isFullPassPortal
         ? THREE.MathUtils.lerp(heroDist, endDist, advance)
         : archive
           ? 1 / THREE.MathUtils.lerp(1 / heroDist, 1 / endDist, advance)
@@ -3802,13 +3834,19 @@ class FrameBudgetScheduler {
       passageAlign = align;
       passageProgress = t;
 
+      // Blend out any residual hover peek/orbit smoothly across Act 1 so frame 0 has ZERO snap!
+      const residual = 1 - align;
+      peekX = (initial.peekX || 0) * residual;
+      peekY = (initial.peekY || 0) * residual;
+      hoverParallaxX = (initial.hoverX || 0) * residual;
+      hoverParallaxY = (initial.hoverY || 0) * residual;
+
       // Act 1 sweeps cleanly from initial reading pose -> dead-center heroDist with subtle upward crane arc;
       // Act 2 glides straight down the exact optical normal with zero lateral drift!
       heroPosition.copy(apertureCenter).addScaledVector(normal, heroDist);
       tunnelPosition.copy(apertureCenter).addScaledVector(normal, depth);
       enterPosition.set(initial.px, initial.py, initial.pz).lerp(tunnelPosition, align);
       if (archive) {
-        // Subtle crane-jib arc during Act 1 alignment that settles to exact 0.000 before entering the carved layers
         const jibArc = Math.sin(Math.PI * align) * (1 - advance);
         enterPosition.y += .16 * jibArc;
       }
@@ -3826,19 +3864,26 @@ class FrameBudgetScheduler {
       camState.tz = enterTarget.z;
 
       // Subtle telephoto compression at hero framing -> exhilarating optical warp breath passing through the layers -> serene settle
-      const heroCompress = archive ? -2.4 * Math.sin(Math.PI * quinticStep(t, .04, .44)) : 0;
-      const warpBreath = isHalftonePortal
-        ? 11.4 * Math.sin(Math.PI * quinticStep(t, .34, .98))
-        : archive
-          ? 5.6 * Math.sin(Math.PI * quinticStep(t, .34, .95))
-          : 0;
+      const heroCompress = archive ? (isCraftsmanPortal ? -2.7 : -2.4) * Math.sin(Math.PI * quinticStep(t, .04, .44)) : 0;
+      const warpBreath = isCraftsmanPortal
+        ? 9.2 * Math.sin(Math.PI * quinticStep(t, .34, .98))
+        : isHalftonePortal
+          ? 11.4 * Math.sin(Math.PI * quinticStep(t, .34, .98))
+          : archive
+            ? 5.6 * Math.sin(Math.PI * quinticStep(t, .34, .95))
+            : 0;
       camState.fov = openFov + heroCompress + warpBreath;
 
-      if (isHalftonePortal) {
+      if (isCraftsmanPortal) {
+        // V13 Ceremonial Parting of 「工」「匠」 Monoliths + Breathing 步步锦 Lattice + Golden Stardust Vortex!
+        const ch1Spread = quinticStep(t, .16, .86);
+        papercraft.setFlySpread?.(ch1Spread);
+        craftsmanSig?.setPortalSplit?.(quinticStep(t, .06, .86));
+        portalWarp.position.copy(apertureCenter).addScaledVector(portalUp, -WINDOW_CENTER).addScaledVector(normal, THREE.MathUtils.lerp(0.32, -0.96, advance));
+      } else if (isHalftonePortal) {
         const layerSpread = quinticStep(t, .14, .88);
         if (activePassageChapter === 3) isolationChamber?.setFlySpread?.(layerSpread);
         else if (activePassageChapter === 4) ch4Stand?.setFlySpread?.(layerSpread);
-        // Carry the golden stardust warp cloud smoothly ahead of the lens all the way through L4 into the dissolve!
         portalWarp.position.copy(apertureCenter).addScaledVector(portalUp, -WINDOW_CENTER).addScaledVector(normal, THREE.MathUtils.lerp(0.28, -1.05, advance));
       } else if (archive) {
         const ch2Spread = quinticStep(t, .20, .78) * (1 - quinticStep(t, .82, .99));
@@ -3859,22 +3904,22 @@ class FrameBudgetScheduler {
       inside.visible = edition === "portfolio" ? false : t > .48;
 
       // Rich golden stardust tunnel bloom across Act 2 -> graceful dissolve into deep gallery
-      const bloom = THREE.MathUtils.smoothstep(t, .20, .52) * (1 - THREE.MathUtils.smoothstep(t, isHalftonePortal ? .86 : .72, 1.0));
-      const warpMode = isHalftonePortal
-        ? quinticStep(t, .26, .48)
+      const bloom = THREE.MathUtils.smoothstep(t, .18, .50) * (1 - THREE.MathUtils.smoothstep(t, isFullPassPortal ? .86 : .72, 1.0));
+      const warpMode = isFullPassPortal
+        ? quinticStep(t, .24, .48)
         : archive
           ? quinticStep(t, .28, .48) * (1 - quinticStep(t, .76, .95))
           : 0;
       dustInk.uniforms.warpMode.value = warpMode;
       dustInk.uniforms.bloom.value = bloom;
-      dustInk.uniforms.density.value = bloom * (isHalftonePortal ? 2.65 : (edition === "portfolio" ? 1.95 : .94));
+      dustInk.uniforms.density.value = bloom * (isCraftsmanPortal ? 2.95 : isHalftonePortal ? 2.65 : (edition === "portfolio" ? 1.95 : .94));
       if (edition === "portfolio") {
-        dustInk.uniforms.scatter.value = quinticStep(t, isHalftonePortal ? .30 : .36, isHalftonePortal ? .96 : .88);
-        dustInk.uniforms.apertureBurst.value = THREE.MathUtils.smoothstep(t, .20, .44) * (1 - THREE.MathUtils.smoothstep(t, isHalftonePortal ? .74 : .58, isHalftonePortal ? .96 : .86));
+        dustInk.uniforms.scatter.value = quinticStep(t, isFullPassPortal ? .28 : .36, isFullPassPortal ? .96 : .88);
+        dustInk.uniforms.apertureBurst.value = THREE.MathUtils.smoothstep(t, .18, .44) * (1 - THREE.MathUtils.smoothstep(t, isFullPassPortal ? .74 : .58, isFullPassPortal ? .96 : .86));
       }
 
       // Smooth cross-dissolve handover into deep HTML/canvas world across Act 3 (works both forward & reverse!)
-      const revealAlpha = isHalftonePortal ? quinticStep(t, .76, .99) : quinticStep(t, .82, 1.0);
+      const revealAlpha = isFullPassPortal ? quinticStep(t, .76, .99) : quinticStep(t, .82, 1.0);
       activePassageReveal?.(revealAlpha, t);
     }
 
@@ -3886,9 +3931,12 @@ class FrameBudgetScheduler {
       hidePageMechanisms();
       ui.onWindowHover?.(false);
       syncUI();
-      // V11 Perfected Multi-Chapter Optical Tunnel Alignment:
-      // Ch 2 (4-Layer 步步锦 Arch -> 429 Diorama), Ch 3 (5-Layer Halftone Vault -> Isolation Sandbox), Ch 4 (5-Layer Lotus Vortex -> Cosmic Horizon)
+      // V11 + V13 Perfected Multi-Chapter Optical Tunnel Alignment:
+      // Ch 1 (「工匠」 Parting Monoliths -> Kinetic Gold-Leaf Sanctuary), Ch 2 (4-Layer 步步锦 -> 429 Diorama), Ch 3 (Halftone Vault), Ch 4 (Lotus Tunnel)
+      const isCraftsmanPortal = edition === "portfolio" && ui.currentChapter === 1;
+      if (isCraftsmanPortal && !instant) craftAudio?.playAtelierChime?.("enter");
       const isHalftonePortal = edition === "portfolio" && (ui.currentChapter === 3 || ui.currentChapter === 4);
+      const isFullPassPortal = isCraftsmanPortal || isHalftonePortal;
       const portalObj = ui.currentChapter === 3 && isolationChamber?.group.visible
         ? isolationChamber.group
         : ui.currentChapter === 4 && ch4Stand?.group.visible
@@ -3900,20 +3948,28 @@ class FrameBudgetScheduler {
       apertureCenter.set(0, portalY, portalZ);
       portalObj.localToWorld(apertureCenter);
       const rotation = portalObj.getWorldQuaternion(new THREE.Quaternion());
-      // For Ch 3 & Ch 4, walls straighten to pure vertical (0 rad) during fly-through so the horizontal optical axis threads dead-center through L0..L4 with 0 vertical drift!
       normal.set(0,0,1).applyQuaternion(rotation);
       portalUp.set(0,1,0).applyQuaternion(rotation);
       portalRight.set(1,0,0).applyQuaternion(rotation);
       passageTarget.copy(apertureCenter).addScaledVector(normal,-3.2);
       readingPose = { ...camState, orbitYaw, orbitPitch, targetOrbitYaw, targetOrbitPitch };
-      const initial = { ...camState, px:camera.position.x, py:camera.position.y, pz:camera.position.z };
+      // Capture exact live camera position AND live parallax offsets so frame 0 has ZERO snap!
+      const initial = {
+        ...camState,
+        px: camera.position.x - peekX - hoverParallaxX,
+        py: camera.position.y - peekY - hoverParallaxY,
+        pz: camera.position.z,
+        peekX,
+        peekY,
+        hoverX: hoverParallaxX,
+        hoverY: hoverParallaxY
+      };
       orbitYaw = orbitPitch = targetOrbitYaw = targetOrbitPitch = 0;
-      hoverParallaxX = hoverParallaxY = 0;
       const move = {fraction:0};
       passage.visible = ui.currentChapter === 2 || edition === "platform";
-      if (isHalftonePortal) {
+      if (isFullPassPortal) {
         portalWarp.quaternion.copy(rotation);
-        portalWarp.position.copy(apertureCenter).addScaledVector(portalUp, -WINDOW_CENTER).addScaledVector(normal, 0.28);
+        portalWarp.position.copy(apertureCenter).addScaledVector(portalUp, -WINDOW_CENTER).addScaledVector(normal, isCraftsmanPortal ? 0.32 : 0.28);
         portalWarp.visible = true;
       } else {
         portalWarp.visible = false;
@@ -3925,7 +3981,7 @@ class FrameBudgetScheduler {
         syncUI();
         return;
       }
-      const duration = isHalftonePortal ? 3.05 : (edition === "portfolio" ? 2.85 : 1.45);
+      const duration = isCraftsmanPortal ? 3.20 : isHalftonePortal ? 3.05 : (edition === "portfolio" ? 2.85 : 1.45);
       journey = gsap.timeline({
         onComplete() {
           ui.isTransitioning = false;
@@ -3968,7 +4024,7 @@ class FrameBudgetScheduler {
         onExited?.();
         syncUI();
       });
-      journey.timeScale(1.55).reverse();
+      journey.timeScale(1.18).reverse();
     }
 
     function resetPassage() {
@@ -3981,6 +4037,7 @@ class FrameBudgetScheduler {
       passageProgress = 0;
       camState.fov = openFov;
       papercraft.setFlySpread?.(0);
+      craftsmanSig?.setPortalSplit?.(0);
       isolationChamber?.setFlySpread?.(0);
       ch4Stand?.setFlySpread?.(0);
       papercraft.gate.position.z = previewDepth;
@@ -4734,7 +4791,8 @@ class FrameBudgetScheduler {
       }
 
       var dt = resetClock ? 0 : Math.min(0.15, Math.max(0, (now - previousFrame) / 1000));
-      var blend = 1 - Math.exp(-dt * (entranceRig.active ? 18 : 5.8));
+      var physDt = Math.min(dt, 0.05);
+      var blend = 1 - Math.exp(-physDt * (entranceRig.active ? 18 : 6.4));
       previousFrame = now;
       resetClock = false;
 
@@ -4758,29 +4816,31 @@ class FrameBudgetScheduler {
         ? Math.min(1, (idleSec - 1.4) / 1.5)
         : 0;
 
-      /* Smooth damped drag-orbit around target */
-      var orbitBlend = 1 - Math.exp(-dt * 8.5);
+      /* Smooth frame-rate-independent damped drag-orbit around target */
+      var orbitBlend = 1 - Math.exp(-physDt * 9.2);
       orbitYaw += (targetOrbitYaw - orbitYaw) * orbitBlend;
       orbitPitch += (targetOrbitPitch - orbitPitch) * orbitBlend;
 
       /* Subtle damped pointer shimmer parallax at rest so gold foil & brass gleam as cursor moves */
       var canHover = !entranceRig.active && !ui.isTransitioning && !ui.inDeepScene && !orbitDragging && hoveringCover;
-      var targetPX = canHover ? pointer.x * 0.14 : 0;
-      var targetPY = canHover ? pointer.y * 0.07 : 0;
-      hoverParallaxX += (targetPX - hoverParallaxX) * (1 - Math.exp(-dt * 4.5));
-      hoverParallaxY += (targetPY - hoverParallaxY) * (1 - Math.exp(-dt * 4.5));
+      if (!journey) {
+        var targetPX = canHover ? pointer.x * 0.14 : 0;
+        var targetPY = canHover ? pointer.y * 0.07 : 0;
+        hoverParallaxX += (targetPX - hoverParallaxX) * (1 - Math.exp(-physDt * 5.6));
+        hoverParallaxY += (targetPY - hoverParallaxY) * (1 - Math.exp(-physDt * 5.6));
 
-      // V4: Subtle damped cinema breathing parallax across all open spreads (strictly 0 when pointer inactive!)
-      const peekActive = edition === "portfolio" && pointerLive && !entranceRig.active && !ui.isTransitioning &&
-        !ui.inDeepScene && !journey && !cornerDrag.active && ui.currentChapter >= 1;
-      const peekGainX = ui.currentChapter === 2 ? .15 : .065;
-      const peekGainY = ui.currentChapter === 2 ? .08 : .038;
-      const targetPeekX = peekActive ? THREE.MathUtils.clamp(pointer.x * peekGainX, -.16, .16) : 0;
-      const targetPeekY = peekActive ? THREE.MathUtils.clamp(pointer.y * peekGainY, -.09, .09) : 0;
-      const peekBlend = 1 - Math.exp(-dt * 5.4);
-      peekX += (targetPeekX - peekX) * peekBlend;
-      peekY += (targetPeekY - peekY) * peekBlend;
-      if (!peekActive && Math.abs(peekX) < .0003 && Math.abs(peekY) < .0003) peekX = peekY = 0;
+        // V4 + V13: Buttery damped cinema breathing parallax across all open spreads (strictly 0 when pointer inactive!)
+        const peekActive = edition === "portfolio" && pointerLive && !entranceRig.active && !ui.isTransitioning &&
+          !ui.inDeepScene && !cornerDrag.active && ui.currentChapter >= 1;
+        const peekGainX = ui.currentChapter === 2 ? .15 : .065;
+        const peekGainY = ui.currentChapter === 2 ? .08 : .038;
+        const targetPeekX = peekActive ? THREE.MathUtils.clamp(pointer.x * peekGainX, -.16, .16) : 0;
+        const targetPeekY = peekActive ? THREE.MathUtils.clamp(pointer.y * peekGainY, -.09, .09) : 0;
+        const peekBlend = 1 - Math.exp(-physDt * 6.4);
+        peekX += (targetPeekX - peekX) * peekBlend;
+        peekY += (targetPeekY - peekY) * peekBlend;
+        if (!peekActive && Math.abs(peekX) < .0003 && Math.abs(peekY) < .0003) peekX = peekY = 0;
+      }
 
       // Smooth aerodynamic arc coupling during page turns (strictly 0 at rest & during passage!)
       const turnArcTarget = (!journey && !entranceRig.active && turnPivot.visible)
@@ -4842,7 +4902,7 @@ class FrameBudgetScheduler {
 
       if (!entranceRig.active && !ui.isTransitioning && !ui.inDeepScene && ui.currentChapter > 0 && popupPivot.visible) {
         var desiredRot = WINDOW_TILT + (edition === "platform" ? pullTiltExtra : 0);
-        popupPivot.rotation.x += (desiredRot - popupPivot.rotation.x) * 0.14;
+        popupPivot.rotation.x += (desiredRot - popupPivot.rotation.x) * (1 - Math.exp(-physDt * 9.5));
       }
 
       if (replayCanvasTexture && ui.currentChapter === 2 && paintedReplayFrame !== ui.replayFrame) {
@@ -4850,10 +4910,10 @@ class FrameBudgetScheduler {
         paintedReplayFrame = ui.replayFrame;
       }
       if (edition === "portfolio" && rightPageTop) {
-        const inside = ui.currentChapter === 2 && windowLift > 0.82
-          ? THREE.MathUtils.smoothstep(passageProgress, 0.34, 0.78)
+        const inside = (ui.currentChapter === 1 || ui.currentChapter === 2) && windowLift > 0.82
+          ? THREE.MathUtils.smoothstep(passageProgress, ui.currentChapter === 1 ? 0.14 : 0.34, ui.currentChapter === 1 ? 0.56 : 0.78)
           : 0;
-        if (ui.currentChapter === 2 && windowLift > 0.82) setRightPrint(1 - inside, 2);
+        if ((ui.currentChapter === 1 || ui.currentChapter === 2) && windowLift > 0.82) setRightPrint(1 - inside, ui.currentChapter);
         interiorGround.value = inside;
       }
 
@@ -4956,10 +5016,10 @@ class FrameBudgetScheduler {
         poseCornerDragLeaf(cornerDrag.progress);
       }
 
-      // X2: Independent damped spring pointer-breeze micro-sway for standing 3D 「工匠」 origami letters.
+      // X2 + V13: Continuous silky kinetic astrolabe, gold-foil sheen & damped spring pointer-breeze for 3D 「工匠」 monument.
       const breezeActive = pointerLive && !entranceRig.active && !ui.isTransitioning && !ui.inDeepScene &&
         ui.currentChapter === 1 && !cornerDrag.active;
-      const breezeShadowDirty = Boolean(craftsmanSig?.updateBreeze?.(dt, pointer.x, pointer.y, breezeActive));
+      const breezeShadowDirty = Boolean(craftsmanSig?.updateBreeze?.(physDt, pointer.x, pointer.y, breezeActive, elapsed));
 
       // X7: Smooth mechanical pull-tab slide on Chapter 2.
       if (pullTab) {
@@ -6446,6 +6506,7 @@ class FrameBudgetScheduler {
       setSound,
       toggleSound,
       isSoundEnabled: () => Boolean(craftAudio?.enabled),
+      playAtelierChime: kind => craftAudio?.playAtelierChime?.(kind),
       setLoupe,
       toggleLoupe,
       isLoupeActive: () => loupeActive,

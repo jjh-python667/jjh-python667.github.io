@@ -55,6 +55,9 @@
   const deepClose = stage.querySelector("#archive-deep-close");
   const deepIsoToggle = stage.querySelector("#archive-deep-iso-toggle");
   const deepExitHint = stage.querySelector("#archive-deep-exit-hint");
+  const atelierBar = stage.querySelector("#archive-atelier-bar");
+  const atelierPulseBtn = stage.querySelector("#archive-atelier-pulse");
+  const atelierModeBtns = [...stage.querySelectorAll("[data-atelier-mode]")];
   const isoDrawer = stage.querySelector("#archive-iso-drawer");
   const traceCanvas = stage.querySelector("[data-archive-trace-canvas]");
   const worldCanvas = stage.querySelector("[data-archive-world-canvas]");
@@ -146,7 +149,7 @@
     try {
       const url = new URL(location.href);
       if (active && chapter >= 1) {
-        const inRoom = stage.dataset.scene === "deep" && [2, 3, 4].includes(chapter);
+        const inRoom = stage.dataset.scene === "deep" && [1, 2, 3, 4].includes(chapter);
         const cardIdx = chapter === 4
           ? Math.max(0, Math.min(2, engine?.getNotebookState?.()?.activeIndex ?? activeCh4CardIdx))
           : activeCh4CardIdx;
@@ -704,7 +707,7 @@
       '</p><span aria-hidden="true">' + chapters[index].num + '</span></div>';
     switch (index) {
       case 1:
-        return '<p class="plate-caption plate-ch1-colophon">01 · 步步锦窗格<small>拖转星盘调光影</small></p>';
+        return '<p class="plate-caption plate-ch1-colophon">01 · 步步锦窗格<small>点击「工匠」入殿 · 拖转星盘调光影</small></p>';
       case 2:
         return '<p class="plate-caption plate-foot">02 · 429 限流换路 · 合成回放，非生产实况<small>trace_id = demo-route-01 · 拖拉红签或穿窗入展厅</small></p>';
       case 3:
@@ -1113,9 +1116,10 @@
       pull429Btn.hidden = chapter !== 2;
       pull429Btn.disabled = isTransitioning || preparingTurn;
     }
-    enter.hidden = ![2, 3, 4].includes(chapter);
+    enter.hidden = ![1, 2, 3, 4].includes(chapter);
     enter.disabled = isTransitioning || preparingTurn;
-    if (chapter === 2) enter.textContent = "穿窗入镜 · 429";
+    if (chapter === 1) enter.textContent = "穿窗入镜 · 工匠";
+    else if (chapter === 2) enter.textContent = "穿窗入镜 · 429";
     else if (chapter === 3) enter.textContent = "穿孔入镜 · 隔离舱";
     else if (chapter === 4) enter.textContent = "穿隧入镜 · 笔记";
     if (isoFaultBtn) {
@@ -1216,7 +1220,7 @@
       syncShadowMilestone(0);
     }
     finishIntro(focus && !restoreRoom, ch);
-    if (restoreRoom && [2, 3, 4].includes(ch)) {
+    if (restoreRoom && [1, 2, 3, 4].includes(ch)) {
       enterDeepScene(true);
     }
   }
@@ -1374,18 +1378,20 @@
   }
 
   function createDeepWorldRenderer(canvas) {
-    if (!canvas) return { start() {}, stop() {}, setMode() {}, setFocusedCard() {} };
+    if (!canvas) return { start() {}, stop() {}, setMode() {}, setFocusedCard() {}, setAtelierMode() {}, triggerAtelierPulse() {} };
     const ctx = canvas.getContext("2d");
     let rafId = 0;
     let activeChapter = 0;
     let isoMode = "healthy";
     let focusedCardIdx = 0;
     let restorePulse = 0;
-    let ptrX = 0.5, ptrY = 0.45;
-    let smoothX = 0.5, smoothY = 0.45;
+    let ptrX = 0.5, ptrY = 0.43;
+    let smoothX = 0.5, smoothY = 0.43;
+    let prevSmoothX = 0.5, prevSmoothY = 0.43;
+    let ptrActive = false;
     let t0 = 0;
 
-    // Deterministic starfield & dust seeds for cosmic Ch 4 & telemetry particles for Ch 3
+    // Deterministic starfield, telemetry packets & V13 「工匠造物殿」 1,350-particle kinetic calligraphy engine
     let rng = 20261206;
     const rand = () => { rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0; return rng / 4294967296; };
     const stars = Array.from({ length: 180 }, () => ({
@@ -1397,12 +1403,456 @@
       lane: i % 3, u: rand(), speed: 0.14 + rand() * 0.18, size: 2.2 + rand() * 2.4
     }));
 
+    // V13 Chapter 1 「工匠造物殿 · 流金活字星穹」 Kinetic Particle Calligraphy System (1,800 liquid-gold particles)
+    const ATELIER_WORDS = ["工匠", "格物", "造境"];
+    const ATELIER_SEALS = ["造物", "求证", "入镜"];
+    const ATELIER_COUNT = 1800;
+    const ATELIER_PALETTE = [
+      "248, 218, 142", // Imperial liquid gold
+      "226, 166, 74",  // Burnished antique amber
+      "255, 244, 214", // Warm Xuan-ivory highlight
+      "234, 92, 54"    // Molten cinnabar ember
+    ];
+    let atelierMode = 0;
+    let atelierWord0 = "工匠";
+    let atelierSettle = 0;
+    const atelierTargetCache = new Map();
+    const atelierParticles = Array.from({ length: ATELIER_COUNT }, () => {
+      const pick = rand();
+      const toneIdx = pick < 0.52 ? 0 : pick < 0.78 ? 1 : pick < 0.92 ? 2 : 3;
+      const angle = rand() * Math.PI * 2;
+      const rad = 0.18 + rand() * 0.34;
+      return {
+        x: 0.5 + Math.cos(angle) * rad,
+        y: 0.43 + Math.sin(angle) * rad * 0.65,
+        px: 0.5,
+        py: 0.43,
+        vx: 0,
+        vy: 0,
+        tx: 0.5,
+        ty: 0.43,
+        size: 0.95 + rand() * 1.55,
+        phase: rand() * Math.PI * 2,
+        tone: ATELIER_PALETTE[toneIdx],
+        isCinnabar: toneIdx === 3
+      };
+    });
+    const atelierWaves = [];
+    const atelierSparks = [];
+    let atelierInitialized = false;
+
+    function sampleAtelierWord(word) {
+      const key = String(word || "工匠");
+      if (atelierTargetCache.has(key)) return atelierTargetCache.get(key);
+      const off = document.createElement("canvas");
+      const ow = off.width = 640;
+      const oh = off.height = 260;
+      const octx = off.getContext("2d", { willReadFrequently: true });
+      octx.clearRect(0, 0, ow, oh);
+      const len = Math.max(2, Array.from(key).length);
+      const fSize = Math.min(208, Math.round(520 / len));
+      octx.font = `700 ${fSize}px "Noto Serif SC", "Songti SC", "STSong", Georgia, serif`;
+      octx.textAlign = "center";
+      octx.textBaseline = "middle";
+      octx.fillStyle = "#ffffff";
+      octx.fillText(key, ow * 0.5, oh * 0.53);
+      const data = octx.getImageData(0, 0, ow, oh).data;
+      const pts = [];
+      for (let y = 2; y < oh - 2; y += 3) {
+        for (let x = 2; x < ow - 2; x += 3) {
+          if (data[(y * ow + x) * 4 + 3] >= 120) {
+            pts.push([(x - ow * 0.5) / ow, (y - oh * 0.5) / oh]);
+          }
+        }
+      }
+      // Deterministic Fisher-Yates shuffle so all strokes populate evenly
+      let s = 918273 ^ key.length;
+      const sRand = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+      for (let i = pts.length - 1; i > 0; i--) {
+        const j = Math.floor(sRand() * (i + 1));
+        const tmp = pts[i]; pts[i] = pts[j]; pts[j] = tmp;
+      }
+      // Tint offscreen glyph canvas into a whisper-gold underlay for 100% pixel-exact 1:1 registration with the 1,800 particles
+      octx.globalCompositeOperation = "source-in";
+      const goldGrad = octx.createLinearGradient(0, 0, ow, oh);
+      goldGrad.addColorStop(0, "#ffe4a8");
+      goldGrad.addColorStop(0.5, "#e8b35a");
+      goldGrad.addColorStop(1, "#c78532");
+      octx.fillStyle = goldGrad;
+      octx.fillRect(0, 0, ow, oh);
+      const entry = { pts, canvas: off };
+      atelierTargetCache.set(key, entry);
+      return entry;
+    }
+
+    function applyAtelierWordTargets(modeIdx, swirlImpulse = false, customWord = "") {
+      atelierMode = ((Number(modeIdx) || 0) % 3 + 3) % 3;
+      if (customWord) atelierWord0 = customWord;
+      atelierSettle = 0;
+      const word = atelierMode === 0 ? (atelierWord0 || "工匠") : ATELIER_WORDS[atelierMode];
+      const { pts } = sampleAtelierWord(word);
+      const total = pts.length || 1;
+      for (let i = 0; i < ATELIER_COUNT; i++) {
+        const p = atelierParticles[i];
+        const [nx, ny] = pts[i % total] || [0, 0];
+        p.tx = 0.5 + nx * 0.44;
+        p.ty = 0.425 + ny * 0.30;
+        if (swirlImpulse) {
+          const dx = p.x - 0.5;
+          const dy = p.y - 0.425;
+          const dist = Math.max(0.03, Math.hypot(dx, dy));
+          const swirl = 0.42 + (i % 19) * 0.018;
+          p.vx += (-dy / dist) * swirl + (dx / dist) * 0.14;
+          p.vy += (dx / dist) * swirl + (dy / dist) * 0.14;
+        }
+      }
+      if (!atelierInitialized) {
+        for (let i = 0; i < ATELIER_COUNT; i++) {
+          const p = atelierParticles[i];
+          const ang = (i * 2.39996) % (Math.PI * 2);
+          const r = 0.14 + (i / ATELIER_COUNT) * 0.38;
+          p.x = p.px = 0.5 + Math.cos(ang) * r;
+          p.y = p.py = 0.425 + Math.sin(ang) * r * 0.65;
+          p.vx = -Math.sin(ang) * 0.24;
+          p.vy = Math.cos(ang) * 0.24;
+        }
+        atelierInitialized = true;
+      }
+    }
+
+    function spawnAtelierPulse(nx = 0.5, ny = 0.425) {
+      atelierSettle = Math.min(atelierSettle, 0.25);
+      atelierWaves.push({ nx, ny, age: 0 });
+      if (atelierWaves.length > 5) atelierWaves.shift();
+      // Immediate gentle kick to particles right around epicenter
+      for (let i = 0; i < ATELIER_COUNT; i++) {
+        const p = atelierParticles[i];
+        const dx = p.x - nx;
+        const dy = p.y - ny;
+        const d = Math.hypot(dx, dy);
+        if (d < 0.22) {
+          const push = (1 - d / 0.22) * 0.68;
+          const inv = 1 / Math.max(0.012, d);
+          p.vx += (dx * inv * 0.82 - dy * inv * 0.36) * push;
+          p.vy += (dy * inv * 0.82 + dx * inv * 0.36) * push;
+        }
+      }
+      // 48 radiant gold-leaf & cinnabar spark bursts
+      for (let k = 0; k < 48; k++) {
+        const ang = (k / 48) * Math.PI * 2 + (rand() - 0.5) * 0.22;
+        const spd = 0.14 + rand() * 0.38;
+        atelierSparks.push({
+          x: nx, y: ny,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd * 1.15 - 0.04,
+          life: 1,
+          decay: 0.72 + rand() * 0.65,
+          size: 1.4 + rand() * 2.4,
+          cinnabar: k % 6 === 0
+        });
+      }
+      if (atelierSparks.length > 180) atelierSparks.splice(0, atelierSparks.length - 180);
+    }
+
     function onMove(ev) {
       const rect = canvas.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
         ptrX = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
         ptrY = Math.max(0, Math.min(1, (ev.clientY - rect.top) / rect.height));
+        ptrActive = true;
       }
+    }
+
+    function drawCh1(w, h, sec, dt) {
+      const minDim = Math.min(w, h);
+      const cx = w * (0.50 + (smoothX - 0.5) * 0.045);
+      const cy = h * (0.425 + (smoothY - 0.5) * 0.035);
+      const scaleX = w;
+      const scaleY = h;
+
+      // 1. Deep imperial obsidian-walnut vault dome
+      const dome = ctx.createRadialGradient(cx, cy, minDim * 0.03, cx, cy, Math.max(w, h) * 0.78);
+      dome.addColorStop(0, "#24190f");
+      dome.addColorStop(0.38, "#130e0a");
+      dome.addColorStop(0.76, "#090706");
+      dome.addColorStop(1, "#040303");
+      ctx.fillStyle = dome;
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Diagonal warm amber volumetric lamp god-rays streaming from upper-left across the vault
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let b = 0; b < 3; b++) {
+        const sway = Math.sin(sec * (0.36 + b * 0.14) + b * 1.7) * w * 0.045;
+        const bx0 = w * (0.04 + b * 0.11) + sway * 0.4;
+        const bx1 = w * (0.42 + b * 0.18) + sway;
+        const rayGrad = ctx.createLinearGradient(bx0, 0, bx1, h * 0.92);
+        rayGrad.addColorStop(0, `rgba(248, 202, 124, ${(0.068 - b * 0.015).toFixed(3)})`);
+        rayGrad.addColorStop(0.55, `rgba(224, 166, 82, ${(0.032 - b * 0.007).toFixed(3)})`);
+        rayGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(bx0 - w * 0.06, 0);
+        ctx.lineTo(bx0 + w * 0.08, 0);
+        ctx.lineTo(bx1 + w * 0.14, h);
+        ctx.lineTo(bx1 - w * 0.16, h);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 3. Subtle recessed 步步锦 corner filigree framing the Sanctuary
+      ctx.save();
+      const pad = Math.round(minDim * 0.038);
+      const arm = Math.round(minDim * 0.072);
+      ctx.strokeStyle = "rgba(232, 192, 122, 0.16)";
+      ctx.lineWidth = 1.4;
+      for (const [sx, sy, dx, dy] of [
+        [pad, pad, 1, 1], [w - pad, pad, -1, 1],
+        [pad, h - pad, 1, -1], [w - pad, h - pad, -1, -1]
+      ]) {
+        ctx.beginPath();
+        ctx.moveTo(sx, sy + dy * arm);
+        ctx.lineTo(sx, sy);
+        ctx.lineTo(sx + dx * arm, sy);
+        ctx.moveTo(sx + dx * 12, sy + dy * (arm * 0.62));
+        ctx.lineTo(sx + dx * 12, sy + dy * 12);
+        ctx.lineTo(sx + dx * (arm * 0.62), sy + dy * 12);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 4. Ambient depth-layered floating gold-leaf dust motes
+      for (let i = 0; i < 120; i++) {
+        const s = stars[i];
+        const px = ((s.x + (smoothX - 0.5) * 0.045 * s.z + sec * 0.005 * s.z + 1) % 1) * w;
+        const py = ((s.y * 1.35 - sec * 0.008 * s.z + 1) % 1) * h;
+        const tw = (0.16 + 0.36 * (0.5 + 0.5 * Math.sin(sec * 1.7 + s.phase))) * s.z;
+        ctx.fillStyle = s.warm
+          ? `rgba(246, 214, 150, ${tw.toFixed(3)})`
+          : `rgba(238, 124, 78, ${(tw * 0.72).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, s.r * (0.55 + 0.4 * s.z), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 5. Three counter-rotating precision brass astrolabe rings behind the calligraphy
+      const astroR = minDim * 0.295;
+      ctx.save();
+      ctx.translate(cx, cy);
+      // Warm central lantern aura
+      const aura = ctx.createRadialGradient(0, 0, astroR * 0.08, 0, 0, astroR * 1.38);
+      aura.addColorStop(0, "rgba(255, 224, 156, 0.15)");
+      aura.addColorStop(0.45, "rgba(222, 162, 74, 0.065)");
+      aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(0, 0, astroR * 1.38, 0, Math.PI * 2); ctx.fill();
+
+      for (let rIdx = 0; rIdx < 3; rIdx++) {
+        const R = astroR * (0.76 + rIdx * 0.165);
+        ctx.save();
+        ctx.rotate(sec * (rIdx === 0 ? 0.095 : rIdx === 1 ? -0.065 : 0.042) + rIdx * 0.8);
+        ctx.strokeStyle = `rgba(236, 198, 126, ${(0.28 - rIdx * 0.065).toFixed(3)})`;
+        ctx.lineWidth = rIdx === 1 ? 1.7 : 1.1;
+        if (rIdx === 0) ctx.setLineDash([12, 8]);
+        else if (rIdx === 2) ctx.setLineDash([3, 11]);
+        ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        const ticks = rIdx === 1 ? 72 : 24;
+        for (let k = 0; k < ticks; k++) {
+          const a = (k / ticks) * Math.PI * 2;
+          const major = k % (rIdx === 1 ? 6 : 6) === 0;
+          const len = major ? 12 : 5;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * R, Math.sin(a) * R);
+          ctx.lineTo(Math.cos(a) * (R + len), Math.sin(a) * (R + len));
+          ctx.stroke();
+          if (rIdx === 1 && k % 18 === 0) {
+            const dx = Math.cos(a) * (R + 18), dy = Math.sin(a) * (R + 18);
+            ctx.fillStyle = "rgba(248, 212, 138, 0.72)";
+            ctx.beginPath();
+            ctx.moveTo(dx, dy - 4.5); ctx.lineTo(dx + 4.5, dy);
+            ctx.lineTo(dx, dy + 4.5); ctx.lineTo(dx - 4.5, dy);
+            ctx.closePath(); ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // 6. Update & draw expanding Triple Golden Ink-Ripple Shockwaves
+      for (let i = atelierWaves.length - 1; i >= 0; i--) {
+        const wv = atelierWaves[i];
+        wv.age += dt * 0.82;
+        if (wv.age >= 1.15) { atelierWaves.splice(i, 1); continue; }
+        const prog = wv.age / 1.15;
+        const fade = (1 - prog) * (1 - prog);
+        const wx = wv.nx * w;
+        const wy = wv.ny * h;
+        const radius = prog * minDim * 0.72;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        // Outer antique-gold hairline ring
+        ctx.strokeStyle = `rgba(250, 220, 146, ${(fade * 0.72).toFixed(3)})`;
+        ctx.lineWidth = 2.4 * (1 - prog * 0.5);
+        ctx.beginPath(); ctx.arc(wx, wy, radius, 0, Math.PI * 2); ctx.stroke();
+        // Mid amber resonance ring
+        ctx.strokeStyle = `rgba(236, 168, 72, ${(fade * 0.44).toFixed(3)})`;
+        ctx.lineWidth = 5.5 * (1 - prog * 0.6);
+        ctx.beginPath(); ctx.arc(wx, wy, radius * 0.84, 0, Math.PI * 2); ctx.stroke();
+        // Inner cinnabar spark ring
+        ctx.strokeStyle = `rgba(235, 92, 54, ${(fade * 0.56).toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(wx, wy, radius * 0.64, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // 7. Physics step + render all 1,800 Kinetic Liquid-Gold & Cinnabar Calligraphy Particles + subtle embossed Songti whisper underlay!
+      atelierSettle = Math.min(1, atelierSettle + dt * 0.72);
+      const damp = Math.exp(-dt * 6.0);
+      const springK = 15.2;
+      const ptrVelX = (smoothX - prevSmoothX) / Math.max(0.008, dt);
+      const ptrVelY = (smoothY - prevSmoothY) / Math.max(0.008, dt);
+      const cursorR = 0.145;
+      const parallaxShiftX = (smoothX - 0.5) * 0.032;
+      const parallaxShiftY = (smoothY - 0.5) * 0.024;
+
+      // Subtle gilded Songti whisper halo drawn from the exact same offscreen glyph canvas (100% pixel-exact registration at every aspect ratio!)
+      if (atelierSettle > 0.15) {
+        const word = atelierMode === 0 ? (atelierWord0 || "工匠") : ATELIER_WORDS[atelierMode];
+        const cached = sampleAtelierWord(word);
+        if (cached?.canvas) {
+          ctx.save();
+          ctx.globalAlpha = (atelierSettle - 0.15) * 0.20;
+          ctx.drawImage(
+            cached.canvas,
+            (0.5 + parallaxShiftX - 0.22) * w,
+            (0.425 + parallaxShiftY - 0.15) * h,
+            w * 0.44,
+            h * 0.30
+          );
+          ctx.restore();
+        }
+      }
+
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.lineCap = "round";
+      for (let i = 0; i < ATELIER_COUNT; i++) {
+        const p = atelierParticles[i];
+        p.px = p.x;
+        p.py = p.y;
+
+        // Subtle living breath around calligraphy target
+        const breathX = Math.sin(sec * 1.35 + p.phase) * 0.0011;
+        const breathY = Math.cos(sec * 1.62 + p.phase * 1.3) * 0.0014;
+        const goalX = p.tx + parallaxShiftX + breathX;
+        const goalY = p.ty + parallaxShiftY + breathY;
+
+        p.vx += (goalX - p.x) * springK * dt;
+        p.vy += (goalY - p.y) * springK * dt;
+
+        // Magnetic pointer vortex swirl + parting halo
+        if (ptrActive) {
+          const dx = p.x - smoothX;
+          const dy = (p.y - smoothY) * (h / Math.max(1, w));
+          const dist = Math.hypot(dx, dy);
+          if (dist < cursorR && dist > 0.001) {
+            const f = (1 - dist / cursorR);
+            const force = f * f * 2.15 * dt;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            // Radial gentle parting + silky clockwise swirl + subtle wake drag from pointer velocity
+            p.vx += (nx * 0.72 - ny * 0.85) * force + ptrVelX * f * 0.018;
+            p.vy += (ny * 0.72 + nx * 0.85) * force * (w / Math.max(1, h)) + ptrVelY * f * 0.018;
+          }
+        }
+
+        // Expanding shockwave wavefront coupling
+        for (let wi = 0; wi < atelierWaves.length; wi++) {
+          const wv = atelierWaves[wi];
+          const wRad = (wv.age / 1.15) * (minDim * 0.72) / w;
+          const dx = p.x - wv.nx;
+          const dy = (p.y - wv.ny) * (h / Math.max(1, w));
+          const dist = Math.hypot(dx, dy);
+          const band = Math.abs(dist - wRad);
+          if (band < 0.038 && dist > 0.002) {
+            const kick = (1 - band / 0.038) * (1 - wv.age / 1.15) * 2.4 * dt;
+            p.vx += (dx / dist) * kick;
+            p.vy += (dy / dist) * kick * (w / Math.max(1, h));
+          }
+        }
+
+        p.vx *= damp;
+        p.vy *= damp;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        const sx = p.x * scaleX;
+        const sy = p.y * scaleY;
+        const spx = p.px * scaleX;
+        const spy = p.py * scaleY;
+        const speed = Math.hypot(sx - spx, sy - spy);
+        const twinkle = 0.70 + 0.30 * Math.sin(sec * 2.8 + p.phase * 2.1);
+        const alpha = Math.min(0.98, (p.isCinnabar ? 0.62 : 0.76) * twinkle + Math.min(0.28, speed * 0.04));
+
+        if (speed > 1.8) {
+          // Luminous silky comet streak when particles dance or morph!
+          ctx.strokeStyle = `rgba(${p.tone}, ${(alpha * 0.82).toFixed(3)})`;
+          ctx.lineWidth = p.size * (minDim / 900) * 1.15;
+          ctx.beginPath();
+          ctx.moveTo(spx, spy);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(${p.tone}, ${alpha.toFixed(3)})`;
+        const radPx = p.size * (minDim / 920) * (1 + Math.min(0.55, speed * 0.05));
+        ctx.beginPath();
+        ctx.arc(sx, sy, radPx, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 8. Click burst gold-leaf sparks
+      for (let i = atelierSparks.length - 1; i >= 0; i--) {
+        const sp = atelierSparks[i];
+        sp.life -= dt * sp.decay;
+        if (sp.life <= 0) { atelierSparks.splice(i, 1); continue; }
+        const ox = sp.x * w, oy = sp.y * h;
+        sp.vx *= Math.exp(-dt * 2.4);
+        sp.vy = sp.vy * Math.exp(-dt * 2.4) + 0.08 * dt;
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        const nx = sp.x * w, ny = sp.y * h;
+        const col = sp.cinnabar ? "244, 102, 62" : "255, 224, 148";
+        ctx.strokeStyle = `rgba(${col}, ${(sp.life * 0.85).toFixed(3)})`;
+        ctx.lineWidth = sp.size * sp.life * 1.1;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(nx, ny); ctx.stroke();
+      }
+      ctx.restore();
+
+      // 9. Glowing Traditional Cinnabar Artisan Seal Stamp anchored gracefully beside the calligraphy
+      const sealBox = Math.round(minDim * 0.056);
+      const sealX = cx + w * 0.255;
+      const sealY = cy + h * 0.088 + Math.sin(sec * 1.5) * 3;
+      const sealAlpha = 0.76 + 0.14 * Math.sin(sec * 2.1);
+      ctx.save();
+      ctx.translate(sealX, sealY);
+      ctx.shadowColor = "rgba(218, 56, 36, 0.55)";
+      ctx.shadowBlur = 16;
+      ctx.fillStyle = `rgba(176, 36, 26, ${(sealAlpha * 0.88).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(246, 206, 134, ${(sealAlpha * 0.85).toFixed(3)})`;
+      ctx.lineWidth = 1.6;
+      ctx.fillRect(-sealBox * 0.5, -sealBox * 0.5, sealBox, sealBox);
+      ctx.strokeRect(-sealBox * 0.5, -sealBox * 0.5, sealBox, sealBox);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#fff1d6";
+      ctx.font = `700 ${Math.round(sealBox * 0.42)}px "Noto Serif SC", "Songti SC", serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const sealWord = ATELIER_SEALS[atelierMode] || "造物";
+      ctx.fillText(sealWord[0], 0, -sealBox * 0.19);
+      ctx.fillText(sealWord[1] || "", 0, sealBox * 0.21);
+      ctx.restore();
     }
 
     function sizeCanvas() {
@@ -1710,22 +2160,35 @@
       if (!t0) t0 = now;
       const dt = Math.min(0.05, Math.max(0.001, (now - (lastFrame || now)) * 0.001));
       lastFrame = now;
-      smoothX += (ptrX - smoothX) * Math.min(1, dt * 6);
-      smoothY += (ptrY - smoothY) * Math.min(1, dt * 6);
+      prevSmoothX = smoothX;
+      prevSmoothY = smoothY;
+      const pBlend = 1 - Math.exp(-dt * 8.5);
+      smoothX += (ptrX - smoothX) * pBlend;
+      smoothY += (ptrY - smoothY) * pBlend;
       sizeCanvas();
       const sec = (now - t0) * 0.001;
-      if (activeChapter === 3) drawCh3(canvas.width, canvas.height, sec, dt);
+      if (activeChapter === 1) drawCh1(canvas.width, canvas.height, sec, dt);
+      else if (activeChapter === 3) drawCh3(canvas.width, canvas.height, sec, dt);
       else if (activeChapter === 4) drawCh4(canvas.width, canvas.height, sec);
     }
 
     return {
-      start(chIdx, mode = "healthy", cardIdx = 0) {
+      start(chIdx, mode = "healthy", cardIdx = 0, customWord = "") {
         activeChapter = chIdx;
         isoMode = mode;
         focusedCardIdx = Math.max(0, Math.min(2, Number(cardIdx) || 0));
+        if (chIdx === 1) {
+          atelierInitialized = false;
+          atelierWaves.length = 0;
+          atelierSparks.length = 0;
+          applyAtelierWordTargets(0, false, customWord || "工匠");
+          // Gentle visual welcome ring without kicking condensing particles back outward
+          atelierWaves.push({ nx: 0.5, ny: 0.425, age: 0.12 });
+        }
         canvas.hidden = false;
         t0 = 0;
         lastFrame = 0;
+        ptrActive = false;
         window.addEventListener("pointermove", onMove, { passive: true });
         cancelAnimationFrame(rafId);
         rafId = requestAnimationFrame(tick);
@@ -1736,6 +2199,17 @@
       },
       setFocusedCard(cardIdx) {
         focusedCardIdx = Math.max(0, Math.min(2, Number(cardIdx) || 0));
+      },
+      setAtelierMode(modeIdx, customWord = "") {
+        applyAtelierWordTargets(modeIdx, true, customWord);
+        spawnAtelierPulse(0.5, 0.425);
+        return atelierMode;
+      },
+      triggerAtelierPulse(nx = 0.5, ny = 0.425) {
+        spawnAtelierPulse(nx, ny);
+      },
+      getAtelierMode() {
+        return atelierMode;
       },
       stop() {
         activeChapter = 0;
@@ -1900,6 +2374,15 @@
     deepIsoToggle.textContent = isFault ? "回滚 #vm-base-01 基线快照" : "演练 03 舱隔离熔断";
   }
 
+  function syncAtelierModeUI(modeIdx) {
+    const safe = ((Number(modeIdx) || 0) % 3 + 3) % 3;
+    atelierModeBtns.forEach(btn => {
+      const on = Number(btn.dataset.atelierMode) === safe;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+  }
+
   function populateDeepExhibit(chIdx) {
     const titleEl = stage.querySelector("#archive-deep-title");
     const metaEl = stage.querySelector("#archive-deep-meta");
@@ -1911,7 +2394,39 @@
     const traceCanvasEl = stage.querySelector("[data-archive-trace-canvas]");
     deep.dataset.deepChapter = String(chIdx);
     renderIsoDrawer(null);
-    if (chIdx === 2) {
+    if (atelierBar) atelierBar.hidden = chIdx !== 1;
+    if (chIdx === 1) {
+      if (traceCanvasEl) traceCanvasEl.hidden = true;
+      if (exhibitEl) exhibitEl.hidden = false;
+      if (replayCtrl) replayCtrl.hidden = true;
+      if (deepIsoToggle) deepIsoToggle.hidden = true;
+      const customWord = engine?.getCustomPressText?.() || "工匠";
+      if (atelierModeBtns[0]) atelierModeBtns[0].textContent = `${customWord} · 初心`;
+      syncAtelierModeUI(0);
+      if (titleEl) titleEl.textContent = `${customWord} · 造物星穹工坊`;
+      if (metaEl) metaEl.innerHTML = '穿过步步锦双扇「工匠」立字 · <code>1,800 KINETIC GOLD-LEAF PARTICLES</code>';
+      if (descEl) descEl.textContent = "移动指针在流金活字间拨起引力漩涡，点击星穹任意位置绽放三层金箔朱砂涟漪，或切换「工匠 / 格物 / 造境」观看实时粒子重写。";
+      if (linkEl) { linkEl.href = "projects/jjh-builds-platform.html"; linkEl.removeAttribute("target"); linkEl.textContent = "直达主项目 · JJH Builds 平台案例 →"; }
+      if (cardsEl) {
+        cardsEl.innerHTML = `
+          <a class="deep-exhibit-card is-focused-card" href="projects/jjh-builds-platform.html">
+            <span class="deep-card-head"><span>01 · FLAGSHIP</span><em class="deep-card-badge">主项目</em></span>
+            <h3>JJH Builds 平台</h3>
+            <p>同一 trace_id 串起模型路由 429 短冷却自动换路、独立审批检查点与 official 用量入账。</p>
+          </a>
+          <a class="deep-exhibit-card" href="projects/isolation-architecture.html">
+            <span class="deep-card-head"><span>02 · SYSTEMS</span><em class="deep-card-badge">Rust 12-Crate</em></span>
+            <h3>多环境隔离与快照原型</h3>
+            <p>Win32 JobObject、独占锁与 VM 只读基线快照，单舱熔断时其余实例零波及。</p>
+          </a>
+          <button type="button" class="deep-exhibit-card" data-atelier-browse-works>
+            <span class="deep-card-head"><span>03 · ALL WORKS</span><em class="deep-card-badge">4 组实证</em></span>
+            <h3>浏览完整作品与源码证据</h3>
+            <p>收起三维典藏书，直接进入 Deal Hunter 边缘产品、工具与学习笔记全部页面。</p>
+          </button>`;
+      }
+      deepWorld.start(1, "healthy", 0, customWord);
+    } else if (chIdx === 2) {
       deepWorld.stop();
       if (traceCanvasEl) traceCanvasEl.hidden = false;
       if (exhibitEl) exhibitEl.hidden = true;
@@ -1987,7 +2502,7 @@
 
   function enterDeepScene(instant = false) {
     const snap = instant === true;
-    if ((!snap && stage.dataset.scene !== "book-open") || ![2, 3, 4].includes(chapter) || (!snap && (isTransitioning || preparingTurn))) return;
+    if ((!snap && stage.dataset.scene !== "book-open") || ![1, 2, 3, 4].includes(chapter) || (!snap && (isTransitioning || preparingTurn))) return;
     markInteracted();
     populateDeepExhibit(chapter);
     resetDeepExitScroll();
@@ -2491,9 +3006,39 @@
     else if (nextMode === "fault") renderIsoDrawer("receipts", nextMode);
   });
 
-  // Ch 3 expandable isolation evidence drawers + Ch 4 live focus & return-state sync
+  // V13 Chapter 1 「工匠造物殿」 Interactive Calligraphy Mode Switcher, Pulse Button & Anywhere-Click Shockwaves
+  atelierModeBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.dataset.atelierMode) || 0;
+      const customWord = engine?.getCustomPressText?.() || "工匠";
+      deepWorld.setAtelierMode(idx, customWord);
+      syncAtelierModeUI(idx);
+      engine?.playAtelierChime?.("morph");
+    });
+  });
+  atelierPulseBtn?.addEventListener("click", () => {
+    deepWorld.triggerAtelierPulse(0.5, 0.425);
+    engine?.playAtelierChime?.("pulse");
+  });
+  deep?.addEventListener("click", ev => {
+    if (stage.dataset.scene !== "deep" || chapter !== 1) return;
+    if (ev.target.closest?.("button, a, input, .archive-deep-plaque, .archive-deep-cards, .archive-atelier-bar")) return;
+    const rect = worldCanvas?.getBoundingClientRect?.();
+    if (!rect || rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(0.05, Math.min(0.95, (ev.clientX - rect.left) / rect.width));
+    const ny = Math.max(0.08, Math.min(0.88, (ev.clientY - rect.top) / rect.height));
+    deepWorld.triggerAtelierPulse(nx, ny);
+    engine?.playAtelierChime?.("pulse");
+  });
+
+  // Ch 1 browse-works card + Ch 3 expandable isolation evidence drawers + Ch 4 live focus & return-state sync
   const deepExhibitHost = stage.querySelector("#archive-deep-exhibit");
   deepExhibitHost?.addEventListener("click", ev => {
+    if (ev.target.closest?.("[data-atelier-browse-works]")) {
+      shutStage(false, true);
+      document.querySelector("#works")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     const closeBtn = ev.target.closest?.("[data-iso-drawer-close]");
     if (closeBtn) {
       renderIsoDrawer(null);
@@ -2653,6 +3198,13 @@
     } else if (event.key === "Tab" && (stage.dataset.scene === "loading" || introTimeline || manualOpening)) {
       event.preventDefault();
       skipIntro(true);
+    } else if (stage.dataset.scene === "deep" && chapter === 1 && event.code === "Space" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      const nextMode = ((deepWorld.getAtelierMode?.() ?? 0) + 1) % 3;
+      const customWord = engine?.getCustomPressText?.() || "工匠";
+      deepWorld.setAtelierMode(nextMode, customWord);
+      syncAtelierModeUI(nextMode);
+      engine?.playAtelierChime?.("morph");
     } else if (stage.dataset.scene === "book-open") {
       if (event.shiftKey && (event.key === "W" || event.key === "w") && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
@@ -2715,6 +3267,12 @@
     },
     get activeCh4Card() { return activeCh4CardIdx; },
     get activeIsoEvidence() { return activeIsoEvidence; },
+    setAtelierMode(idx) {
+      const m = deepWorld.setAtelierMode(idx, engine?.getCustomPressText?.() || "工匠");
+      syncAtelierModeUI(m);
+      return m;
+    },
+    triggerAtelierPulse(nx = 0.5, ny = 0.425) { deepWorld.triggerAtelierPulse(nx, ny); },
     get skipPending() { return skipPending; },
     get chapter() { return chapter; },
     get inDeep() { return stage.dataset.scene === "deep"; },
