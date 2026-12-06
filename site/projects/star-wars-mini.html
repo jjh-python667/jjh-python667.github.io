@@ -53,8 +53,7 @@
   <div class="swm-replay-card" data-swm-replay>
     <div class="swm-replay-head">
       <div>
-        <span class="swm-replay-kicker">BEHAVIOR RECORDING · 失焦暂停、切回防误死与非阻塞受击演示</span>
-        <h2 id="swm-shot-title">动态行为实录：切出自动暂停 → 切回仍暂停（按 P / Esc 继续）</h2>
+        <h2 id="swm-shot-title">切出自动暂停，切回后按 P 或 Esc 继续</h2>
       </div>
       <div class="swm-replay-meta">
         <span class="swm-replay-status" data-swm-status role="status">运行演示中</span>
@@ -71,12 +70,12 @@
       <button type="button" class="swm-phase-btn" data-swm-phase="3" aria-pressed="false">04 · 按 P 继续与受击恢复</button>
     </div>
     <div class="swm-replay-actions">
-      <button type="button" class="btn btn-primary" data-swm-resume hidden>按 P / Esc 继续</button>
+      <button type="button" class="btn btn-primary" data-swm-resume hidden>继续游戏演示</button>
       <button type="button" class="btn btn-secondary" data-swm-toggle aria-pressed="true">⏸ 暂停演示</button>
       <button type="button" class="btn btn-secondary" data-swm-blur aria-pressed="false">模拟切出窗口 (Blur)</button>
       <button type="button" class="btn btn-ghost" data-swm-hit>模拟受击 (非阻塞)</button>
     </div>
-    <p class="swm-replay-note">行为复现演示（同步监听真实浏览器窗口失焦事件与键盘 <code>P</code> / <code>Esc</code>：切出自动暂停，切回后仍保持暂停，需亲手按 <code>P</code> / <code>Esc</code> 或点「按 P / Esc 继续」才恢复），对应仓库 <code>alien_invasion.py</code> 与 30 项回归测试。</p>
+    <p class="swm-replay-note">轮播用动画演示四个阶段。点击「模拟切出窗口」再点「切回窗口」，画面会一直暂停，直到你按 <code>P</code>、<code>Esc</code> 或点「继续游戏演示」。切换浏览器标签页也可以试。完整游戏需在本地运行。</p>
   </div>
   <div class="detail-lead-card swm-companion-card">
     <h2 id="swm-play-title">玩法与关键改动</h2>

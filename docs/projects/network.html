@@ -137,7 +137,7 @@
             <div class="network-label-layer" id="network-label-layer" role="group" aria-label="节点名称标注"></div>
             <div class="network-stage-hint-bar">
               <p class="network-stage-hint" id="network-stage-hint">拖动旋转 · 滚轮缩放 · 点击空白恢复全景</p>
-              <button type="button" class="network-jump-detail" id="network-jump-detail" hidden>查看详情 ↓</button>
+              <button type="button" class="network-jump-detail" id="network-jump-detail" aria-controls="network-inspector" hidden>查看详情 ↓</button>
             </div>
           </div>
           <ul class="network-legend" aria-label="图例说明">
@@ -152,9 +152,9 @@
           </ul>
         </div>
 
-        <aside class="network-inspector" aria-labelledby="insp-title" aria-live="polite">
+        <aside class="network-inspector" id="network-inspector" aria-labelledby="insp-title" aria-live="polite">
           <p class="network-inspector-kicker" id="insp-kicker">主项目</p>
-          <h2 id="insp-title">JJH Builds 平台</h2>
+          <h2 id="insp-title" tabindex="-1">JJH Builds 平台</h2>
           <p class="network-inspector-summary" id="insp-summary">本地 AI 工作平台：用同一追踪号串起任务发起、独立审批、模型通道选路、用量回执、能力雷达与发布指纹。</p>
           <div>
             <strong style="font-size:.88rem">相邻关系</strong>
@@ -286,7 +286,7 @@
     <p><a href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">@jjh-python667</a></p>
   </div>
 </footer>
-<script src="/assets/js/portfolio-e6fadb7602a7.js" defer></script>
+<script src="/assets/js/portfolio-393b84adc6a7.js" defer></script>
 
 
 

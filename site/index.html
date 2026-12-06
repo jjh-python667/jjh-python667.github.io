@@ -470,7 +470,10 @@
           </div>
         </section>
       </div>
-      <p class="works-empty" data-works-empty hidden>没有找到符合条件的作品。试试其他关键词，或选择全部作品。</p>
+      <div class="works-empty" data-works-empty hidden>
+        <p>没有找到符合条件的作品。</p>
+        <button class="btn btn-secondary" type="button" data-reset-work-filters>清除搜索和筛选</button>
+      </div>
     </section>
 
     <section class="section wrap artisan-reveal" id="updates" aria-labelledby="updates-title">
@@ -647,7 +650,7 @@
         <button type="button" class="atelier-pulse-btn" id="archive-atelier-pulse">✦ 释放金箔涟漪</button>
         <span class="atelier-hint">移动鼠标拨动流金 · 点击画布绽放涟漪 · 画布聚焦时按 Space 切字境</span>
       </div>
-      <div class="archive-iso-drawer" id="archive-iso-drawer" hidden></div>
+      <div class="archive-iso-drawer" id="archive-iso-drawer" role="region" aria-labelledby="archive-iso-drawer-title" hidden></div>
       <div class="archive-deep-cards" id="archive-deep-cards"></div>
     </div>
     <header class="archive-deep-plaque">

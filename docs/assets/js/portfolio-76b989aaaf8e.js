@@ -1,4 +1,629 @@
 (function () {
+  "use strict";
+  var host = document.querySelector("[data-swm-replay]");
+  if (!host) return;
+  var canvas = host.querySelector("[data-swm-canvas]");
+  var resumeBtn = host.querySelector("[data-swm-resume]");
+  var toggleBtn = host.querySelector("[data-swm-toggle]");
+  var blurBtn = host.querySelector("[data-swm-blur]");
+  var hitBtn = host.querySelector("[data-swm-hit]");
+  var statusEl = host.querySelector("[data-swm-status]");
+  var timeEl = host.querySelector("[data-swm-time]");
+  var phaseBtns = Array.prototype.slice.call(host.querySelectorAll("[data-swm-phase]"));
+  if (!canvas || !canvas.getContext) return;
+
+  var ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  var W = 960;
+  var H = 540;
+  var DURATION = 10.4;
+  var reduceMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function motionPaused() {
+    return reduceMQ.matches || document.documentElement.dataset.motion === "paused";
+  }
+
+  // Deterministic starfield
+  var seed = 19770525;
+  function rand() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  var stars = Array.from({ length: 78 }, function () {
+    return { x: rand() * W, y: rand() * H, r: 0.9 + rand() * 1.6, s: 18 + rand() * 44, a: 0.35 + rand() * 0.55 };
+  });
+
+  var playing = !motionPaused();
+  var realBlurPaused = false;
+  var manualBlur = false;
+  var awaitingManualResume = false;
+  var resumeToastTimer = 0;
+  var manualHitTimer = 0;
+  var manualLives = 3;
+  var manualMode = false;
+  var timelineT = 0; // 0 .. DURATION
+  var lastNow = 0;
+  var rafId = 0;
+  var replayInView = !("IntersectionObserver" in window);
+
+  // Compute deterministic simulation state at scripted time `t`:
+  //   0.0 - 2.6s  : Phase 0 — RUNNING (ship moves & fires, destroys 1st alien, gameTick = t)
+  //   2.6 - 5.0s  : Phase 1 — WINDOW BLUR (OS window switch overlay -> AUTO-PAUSED, gameTick FROZEN at 2.60s)
+  //   5.0 - 7.4s  : Phase 2 — WINDOW FOCUS STILL PAUSED (focus returned, game STILL paused until player presses P / Esc!)
+  //   7.4 - 10.4s : Phase 3 — RESUMED BY P/ESC + NON-BLOCKING HIT RECOVERY (continues from 2.60s, hit at 8.75s, ship blinks while moving)
+  function computeState(t) {
+    var phase = 0;
+    var isBlurred = manualBlur;
+    var isFocusPaused = awaitingManualResume;
+    var gameTick = t;
+    var focusToast = "";
+    var invuln = manualHitTimer > 0 ? manualHitTimer : 0;
+    var lives = 3;
+
+    if (!manualMode) {
+      if (t < 2.6) {
+        phase = 0;
+        gameTick = t;
+      } else if (t < 5.0) {
+        phase = 1;
+        isBlurred = true;
+        gameTick = 2.6;
+      } else if (t < 7.4) {
+        phase = 2;
+        isFocusPaused = true;
+        gameTick = 2.6;
+      } else {
+        phase = 3;
+        gameTick = 2.6 + (t - 7.4);
+        if (t < 8.45) focusToast = "KEY [P / ESC] · 玩家手动确认继续，从 02.60s 原位续跑";
+        if (t >= 8.75) {
+          lives = 2;
+          invuln = Math.max(0, 1.35 - (t - 8.75));
+        }
+      }
+    } else {
+      phase = isBlurred ? 1 : (isFocusPaused ? 2 : (invuln > 0 ? 3 : 0));
+      lives = manualLives;
+      if (resumeToastTimer > 0 && !isBlurred && !isFocusPaused) {
+        focusToast = "KEY [P / ESC] · 玩家手动确认继续，从 0" + gameTick.toFixed(2) + "s 原位续跑";
+      }
+    }
+
+    if (realBlurPaused) {
+      isBlurred = true;
+      isFocusPaused = false;
+      phase = 1;
+    }
+
+    var isPaused = isBlurred || isFocusPaused;
+
+    // Ship X position based strictly on `gameTick` so it freezes dead-still during blur & focus-pause!
+    var shipX = W * 0.5 + Math.sin(gameTick * 1.45) * 235 + Math.cos(gameTick * 0.72) * 58;
+    var shipY = H - 68;
+
+    // 2 rows x 6 aliens marching smoothly along `gameTick`
+    var fleetShift = Math.sin(gameTick * 0.95) * 98;
+    var fleetDrop = gameTick * 7.5;
+    var aliens = [];
+    var score = 0;
+    for (var row = 0; row < 2; row++) {
+      for (var col = 0; col < 6; col++) {
+        var id = row * 6 + col;
+        var deadAt = id === 9 ? 1.35 : (id === 8 ? 3.25 : 999);
+        if (gameTick >= deadAt) {
+          score += 150;
+          if (gameTick < deadAt + 0.35) {
+            aliens.push({
+              x: 195 + col * 112 + fleetShift,
+              y: 108 + row * 64 + fleetDrop,
+              boom: (gameTick - deadAt) / 0.35
+            });
+          }
+          continue;
+        }
+        aliens.push({
+          x: 195 + col * 112 + fleetShift,
+          y: 108 + row * 64 + fleetDrop,
+          boom: 0
+        });
+      }
+    }
+
+    // Active player bolts (strict max 3 bullets, frozen when gameTick freezes!)
+    var bullets = [];
+    var shotTimes = [0.55, 1.05, 1.95, 2.45, 2.92, 3.65, 4.45, 5.20];
+    for (var s = 0; s < shotTimes.length; s++) {
+      var st = shotTimes[s];
+      if (gameTick >= st && gameTick < st + 1.05) {
+        var age = gameTick - st;
+        var sx = W * 0.5 + Math.sin(st * 1.45) * 235 + Math.cos(st * 0.72) * 58;
+        bullets.push({ x: sx, y: shipY - 26 - age * 430 });
+      }
+    }
+
+    // Incoming enemy bolt triggering non-blocking hit at t = 8.75s (gameTick = 3.95s)
+    var enemyBolt = null;
+    if (gameTick >= 3.25 && gameTick < 3.98 && !invuln) {
+      var progress = (gameTick - 3.25) / 0.73;
+      var targetShipX = W * 0.5 + Math.sin(3.95 * 1.45) * 235 + Math.cos(3.95 * 0.72) * 58;
+      enemyBolt = {
+        x: targetShipX,
+        y: 192 + progress * (shipY - 196)
+      };
+    }
+
+    return {
+      phase: phase,
+      isBlurred: isBlurred,
+      isFocusPaused: isFocusPaused,
+      isPaused: isPaused,
+      gameTick: gameTick,
+      shipX: shipX,
+      shipY: shipY,
+      aliens: aliens,
+      bullets: bullets,
+      enemyBolt: enemyBolt,
+      score: score,
+      lives: lives,
+      invuln: invuln,
+      focusToast: focusToast
+    };
+  }
+
+  function drawShip(x, y, invuln, nowSec) {
+    ctx.save();
+    if (invuln > 0 && Math.floor(nowSec * 14) % 2 === 0) ctx.globalAlpha = 0.36;
+    ctx.translate(x, y);
+    // Thruster glow
+    var glow = ctx.createRadialGradient(0, 22, 2, 0, 24, 24);
+    glow.addColorStop(0, invuln > 0 ? "rgba(255, 212, 118, 0.95)" : "rgba(96, 222, 255, 0.9)");
+    glow.addColorStop(1, "rgba(96, 222, 255, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 24, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Retro crisp pixel starfighter silhouette
+    ctx.fillStyle = invuln > 0 ? "#ffd479" : "#f2efe6";
+    ctx.beginPath();
+    ctx.moveTo(0, -26);
+    ctx.lineTo(10, -4);
+    ctx.lineTo(28, 12);
+    ctx.lineTo(28, 18);
+    ctx.lineTo(9, 14);
+    ctx.lineTo(6, 20);
+    ctx.lineTo(-6, 20);
+    ctx.lineTo(-9, 14);
+    ctx.lineTo(-28, 18);
+    ctx.lineTo(-28, 12);
+    ctx.lineTo(-10, -4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cockpit canopy & wing accents
+    ctx.fillStyle = invuln > 0 ? "#d9502b" : "#56ccf2";
+    ctx.fillRect(-4, -8, 8, 13);
+    ctx.fillStyle = "#d9502b";
+    ctx.fillRect(-22, 11, 7, 4);
+    ctx.fillRect(15, 11, 7, 4);
+
+    if (invuln > 0) {
+      ctx.strokeStyle = "rgba(255, 212, 118, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 36, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  function drawAlien(a) {
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    if (a.boom > 0) {
+      ctx.strokeStyle = "rgba(255, 188, 102, " + (1 - a.boom).toFixed(2) + ")";
+      ctx.lineWidth = 2.5;
+      var rad = 10 + a.boom * 26;
+      for (var i = 0; i < 8; i++) {
+        var ang = (Math.PI * 2 * i) / 8;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * rad * 0.45, Math.sin(ang) * rad * 0.45);
+        ctx.lineTo(Math.cos(ang) * rad, Math.sin(ang) * rad);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+    ctx.fillStyle = "#5ed9a8";
+    ctx.fillRect(-16, -10, 32, 14);
+    ctx.fillRect(-22, -2, 6, 10);
+    ctx.fillRect(16, -2, 6, 10);
+    ctx.fillRect(-12, -16, 6, 6);
+    ctx.fillRect(6, -16, 6, 6);
+    ctx.fillRect(-14, 4, 7, 6);
+    ctx.fillRect(7, 4, 7, 6);
+    ctx.fillStyle = "#0b141a";
+    ctx.fillRect(-9, -6, 5, 5);
+    ctx.fillRect(4, -6, 5, 5);
+    ctx.restore();
+  }
+
+  function renderFrame() {
+    var st = computeState(timelineT);
+
+    // Deep space background
+    var bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#090d14");
+    bg.addColorStop(1, "#111926");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Stars scroll strictly with gameTick (frozen during blur!)
+    for (var i = 0; i < stars.length; i++) {
+      var star = stars[i];
+      var sy = (star.y + st.gameTick * star.s) % H;
+      ctx.fillStyle = "rgba(232, 240, 252, " + star.a.toFixed(2) + ")";
+      ctx.fillRect(star.x, sy, star.r, star.r);
+    }
+
+    // Aliens
+    for (var a = 0; a < st.aliens.length; a++) drawAlien(st.aliens[a]);
+
+    // Player bullets
+    ctx.fillStyle = "#ffd984";
+    for (var b = 0; b < st.bullets.length; b++) {
+      ctx.fillRect(st.bullets[b].x - 2.5, st.bullets[b].y - 12, 5, 18);
+    }
+
+    // Enemy bolt
+    if (st.enemyBolt) {
+      ctx.fillStyle = "#ff6d52";
+      ctx.beginPath();
+      ctx.arc(st.enemyBolt.x, st.enemyBolt.y, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Ship
+    drawShip(st.shipX, st.shipY, st.invuln, st.gameTick);
+
+    // Top Pygame-style HUD bar
+    ctx.fillStyle = "rgba(8, 12, 18, 0.78)";
+    ctx.fillRect(0, 0, W, 44);
+    ctx.strokeStyle = "rgba(182, 206, 232, 0.16)";
+    ctx.beginPath(); ctx.moveTo(0, 44); ctx.lineTo(W, 44); ctx.stroke();
+
+    ctx.font = "700 16px ui-monospace, SFMono-Regular, Consolas, monospace";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#f2e8d4";
+    ctx.fillText("SCORE " + String(st.score).padStart(4, "0"), 20, 22);
+    ctx.fillStyle = "#8ce4c2";
+    ctx.fillText("LIVES " + "♥".repeat(st.lives) + "♡".repeat(3 - st.lives), 178, 22);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = st.isBlurred ? "#ffb566" : (st.isFocusPaused ? "#fde68a" : (st.invuln > 0 ? "#ffd479" : "#9bd9ff"));
+    var stateLabel = st.isBlurred
+      ? "PAUSED · 窗口失焦保护（帧冻结）"
+      : (st.isFocusPaused
+          ? "PAUSED · 切回后仍保持暂停（按 P / Esc 继续）"
+          : (st.invuln > 0 ? "RUNNING · 非阻塞受击无敌帧（仍可移动）" : "RUNNING · 正常主循环（60 FPS）"));
+    ctx.fillText(stateLabel, W * 0.54, 22);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = st.isPaused ? "#ff9768" : "#c7d4e4";
+    ctx.fillText("TICK 00:0" + st.gameTick.toFixed(2) + (st.isPaused ? " [FROZEN]" : ""), W - 20, 22);
+
+    // Simulated OS window blur overlay OR post-refocus safety pause overlay!
+    if (st.isBlurred) {
+      ctx.fillStyle = "rgba(6, 9, 14, 0.56)";
+      ctx.fillRect(0, 44, W, H - 44);
+
+      // Mock external OS window floating card on top right showing focus moved outside Pygame
+      ctx.save();
+      ctx.fillStyle = "rgba(22, 28, 38, 0.94)";
+      ctx.strokeStyle = "rgba(255, 178, 102, 0.72)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(W - 392, 62, 372, 74, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffb566";
+      ctx.font = "700 13px ui-monospace, Consolas, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("OS FOCUS → 外部窗口（Pygame 失去焦点）", W - 374, 86);
+      ctx.fillStyle = "#dbe5f0";
+      ctx.font = "500 13px system-ui, -apple-system, 'PingFang SC', sans-serif";
+      ctx.fillText("事件队列捕获 ACTIVEEVENT / WINDOWFOCUSLOST", W - 374, 112);
+      ctx.restore();
+
+      // Center pause plaque
+      ctx.save();
+      ctx.fillStyle = "rgba(12, 16, 24, 0.92)";
+      ctx.strokeStyle = "rgba(244, 198, 118, 0.78)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 260, H / 2 - 58, 520, 122, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffe5b0";
+      ctx.font = "700 24px system-ui, -apple-system, 'PingFang SC', sans-serif";
+      ctx.fillText(realBlurPaused ? "检测到真实窗口失焦 · 已自动暂停" : "PAUSED · 窗口失焦已自动暂停", W / 2, H / 2 - 14);
+      ctx.fillStyle = "#c8d5e4";
+      ctx.font = "500 15px system-ui, -apple-system, 'PingFang SC', sans-serif";
+      ctx.fillText("飞船、外星人与 TICK 计时全部停在 00:0" + st.gameTick.toFixed(2) + "，不会后台偷跑掉命", W / 2, H / 2 + 24);
+      ctx.restore();
+    } else if (st.isFocusPaused) {
+      ctx.fillStyle = "rgba(6, 11, 18, 0.46)";
+      ctx.fillRect(0, 44, W, H - 44);
+
+      // Top badge showing focus has genuinely returned to Pygame, yet game stays safely paused
+      ctx.save();
+      ctx.fillStyle = "rgba(16, 44, 38, 0.94)";
+      ctx.strokeStyle = "rgba(110, 231, 183, 0.75)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 236, 62, 472, 38, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#a7f3d0";
+      ctx.font = "700 13.5px ui-monospace, Consolas, system-ui, sans-serif";
+      ctx.fillText("WINDOW FOCUS · 已切回游戏窗口（未自动开跑，防误死）", W / 2, 81);
+      ctx.restore();
+
+      // Center manual-resume plaque mirroring real Pygame design
+      ctx.save();
+      ctx.fillStyle = "rgba(12, 18, 28, 0.94)";
+      ctx.strokeStyle = "rgba(253, 230, 138, 0.84)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 274, H / 2 - 64, 548, 134, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "700 23px system-ui, -apple-system, 'PingFang SC', sans-serif";
+      ctx.fillText("切回后仍保持暂停 · 等待玩家确认", W / 2, H / 2 - 20);
+      ctx.fillStyle = "#e2ebf5";
+      ctx.font = "600 15px system-ui, -apple-system, 'PingFang SC', sans-serif";
+      ctx.fillText("按键盘 P / Esc 或点下方「按 P / Esc 继续」从 00:0" + st.gameTick.toFixed(2) + " 续跑", W / 2, H / 2 + 16);
+      ctx.fillStyle = "#94a9c2";
+      ctx.font = "500 13px ui-monospace, Consolas, sans-serif";
+      var holdHint = awaitingManualResume
+        ? "WAITING FOR PLAYER INPUT · [P] / [ESC]"
+        : (timelineT > 6.8 ? "AUTO DEMO · SIMULATING KEY [P] → RESUMING…" : "TICK 00:0" + st.gameTick.toFixed(2) + " [PAUSED] · 随时可按 P / Esc 亲手继续");
+      ctx.fillText(holdHint, W / 2, H / 2 + 46);
+      ctx.restore();
+    } else if (st.focusToast) {
+      ctx.save();
+      ctx.fillStyle = "rgba(18, 54, 42, 0.92)";
+      ctx.strokeStyle = "#6ee7b7";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 260, 62, 520, 40, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#d1fae5";
+      ctx.font = "700 14px system-ui, -apple-system, 'PingFang SC', sans-serif";
+      ctx.fillText(st.focusToast, W / 2, 82);
+      ctx.restore();
+    } else if (st.invuln > 0) {
+      ctx.save();
+      ctx.fillStyle = "rgba(62, 34, 14, 0.90)";
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - 235, 62, 470, 40, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "700 14px system-ui, -apple-system, 'PingFang SC', sans-serif";
+      ctx.fillText("非阻塞受击恢复：无敌闪烁中，无 time.sleep() 卡死，飞船继续闪避", W / 2, 82);
+      ctx.restore();
+    }
+
+    // Sync HUD controls outside canvas
+    if (statusEl) {
+      var status = realBlurPaused
+        ? "真实失焦已暂停 · 切回后请按 P / Esc 继续"
+        : (st.isBlurred
+            ? "窗口失焦 · 自动暂停中"
+            : (st.isFocusPaused
+                ? "已切回窗口 · 仍保持暂停（请按 P / Esc 继续）"
+                : (st.invuln > 0 ? "非阻塞受击恢复中" : (playing ? (manualMode ? "运行演示中" : "运行演示中 · 4 阶段循环") : "已暂停"))));
+      if (statusEl.textContent !== status) statusEl.textContent = status;
+    }
+    if (timeEl) {
+      timeEl.textContent = timelineT.toFixed(1) + "s / " + DURATION.toFixed(1) + "s";
+    }
+    phaseBtns.forEach(function (btn) {
+      var p = Number(btn.getAttribute("data-swm-phase"));
+      btn.classList.toggle("is-active", p === st.phase);
+      btn.setAttribute("aria-pressed", p === st.phase ? "true" : "false");
+    });
+    if (resumeBtn) {
+      resumeBtn.hidden = !st.isFocusPaused;
+    }
+    if (toggleBtn) {
+      toggleBtn.hidden = st.isFocusPaused;
+      toggleBtn.disabled = manualBlur || realBlurPaused;
+      toggleBtn.textContent = playing && !realBlurPaused && !awaitingManualResume ? "⏸ 暂停演示" : "▶ 播放演示";
+      toggleBtn.setAttribute("aria-pressed", String(playing && !realBlurPaused && !awaitingManualResume));
+    }
+    if (blurBtn) {
+      blurBtn.disabled = realBlurPaused;
+      blurBtn.textContent = manualBlur ? "切回窗口 (Focus → 仍暂停)" : "模拟切出窗口 (Blur)";
+      blurBtn.setAttribute("aria-pressed", String(manualBlur));
+    }
+    if (hitBtn) hitBtn.disabled = manualBlur || realBlurPaused || awaitingManualResume;
+  }
+
+  function beginManualMode() {
+    if (manualMode) return;
+    var current = computeState(timelineT);
+    timelineT = current.gameTick;
+    manualHitTimer = current.invuln;
+    manualLives = current.lives;
+    manualMode = true;
+  }
+
+  function resumeFromPause() {
+    var st = computeState(timelineT);
+    if (realBlurPaused || manualBlur || !st.isFocusPaused) return false;
+    var focusWasOnResume = document.activeElement === resumeBtn;
+    beginManualMode();
+    awaitingManualResume = false;
+    playing = true;
+    resumeToastTimer = 1.15;
+    drawAndSchedule();
+    if (focusWasOnResume) toggleBtn?.focus({ preventScroll: true });
+    return true;
+  }
+
+  function shouldAnimate() {
+    return playing && replayInView && !document.hidden && !manualBlur && !realBlurPaused && !awaitingManualResume;
+  }
+
+  function drawAndSchedule() {
+    renderFrame();
+    if (shouldAnimate()) {
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    } else {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      lastNow = 0;
+    }
+  }
+
+  function tick(now) {
+    rafId = 0;
+    if (!lastNow) lastNow = now;
+    var dt = Math.min(0.05, Math.max(0, (now - lastNow) * 0.001));
+    lastNow = now;
+    if (resumeToastTimer > 0) resumeToastTimer = Math.max(0, resumeToastTimer - dt);
+    if (shouldAnimate()) {
+      if (manualMode) {
+        timelineT += dt;
+        if (timelineT >= DURATION) {
+          timelineT = 0;
+          manualLives = 3;
+        }
+        if (manualHitTimer > 0) manualHitTimer = Math.max(0, manualHitTimer - dt);
+      } else {
+        timelineT = (timelineT + dt) % DURATION;
+      }
+    }
+    drawAndSchedule();
+  }
+
+  resumeBtn?.addEventListener("click", function () {
+    resumeFromPause();
+  });
+
+  toggleBtn?.addEventListener("click", function () {
+    if (realBlurPaused || awaitingManualResume) {
+      resumeFromPause();
+    } else {
+      playing = !playing;
+    }
+    drawAndSchedule();
+  });
+
+  blurBtn?.addEventListener("click", function () {
+    beginManualMode();
+    if (manualBlur) {
+      // Returning focus from blur STILL stays paused until player presses P / Esc!
+      manualBlur = false;
+      awaitingManualResume = true;
+    } else {
+      manualBlur = true;
+      awaitingManualResume = false;
+    }
+    playing = true;
+    drawAndSchedule();
+  });
+
+  hitBtn?.addEventListener("click", function () {
+    if (manualBlur || realBlurPaused || awaitingManualResume) return;
+    beginManualMode();
+    manualHitTimer = 1.6;
+    manualLives = 2;
+    playing = true;
+    drawAndSchedule();
+  });
+
+  var PHASE_STARTS = [0.4, 3.2, 5.6, 7.65];
+  phaseBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var p = Number(btn.getAttribute("data-swm-phase"));
+      manualMode = false;
+      manualBlur = false;
+      realBlurPaused = false;
+      manualHitTimer = 0;
+      timelineT = PHASE_STARTS[p] || 0;
+      // Clicking Phase 3 ("切回后仍暂停") holds cleanly in pause so visitor can press P / Esc!
+      awaitingManualResume = (p === 2);
+      drawAndSchedule();
+    });
+  });
+
+  // Keyboard P / Esc resumes when paused after window focus (matching alien_invasion.py!)
+  document.addEventListener("keydown", function (ev) {
+    if (ev.defaultPrevented || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (document.querySelector('dialog[open], #cmdk-backdrop:not([hidden])')) return;
+    var tag = ev.target && ev.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (ev.key === "p" || ev.key === "P" || ev.key === "Escape") {
+      if (resumeFromPause()) {
+        ev.preventDefault();
+      }
+    }
+  });
+
+  function pauseForFocusLoss() {
+    if (!playing || manualBlur || realBlurPaused || awaitingManualResume) return;
+    beginManualMode();
+    realBlurPaused = true;
+    drawAndSchedule();
+  }
+
+  function waitForManualResume() {
+    if (realBlurPaused) {
+      realBlurPaused = false;
+      awaitingManualResume = true;
+      drawAndSchedule();
+    }
+  }
+
+  window.addEventListener("blur", pauseForFocusLoss);
+  window.addEventListener("focus", waitForManualResume);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) pauseForFocusLoss();
+    else if (document.hasFocus()) waitForManualResume();
+  });
+  document.addEventListener("jjh:motionchange", function (ev) {
+    if (ev.detail && ev.detail.reduced) {
+      playing = false;
+      drawAndSchedule();
+    }
+  });
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      replayInView = entries[0].isIntersecting;
+      drawAndSchedule();
+    }).observe(canvas);
+  }
+  drawAndSchedule();
+})();
+
+;
+(function () {
   // One Premium motion vocabulary for feedback. Decorative scenes use GSAP;
   // short interactions use cancellable native animations, without a new ticker.
   var motionSpec = Object.freeze({ quick: 160, standard: 480, slow: 800,
@@ -821,6 +1446,11 @@
       applyProjectFilters(true);
       searchInput.focus();
     });
+    emptyEl?.querySelector("[data-reset-work-filters]")?.addEventListener("click", function () {
+      if (searchInput) searchInput.value = "";
+      filterRoot.querySelector('[data-filter-tag="*"]').click();
+      searchInput?.focus();
+    });
     var worksGroupNav = document.querySelector(".works-group-nav");
     if (worksGroupNav) {
       worksGroupNav.addEventListener("click", function (e) {
@@ -830,12 +1460,13 @@
           e.preventDefault();
           return;
         }
+        if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         var gid = link.getAttribute("data-group-jump");
         var target = gid ? document.getElementById(gid) : null;
         if (target && !target.hidden) {
           e.preventDefault();
           if (location.hash !== "#" + gid) {
-            try { history.replaceState(null, "", location.pathname + location.search + "#" + gid); } catch (err) {}
+            try { history.pushState(null, "", "#" + gid); } catch (err) {}
           }
           if (typeof window.__jjhScrollStable === "function") {
             window.__jjhScrollStable(target, false);
@@ -1533,12 +2164,14 @@
     }
 
     var heading = target.querySelector("h2, h3, strong") || target;
-    var immediate = Boolean(instant || reduceMotion);
     var firstY = computeExactY();
+    var immediate = Boolean(instant || reduceMotion || Math.abs(firstY - window.scrollY) > window.innerHeight * 2);
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
     window.scrollTo({ top: firstY, behavior: immediate ? "instant" : "smooth" });
 
+    document.querySelectorAll(".is-shared-target").forEach(function (el) { el.classList.remove("is-shared-target"); });
     if (pulseHighlight) {
-      document.querySelectorAll(".is-shared-target").forEach(function (el) { el.classList.remove("is-shared-target"); });
       target.classList.add("is-shared-target");
     }
 
@@ -1620,31 +2253,46 @@
         return { target: cardEl, hash: "#works-practice", highlight: true };
       }
     }
-    if (ch === 5 && opts && typeof opts.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
-      var timeEl = document.querySelector('#growth time[datetime="' + opts.date + '"]');
-      var itemEl = timeEl ? timeEl.closest(".timeline-item") : null;
+    if (ch === 5 && opts) {
+      var milestones = Array.from(document.querySelectorAll("#growth [data-shadow-order]"));
+      var itemEl = milestones.find(function (item) { return item.dataset.growthMilestone === opts.milestone; });
+      if (!itemEl && opts.date) {
+        milestones.sort(function (a, b) { return Number(a.dataset.shadowOrder) - Number(b.dataset.shadowOrder); });
+        itemEl = milestones.find(function (item) { return item.dataset.growthLegacyDate === opts.date; }) ||
+          milestones.find(function (item) { return item.querySelector("time")?.dateTime === opts.date; });
+        if (!itemEl && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
+          itemEl = document.querySelector('#growth time[datetime="' + opts.date + '"]')?.closest(".timeline-item");
+        }
+      }
       if (itemEl) {
         var earlierDetails = itemEl.closest("details.growth-earlier");
         if (earlierDetails) earlierDetails.open = true;
-        return { target: itemEl, hash: "#growth", highlight: true };
+        return { target: itemEl, hash: itemEl.id ? "#" + itemEl.id : "#growth", highlight: true };
       }
     }
     var hash = (explicitHref && explicitHref.startsWith("#")) ? explicitHref : BOOK_CHAPTER_FALLBACKS[ch];
     if (!hash) return null;
     var el = document.getElementById(hash.slice(1));
-    return el ? { target: el, hash: hash, highlight: false } : null;
+    return el && !el.hidden ? { target: el, hash: hash, highlight: false } : null;
   }
 
-  function jumpToChapterFallback(ch, explicitHref, instant, opts) {
+  function jumpToChapterFallback(ch, explicitHref, instant, opts, fromClick) {
     var resolved = resolveChapterFallbackTarget(ch, explicitHref, opts);
     if (!resolved || !resolved.target) return false;
-    if (resolved.hash && location.hash !== resolved.hash) {
-      try { history.replaceState(null, "", location.pathname + location.search + resolved.hash); } catch (err) { location.hash = resolved.hash; }
+    var url = new URL(location.href);
+    url.hash = resolved.hash;
+    if (fromClick) {
+      ["book", "card", "room", "iso", "date", "milestone"].forEach(function (key) { url.searchParams.delete(key); });
+    }
+    if (url.href !== location.href) {
+      if (fromClick) history.pushState(null, "", url);
+      else history.replaceState(null, "", url);
     }
     return scrollElementIntoViewStable(resolved.target, instant, resolved.highlight);
   }
 
   document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var link = e.target.closest?.("[data-open-book-chapter]");
     if (!link) return;
     var ch = Number(link.getAttribute("data-open-book-chapter"));
@@ -1654,9 +2302,13 @@
       window.__jjhOpeningBook.openChapter(ch);
       return;
     }
-    if (jumpToChapterFallback(ch, link.getAttribute("data-fallback-href"), false, null)) {
+    if (jumpToChapterFallback(ch, link.getAttribute("data-fallback-href"), false, null, true)) {
       e.preventDefault();
     }
+  });
+  document.addEventListener("jjh:archivefallback", function (event) {
+    var state = event.detail;
+    if (state?.chapter) jumpToChapterFallback(state.chapter, null, true, state);
   });
 
   // On initial load (pasted/shared ?book=N[&card=M|&date=YYYY-MM-DD] link on narrow/mobile or reduced-motion), land directly on the exact item/section!
@@ -1668,22 +2320,19 @@
       var initialBookCard = (rawInitCard !== null && rawInitCard !== "" && Number.isInteger(Number(rawInitCard)))
         ? Number(rawInitCard)
         : null;
-      var initialBookDate = initParams.get("date") || null;
+      var initOpts = { card: initialBookCard, date: initParams.get("date"), milestone: initParams.get("milestone") };
       var canRun3DBook = matchMedia("(min-width:860px)").matches &&
         !reduceMotion &&
         document.documentElement.dataset.motion !== "paused";
-      if (Number.isInteger(initialBookCh) && initialBookCh >= 1 && initialBookCh <= 5 && !canRun3DBook) {
-        var initOpts = { card: initialBookCard, date: initialBookDate };
-        var userScrolled = false;
-        var markScroll = function () { userScrolled = true; };
-        window.addEventListener("wheel", markScroll, { once: true, passive: true });
-        window.addEventListener("touchstart", markScroll, { once: true, passive: true });
-        requestAnimationFrame(function () {
-          jumpToChapterFallback(initialBookCh, null, true, initOpts);
-        });
-        window.addEventListener("load", function () {
-          if (!userScrolled) jumpToChapterFallback(initialBookCh, null, true, initOpts);
-        }, { once: true });
+      if (Number.isInteger(initialBookCh) && initialBookCh >= 1 && initialBookCh <= 5) {
+        var showFallback = function () { jumpToChapterFallback(initialBookCh, null, true, initOpts); };
+        if (!canRun3DBook) {
+          requestAnimationFrame(showFallback);
+        } else {
+          var checkArchive = function () { if (!window.__jjhOpeningBook?.available) showFallback(); };
+          if (document.readyState === "complete") checkArchive();
+          else window.addEventListener("load", checkArchive, { once: true });
+        }
       }
     } catch (err) {}
   }
@@ -2190,630 +2839,6 @@ if (!("CSSViewTransitionRule" in window)) {
       get animating() { return controllers.some(function (c) { return c.isAnimating(); }); }
     };
   })();
-})();
-
-;
-(function () {
-  "use strict";
-  var svgHost = document.getElementById("tree-svg-host");
-  if (!svgHost) return;
-
-  var statusEl = document.getElementById("tree-status");
-  var guideSubEl = document.getElementById("tree-guide-sub");
-  var hintEl = document.getElementById("tree-stage-hint");
-  var btnPlatform = document.getElementById("tree-tab-platform");
-  var btnPortfolio = document.getElementById("tree-tab-portfolio");
-  var btnToggleAll = document.getElementById("tree-toggle-all");
-  var btnReplay = document.getElementById("tree-replay");
-
-  var inspPath = document.getElementById("tree-insp-path");
-  var inspBadge = document.getElementById("tree-insp-badge");
-  var inspTitle = document.getElementById("tree-insp-title");
-  var inspTerm = document.getElementById("tree-insp-term");
-  var inspSummary = document.getElementById("tree-insp-summary");
-  var inspChildrenWrap = document.getElementById("tree-insp-children-wrap");
-  var inspChildrenList = document.getElementById("tree-insp-children");
-  var inspOpen = document.getElementById("tree-insp-open");
-
-  var reducedMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var gsap = window.gsap;
-  var NS = "http://www.w3.org/2000/svg";
-
-  function isReduced() {
-    return reducedMQ.matches || document.documentElement.dataset.motion === "paused";
-  }
-
-  function resolveHref(href) {
-    if (!href) return "../index.html";
-    if (/^https?:\/\//i.test(href)) return href;
-    return "../" + href.replace(/^\/+/, "");
-  }
-
-  var treeData = null;
-  var activeTreeKey = "platform";
-  var expandedSet = new Set(["jjh-builds-root", "model-routing", "portfolio-root", "grp-flagship", "grp-online", "grp-local", "grp-practice"]);
-  var selectedId = "jjh-builds-root";
-  var hoveredId = null;
-
-  var nodeMap = {};
-  var parentMap = {};
-  var edgeEls = {};
-  var nodeEls = {};
-  var pathDotRaf = 0;
-  var pulseLayer = null;
-  var pulseDots = [];
-  var grownOnce = false;
-
-  function indexTree(root) {
-    nodeMap = {};
-    parentMap = {};
-    function walk(node, parentId) {
-      nodeMap[node.id] = node;
-      if (parentId) parentMap[node.id] = parentId;
-      if (Array.isArray(node.children)) {
-        node.children.forEach(function (c) { walk(c, node.id); });
-      }
-    }
-    walk(root, null);
-  }
-
-  function ancestorIds(id) {
-    var chain = [];
-    var cur = id;
-    while (cur && nodeMap[cur]) {
-      chain.unshift(cur);
-      cur = parentMap[cur];
-    }
-    return chain;
-  }
-
-  function activeFocusId() {
-    return hoveredId || selectedId;
-  }
-
-  function stopPulseLoop() {
-    if (pathDotRaf) {
-      cancelAnimationFrame(pathDotRaf);
-      pathDotRaf = 0;
-    }
-    if (pulseLayer) pulseLayer.innerHTML = "";
-    pulseDots = [];
-  }
-
-  function startPulseAlongLitPath(chain) {
-    stopPulseLoop();
-    if (isReduced() || !pulseLayer || chain.length < 2) return;
-
-    var segments = [];
-    for (var i = 0; i < chain.length - 1; i++) {
-      var key = chain[i] + "->" + chain[i + 1];
-      var pathEl = edgeEls[key];
-      if (pathEl && typeof pathEl.getTotalLength === "function") {
-        segments.push({ el: pathEl, len: pathEl.getTotalLength() });
-      }
-    }
-    if (!segments.length) return;
-
-    /* At most 2 slow luminous light dots gliding strictly along the active lit root-to-node path */
-    var dotCount = segments.length >= 2 ? 2 : 1;
-    for (var d = 0; d < dotCount; d++) {
-      var c = document.createElementNS(NS, "circle");
-      c.setAttribute("class", "tree-pulse-dot");
-      c.setAttribute("r", "3.4");
-      c.setAttribute("fill", d === 0 ? "#fff3df" : "#b8f0ff");
-      pulseLayer.appendChild(c);
-      pulseDots.push({ el: c, phase: d * 0.5 });
-    }
-
-    var totalLen = segments.reduce(function (acc, s) { return acc + s.len; }, 0) || 1;
-    var startT = performance.now();
-    var speedPxPerSec = 95; /* calm, deliberate architectural pulse */
-
-    function tick(now) {
-      if (isReduced() || !pulseDots.length) { stopPulseLoop(); return; }
-      var elapsed = (now - startT) * 0.001;
-      var baseT = (elapsed * speedPxPerSec) / totalLen;
-      for (var j = 0; j < pulseDots.length; j++) {
-        var prog = (baseT + pulseDots[j].phase) % 1;
-        var dist = prog * totalLen;
-        var rem = dist;
-        var pt = null;
-        for (var k = 0; k < segments.length; k++) {
-          if (rem <= segments[k].len || k === segments.length - 1) {
-            pt = segments[k].el.getPointAtLength(Math.min(segments[k].len, Math.max(0, rem)));
-            break;
-          }
-          rem -= segments[k].len;
-        }
-        if (pt) {
-          pulseDots[j].el.setAttribute("cx", pt.x.toFixed(1));
-          pulseDots[j].el.setAttribute("cy", pt.y.toFixed(1));
-        }
-      }
-      pathDotRaf = requestAnimationFrame(tick);
-    }
-    pathDotRaf = requestAnimationFrame(tick);
-  }
-
-  function updateInspector(id) {
-    var node = nodeMap[id];
-    if (!node) return;
-    var chain = ancestorIds(id);
-    if (inspPath) {
-      inspPath.textContent = chain.map(function (cid) { return nodeMap[cid].label; }).join(" › ");
-    }
-    if (inspBadge) inspBadge.textContent = node.badge || "节点";
-    if (inspTitle) inspTitle.textContent = node.label;
-    if (inspTerm) inspTerm.textContent = node.term || node.summary;
-    if (inspSummary) {
-      inspSummary.textContent = node.sourceRef
-        ? node.summary + "（固定源码锚点：" + node.sourceRef + "）"
-        : node.summary;
-    }
-    if (inspOpen) {
-      inspOpen.href = resolveHref(node.href);
-      inspOpen.textContent = node.cta || "前往对应页面 →";
-      if (node.external) {
-        inspOpen.target = "_blank";
-        inspOpen.rel = "noopener noreferrer";
-      } else {
-        inspOpen.removeAttribute("target");
-        inspOpen.removeAttribute("rel");
-      }
-    }
-    if (inspChildrenWrap && inspChildrenList) {
-      var kids = Array.isArray(node.children) ? node.children : [];
-      inspChildrenWrap.hidden = kids.length === 0;
-      inspChildrenList.innerHTML = "";
-      kids.forEach(function (child) {
-        var li = document.createElement("li");
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "tree-insp-child-btn";
-        btn.textContent = child.label;
-        btn.addEventListener("click", function () {
-          if (!expandedSet.has(node.id)) {
-            expandedSet.add(node.id);
-            renderTree(false);
-          }
-          selectNode(child.id);
-        });
-        li.appendChild(btn);
-        inspChildrenList.appendChild(li);
-      });
-    }
-  }
-
-  function applyHighlight() {
-    var focusId = activeFocusId();
-    var chain = ancestorIds(focusId);
-    var chainSet = new Set(chain);
-    var litEdgeKeys = new Set();
-    for (var i = 0; i < chain.length - 1; i++) {
-      litEdgeKeys.add(chain[i] + "->" + chain[i + 1]);
-    }
-    var hasFocus = Boolean(focusId && focusId !== treeData.trees[activeTreeKey].root.id);
-
-    Object.keys(nodeEls).forEach(function (nid) {
-      var g = nodeEls[nid];
-      var inPath = chainSet.has(nid);
-      var isCur = nid === focusId;
-      g.classList.toggle("is-current", isCur);
-      g.classList.toggle("is-ancestor", hasFocus && inPath && !isCur);
-      g.classList.toggle("is-dim", hasFocus && !inPath);
-    });
-
-    Object.keys(edgeEls).forEach(function (ek) {
-      var p = edgeEls[ek];
-      var lit = litEdgeKeys.has(ek);
-      p.classList.toggle("is-lit", lit);
-      p.classList.toggle("is-dim", hasFocus && !lit);
-    });
-
-    if (hasFocus) startPulseAlongLitPath(chain);
-    else stopPulseLoop();
-  }
-
-  function selectNode(id, toggleExpand) {
-    var node = nodeMap[id];
-    if (!node) return;
-    var hasKids = Array.isArray(node.children) && node.children.length > 0;
-    if (toggleExpand && hasKids && id !== treeData.trees[activeTreeKey].root.id) {
-      if (expandedSet.has(id)) expandedSet.delete(id);
-      else expandedSet.add(id);
-      selectedId = id;
-      renderTree(false);
-      updateInspector(id);
-      applyHighlight();
-      return;
-    }
-    selectedId = id;
-    updateInspector(id);
-    applyHighlight();
-  }
-
-  /* Deterministic non-overlapping architectural top-down layout */
-  function computeLayout(root) {
-    var nodes = [];
-    var edges = [];
-    var W = 1040;
-    var H = 626;
-    var isPlatform = activeTreeKey === "platform";
-
-    var rootLines = Array.isArray(root.lines) ? root.lines : [root.label];
-    var rootW = isPlatform ? 226 : 254;
-    var rootH = rootLines.length > 1 ? 74 : 62;
-    var rootPos = { node: root, x: W / 2, y: 78, w: rootW, h: rootH, depth: 0 };
-    nodes.push(rootPos);
-
-    var l1 = Array.isArray(root.children) ? root.children : [];
-    var l1Expanded = expandedSet.has(root.id);
-    if (l1Expanded && l1.length) {
-      var marginX = isPlatform ? 74 : 132;
-      var spanX = W - marginX * 2;
-      var l1Y = isPlatform ? 232 : 228;
-      var l1W = isPlatform ? 124 : 182;
-      var l1H = isPlatform ? 64 : 60;
-
-      /* Collect L2 items cleanly across the lower gallery band */
-      var l2Items = [];
-      l1.forEach(function (c, idx) {
-        var cx = l1.length === 1 ? W / 2 : marginX + (spanX * idx) / (l1.length - 1);
-        /* Give the central branch node (模型通道选路) slightly extra width for its label */
-        var cw = (isPlatform && c.id === "model-routing") ? 148 : l1W;
-        var pos = { node: c, x: cx, y: l1Y, w: cw, h: l1H, depth: 1 };
-        nodes.push(pos);
-        edges.push({ from: rootPos, to: pos, isRootEdge: true, isAlgoEdge: false });
-
-        if (Array.isArray(c.children) && c.children.length && expandedSet.has(c.id)) {
-          c.children.forEach(function (gc) {
-            l2Items.push({ parent: pos, node: gc });
-          });
-        }
-      });
-
-      if (l2Items.length) {
-        var l2Count = l2Items.length;
-        var l2Margin = l2Count <= 5 ? 96 : 62;
-        var l2Span = W - l2Margin * 2;
-        var l2W = l2Count <= 5 ? 176 : Math.max(82, Math.floor(l2Span / l2Count) - 8);
-        var l2H = l2Count <= 5 ? 74 : 66;
-        /* In portfolio tree with >6 leaf items, stagger alternating rows cleanly so ZERO labels collide! */
-        var stagger = l2Count > 6;
-        l2Items.forEach(function (entry, j) {
-          var gx = l2Count === 1 ? W / 2 : l2Margin + (l2Span * j) / (l2Count - 1);
-          var gy = stagger ? (j % 2 === 0 ? 416 : 514) : 454;
-          var gPos = { node: entry.node, x: gx, y: gy, w: stagger ? Math.min(132, l2W + 34) : l2W, h: l2H, depth: 2 };
-          nodes.push(gPos);
-          edges.push({ from: entry.parent, to: gPos, isRootEdge: false, isAlgoEdge: true });
-        });
-      }
-    }
-    return { width: W, height: H, nodes: nodes, edges: edges };
-  }
-
-  function renderTree(playGrowth) {
-    if (!treeData) return;
-    var tree = treeData.trees[activeTreeKey];
-    if (!tree) return;
-    stopPulseLoop();
-    indexTree(tree.root);
-    if (!nodeMap[selectedId]) selectedId = tree.root.id;
-
-    var layout = computeLayout(tree.root);
-    var svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", "tree-svg");
-    svg.setAttribute("viewBox", "0 0 " + layout.width + " " + layout.height);
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", tree.name + "：" + tree.subtitle);
-
-    var defs = document.createElementNS(NS, "defs");
-    defs.innerHTML =
-      '<filter id="tree-hub-glow" x="-40%" y="-40%" width="180%" height="180%">' +
-      '<feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
-      '</filter>' +
-      '<filter id="tree-node-glow" x="-35%" y="-35%" width="170%" height="170%">' +
-      '<feGaussianBlur stdDeviation="4.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
-      '</filter>' +
-      '<filter id="tree-edge-glow" x="-25%" y="-25%" width="150%" height="150%">' +
-      '<feGaussianBlur stdDeviation="2.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
-      '</filter>';
-    svg.appendChild(defs);
-
-    /* Background click resets focus to root */
-    var bg = document.createElementNS(NS, "rect");
-    bg.setAttribute("x", "0"); bg.setAttribute("y", "0");
-    bg.setAttribute("width", String(layout.width));
-    bg.setAttribute("height", String(layout.height));
-    bg.setAttribute("fill", "transparent");
-    bg.addEventListener("click", function () {
-      hoveredId = null;
-      selectNode(tree.root.id, false);
-    });
-    svg.appendChild(bg);
-
-    var edgeGroup = document.createElementNS(NS, "g");
-    var pulseGroup = document.createElementNS(NS, "g");
-    var nodeGroup = document.createElementNS(NS, "g");
-    svg.appendChild(edgeGroup);
-    svg.appendChild(pulseGroup);
-    svg.appendChild(nodeGroup);
-    pulseLayer = pulseGroup;
-
-    edgeEls = {};
-    nodeEls = {};
-
-    /* Draw smooth cubic Bezier hierarchy branches from parent bottom to child top */
-    layout.edges.forEach(function (e) {
-      var x1 = e.from.x;
-      var y1 = e.from.y + e.from.h / 2;
-      var x2 = e.to.x;
-      var y2 = e.to.y - e.to.h / 2;
-      var midY = y1 + (y2 - y1) * 0.52;
-      var d = "M " + x1.toFixed(1) + " " + y1.toFixed(1) +
-        " C " + x1.toFixed(1) + " " + midY.toFixed(1) +
-        ", " + x2.toFixed(1) + " " + midY.toFixed(1) +
-        ", " + x2.toFixed(1) + " " + y2.toFixed(1);
-      var path = document.createElementNS(NS, "path");
-      path.setAttribute("d", d);
-      path.setAttribute("class", "tree-edge" + (e.isRootEdge ? " is-root-edge" : "") + (e.isAlgoEdge ? " is-algo-edge" : ""));
-      path.setAttribute("data-depth", String(e.to.depth));
-      edgeGroup.appendChild(path);
-      edgeEls[e.from.node.id + "->" + e.to.node.id] = path;
-    });
-
-    /* Draw architectural hierarchy nodes */
-    layout.nodes.forEach(function (item) {
-      var n = item.node;
-      var hasKids = Array.isArray(n.children) && n.children.length > 0;
-      var isExpanded = expandedSet.has(n.id);
-
-      var g = document.createElementNS(NS, "g");
-      g.setAttribute("class", "tree-node kind-" + (n.kind || "subsystem"));
-      g.setAttribute("tabindex", "0");
-      g.setAttribute("role", "button");
-      g.setAttribute("data-depth", String(item.depth));
-      g.setAttribute("aria-label", n.label + "（" + (n.badge || "节点") + "）");
-      g.setAttribute("transform", "translate(" + item.x.toFixed(1) + "," + item.y.toFixed(1) + ")");
-
-      var rect = document.createElementNS(NS, "rect");
-      rect.setAttribute("class", "tree-node-card");
-      rect.setAttribute("x", String((-item.w / 2).toFixed(1)));
-      rect.setAttribute("y", String((-item.h / 2).toFixed(1)));
-      rect.setAttribute("width", String(item.w));
-      rect.setAttribute("height", String(item.h));
-      rect.setAttribute("rx", item.depth === 0 ? "14" : "10");
-      g.appendChild(rect);
-
-      /* Top micro-badge */
-      var badge = document.createElementNS(NS, "text");
-      badge.setAttribute("class", "tree-node-badge");
-      badge.setAttribute("x", "0");
-      badge.setAttribute("y", String(-item.h / 2 + 17));
-      badge.setAttribute("text-anchor", "middle");
-      badge.setAttribute("font-size", item.depth === 0 ? "11" : "10");
-      badge.textContent = n.badge || "";
-      g.appendChild(badge);
-
-      /* Multi-line readable Chinese node title */
-      var lines = Array.isArray(n.lines) && n.lines.length ? n.lines : [n.label];
-      var fz = item.depth === 0 ? 15.5 : (item.depth === 1 ? 12.2 : 11.4);
-      var title = document.createElementNS(NS, "text");
-      title.setAttribute("class", "tree-node-title");
-      title.setAttribute("x", "0");
-      title.setAttribute("y", String(lines.length === 1 ? 10 : 3));
-      title.setAttribute("text-anchor", "middle");
-      title.setAttribute("font-size", String(fz));
-      lines.forEach(function (line, li) {
-        var ts = document.createElementNS(NS, "tspan");
-        ts.setAttribute("x", "0");
-        ts.setAttribute("dy", li === 0 ? "0" : String(Math.round(fz * 1.32)));
-        ts.textContent = line;
-        title.appendChild(ts);
-      });
-      g.appendChild(title);
-
-      /* Expand / collapse handle on branch nodes with children (except root) */
-      if (hasKids && item.depth > 0) {
-        var chip = document.createElementNS(NS, "circle");
-        chip.setAttribute("class", "tree-toggle-chip");
-        chip.setAttribute("cx", "0");
-        chip.setAttribute("cy", String(item.h / 2));
-        chip.setAttribute("r", "9.5");
-        g.appendChild(chip);
-        var glyph = document.createElementNS(NS, "text");
-        glyph.setAttribute("class", "tree-toggle-glyph");
-        glyph.setAttribute("x", "0");
-        glyph.setAttribute("y", String(item.h / 2 + 4));
-        glyph.setAttribute("text-anchor", "middle");
-        glyph.setAttribute("font-size", "12");
-        glyph.textContent = isExpanded ? "−" : "+";
-        g.appendChild(glyph);
-      }
-
-      g.addEventListener("mouseenter", function () {
-        hoveredId = n.id;
-        updateInspector(n.id);
-        applyHighlight();
-      });
-      g.addEventListener("mouseleave", function () {
-        hoveredId = null;
-        updateInspector(selectedId);
-        applyHighlight();
-      });
-      g.addEventListener("focus", function () {
-        hoveredId = n.id;
-        updateInspector(n.id);
-        applyHighlight();
-      });
-      g.addEventListener("blur", function () {
-        hoveredId = null;
-        updateInspector(selectedId);
-        applyHighlight();
-      });
-      g.addEventListener("click", function (ev) {
-        ev.stopPropagation();
-        if (hasKids && item.depth > 0) {
-          selectNode(n.id, true);
-        } else {
-          selectNode(n.id, false);
-        }
-      });
-      g.addEventListener("keydown", function (ev) {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          selectNode(n.id, hasKids && item.depth > 0);
-        }
-      });
-
-      nodeGroup.appendChild(g);
-      nodeEls[n.id] = g;
-    });
-
-    svgHost.innerHTML = "";
-    svgHost.appendChild(svg);
-
-    if (guideSubEl) guideSubEl.textContent = tree.subtitle;
-    if (statusEl) {
-      statusEl.textContent = isReduced()
-        ? "当前为静态层级视图（已按减少动态关闭生长与光点；名称、从属与链接完整可读）"
-        : "当前视图：" + tree.name + "（悬停点亮从根到节点的路径，点击节点展开/收起或查看技术说明）";
-    }
-    if (hintEl) {
-      hintEl.textContent = isReduced()
-        ? "点击或按 Tab/Enter 聚焦任意节点 · 下方为同一套完整文字层级列表"
-        : "悬停点亮根到当前路径与光点 · 点击分支节点展开/收起子级 · 点空白回到根节点";
-    }
-
-    if (playGrowth && !isReduced() && gsap) {
-      playRootDownGrowth(svg);
-    } else {
-      grownOnce = true;
-      applyHighlight();
-    }
-
-    window.__jjhTreeState = {
-      get activeTree() { return activeTreeKey; },
-      get selectedId() { return selectedId; },
-      get nodeCount() { return Object.keys(nodeEls).length; },
-      get edgeCount() { return Object.keys(edgeEls).length; },
-      get reduced() { return isReduced(); },
-      get grownOnce() { return grownOnce; },
-      select: function (id) { selectNode(id, false); },
-      toggle: function (id) { selectNode(id, true); }
-    };
-  }
-
-  function playRootDownGrowth(svg) {
-    var rootNodes = Array.prototype.slice.call(svg.querySelectorAll('.tree-node[data-depth="0"]'));
-    var l1Edges = Array.prototype.slice.call(svg.querySelectorAll('.tree-edge[data-depth="1"]'));
-    var l1Nodes = Array.prototype.slice.call(svg.querySelectorAll('.tree-node[data-depth="1"]'));
-    var l2Edges = Array.prototype.slice.call(svg.querySelectorAll('.tree-edge[data-depth="2"]'));
-    var l2Nodes = Array.prototype.slice.call(svg.querySelectorAll('.tree-node[data-depth="2"]'));
-    var allNodes = Array.prototype.slice.call(svg.querySelectorAll(".tree-node"));
-
-    function prepEdges(list) {
-      list.forEach(function (p) {
-        var len = typeof p.getTotalLength === "function" ? p.getTotalLength() : 220;
-        p.style.strokeDasharray = String(len);
-        p.style.strokeDashoffset = String(len);
-      });
-    }
-    prepEdges(l1Edges);
-    prepEdges(l2Edges);
-
-    gsap.set(allNodes, { opacity: 0 });
-    var tl = gsap.timeline({
-      onComplete: function () {
-        Array.prototype.forEach.call(svg.querySelectorAll(".tree-edge"), function (p) {
-          p.style.strokeDasharray = "";
-          p.style.strokeDashoffset = "";
-        });
-        Array.prototype.forEach.call(allNodes, function (n) {
-          n.style.opacity = "";
-        });
-        grownOnce = true;
-        applyHighlight();
-      }
-    });
-
-    if (rootNodes.length) tl.to(rootNodes, { opacity: 1, duration: 0.24, ease: "power2.out" });
-    if (l1Edges.length) tl.to(l1Edges, { strokeDashoffset: 0, duration: 0.36, stagger: 0.032, ease: "power2.out" }, "-=0.06");
-    if (l1Nodes.length) tl.to(l1Nodes, { opacity: 1, duration: 0.24, stagger: 0.03, ease: "power2.out" }, "-=0.28");
-    if (l2Edges.length) tl.to(l2Edges, { strokeDashoffset: 0, duration: 0.36, stagger: 0.036, ease: "power2.out" }, "-=0.14");
-    if (l2Nodes.length) tl.to(l2Nodes, { opacity: 1, duration: 0.24, stagger: 0.032, ease: "power2.out" }, "-=0.26");
-  }
-
-  function setTree(key) {
-    if (!treeData || !treeData.trees[key]) return;
-    activeTreeKey = key;
-    selectedId = treeData.trees[key].root.id;
-    hoveredId = null;
-    if (btnPlatform) btnPlatform.setAttribute("aria-pressed", String(key === "platform"));
-    if (btnPortfolio) btnPortfolio.setAttribute("aria-pressed", String(key === "portfolio"));
-    renderTree(true);
-    updateInspector(selectedId);
-  }
-
-  var allExpanded = true;
-  function toggleAllBranches() {
-    if (!treeData) return;
-    var root = treeData.trees[activeTreeKey].root;
-    allExpanded = !allExpanded;
-    if (allExpanded) {
-      expandedSet.add(root.id);
-      (root.children || []).forEach(function (c) { expandedSet.add(c.id); });
-      if (btnToggleAll) btnToggleAll.textContent = "收起二级子级";
-    } else {
-      expandedSet.add(root.id);
-      (root.children || []).forEach(function (c) { expandedSet.delete(c.id); });
-      if (btnToggleAll) btnToggleAll.textContent = "展开全部子级";
-    }
-    renderTree(false);
-    updateInspector(selectedId);
-    applyHighlight();
-  }
-
-  if (btnPlatform) btnPlatform.addEventListener("click", function () { setTree("platform"); });
-  if (btnPortfolio) btnPortfolio.addEventListener("click", function () { setTree("portfolio"); });
-  if (btnToggleAll) btnToggleAll.addEventListener("click", toggleAllBranches);
-  if (btnReplay) btnReplay.addEventListener("click", function () { renderTree(true); });
-
-  /* Semantic hierarchy list focus triggers */
-  document.querySelectorAll("[data-tree-focus]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var targetTree = btn.getAttribute("data-tree-key") || "platform";
-      var id = btn.getAttribute("data-tree-focus");
-      if (targetTree !== activeTreeKey) setTree(targetTree);
-      if (id && parentMap[id]) expandedSet.add(parentMap[id]);
-      renderTree(false);
-      if (id) selectNode(id, false);
-      svgHost.scrollIntoView({ behavior: isReduced() ? "auto" : "smooth", block: "nearest" });
-    });
-  });
-
-  function onMotionChange() {
-    if (isReduced()) stopPulseLoop();
-    if (treeData) {
-      renderTree(false);
-      updateInspector(selectedId);
-    }
-  }
-  reducedMQ.addEventListener("change", onMotionChange);
-  document.addEventListener("jjh:motionchange", onMotionChange);
-
-  fetch("../data/platform-tree.json")
-    .then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    })
-    .then(function (data) {
-      treeData = data;
-      setTree("platform");
-    })
-    .catch(function () {
-      if (statusEl) statusEl.textContent = "结构树数据加载失败，请直接阅读下方的文字层级列表。";
-    });
 })();
 
 ;

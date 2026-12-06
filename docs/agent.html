@@ -129,10 +129,10 @@
   </section>
   <section id="workspace-preview" class="agent-demo-section" aria-labelledby="agent-demo-title">
     <div class="section-head"><div class="section-display" aria-hidden="true"><span class="display-inner">TRY A LITTLE.</span></div><h2 id="agent-demo-title">先体验学习的节奏</h2><p>3 组互动微课示例 · 讲解、出题、即时反馈与延伸</p></div>
-    <div class="agent-lesson-switcher" role="tablist" aria-label="切换互动例题">
-      <button type="button" class="agent-lesson-btn is-active" data-lesson-pick="0" aria-selected="true">01 · Python 列表索引</button>
-      <button type="button" class="agent-lesson-btn" data-lesson-pick="1" aria-selected="false">02 · 字典安全取值 .get()</button>
-      <button type="button" class="agent-lesson-btn" data-lesson-pick="2" aria-selected="false">03 · AI Prompt 结构化拆解</button>
+    <div class="agent-lesson-switcher" role="group" aria-label="切换互动例题">
+      <button type="button" class="agent-lesson-btn is-active" data-lesson-pick="0" aria-pressed="true">01 · Python 列表索引</button>
+      <button type="button" class="agent-lesson-btn" data-lesson-pick="1" aria-pressed="false">02 · 字典安全取值 .get()</button>
+      <button type="button" class="agent-lesson-btn" data-lesson-pick="2" aria-pressed="false">03 · AI Prompt 结构化拆解</button>
     </div>
     <div class="agent-demo-grid"><div class="card-cover cover-flow" data-flow-demo data-detail-href="projects/personal-learning-agent.html">
   <div class="flow-badge">流程示意</div>
@@ -214,7 +214,7 @@
       var titleEl = root.querySelector(".flow-title");
       var panelEl = root.querySelector("[data-flow-panel]");
       var actionsEl = root.querySelector("[data-flow-actions]");
-      var stepBtns = root.querySelectorAll("[data-flow-step]");
+      var stepBtns = Array.from(root.querySelectorAll("[data-flow-step]"));
       var companionCopy = [
         {
           desc: "这是「Python 列表索引」的固定示例。真实模型对话、资料上传和保存进度，需要自行运行学习后台，或等待邀请试用开放。",
@@ -297,14 +297,21 @@
           ? '<button type="button" class="btn btn-primary" data-cnext="continue">下一步：继续</button>'
           : (st.picked !== null ? '<button type="button" class="btn btn-ghost" data-cretry>清空重选</button>' : '');
       }
-      function renderCustom(idx, step) {
+      function renderCustom(idx, step, focusContent) {
         var L = lessons[idx];
         if (!L) return;
         if (titleEl) titleEl.textContent = L.title;
-        stepBtns.forEach(function (b) {
+        var stepIndex = stepBtns.findIndex(function (b) { return b.dataset.flowStep === step; });
+        stepBtns.forEach(function (b, index) {
           var on = b.getAttribute("data-flow-step") === step;
           b.classList.toggle("is-active", on);
+          b.classList.toggle("is-done", index < stepIndex);
           b.setAttribute("aria-selected", on ? "true" : "false");
+          b.tabIndex = on ? 0 : -1;
+          if (on) panelEl.setAttribute("aria-labelledby", b.id);
+        });
+        root.querySelectorAll("[data-flow-arrow]").forEach(function (arrow) {
+          arrow.classList.toggle("is-lit", Number(arrow.dataset.flowArrow) < stepIndex);
         });
         if (step === "explain") {
           panelEl.innerHTML = '<div class="flow-kicker">讲解</div><pre class="flow-code"><code>' + L.explain.code.replace(/</g, "&lt;") + '</code></pre><p>' + L.explain.body + '</p>';
@@ -318,14 +325,23 @@
           panelEl.innerHTML = '<div class="flow-kicker">继续</div><p>' + L.next + '</p><p class="flow-note">真实学习搭子会把每次错题与掌握度按课程隔离保存。</p>';
           actionsEl.innerHTML = '<button type="button" class="btn btn-secondary" data-crestart>重新体验</button>';
         }
+        if (focusContent) (panelEl.querySelector("[data-cchoice]") || panelEl).focus({ preventScroll: true });
       }
+      root.addEventListener("keydown", function (ev) {
+        if (activeLesson === 0 || (ev.key !== "Enter" && ev.key !== " ")) return;
+        var tab = ev.target.closest("[data-flow-step]");
+        if (!tab) return;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+        renderCustom(activeLesson, tab.dataset.flowStep);
+      }, true);
       root.addEventListener("click", function (ev) {
         if (activeLesson === 0) return;
         var restartBtn = ev.target.closest("[data-crestart]");
         if (restartBtn) {
           ev.stopImmediatePropagation();
           lessonStates[activeLesson] = { solved: false, picked: null };
-          renderCustom(activeLesson, "explain");
+          renderCustom(activeLesson, "explain", true);
           return;
         }
         var retryBtn = ev.target.closest("[data-cretry]");
@@ -333,10 +349,11 @@
           ev.stopImmediatePropagation();
           lessonStates[activeLesson] = { solved: false, picked: null };
           renderCustomAnswer(activeLesson);
+          panelEl.querySelector("[data-cchoice]")?.focus({ preventScroll: true });
           return;
         }
         var nextBtn = ev.target.closest("[data-cnext]");
-        if (nextBtn) { ev.stopImmediatePropagation(); renderCustom(activeLesson, nextBtn.getAttribute("data-cnext")); return; }
+        if (nextBtn) { ev.stopImmediatePropagation(); renderCustom(activeLesson, nextBtn.getAttribute("data-cnext"), true); return; }
         var chBtn = ev.target.closest("[data-cchoice]");
         if (chBtn) {
           ev.stopImmediatePropagation();
@@ -347,6 +364,7 @@
           st.picked = ci;
           if (item && item.ok) st.solved = true;
           renderCustomAnswer(activeLesson);
+          panelEl.querySelector('[data-cchoice="' + ci + '"]')?.focus({ preventScroll: true });
           return;
         }
         var tab = ev.target.closest("[data-flow-step]");
@@ -360,7 +378,7 @@
           btns.forEach(function (b) {
             var on = Number(b.getAttribute("data-lesson-pick")) === idx;
             b.classList.toggle("is-active", on);
-            b.setAttribute("aria-selected", on ? "true" : "false");
+            b.setAttribute("aria-pressed", on ? "true" : "false");
           });
           if (idx === 0) {
             if (titleEl) titleEl.textContent = origData.title;
@@ -373,7 +391,7 @@
       });
     })();
   </script>
-<script src="/assets/js/portfolio-17d9ec270b74.js" defer></script>
+<script src="/assets/js/portfolio-c582abd4d2da.js" defer></script>
 
 
 

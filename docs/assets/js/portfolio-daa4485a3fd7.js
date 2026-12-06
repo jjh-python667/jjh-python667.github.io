@@ -103,26 +103,11 @@
   let skipPending = false;
   let activeCh4CardIdx = 0;
   let activeIsoEvidence = null;
-  let isoLifecycleState = "baseline"; // "baseline" | "fault" | "rolled_back"
+  let isoLifecycleState = "baseline";
   const RESUME_KEY = "jjh-book-resume";
 
-  function resolveIsoLifecycle(nextMode, opts = null) {
-    if (opts && (opts.explicit === "baseline" || opts.explicit === "fault" || opts.explicit === "rolled_back")) {
-      isoLifecycleState = opts.explicit;
-      return isoLifecycleState;
-    }
-    if (nextMode === "fault") {
-      isoLifecycleState = "fault";
-    } else if (nextMode === "restoring") {
-      isoLifecycleState = "rolled_back";
-    } else if (nextMode === "healthy") {
-      if (isoLifecycleState === "fault") isoLifecycleState = "rolled_back";
-    }
-    return isoLifecycleState;
-  }
-
   function readBookResumeState(preferStorage = false) {
-    let urlCh = null, urlCard = null, urlRoom = false, urlIso = null, urlDate = null;
+    let urlCh = null, urlCard = null, urlRoom = false, urlIso = null, urlDate = null, urlMilestone = null;
     try {
       const sp = new URLSearchParams(location.search);
       const rawCh = Number(sp.get("book"));
@@ -139,9 +124,10 @@
       }
       const rawDate = sp.get("date");
       if (rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)) urlDate = rawDate;
+      urlMilestone = sp.get("milestone");
     } catch {}
     if (urlCh !== null) {
-      return { chapter: urlCh, card: urlCard, room: urlRoom, iso: urlIso, date: urlDate };
+      return { chapter: urlCh, card: urlCard, room: urlRoom, iso: urlIso, date: urlDate, milestone: urlMilestone };
     }
     const navType = (() => {
       try { return performance.getEntriesByType?.("navigation")?.[0]?.type || ""; } catch { return ""; }
@@ -155,7 +141,8 @@
             card: Number.isInteger(saved.card) && saved.card >= 0 && saved.card <= 2 ? saved.card : null,
             room: Boolean(saved.room),
             iso: (saved.iso === "fault" || saved.iso === "rolled_back") ? saved.iso : null,
-            date: (typeof saved.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(saved.date)) ? saved.date : null
+            date: (typeof saved.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(saved.date)) ? saved.date : null,
+            milestone: saved.milestone ?? null
           };
         }
       } catch {}
@@ -169,6 +156,7 @@
   let pendingBookRoom = initialResume ? initialResume.room : false;
   let pendingBookIso = initialResume ? initialResume.iso : null;
   let pendingBookDate = initialResume ? initialResume.date : null;
+  let pendingBookMilestone = initialResume ? initialResume.milestone : null;
   if (pendingBookCard !== null) activeCh4CardIdx = pendingBookCard;
 
   function syncBookHistoryState(active) {
@@ -179,17 +167,20 @@
         const cardIdx = chapter === 4
           ? Math.max(0, Math.min(2, engine?.getNotebookState?.()?.activeIndex ?? activeCh4CardIdx))
           : activeCh4CardIdx;
-        const isoState = chapter === 3 ? isoLifecycleState : "baseline";
-        const shadowDate = chapter === 5
-          ? (SHADOW_MILESTONES[activeShadowIdx]?.date || SHADOW_MILESTONES[0]?.date || null)
-          : null;
+        const isoState = chapter === 3 && isoLifecycleState === "restoring" ? "fault" : isoLifecycleState;
+        const shadow = chapter === 5 ? SHADOW_MILESTONES[activeShadowIdx] : null;
         url.searchParams.set("book", String(chapter));
         if (chapter === 4) url.searchParams.set("card", String(cardIdx));
         else url.searchParams.delete("card");
         if (chapter === 3 && (isoState === "fault" || isoState === "rolled_back")) url.searchParams.set("iso", isoState);
         else url.searchParams.delete("iso");
-        if (chapter === 5 && shadowDate) url.searchParams.set("date", shadowDate);
-        else url.searchParams.delete("date");
+        if (shadow) {
+          url.searchParams.set("date", shadow.date);
+          url.searchParams.set("milestone", shadow.id);
+        } else {
+          url.searchParams.delete("date");
+          url.searchParams.delete("milestone");
+        }
         if (inRoom) url.searchParams.set("room", "1");
         else url.searchParams.delete("room");
         history.replaceState(null, "", url.pathname + url.search + url.hash);
@@ -197,12 +188,13 @@
           chapter,
           card: cardIdx,
           iso: isoState,
-          date: shadowDate,
+          date: shadow?.date ?? null,
+          milestone: shadow?.id ?? null,
           room: inRoom
         }));
       } else {
         let changed = false;
-        for (const k of ["book", "card", "room", "iso", "date"]) {
+        for (const k of ["book", "card", "room", "iso", "date", "milestone"]) {
           if (url.searchParams.has(k)) { url.searchParams.delete(k); changed = true; }
         }
         if (changed) history.replaceState(null, "", url.pathname + url.search + url.hash);
@@ -467,36 +459,17 @@
     };
   }
 
-  const SHADOW_MILESTONES = [
-    {
-      date: "2026-12-05",
-      title: "JJH Builds 429 换路回放与典藏书",
-      detail: "同一 trace_id 遇 429 切至通道 B 返回 200，可复查闭环落成。",
-      img: "assets/img/screenshots/jjh-builds-replay.webp",
-      alt: "JJH Builds 429 限流换路回放界面"
-    },
-    {
-      date: "2026-12-02",
-      title: "学习搭子 v0.4.0 多用户界面",
-      detail: "邀请同学登录、分步学习状态机，本地 51 项测试通过。",
-      img: "assets/img/screenshots/pla-v040-workspace.webp",
-      alt: "学习搭子 v0.4.0 多用户工作区界面"
-    },
-    {
-      date: "2026-11-10",
-      title: "Deal Hunter 公开门户上线",
-      detail: "Workers + D1 边缘上线，28 条中英对照与 44 项测试通过。",
-      img: "assets/img/screenshots/dealhunter-desktop.webp",
-      alt: "Deal Hunter 全球羊毛情报中心桌面端界面"
-    },
-    {
-      date: "2026-11-02",
-      title: "星球大战 mini 入门收官",
-      detail: "Pygame 主循环、窗口失焦自动暂停与 30 项本地回归。",
-      img: "assets/img/optimized/swm-run-960.webp",
-      alt: "星球大战 mini 游戏运行实机画面"
-    }
-  ];
+  const SHADOW_MILESTONES = [...document.querySelectorAll("#growth [data-shadow-order]")]
+    .sort((a, b) => Number(a.dataset.shadowOrder) - Number(b.dataset.shadowOrder))
+    .map(item => ({
+      id: item.dataset.growthMilestone,
+      date: item.querySelector("time").dateTime,
+      legacyDate: item.dataset.growthLegacyDate,
+      title: item.dataset.shadowTitle,
+      detail: item.dataset.shadowDetail,
+      img: item.dataset.shadowImg,
+      alt: item.dataset.shadowAlt
+    }));
   let activeShadowIdx = 0;
   let activeCh4Row = 0;
   let activeCh3Row = 0;
@@ -512,6 +485,7 @@
   }
 
   function syncShadowMilestone(activeIdx, persist = true) {
+    if (!SHADOW_MILESTONES.length) return;
     activeShadowIdx = Math.max(0, Math.min(SHADOW_MILESTONES.length - 1, activeIdx));
     const slot = plateSlots.nodes.get(5);
     if (slot) {
@@ -780,10 +754,10 @@
         return imprint("同心网点手账隧道") +
           '<p class="plate-caption plate-foot">外密内疏 · 素纸承托手账抽卡<small>拖拽红签沿纸槽抽出卡面 · 左页同步添朱线</small></p>';
       case 5: {
-        if (earlier) {
-          const items = growth.older.map(({date,title}) => "<li><time>" + escapeHtml(date) +
+        if (earlier || !SHADOW_MILESTONES.length) {
+          const items = (earlier ? growth.older : growth.recent).map(({date,title}) => "<li><time>" + escapeHtml(date) +
             "</time><strong>" + escapeHtml(title) + "</strong></li>").join("");
-          return '<div class="plate-growth plate-growth-earlier"><h3>更早记录</h3><ol>' + items + "</ol></div>";
+          return '<div class="plate-growth plate-growth-earlier"><h3>' + (earlier ? "更早记录" : "近期记录") + "</h3><ol>" + items + "</ol></div>";
         }
         const cur = SHADOW_MILESTONES[activeShadowIdx] || SHADOW_MILESTONES[0];
         const items = SHADOW_MILESTONES.map((m, idx) => {
@@ -1189,7 +1163,9 @@
       isoFaultBtn.hidden = chapter !== 3;
       isoFaultBtn.disabled = isTransitioning || preparingTurn;
       const iso = engine?.getIsolationState?.();
-      isoFaultBtn.textContent = iso?.mode === "fault" ? "回滚基线快照" : "演练隔离熔断";
+      isoFaultBtn.setAttribute("aria-disabled", String(Boolean(iso?.isAutoRestoring)));
+      isoFaultBtn.textContent = iso?.isAutoRestoring ? "正在回滚基线快照…" :
+        iso?.mode === "fault" || iso?.mode === "restoring" ? "回滚基线快照" : "演练隔离熔断";
     }
     if (ch4NextBtn) {
       ch4NextBtn.hidden = chapter !== 4;
@@ -1256,12 +1232,14 @@
     const restoreRoom = opts && typeof opts.room === "boolean" ? opts.room : pendingBookRoom;
     const restoreIso = opts && opts.iso ? opts.iso : pendingBookIso;
     const restoreDate = opts && opts.date ? opts.date : pendingBookDate;
+    const restoreMilestone = opts && opts.milestone ? opts.milestone : pendingBookMilestone;
     skipPending = false;
     pendingBookChapter = null;
     pendingBookCard = null;
     pendingBookRoom = false;
     pendingBookIso = null;
     pendingBookDate = null;
+    pendingBookMilestone = null;
     resetSkipButton();
     introTimeline?.kill();
     introTimeline = null;
@@ -1277,21 +1255,15 @@
       syncLeftCinnabarRow(4, cardIdx);
     }
     if (ch === 3) {
-      if (restoreIso === "fault") {
-        engine.setIsolationMode?.("fault", true);
-        resolveIsoLifecycle("fault", { explicit: "fault" });
-      } else if (restoreIso === "rolled_back") {
-        engine.setIsolationMode?.("healthy", true);
-        resolveIsoLifecycle("healthy", { explicit: "rolled_back" });
-      } else {
-        engine.setIsolationMode?.("healthy", true);
-        resolveIsoLifecycle("healthy", { explicit: "baseline" });
-      }
+      isoLifecycleState = restoreIso || "baseline";
+      engine.setIsolationMode?.(isoLifecycleState, true);
       syncLeftCinnabarRow(3, engine.getIsolationState?.()?.mode === "fault" ? 2 : 0);
     }
     if (ch === 5) {
-      const foundIdx = restoreDate ? SHADOW_MILESTONES.findIndex(m => m.date === restoreDate) : -1;
-      const targetShadowIdx = foundIdx >= 0 ? foundIdx : 0;
+      const idIndex = restoreMilestone ? SHADOW_MILESTONES.findIndex(m => m.id === restoreMilestone) : -1;
+      const oldDateIndex = restoreDate ? SHADOW_MILESTONES.findIndex(m => m.legacyDate === restoreDate) : -1;
+      const dateIndex = restoreDate ? SHADOW_MILESTONES.findIndex(m => m.date === restoreDate) : -1;
+      const targetShadowIdx = idIndex >= 0 ? idIndex : oldDateIndex >= 0 ? oldDateIndex : Math.max(0, dateIndex);
       engine.setSliderProgress?.(5, targetShadowIdx / 3, true);
       syncShadowMilestone(targetShadowIdx, false);
     }
@@ -1967,6 +1939,7 @@
       const cx = w * (0.50 + (smoothX - 0.5) * 0.06);
       const cy = h * (0.43 + (smoothY - 0.5) * 0.05);
       const isFault = isoMode === "fault";
+      const isRestoring = isoMode === "restoring";
 
       // Obsidian-bronze architectural atmosphere
       const bg = ctx.createRadialGradient(cx, cy, h * 0.04, cx, cy, Math.max(w, h) * 0.75);
@@ -2024,7 +1997,8 @@
       const laneLabels = [
         { id: "ENV-01", meta: "JOBOBJECT · PROFILE LOCK · HEALTHY", fault: false },
         { id: "ENV-02", meta: "VM SNAPSHOT #vm-base-01 · HEALTHY", fault: false },
-        { id: "ENV-03", meta: isFault ? "CIRCUIT BROKEN · ISOLATED (0 BLAST RADIUS)" : "LIFECYCLE SCHEDULER · HEALTHY", fault: isFault }
+        { id: "ENV-03", meta: isFault ? "03 舱已熔断 · 其余两舱仍运行" :
+          isRestoring ? "正在回滚 · 等待探针验收" : "03 舱健康 · 生命周期调度", fault: isFault, restoring: isRestoring }
       ];
       const laneSpacing = Math.min(h * 0.115, 92);
       const laneW = Math.min(w * 0.68, 920);
@@ -2033,8 +2007,9 @@
 
       laneLabels.forEach((lane, i) => {
         const y = cy + (i - 1) * laneSpacing;
-        const accent = lane.fault ? "#eb593c" : "#56c99a";
-        const glow = lane.fault ? "rgba(235, 89, 60, 0.22)" : "rgba(86, 201, 154, 0.16)";
+        const accent = lane.fault ? "#eb593c" : lane.restoring ? "#f4c370" : "#56c99a";
+        const glow = lane.fault ? "rgba(235, 89, 60, 0.22)" :
+          lane.restoring ? "rgba(244, 195, 112, 0.20)" : "rgba(86, 201, 154, 0.16)";
 
         // Glowing rail
         const g = ctx.createLinearGradient(x0, y, x1, y);
@@ -2045,7 +2020,8 @@
         ctx.fillStyle = g;
         ctx.fillRect(x0, y - 16, laneW, 32);
 
-        ctx.strokeStyle = lane.fault ? "rgba(235, 89, 60, 0.72)" : "rgba(116, 214, 172, 0.44)";
+        ctx.strokeStyle = lane.fault ? "rgba(235, 89, 60, 0.72)" :
+          lane.restoring ? "rgba(244, 195, 112, 0.66)" : "rgba(116, 214, 172, 0.44)";
         ctx.lineWidth = lane.fault ? 2.2 : 1.4;
         ctx.beginPath();
         if (lane.fault) {
@@ -2347,6 +2323,18 @@
   ];
 
   function buildIsoEvidence(lifecycle) {
+    if (lifecycle === "restoring") {
+      const pending = {
+        tag: "03 · SNAPSHOT VERIFY · #vm-base-01",
+        title: "03 舱正在回滚 · 等待健康检查",
+        summary: "正在丢弃故障实例的写入层并恢复基线快照。完成检查后会显示新进程号和恢复回执。",
+        rows: [
+          ["03 舱恢复状态", "#vm-base-01", "RESTORING"],
+          ["03 舱健康探针", "等待检查结果", "PENDING"]
+        ]
+      };
+      return { diff: pending, receipts: buildIsoEvidence("fault").receipts, verify: pending };
+    }
     const state = (lifecycle === "fault" || lifecycle === "rolled_back") ? lifecycle : "baseline";
     if (state === "baseline") {
       return {
@@ -2429,9 +2417,11 @@
     };
   }
 
-  function renderIsoDrawer(evidenceKey, lifecycle) {
+  function renderIsoDrawer(evidenceKey, moveFocus = false) {
     if (!isoDrawer) return;
     const cardsEl = stage.querySelector("#archive-deep-cards");
+    const previousTrigger = cardsEl?.querySelector('[data-iso-evidence][aria-expanded="true"]');
+    const hadFocus = isoDrawer.contains(document.activeElement);
     if (!evidenceKey) {
       activeIsoEvidence = null;
       isoDrawer.hidden = true;
@@ -2442,12 +2432,10 @@
         const badge = btn.querySelector(".deep-card-badge");
         if (badge) badge.textContent = "点击展开";
       });
+      if (moveFocus || hadFocus) previousTrigger?.focus({ preventScroll: true });
       return;
     }
-    const resolvedState = (lifecycle === "baseline" || lifecycle === "fault" || lifecycle === "rolled_back")
-      ? lifecycle
-      : isoLifecycleState;
-    const all = buildIsoEvidence(resolvedState);
+    const all = buildIsoEvidence(isoLifecycleState);
     const item = all[evidenceKey];
     if (!item) return;
     activeIsoEvidence = evidenceKey;
@@ -2456,11 +2444,11 @@
       <div class="iso-drawer-head">
         <div>
           <span class="iso-drawer-tag">${escapeHtml(item.tag)}</span>
-          <h3>${escapeHtml(item.title)}</h3>
+          <h3 id="archive-iso-drawer-title">${escapeHtml(item.title)}</h3>
         </div>
         <button type="button" class="iso-drawer-close" data-iso-drawer-close aria-label="收起证据详情">收起 ×</button>
       </div>
-      <p class="iso-drawer-summary">${escapeHtml(item.summary)}</p>
+      <p class="iso-drawer-summary">合成演练示例。 ${escapeHtml(item.summary)}</p>
       <div class="iso-drawer-grid">
         ${item.rows.map(([k, beforeVal, afterVal]) => `
           <div class="iso-drawer-row">
@@ -2476,6 +2464,7 @@
       const badge = btn.querySelector(".deep-card-badge");
       if (badge) badge.textContent = on ? "已展开" : "点击展开";
     });
+    if (moveFocus || hadFocus) isoDrawer.querySelector("[data-iso-drawer-close]")?.focus({ preventScroll: true });
   }
 
   function syncCh4DeepFocus(idx, syncBook = false) {
@@ -2505,11 +2494,13 @@
     }
   }
 
-  function syncDeepIsoBtn(mode) {
+  function syncDeepIsoBtn(state) {
     if (!deepIsoToggle) return;
-    const isFault = mode === "fault";
-    deepIsoToggle.dataset.mode = isFault ? "fault" : "healthy";
-    deepIsoToggle.textContent = isFault ? "回滚 #vm-base-01 基线快照" : "演练 03 舱隔离熔断";
+    const mode = state?.mode || "healthy";
+    deepIsoToggle.dataset.mode = mode;
+    deepIsoToggle.setAttribute("aria-disabled", String(Boolean(state?.isAutoRestoring)));
+    deepIsoToggle.textContent = state?.isAutoRestoring ? "正在回滚 #vm-base-01…" :
+      mode === "fault" || mode === "restoring" ? "回滚 #vm-base-01 基线快照" : "演练 03 舱隔离熔断";
   }
 
   function syncAtelierModeUI(modeIdx) {
@@ -2531,6 +2522,7 @@
     const replayCtrl = stage.querySelector("#archive-replay-controls");
     const traceCanvasEl = stage.querySelector("[data-archive-trace-canvas]");
     deep.dataset.deepChapter = String(chIdx);
+    if (worldCanvas) worldCanvas.tabIndex = chIdx === 1 ? 0 : -1;
     renderIsoDrawer(null);
     if (atelierBar) atelierBar.hidden = chIdx !== 1;
     if (chIdx === 1) {
@@ -2578,34 +2570,32 @@
       if (traceCanvasEl) traceCanvasEl.hidden = true;
       if (exhibitEl) exhibitEl.hidden = false;
       if (replayCtrl) replayCtrl.hidden = true;
-      const curMode = engine?.getIsolationState?.()?.mode || "healthy";
-      if (deepIsoToggle) { deepIsoToggle.hidden = false; syncDeepIsoBtn(curMode); }
+      const curState = engine?.getIsolationState?.();
+      const curMode = curState?.mode || "healthy";
+      if (deepIsoToggle) { deepIsoToggle.hidden = false; syncDeepIsoBtn(curState); }
       if (titleEl) titleEl.textContent = "隔离架构 · 三层沙盘实时展厅";
       if (metaEl) metaEl.innerHTML = '合成隔离演练 <code>trace_id = iso-synth-03</code> · Rust 12-Crate + VM Snapshot';
       if (descEl) descEl.textContent = "穿过 5 层激光半调拱龛，直达多环境隔离实时沙盘：点击右侧按钮演练 03 舱熔断与回滚，点击下方三份材料展开核对证据。";
       if (linkEl) { linkEl.href = "projects/isolation-architecture.html"; linkEl.removeAttribute("target"); linkEl.textContent = "打开隔离架构专题页 →"; }
       if (cardsEl) {
         cardsEl.innerHTML = `
-          <button type="button" class="deep-exhibit-card deep-evidence-trigger" data-iso-evidence="diff" aria-expanded="false">
+          <button type="button" class="deep-exhibit-card deep-evidence-trigger" data-iso-evidence="diff" aria-controls="archive-iso-drawer" aria-expanded="false">
             <span class="deep-card-head"><span>01 · STATE DIFF</span><em class="deep-card-badge">点击展开</em></span>
             <h3>故障前后状态对照</h3>
             <p>对照 env-demo-03 熔断前后的 JobObject 进程树、Profile 独占锁与熔断器状态。</p>
           </button>
-          <button type="button" class="deep-exhibit-card deep-evidence-trigger" data-iso-evidence="receipts" aria-expanded="false">
+          <button type="button" class="deep-exhibit-card deep-evidence-trigger" data-iso-evidence="receipts" aria-controls="archive-iso-drawer" aria-expanded="false">
             <span class="deep-card-head"><span>02 · HEALTH RECEIPTS</span><em class="deep-card-badge">点击展开</em></span>
             <h3>未受影响两舱回执</h3>
             <p>查验 env-01 与 env-02 的独立心跳、p95 延迟与零串写校验（0 blast radius）。</p>
           </button>
-          <button type="button" class="deep-exhibit-card deep-evidence-trigger" data-iso-evidence="verify" aria-expanded="false">
+          <button type="button" class="deep-exhibit-card deep-evidence-trigger" data-iso-evidence="verify" aria-controls="archive-iso-drawer" aria-expanded="false">
             <span class="deep-card-head"><span>03 · SNAPSHOT VERIFY</span><em class="deep-card-badge">点击展开</em></span>
             <h3>基线快照回滚检查</h3>
             <p>核对 #vm-base-01 只读层摘要、脏写叠层清空与 AES-GCM 凭据腔重封结果。</p>
           </button>`;
       }
-      if (curMode === "fault") {
-        resolveIsoLifecycle("fault");
-        renderIsoDrawer("receipts", isoLifecycleState);
-      }
+      if (curMode === "fault") renderIsoDrawer("receipts");
       deepWorld.start(3, curMode);
     } else if (chIdx === 4) {
       if (traceCanvasEl) traceCanvasEl.hidden = true;
@@ -2721,6 +2711,7 @@
     pendingBookRoom = false;
     pendingBookIso = null;
     pendingBookDate = null;
+    pendingBookMilestone = null;
     if (!preserveResume) {
       isoLifecycleState = "baseline";
       syncBookHistoryState(false);
@@ -2735,6 +2726,7 @@
     trace?.setPlaying(false);
     cancelRequestedTurn();
     if (keepRenderer && engine) {
+      if (engine.getIsolationState?.()?.progress) engine.setIsolationMode?.("baseline", true);
       engine.setRendering(false);
       engine.prepareIntroClosed();
     } else {
@@ -2787,6 +2779,14 @@
     if (!eligible && (pending || stage.open || engine || root.archiveContext)) shutStage();
     if (!eligible) delete root.dataset.archiveLoading;
     return eligible;
+  }
+
+  function fallBackFromArchive() {
+    const state = readBookResumeState(false) || { chapter: pendingBookChapter || chapter };
+    available = false;
+    shutStage(false, false, Boolean(state.chapter));
+    syncEligibility();
+    if (state.chapter) document.dispatchEvent(new CustomEvent("jjh:archivefallback", { detail: state }));
   }
 
   function loadBookMotion() {
@@ -2876,6 +2876,7 @@
         seekReplay: trace.seek,
         get replayFrame() { return trace.frame; },
         getReplayTime() { return trace.time; },
+        milestoneDates: SHADOW_MILESTONES.map(item => item.date),
         syncUI,
         goToChapter,
         enterDeepScene,
@@ -2925,15 +2926,21 @@
           }
         },
         onIsolationChange(state) {
-          resolveIsoLifecycle(state.mode);
+          isoLifecycleState = state.lifecycle;
+          if (chapter !== 3) return;
           syncUI();
           syncLeftCinnabarRow(3, state.mode === "fault" ? 2 : state.mode === "restoring" ? 1 : 0);
           syncBookHistoryState(true);
-          if (activeIsoEvidence && stage.dataset.scene === "deep" && chapter === 3) {
-            renderIsoDrawer(activeIsoEvidence, isoLifecycleState);
+          if (stage.dataset.scene === "deep") {
+            syncDeepIsoBtn(state);
+            deepWorld.setMode(state.mode, state.mode === "restoring");
+            if (activeIsoEvidence) renderIsoDrawer(activeIsoEvidence);
+            else if (state.mode === "fault") renderIsoDrawer("receipts");
           }
           if (state.mode === "fault") {
             showCraftToast("合成演练 trace_id = iso-synth-03 · env-demo-03 隔离熔断（其余 2 舱 0 波及）", 3200);
+          } else if (state.mode === "restoring") {
+            showCraftToast("合成演练 · 正在回滚 #vm-base-01，等待 03 舱健康检查");
           } else if (isoLifecycleState === "rolled_back") {
             showCraftToast("L2 快照回滚 #vm-base-01 · env-demo-03 已恢复健康态（clean pid 5021）", 2800);
           }
@@ -3053,11 +3060,7 @@
       } else if (fromIndex) openFromIndex();
       else playEntrance(true);
     } catch {
-      if (serial === token) {
-        available = false;
-        launch.hidden = true;
-        shutStage();
-      }
+      if (serial === token) fallBackFromArchive();
     } finally {
       if (serial === token) pending = false;
     }
@@ -3067,7 +3070,8 @@
     if (event.defaultPrevented || !stage.open) return;
     event.preventDefault();
     const scene = stage.dataset.scene;
-    if (scene === "deep") exitDeepScene();
+    if (scene === "deep" && activeIsoEvidence) renderIsoDrawer(null, true);
+    else if (scene === "deep") exitDeepScene();
     else if (scene === "loading") shutStage(true, Boolean(engine));
     else if (introTimeline || manualOpening) skipIntro(true);
     else if (scene === "book-open") shutStage(true,true);
@@ -3097,9 +3101,7 @@
   directWeb?.addEventListener("click", () => shutStage(true, Boolean(engine)));
   host.addEventListener("webglcontextlost", () => {
     if (!engine) return;
-    available = false;
-    launch.hidden = true;
-    shutStage();
+    fallBackFromArchive();
   }, true);
   launch.addEventListener("click", () => startTheater(true));
   document.getElementById("archive-launch-float")?.addEventListener("click", () => startTheater(true));
@@ -3148,15 +3150,7 @@
   ch4NextBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 4) engine.cycleNotebookCard?.(); });
   ch5NextBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 5) engine.cycleTimelineStep?.(); });
   deepIsoToggle?.addEventListener("click", () => {
-    if (!engine) return;
-    const nextState = engine.toggleIsolationFault?.();
-    const nextMode = nextState?.mode || "healthy";
-    resolveIsoLifecycle(nextMode);
-    syncDeepIsoBtn(nextMode);
-    deepWorld.setMode(nextMode, nextMode !== "fault");
-    syncBookHistoryState(true);
-    if (activeIsoEvidence) renderIsoDrawer(activeIsoEvidence, isoLifecycleState);
-    else if (nextMode === "fault") renderIsoDrawer("receipts", isoLifecycleState);
+    if (stage.dataset.scene === "deep" && chapter === 3) engine?.toggleIsolationFault?.();
   });
 
   // V13 Chapter 1 「工匠造物殿」 Interactive Calligraphy Mode Switcher, Pulse Button & Anywhere-Click Shockwaves
@@ -3195,13 +3189,13 @@
     }
     const closeBtn = ev.target.closest?.("[data-iso-drawer-close]");
     if (closeBtn) {
-      renderIsoDrawer(null);
+      renderIsoDrawer(null, true);
       return;
     }
     const isoBtn = ev.target.closest?.("[data-iso-evidence]");
     if (isoBtn) {
       const key = isoBtn.getAttribute("data-iso-evidence");
-      renderIsoDrawer(activeIsoEvidence === key ? null : key);
+      renderIsoDrawer(activeIsoEvidence === key ? null : key, true);
       return;
     }
     const ch4Card = ev.target.closest?.("[data-ch4-card]");
@@ -3280,9 +3274,7 @@
   stage.addEventListener("wheel", event => {
     if (stage.dataset.scene === "deep" && event.target !== videoTime) {
       // Allow vertical scrolling inside an expanded evidence drawer without triggering exit
-      if (isoDrawer && !isoDrawer.hidden && isoDrawer.contains(event.target) && isoDrawer.scrollHeight > isoDrawer.clientHeight + 2) {
-        if (event.deltaY > 0 || isoDrawer.scrollTop > 0) return;
-      }
+      if (isoDrawer && !isoDrawer.hidden && isoDrawer.contains(event.target)) return;
       event.preventDefault();
       const now = performance.now();
       if (now - deepEnteredAt < 420) return;
@@ -3352,12 +3344,8 @@
     } else if (event.key === "Tab" && (stage.dataset.scene === "loading" || introTimeline || manualOpening)) {
       event.preventDefault();
       skipIntro(true);
-    } else if (stage.dataset.scene === "deep" && chapter === 1 && event.code === "Space" && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const targetEl = event.target instanceof Element ? event.target : null;
-      const interactiveEl = targetEl?.closest?.("button, a, input, select, textarea, summary, [role='button'], [role='link'], [tabindex]:not([tabindex='-1'])");
-      if (interactiveEl && interactiveEl !== worldCanvas && interactiveEl !== deep && interactiveEl !== stage) {
-        return;
-      }
+    } else if (stage.dataset.scene === "deep" && chapter === 1 && event.target === worldCanvas &&
+      event.code === "Space" && !event.ctrlKey && !event.metaKey && !event.altKey) {
       event.preventDefault();
       const nextMode = ((deepWorld.getAtelierMode?.() ?? 0) + 1) % 3;
       const customWord = engine?.getCustomPressText?.() || "工匠";
@@ -3403,6 +3391,7 @@
     pendingBookRoom = resumed.room;
     pendingBookIso = resumed.iso;
     pendingBookDate = resumed.date;
+    pendingBookMilestone = resumed.milestone;
     if (pendingBookCard !== null) activeCh4CardIdx = pendingBookCard;
     skipPending = true;
     if (!stage.open && !pending) startTheater(true);

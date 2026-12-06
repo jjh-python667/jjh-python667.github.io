@@ -15,10 +15,12 @@
   ],
   "done": [
     {
+      "id": "jjh-builds-book",
       "date": "2026-12-05",
       "title": "发布非遗纸艺典藏书与全站 10 项体验升级",
       "description": "将三维翻页纸张减薄至 90gsm 极薄宣纸并优化对角掀页 S 型气垫物理；全 5 章纸雕升格至故宫金丝步步锦、廿八宿浑天盘、海棠云纹宝龛、24 瓣莲花藻井光隧与飞檐镂空宝塔日晷；同时补齐开场一键直达网页、首屏能力与手机首屏代表作、全项目个人贡献对照表、测试成果环境说明、统一 429 回放按钮与实习合作引导。",
-      "href": "projects/platform-folio.html"
+      "href": "projects/platform-folio.html",
+      "shadow": { "order": 0, "title": "JJH Builds 429 换路回放与典藏书", "detail": "同一 trace_id 遇 429 切至通道 B 返回 200，可复查闭环落成。", "img": "assets/img/screenshots/jjh-builds-replay.webp", "alt": "JJH Builds 429 限流换路回放界面" }
     },
     {
       "date": "2026-12-05",
@@ -63,16 +65,20 @@
       "href": "projects/dealhunter.html"
     },
     {
+      "id": "dealhunter-launch",
       "date": "2026-11-10",
       "title": "公开优惠情报站与新版中文前端",
       "description": "整理公开优惠来源，补齐当前 28 条记录的中文简介、筛选、收藏与分页；本机 44 项测试、24 项浏览器验收通过，门户版随后上线。",
-      "href": "projects/dealhunter.html"
+      "href": "projects/dealhunter.html",
+      "shadow": { "order": 1, "title": "Deal Hunter 公开门户上线", "detail": "Workers + D1 边缘上线，28 条中英对照与 44 项测试通过。", "img": "assets/img/screenshots/dealhunter-desktop.webp", "alt": "Deal Hunter 全球羊毛情报中心桌面端界面" }
     },
     {
+      "id": "star-wars-regression",
       "date": "2026-11-10",
       "title": "给 Pygame 练习补上可靠的边界与测试",
       "description": "修复子弹、生命、计分和越界问题，加入暂停、失焦保护与图片缓存；30 项回归测试及四组云端检查通过。",
-      "href": "projects/star-wars-mini.html"
+      "href": "projects/star-wars-mini.html",
+      "shadow": { "order": 2, "legacyDate": "2026-11-02", "title": "星球大战 mini 失焦保护与测试", "detail": "Pygame 主循环、窗口失焦自动暂停与 30 项本地回归。", "img": "assets/img/optimized/swm-run-960.webp", "alt": "星球大战 mini 游戏运行实机画面" }
     },
     {
       "date": "2026-11-10",
@@ -99,10 +105,12 @@
       "href": "projects/personal-learning-agent.html"
     },
     {
+      "id": "learning-agent-v040",
       "date": "2026-11-05",
       "title": "学习搭子 v0.4.0 合入 main",
       "description": "新增邀请登录与多用户数据隔离。项目记录本地 51 项测试、验收 1–6 通过，手机完整流程与真实 HTTPS 待验证。",
-      "href": "projects/personal-learning-agent.html"
+      "href": "projects/personal-learning-agent.html",
+      "shadow": { "order": 3, "legacyDate": "2026-12-02", "title": "学习搭子 v0.4.0 多用户界面", "detail": "邀请同学登录、分步学习状态机，本地 51 项测试通过。", "img": "assets/img/screenshots/pla-v040-workspace.webp", "alt": "学习搭子 v0.4.0 多用户工作区界面" }
     },
     {
       "date": "2026-11-05",

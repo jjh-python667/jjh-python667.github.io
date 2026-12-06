@@ -288,10 +288,27 @@ export async function renderSite(directory, { requireIcp = false } = {}) {
   const latest = milestones[0];
   const latestDelivery = latest ? deliveryDate(latest) + ' <a href="' + e(latest.href) + '">' +
     e(latest.title) + '</a>' + renderBookLinks(latest) : '';
+  const growthIds = new Set();
+  const shadowOrders = new Set();
+  const growthDate = /^\d{4}-\d{2}-\d{2}$/;
   const renderTimelineItem = item => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(item.date)) throw new Error('Invalid growth date');
+    if (!growthDate.test(item.date)) throw new Error('Invalid growth date');
     if (item.href && !/^(?:#works|projects\/[a-z0-9-]+\.html)$/.test(item.href)) throw new Error('Invalid growth link');
-    return '<li class="timeline-item"><div class="timeline-meta-row"><time datetime="' + e(item.date) + '">' + e(item.date) +
+    if (item.id && (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.id) || growthIds.has(item.id))) throw new Error('Invalid or repeated growth milestone: ' + item.id);
+    if (item.id) growthIds.add(item.id);
+    const idAttrs = item.id ? ' id="growth-' + e(item.id) + '" data-growth-milestone="' + e(item.id) + '"' : '';
+    const shadow = item.shadow;
+    if (shadow) {
+      if (!item.id || !Number.isInteger(shadow.order) || shadow.order < 0 || shadow.order > 3 || shadowOrders.has(shadow.order) ||
+          !/^assets\/img\/[a-z0-9./-]+\.webp$/.test(shadow.img) || (shadow.legacyDate && !growthDate.test(shadow.legacyDate))) {
+        throw new Error('Invalid shadow milestone: ' + item.title);
+      }
+      shadowOrders.add(shadow.order);
+    }
+    const shadowAttrs = shadow ? ' data-shadow-order="' + shadow.order + '" data-shadow-img="' + e(shadow.img) +
+      '" data-shadow-alt="' + e(shadow.alt) + '" data-shadow-title="' + e(shadow.title) + '" data-shadow-detail="' + e(shadow.detail) + '"' +
+      (shadow.legacyDate ? ' data-growth-legacy-date="' + e(shadow.legacyDate) + '"' : '') : '';
+    return '<li class="timeline-item"' + idAttrs + shadowAttrs + '><div class="timeline-meta-row"><time datetime="' + e(item.date) + '">' + e(item.date) +
       '</time>' + (item.href ? '<a class="timeline-link" href="' + e(item.href) + '">相关作品 →</a>' : '') +
       '</div><div class="timeline-body"><strong>' + e(item.title) + '</strong><p>' + e(item.description) +
       '</p></div></li>';

@@ -1466,6 +1466,7 @@ html.archive-active { overflow: hidden; }
   width: min(1120px, 100%);
   max-height: min(38vh, 290px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   margin-bottom: 14px;
   padding: 16px 20px 18px;
   border: 1px solid rgb(242 200 128 / 58%);

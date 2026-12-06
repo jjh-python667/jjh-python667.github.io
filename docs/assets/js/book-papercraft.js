@@ -4110,16 +4110,15 @@ import {
     function setProgress(v) {
       const prevMode = mode;
       scrubProgress = THREE.MathUtils.clamp(v, 0, 1);
+      restoreTimer = 0;
       if (scrubProgress < 0.48) {
         mode = "healthy";
-        restoreTimer = 0;
         pods[0].targetTilt = pods[1].targetTilt = pods[2].targetTilt = 0;
         pods.forEach(p => p.ledMat.color.copy(healthyColor));
         coreGlowMat.color.setHex(0xffe4b8);
         coreGlowMat.opacity = 0.72 + scrubProgress * 0.24;
       } else if (scrubProgress < 0.78) {
         mode = "fault";
-        restoreTimer = 0;
         const f = THREE.MathUtils.smoothstep(scrubProgress, 0.48, 0.62);
         pods[2].targetTilt = -0.36 * f;
         pods[2].ledMat.color.copy(faultColor);
@@ -4142,22 +4141,25 @@ import {
     }
 
     function toggleFault() {
-      return mode === "fault" ? restoreSnapshot() : injectFault();
+      if (mode === "restoring" && restoreTimer > 0) return getState();
+      return mode === "healthy" ? injectFault() : restoreSnapshot();
     }
 
     function getState() {
       return {
         mode,
+        lifecycle: mode === "healthy" ? (scrubProgress >= 0.78 ? "rolled_back" : "baseline") : mode,
+        isAutoRestoring: mode === "restoring" && restoreTimer > 0,
         progress: Number(scrubProgress.toFixed(3)),
         fold: Number(foldLevel.toFixed(3)),
         traceId: "iso-synth-03",
         affectedPods: mode === "fault" ? ["env-demo-03"] : [],
-        healthyPods: mode === "fault" ? ["env-demo-01", "env-demo-02"] : ["env-demo-01", "env-demo-02", "env-demo-03"]
+        healthyPods: mode === "healthy" ? ["env-demo-01", "env-demo-02", "env-demo-03"] : ["env-demo-01", "env-demo-02"]
       };
     }
 
-    function update(dt, elapsed) {
-      if (!pivot.visible) return false;
+    function update(dt, elapsed, onRestored) {
+      if (!pivot.visible && !(mode === "restoring" && restoreTimer > 0)) return false;
       let dirty = false;
       const blend = 1 - Math.exp(-Math.min(dt, 0.05) * 10);
       const targetSpread = Math.sin(scrubProgress * Math.PI);
@@ -4188,6 +4190,7 @@ import {
           pods[2].ledMat.color.copy(healthyColor);
           coreGlowMat.color.setHex(0xffe4b8);
           coreGlowMat.opacity = 0.78;
+          onRestored?.(getState());
         }
         dirty = true;
       }
@@ -4999,7 +5002,7 @@ import {
 
   // V5 National-Treasure Heritage Chapter 5: "营造纸城 · Paper City" —
   // Slender Open-Lattice Pagoda-Truss Skyscraper with tiered flying eaves & gilded spire finial + 3 carved Bubujin origami pavilions!
-  export function buildChapter5TimelineSteps(THREE) {
+  export function buildChapter5TimelineSteps(THREE, milestoneDates = []) {
     const pivot = new THREE.Group();
     pivot.name = "chapter5-timeline-steps";
     pivot.visible = false;
@@ -5271,7 +5274,6 @@ import {
       hitTargets.push(...bld.meshes, cap);
     });
 
-    const milestoneDates = ["2026-12-05", "2026-12-02", "2026-11-10", "2026-11-02"];
     let activeStep = 0;
     let foldLevel = 0;
     let wireLevel = 0;

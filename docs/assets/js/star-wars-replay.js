@@ -13,6 +13,7 @@
   if (!canvas || !canvas.getContext) return;
 
   var ctx = canvas.getContext("2d");
+  if (!ctx) return;
   var W = 960;
   var H = 540;
   var DURATION = 10.4;
@@ -38,10 +39,12 @@
   var awaitingManualResume = false;
   var resumeToastTimer = 0;
   var manualHitTimer = 0;
+  var manualLives = 3;
   var manualMode = false;
   var timelineT = 0; // 0 .. DURATION
   var lastNow = 0;
   var rafId = 0;
+  var replayInView = !("IntersectionObserver" in window);
 
   // Compute deterministic simulation state at scripted time `t`:
   //   0.0 - 2.6s  : Phase 0 — RUNNING (ship moves & fires, destroys 1st alien, gameTick = t)
@@ -80,7 +83,7 @@
       }
     } else {
       phase = isBlurred ? 1 : (isFocusPaused ? 2 : (invuln > 0 ? 3 : 0));
-      if (invuln > 0) lives = 2;
+      lives = manualLives;
       if (resumeToastTimer > 0 && !isBlurred && !isFocusPaused) {
         focusToast = "KEY [P / ESC] · 玩家手动确认继续，从 0" + gameTick.toFixed(2) + "s 原位续跑";
       }
@@ -140,7 +143,7 @@
 
     // Incoming enemy bolt triggering non-blocking hit at t = 8.75s (gameTick = 3.95s)
     var enemyBolt = null;
-    if (!manualMode && gameTick >= 3.25 && gameTick < 3.98) {
+    if (gameTick >= 3.25 && gameTick < 3.98 && !invuln) {
       var progress = (gameTick - 3.25) / 0.73;
       var targetShipX = W * 0.5 + Math.sin(3.95 * 1.45) * 235 + Math.cos(3.95 * 0.72) * 58;
       enemyBolt = {
@@ -247,9 +250,8 @@
     ctx.restore();
   }
 
-  function renderFrame(nowMs) {
+  function renderFrame() {
     var st = computeState(timelineT);
-    var nowSec = nowMs * 0.001;
 
     // Deep space background
     var bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -284,7 +286,7 @@
     }
 
     // Ship
-    drawShip(st.shipX, st.shipY, st.invuln, nowSec);
+    drawShip(st.shipX, st.shipY, st.invuln, st.gameTick);
 
     // Top Pygame-style HUD bar
     ctx.fillStyle = "rgba(8, 12, 18, 0.78)";
@@ -427,13 +429,14 @@
 
     // Sync HUD controls outside canvas
     if (statusEl) {
-      statusEl.textContent = realBlurPaused
+      var status = realBlurPaused
         ? "真实失焦已暂停 · 切回后请按 P / Esc 继续"
         : (st.isBlurred
             ? "窗口失焦 · 自动暂停中"
             : (st.isFocusPaused
                 ? "已切回窗口 · 仍保持暂停（请按 P / Esc 继续）"
-                : (st.invuln > 0 ? "非阻塞受击恢复中" : (playing ? "运行演示中 · 4 阶段循环" : "已暂停"))));
+                : (st.invuln > 0 ? "非阻塞受击恢复中" : (playing ? (manualMode ? "运行演示中" : "运行演示中 · 4 阶段循环") : "已暂停"))));
+      if (statusEl.textContent !== status) statusEl.textContent = status;
     }
     if (timeEl) {
       timeEl.textContent = timelineT.toFixed(1) + "s / " + DURATION.toFixed(1) + "s";
@@ -444,49 +447,78 @@
       btn.setAttribute("aria-pressed", p === st.phase ? "true" : "false");
     });
     if (resumeBtn) {
-      var canManualResume = st.isFocusPaused || realBlurPaused;
-      resumeBtn.hidden = !canManualResume;
+      resumeBtn.hidden = !st.isFocusPaused;
     }
     if (toggleBtn) {
+      toggleBtn.hidden = st.isFocusPaused;
+      toggleBtn.disabled = manualBlur || realBlurPaused;
       toggleBtn.textContent = playing && !realBlurPaused && !awaitingManualResume ? "⏸ 暂停演示" : "▶ 播放演示";
       toggleBtn.setAttribute("aria-pressed", String(playing && !realBlurPaused && !awaitingManualResume));
     }
     if (blurBtn) {
+      blurBtn.disabled = realBlurPaused;
       blurBtn.textContent = manualBlur ? "切回窗口 (Focus → 仍暂停)" : "模拟切出窗口 (Blur)";
       blurBtn.setAttribute("aria-pressed", String(manualBlur));
     }
+    if (hitBtn) hitBtn.disabled = manualBlur || realBlurPaused || awaitingManualResume;
+  }
+
+  function beginManualMode() {
+    if (manualMode) return;
+    var current = computeState(timelineT);
+    timelineT = current.gameTick;
+    manualHitTimer = current.invuln;
+    manualLives = current.lives;
+    manualMode = true;
   }
 
   function resumeFromPause() {
     var st = computeState(timelineT);
-    if (!st.isFocusPaused && !realBlurPaused && !awaitingManualResume) return false;
-    realBlurPaused = false;
-    manualBlur = false;
+    if (realBlurPaused || manualBlur || !st.isFocusPaused) return false;
+    var focusWasOnResume = document.activeElement === resumeBtn;
+    beginManualMode();
     awaitingManualResume = false;
     playing = true;
     resumeToastTimer = 1.15;
-    if (!manualMode && timelineT >= 2.6 && timelineT < 7.45) {
-      timelineT = 7.45;
-    }
-    renderFrame(performance.now());
+    drawAndSchedule();
+    if (focusWasOnResume) toggleBtn?.focus({ preventScroll: true });
     return true;
   }
 
+  function shouldAnimate() {
+    return playing && replayInView && !document.hidden && !manualBlur && !realBlurPaused && !awaitingManualResume;
+  }
+
+  function drawAndSchedule() {
+    renderFrame();
+    if (shouldAnimate()) {
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    } else {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      lastNow = 0;
+    }
+  }
+
   function tick(now) {
-    rafId = requestAnimationFrame(tick);
+    rafId = 0;
     if (!lastNow) lastNow = now;
     var dt = Math.min(0.05, Math.max(0, (now - lastNow) * 0.001));
     lastNow = now;
     if (resumeToastTimer > 0) resumeToastTimer = Math.max(0, resumeToastTimer - dt);
-    if (playing && !realBlurPaused && !awaitingManualResume) {
+    if (shouldAnimate()) {
       if (manualMode) {
-        if (!manualBlur) timelineT = (timelineT + dt) % 2.6;
+        timelineT += dt;
+        if (timelineT >= DURATION) {
+          timelineT = 0;
+          manualLives = 3;
+        }
         if (manualHitTimer > 0) manualHitTimer = Math.max(0, manualHitTimer - dt);
       } else {
         timelineT = (timelineT + dt) % DURATION;
       }
     }
-    renderFrame(now);
+    drawAndSchedule();
   }
 
   resumeBtn?.addEventListener("click", function () {
@@ -499,12 +531,11 @@
     } else {
       playing = !playing;
     }
-    renderFrame(performance.now());
+    drawAndSchedule();
   });
 
   blurBtn?.addEventListener("click", function () {
-    manualMode = true;
-    realBlurPaused = false;
+    beginManualMode();
     if (manualBlur) {
       // Returning focus from blur STILL stays paused until player presses P / Esc!
       manualBlur = false;
@@ -514,17 +545,16 @@
       awaitingManualResume = false;
     }
     playing = true;
-    renderFrame(performance.now());
+    drawAndSchedule();
   });
 
   hitBtn?.addEventListener("click", function () {
-    manualMode = true;
-    realBlurPaused = false;
-    manualBlur = false;
-    awaitingManualResume = false;
+    if (manualBlur || realBlurPaused || awaitingManualResume) return;
+    beginManualMode();
     manualHitTimer = 1.6;
+    manualLives = 2;
     playing = true;
-    renderFrame(performance.now());
+    drawAndSchedule();
   });
 
   var PHASE_STARTS = [0.4, 3.2, 5.6, 7.65];
@@ -538,14 +568,14 @@
       timelineT = PHASE_STARTS[p] || 0;
       // Clicking Phase 3 ("切回后仍暂停") holds cleanly in pause so visitor can press P / Esc!
       awaitingManualResume = (p === 2);
-      renderFrame(performance.now());
+      drawAndSchedule();
     });
   });
 
   // Keyboard P / Esc resumes when paused after window focus (matching alien_invasion.py!)
   document.addEventListener("keydown", function (ev) {
-    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
-    if (document.querySelector("dialog[open]") || document.body.classList.contains("cmdk-open")) return;
+    if (ev.defaultPrevented || ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (document.querySelector('dialog[open], #cmdk-backdrop:not([hidden])')) return;
     var tag = ev.target && ev.target.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
     if (ev.key === "p" || ev.key === "P" || ev.key === "Escape") {
@@ -555,24 +585,39 @@
     }
   });
 
-  // Real browser blur -> focus protection: blur pauses; focus transitions to post-refocus safety pause!
-  window.addEventListener("blur", function () {
-    if (playing && !manualBlur) {
-      realBlurPaused = true;
-      renderFrame(performance.now());
-    }
-  });
-  window.addEventListener("focus", function () {
+  function pauseForFocusLoss() {
+    if (!playing || manualBlur || realBlurPaused || awaitingManualResume) return;
+    beginManualMode();
+    realBlurPaused = true;
+    drawAndSchedule();
+  }
+
+  function waitForManualResume() {
     if (realBlurPaused) {
       realBlurPaused = false;
       awaitingManualResume = true;
-      renderFrame(performance.now());
+      drawAndSchedule();
     }
+  }
+
+  window.addEventListener("blur", pauseForFocusLoss);
+  window.addEventListener("focus", waitForManualResume);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) pauseForFocusLoss();
+    else if (document.hasFocus()) waitForManualResume();
   });
   document.addEventListener("jjh:motionchange", function (ev) {
-    if (ev.detail && ev.detail.reduced) playing = false;
+    if (ev.detail && ev.detail.reduced) {
+      playing = false;
+      drawAndSchedule();
+    }
   });
 
-  renderFrame(performance.now());
-  rafId = requestAnimationFrame(tick);
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (entries) {
+      replayInView = entries[0].isIntersecting;
+      drawAndSchedule();
+    }).observe(canvas);
+  }
+  drawAndSchedule();
 })();

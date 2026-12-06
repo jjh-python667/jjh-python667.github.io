@@ -291,7 +291,10 @@
         btn.type = "button";
         btn.className = "network-neighbor-btn";
         btn.textContent = other.label;
-        btn.addEventListener("click", function () { focusNodeById(other.id); });
+        btn.addEventListener("click", function () {
+          focusNodeById(other.id);
+          inspTitle?.focus();
+        });
         var detail = document.createElement("div");
         detail.style.color = "var(--text-muted)";
         detail.style.fontSize = "0.82rem";
@@ -326,10 +329,7 @@
       inspectorEl.classList.remove("is-detail-pulse");
       void inspectorEl.offsetWidth;
       inspectorEl.classList.add("is-detail-pulse");
-      if (inspTitle) {
-        inspTitle.setAttribute("tabindex", "-1");
-        inspTitle.focus({ preventScroll: true });
-      }
+      inspTitle?.focus({ preventScroll: true });
     });
   }
 

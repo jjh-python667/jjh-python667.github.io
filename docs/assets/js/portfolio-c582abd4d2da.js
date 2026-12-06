@@ -821,6 +821,11 @@
       applyProjectFilters(true);
       searchInput.focus();
     });
+    emptyEl?.querySelector("[data-reset-work-filters]")?.addEventListener("click", function () {
+      if (searchInput) searchInput.value = "";
+      filterRoot.querySelector('[data-filter-tag="*"]').click();
+      searchInput?.focus();
+    });
     var worksGroupNav = document.querySelector(".works-group-nav");
     if (worksGroupNav) {
       worksGroupNav.addEventListener("click", function (e) {
@@ -830,12 +835,13 @@
           e.preventDefault();
           return;
         }
+        if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         var gid = link.getAttribute("data-group-jump");
         var target = gid ? document.getElementById(gid) : null;
         if (target && !target.hidden) {
           e.preventDefault();
           if (location.hash !== "#" + gid) {
-            try { history.replaceState(null, "", location.pathname + location.search + "#" + gid); } catch (err) {}
+            try { history.pushState(null, "", "#" + gid); } catch (err) {}
           }
           if (typeof window.__jjhScrollStable === "function") {
             window.__jjhScrollStable(target, false);
@@ -1533,12 +1539,14 @@
     }
 
     var heading = target.querySelector("h2, h3, strong") || target;
-    var immediate = Boolean(instant || reduceMotion);
     var firstY = computeExactY();
+    var immediate = Boolean(instant || reduceMotion || Math.abs(firstY - window.scrollY) > window.innerHeight * 2);
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
     window.scrollTo({ top: firstY, behavior: immediate ? "instant" : "smooth" });
 
+    document.querySelectorAll(".is-shared-target").forEach(function (el) { el.classList.remove("is-shared-target"); });
     if (pulseHighlight) {
-      document.querySelectorAll(".is-shared-target").forEach(function (el) { el.classList.remove("is-shared-target"); });
       target.classList.add("is-shared-target");
     }
 
@@ -1620,31 +1628,46 @@
         return { target: cardEl, hash: "#works-practice", highlight: true };
       }
     }
-    if (ch === 5 && opts && typeof opts.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
-      var timeEl = document.querySelector('#growth time[datetime="' + opts.date + '"]');
-      var itemEl = timeEl ? timeEl.closest(".timeline-item") : null;
+    if (ch === 5 && opts) {
+      var milestones = Array.from(document.querySelectorAll("#growth [data-shadow-order]"));
+      var itemEl = milestones.find(function (item) { return item.dataset.growthMilestone === opts.milestone; });
+      if (!itemEl && opts.date) {
+        milestones.sort(function (a, b) { return Number(a.dataset.shadowOrder) - Number(b.dataset.shadowOrder); });
+        itemEl = milestones.find(function (item) { return item.dataset.growthLegacyDate === opts.date; }) ||
+          milestones.find(function (item) { return item.querySelector("time")?.dateTime === opts.date; });
+        if (!itemEl && /^\d{4}-\d{2}-\d{2}$/.test(opts.date)) {
+          itemEl = document.querySelector('#growth time[datetime="' + opts.date + '"]')?.closest(".timeline-item");
+        }
+      }
       if (itemEl) {
         var earlierDetails = itemEl.closest("details.growth-earlier");
         if (earlierDetails) earlierDetails.open = true;
-        return { target: itemEl, hash: "#growth", highlight: true };
+        return { target: itemEl, hash: itemEl.id ? "#" + itemEl.id : "#growth", highlight: true };
       }
     }
     var hash = (explicitHref && explicitHref.startsWith("#")) ? explicitHref : BOOK_CHAPTER_FALLBACKS[ch];
     if (!hash) return null;
     var el = document.getElementById(hash.slice(1));
-    return el ? { target: el, hash: hash, highlight: false } : null;
+    return el && !el.hidden ? { target: el, hash: hash, highlight: false } : null;
   }
 
-  function jumpToChapterFallback(ch, explicitHref, instant, opts) {
+  function jumpToChapterFallback(ch, explicitHref, instant, opts, fromClick) {
     var resolved = resolveChapterFallbackTarget(ch, explicitHref, opts);
     if (!resolved || !resolved.target) return false;
-    if (resolved.hash && location.hash !== resolved.hash) {
-      try { history.replaceState(null, "", location.pathname + location.search + resolved.hash); } catch (err) { location.hash = resolved.hash; }
+    var url = new URL(location.href);
+    url.hash = resolved.hash;
+    if (fromClick) {
+      ["book", "card", "room", "iso", "date", "milestone"].forEach(function (key) { url.searchParams.delete(key); });
+    }
+    if (url.href !== location.href) {
+      if (fromClick) history.pushState(null, "", url);
+      else history.replaceState(null, "", url);
     }
     return scrollElementIntoViewStable(resolved.target, instant, resolved.highlight);
   }
 
   document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var link = e.target.closest?.("[data-open-book-chapter]");
     if (!link) return;
     var ch = Number(link.getAttribute("data-open-book-chapter"));
@@ -1654,9 +1677,13 @@
       window.__jjhOpeningBook.openChapter(ch);
       return;
     }
-    if (jumpToChapterFallback(ch, link.getAttribute("data-fallback-href"), false, null)) {
+    if (jumpToChapterFallback(ch, link.getAttribute("data-fallback-href"), false, null, true)) {
       e.preventDefault();
     }
+  });
+  document.addEventListener("jjh:archivefallback", function (event) {
+    var state = event.detail;
+    if (state?.chapter) jumpToChapterFallback(state.chapter, null, true, state);
   });
 
   // On initial load (pasted/shared ?book=N[&card=M|&date=YYYY-MM-DD] link on narrow/mobile or reduced-motion), land directly on the exact item/section!
@@ -1668,22 +1695,19 @@
       var initialBookCard = (rawInitCard !== null && rawInitCard !== "" && Number.isInteger(Number(rawInitCard)))
         ? Number(rawInitCard)
         : null;
-      var initialBookDate = initParams.get("date") || null;
+      var initOpts = { card: initialBookCard, date: initParams.get("date"), milestone: initParams.get("milestone") };
       var canRun3DBook = matchMedia("(min-width:860px)").matches &&
         !reduceMotion &&
         document.documentElement.dataset.motion !== "paused";
-      if (Number.isInteger(initialBookCh) && initialBookCh >= 1 && initialBookCh <= 5 && !canRun3DBook) {
-        var initOpts = { card: initialBookCard, date: initialBookDate };
-        var userScrolled = false;
-        var markScroll = function () { userScrolled = true; };
-        window.addEventListener("wheel", markScroll, { once: true, passive: true });
-        window.addEventListener("touchstart", markScroll, { once: true, passive: true });
-        requestAnimationFrame(function () {
-          jumpToChapterFallback(initialBookCh, null, true, initOpts);
-        });
-        window.addEventListener("load", function () {
-          if (!userScrolled) jumpToChapterFallback(initialBookCh, null, true, initOpts);
-        }, { once: true });
+      if (Number.isInteger(initialBookCh) && initialBookCh >= 1 && initialBookCh <= 5) {
+        var showFallback = function () { jumpToChapterFallback(initialBookCh, null, true, initOpts); };
+        if (!canRun3DBook) {
+          requestAnimationFrame(showFallback);
+        } else {
+          var checkArchive = function () { if (!window.__jjhOpeningBook?.available) showFallback(); };
+          if (document.readyState === "complete") checkArchive();
+          else window.addEventListener("load", checkArchive, { once: true });
+        }
       }
     } catch (err) {}
   }

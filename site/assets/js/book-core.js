@@ -2165,7 +2165,7 @@ class FrameBudgetScheduler {
         }
       } else if (ci === 5) {
         if (!ch5Steps) {
-          ch5Steps = buildChapter5TimelineSteps(THREE);
+          ch5Steps = buildChapter5TimelineSteps(THREE, ui.milestoneDates);
           ch5Steps.group.position.set(-PAGE_W * 0.50, COVER_T + BLOCK_T + 0.048, 1.36);
           bookGroup.add(ch5Steps.group);
         }
@@ -2533,10 +2533,11 @@ class FrameBudgetScheduler {
         return { chapter: 2, value: v, step: stage, time: t };
       }
       if (chapterIdx === 3 && isolationChamber) {
+        const previous = isolationChamber.getState().lifecycle;
         ch3Slider?.setValue(v, instant);
         const st = isolationChamber.setProgress(v);
-        if (st.modeChanged) {
-          craftAudio?.playIsolationAlert(st.mode);
+        if (st.lifecycle !== previous) {
+          if (st.modeChanged) craftAudio?.playIsolationAlert(st.mode);
           ui.onIsolationChange?.(st);
         }
         return { chapter: 3, value: v, ...st };
@@ -2575,6 +2576,8 @@ class FrameBudgetScheduler {
     function toggleIsolationFault() {
       ensureChapterMechanism(3);
       if (!isolationChamber) return null;
+      const current = isolationChamber.getState();
+      if (current.isAutoRestoring) return current;
       const st = isolationChamber.toggleFault();
       ch3Slider?.setValue(st.mode === "fault" ? 0.66 : 1.0);
       craftAudio?.playIsolationAlert(st.mode);
@@ -2585,14 +2588,11 @@ class FrameBudgetScheduler {
     function setIsolationMode(mode, silent = false) {
       ensureChapterMechanism(3);
       if (!isolationChamber) return null;
-      const cur = isolationChamber.getState?.()?.mode || "healthy";
-      if ((mode === "fault") !== (cur === "fault")) {
-        const st = isolationChamber.toggleFault();
-        ch3Slider?.setValue(st.mode === "fault" ? 0.66 : 1.0);
-        if (!silent) ui.onIsolationChange?.(st);
-        return st;
-      }
-      return isolationChamber.getState?.() ?? null;
+      const progress = mode === "fault" ? 0.66 : mode === "rolled_back" ? 1 : 0;
+      ch3Slider?.setValue(progress, true);
+      const st = isolationChamber.setProgress(progress);
+      if (!silent) ui.onIsolationChange?.(st);
+      return st;
     }
 
     function selectNotebookCard(idx, silent = false) {
@@ -5118,7 +5118,7 @@ class FrameBudgetScheduler {
 
       // X17 + X10 + X13 + V3: Animate Ch3 isolation chamber, Ch4 halftone tunnel, Ch5 spire steps, Ch1 cinnabar seal & V3 interactive dial/sliders.
       syncPageMechanisms();
-      const chamberShadowDirty = Boolean(isolationChamber?.update?.(dt, elapsed));
+      const chamberShadowDirty = Boolean(isolationChamber?.update?.(dt, elapsed, ui.onIsolationChange));
       const ch4ShadowDirty = Boolean(ch4Stand?.update?.(dt, elapsed));
       const ch5ShadowDirty = Boolean(ch5Steps?.update?.(dt));
       const dialShadowDirty = Boolean(volvelleDial?.update?.(dt));
