@@ -8,12 +8,14 @@ import {
   createDeskTexture,
   createEndpaperTexture,
   createGroundAOTexture,
+  createHeadbandTexture,
   createLeftPageTexture,
   createLeftPaperSheetTexture,
   createPageEdgeTexture,
   createPaperToothTexture,
   createPlatformRightPageTexture,
   createPortfolioRightTexture,
+  createSilkRibbonTextures,
   createStudioEnvDataTexture,
   createStudioEnvironment,
   createTurnShadowTexture,
@@ -756,90 +758,245 @@ class FrameBudgetScheduler {
       }
     });
 
-    /* Woven crimson-and-ivory striped silk headbands (堵头布) seated cleanly at top and bottom spine cavities */
+    /* V12 Woven crimson-ivory-gold chevron silk headbands (堵头布), center kettle-stitch binding threads & twin heirloom silk bookmark ribbons */
     let headbandTex = null;
+    let openBindingGroup = null;
+    let closedHeadbands = null;
     if (edition === "portfolio") {
-      const hbCanvas = document.createElement("canvas");
-      hbCanvas.width = 64; hbCanvas.height = 32;
-      const hctx = hbCanvas.getContext("2d", { willReadFrequently: true });
-      for (let x = 0; x < 64; x += 8) {
-        hctx.fillStyle = (x / 8) % 2 === 0 ? "#a42820" : "#faf4e8";
-        hctx.fillRect(x, 0, 8, 32);
-      }
-      hctx.fillStyle = "rgba(22, 12, 8, 0.22)";
-      for (let y = 0; y < 32; y += 4) hctx.fillRect(0, y, 64, 1);
-      headbandTex = configureTex(THREE, new THREE.CanvasTexture(hbCanvas), maxAniso, true);
-      headbandTex.wrapS = headbandTex.wrapT = THREE.RepeatWrapping;
-      headbandTex.repeat.set(4.0, 1);
+      headbandTex = createHeadbandTexture(THREE, maxAniso);
       const headbandMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-        map: headbandTex, bumpMap: paperTooth, bumpScale: paperTooth ? 0.0008 : 0,
-        roughness: 0.62, metalness: 0.08, envMapIntensity: 0.55
+        map: headbandTex, bumpMap: paperTooth, bumpScale: paperTooth ? 0.0014 : 0,
+        roughness: 0.78, metalness: 0.05, envMapIntensity: 0.30
       }));
-      const hbGeo = new THREE.CylinderGeometry(0.024, 0.024, 0.20, 20);
-      hbGeo.rotateZ(Math.PI / 2);
+      // Closed-cover headbands tucked neatly inside the closed spine throat
+      closedHeadbands = new THREE.Group();
+      const closedHbGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.16, 20);
+      closedHbGeo.rotateZ(Math.PI / 2);
       for (const side of [-1, 1]) {
-        const hb = new THREE.Mesh(hbGeo, headbandMat);
-        hb.position.set(0.012, COVER_T + BLOCK_T * 0.62, side * (PAGE_H / 2 - 0.004));
-        hb.scale.set(1.0, 1.38, 0.82);
+        const hb = new THREE.Mesh(closedHbGeo, headbandMat);
+        hb.position.set(0.064, COVER_T + BLOCK_T * 0.56, side * (PAGE_H / 2 + 0.003));
+        hb.scale.set(1.0, 1.32, 0.85);
         hb.receiveShadow = true;
-        bookGroup.add(hb);
+        closedHeadbands.add(hb);
       }
+      bookGroup.add(closedHeadbands);
+
+      // Open-spread heirloom binding details: braided crimson-ivory-gold woven headbands + sewn valley crease + 5 kettle-stitch linen threads
+      openBindingGroup = new THREE.Group();
+      openBindingGroup.visible = false;
+      const openHbGeo = new THREE.CylinderGeometry(0.017, 0.017, 0.235, 24);
+      openHbGeo.rotateZ(Math.PI / 2);
+      const hbCoreMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+        color: 0x160f0b, roughness: 0.90, metalness: 0.02
+      }));
+      const hbCavityGeo = new THREE.CylinderGeometry(0.030, 0.030, 0.21, 16);
+      hbCavityGeo.rotateZ(Math.PI / 2);
+      for (const side of [-1, 1]) {
+        // Dark recessed spine hollow backing under the woven headband roll
+        const cav = new THREE.Mesh(hbCavityGeo, hbCoreMat);
+        cav.position.set(0.0, COVER_T + BLOCK_T * 0.48, side * (PAGE_H / 2 + 0.004));
+        cav.scale.set(1.0, 1.72, 0.72);
+        openBindingGroup.add(cav);
+        // Braided crimson-ivory-gold chevron silk headband roll seated cleanly below the draping ribbon arch (matches rise1_c_71!)
+        const hb = new THREE.Mesh(openHbGeo, headbandMat);
+        hb.position.set(0.0, COVER_T + BLOCK_T - 0.014, side * (PAGE_H / 2 + 0.005));
+        hb.scale.set(1.0, 1.05, 0.90);
+        hb.castShadow = hb.receiveShadow = true;
+        openBindingGroup.add(hb);
+        // Delicate gilt cord fillet tucked along the outer lip of the woven headband (never intersects draping ribbons)
+        const bead = new THREE.Mesh(new THREE.CylinderGeometry(0.0036, 0.0036, 0.228, 12), goldFoilMat);
+        bead.rotation.z = Math.PI / 2;
+        bead.position.set(0.0, COVER_T + BLOCK_T - 0.007, side * (PAGE_H / 2 + 0.017));
+        openBindingGroup.add(bead);
+      }
+      // Deep center sewn-gutter crease shadow strip + 5 waxed-linen kettle-stitch binding threads (中缝锁线)
+      const gutterCrease = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.058, PAGE_H - 0.02),
+        useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+          color: 0x2a1f16, roughness: 0.94, metalness: 0.0, transparent: true, opacity: 0.54, depthWrite: false
+        }))
+      );
+      gutterCrease.rotation.x = -Math.PI / 2;
+      gutterCrease.position.set(0.0, COVER_T + BLOCK_T + 0.0042, 0);
+      openBindingGroup.add(gutterCrease);
+      const stitchMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
+        color: 0xe9ddc4, roughness: 0.72, metalness: 0.04, envMapIntensity: 0.42
+      }));
+      const stitchGeo = new THREE.CapsuleGeometry
+        ? new THREE.CapsuleGeometry(0.0036, 0.068, 4, 8)
+        : new THREE.CylinderGeometry(0.0036, 0.0036, 0.072, 8);
+      stitchGeo.rotateX(Math.PI / 2);
+      for (const sz of [-1.42, -0.72, 0.0, 0.72, 1.42]) {
+        const stitch = new THREE.Mesh(stitchGeo, stitchMat);
+        stitch.position.set(-0.002, COVER_T + BLOCK_T + 0.0058, sz);
+        stitch.receiveShadow = true;
+        openBindingGroup.add(stitch);
+      }
+      bookGroup.add(openBindingGroup);
     }
 
-    /* Sculpted flat deep-burgundy grosgrain silk bookmark ribbon with crisp V-notched swallowtail cut + open gutter strand */
+    /* Sculpted Imperial Oxblood-Crimson Silk Grosgrain Bookmark Ribbon (双道泥金织边 · 尾端织金「工」印 · 燕尾剪口) + Companion Antique-Gold Ribbon & Brass Charm */
+    const silkMaps = edition === "portfolio" ? createSilkRibbonTextures(THREE, maxAniso) : null;
     var ribbonCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0.42, COVER_T + 0.056, PAGE_H / 2 - 0.06),
-      new THREE.Vector3(0.44, COVER_T + 0.034, PAGE_H / 2 + 0.07),
-      new THREE.Vector3(0.48, COVER_T * 0.54, PAGE_H / 2 + 0.16),
-      new THREE.Vector3(0.56, 0.012, PAGE_H / 2 + 0.30),
-      new THREE.Vector3(0.64, 0.007, PAGE_H / 2 + 0.48),
-      new THREE.Vector3(0.70, 0.006, PAGE_H / 2 + 0.62)
+      new THREE.Vector3(0.46, COVER_T + 0.048, PAGE_H / 2 - 0.06),
+      new THREE.Vector3(0.49, COVER_T + 0.024, BOARD_H / 2 + 0.008),
+      new THREE.Vector3(0.55, 0.024, BOARD_H / 2 + 0.095),
+      new THREE.Vector3(0.66, 0.010, BOARD_H / 2 + 0.195),
+      new THREE.Vector3(0.80, 0.008, BOARD_H / 2 + 0.275),
+      new THREE.Vector3(0.94, 0.007, BOARD_H / 2 + 0.305)
     ]);
     var ribbonGeo = edition === "portfolio"
-      ? createFlatRibbonGeo(THREE, ribbonCurve, 36, 0.044, true)
+      ? createFlatRibbonGeo(THREE, ribbonCurve, 44, 0.039, true, { twist: 0.10, notchDepth: 0.092 })
       : (() => { const g = new THREE.TubeGeometry(ribbonCurve, 20, 0.016, 8, false); g.scale(1.6, 0.25, 1.0); return g; })();
+    const ribbonHoverUniform = { value: 0 };
+    const applySilkSheen = (mat, isGoldCompanion = false) => {
+      mat.onBeforeCompile = shader => {
+        shader.uniforms.uSilkHover = ribbonHoverUniform;
+        shader.vertexShader = "varying vec2 vSilkUv;\n" + shader.vertexShader.replace(
+          "#include <begin_vertex>", "#include <begin_vertex>\nvSilkUv = uv;"
+        );
+        shader.fragmentShader = "varying vec2 vSilkUv;\nuniform float uSilkHover;\n" + shader.fragmentShader.replace(
+          "#include <output_fragment>",
+          "vec3 sV = normalize(vViewPosition);\n" +
+          "vec3 sN = normalize(normal);\n" +
+          "float sFres = pow(1.0 - clamp(abs(dot(sV, sN)), 0.0, 1.0), 2.3);\n" +
+          // Restrained anisotropic velvet-silk specular band (keeps deep imperial oxblood rich under direct desk spotlight!)
+          "float sHalf = clamp(dot(sN, normalize(sV + vec3(-0.32, 0.84, 0.42))), 0.0, 1.0);\n" +
+          "float sSatin = pow(sHalf, 16.0) * 0.22 + pow(sHalf, 4.5) * 0.07;\n" +
+          "float selvedge = 1.0 - smoothstep(0.05, 0.14, min(vSilkUv.x, 1.0 - vSilkUv.x));\n" +
+          "vec3 sheenTone = " + (isGoldCompanion ? "vec3(0.68, 0.50, 0.20)" : "vec3(0.36, 0.06, 0.05)") + ";\n" +
+          "vec3 giltEdge = vec3(0.84, 0.64, 0.26) * selvedge * (0.22 + 0.36 * sHalf);\n" +
+          "outgoingLight += sheenTone * (sSatin + sFres * 0.24) + giltEdge + vec3(0.34, 0.20, 0.08) * uSilkHover * 0.28;\n" +
+          "#include <output_fragment>"
+        );
+      };
+      mat.customProgramCacheKey = () => isGoldCompanion ? "silk-ribbon-gold" : "silk-ribbon-crimson";
+      useExteriorShadow(THREE, mat);
+    };
     var ribbonMat = new THREE.MeshStandardMaterial({
-      color: edition === "portfolio" ? 0x2a0709 : 0xb88b3a,
+      color: edition === "portfolio" ? 0xffffff : 0xb88b3a,
+      map: silkMaps ? silkMaps.mainMap : null,
+      bumpMap: silkMaps ? silkMaps.bumpMap : null,
+      bumpScale: silkMaps ? 0.0024 : 0,
       roughness: edition === "portfolio" ? 0.58 : 0.42,
-      metalness: edition === "portfolio" ? 0.08 : 0.58,
-      emissive: 0x000000,
-      emissiveIntensity: 0,
-      envMapIntensity: edition === "portfolio" ? 0.45 : 1.15,
+      metalness: edition === "portfolio" ? 0.10 : 0.58,
+      emissive: edition === "portfolio" ? 0x160203 : 0x000000,
+      emissiveIntensity: edition === "portfolio" ? 0.10 : 0,
+      envMapIntensity: edition === "portfolio" ? 0.72 : 1.15,
       side: THREE.DoubleSide
     });
-    if (edition === "portfolio") useExteriorShadow(THREE, ribbonMat);
+    if (edition === "portfolio") applySilkSheen(ribbonMat, false);
     var ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
     ribbonMesh.castShadow = true;
     ribbonMesh.receiveShadow = edition === "portfolio";
     bookGroup.add(ribbonMesh);
-    // Open-book silk ribbon strand running cleanly down the center sewn gutter when spread is open.
+
+    // Open-book twin silk bookmark ribbons: Main Imperial Oxblood Swallowtail (draping cleanly OVER tailband -> right walnut strip ABOVE dock)
+    // + Companion Antique-Gold Thread Ribbon (sweeping left walnut strip ABOVE dock with sculpted octagonal brass weight charm!)
     let gutterRibbon = null;
     let gutterFlex = null;
+    let companionRibbon = null;
+    let companionFlex = null;
+    let bookmarkCharm = null;
+    let bookmarkCharmBase = null;
+    let bookmarkHitTargets = [];
+    let hoveringBookmark = false;
     if (edition === "portfolio") {
       backBoardGeo.computeBoundingBox();
       const ribbonSupport = backBoardGeo.boundingBox.clone().translate(backBoard.position);
       keepRibbonAboveBoard(ribbonGeo, ribbonSupport);
+
       const gutterCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0.014, COVER_T + BLOCK_T + 0.011, -PAGE_H / 2 + 0.03),
-        new THREE.Vector3(0.026, COVER_T + BLOCK_T + 0.007, -0.35),
-        new THREE.Vector3(0.034, COVER_T + BLOCK_T + 0.008, 0.45),
-        new THREE.Vector3(0.052, COVER_T + BLOCK_T + 0.012, PAGE_H / 2 - 0.02),
-        new THREE.Vector3(0.072, COVER_T + 0.044, PAGE_H / 2 + 0.09),
-        new THREE.Vector3(0.102, COVER_T * 0.56, PAGE_H / 2 + 0.18),
-        new THREE.Vector3(0.136, 0.011, PAGE_H / 2 + 0.34),
-        new THREE.Vector3(0.172, 0.007, PAGE_H / 2 + 0.54)
+        new THREE.Vector3(0.005, COVER_T + BLOCK_T - 0.002, -PAGE_H / 2 + 0.005),
+        new THREE.Vector3(0.014, COVER_T + BLOCK_T + 0.007, -1.08),
+        new THREE.Vector3(0.009, COVER_T + BLOCK_T + 0.007, 0.10),
+        new THREE.Vector3(0.019, COVER_T + BLOCK_T + 0.009, 1.24),
+        new THREE.Vector3(0.032, COVER_T + BLOCK_T + 0.014, PAGE_H / 2 + 0.004),
+        new THREE.Vector3(0.068, COVER_T + BLOCK_T * 0.48, PAGE_H / 2 + 0.056),
+        new THREE.Vector3(0.128, COVER_T + 0.016, BOARD_H / 2 + 0.018),
+        new THREE.Vector3(0.245, 0.022, BOARD_H / 2 + 0.072),
+        new THREE.Vector3(0.405, 0.011, BOARD_H / 2 + 0.112),
+        new THREE.Vector3(0.575, 0.009, BOARD_H / 2 + 0.128)
       ]);
-      gutterRibbon = new THREE.Mesh(createFlatRibbonGeo(THREE, gutterCurve, 44, 0.044, true), ribbonMat);
-      keepRibbonAboveBoard(gutterRibbon.geometry, ribbonSupport);
+      gutterRibbon = new THREE.Mesh(
+        createFlatRibbonGeo(THREE, gutterCurve, 56, 0.041, true, { twist: 0.10, notchDepth: 0.098 }),
+        ribbonMat
+      );
       gutterRibbon.geometry.attributes.position.setUsage(THREE.DynamicDrawUsage);
       gutterRibbon.geometry.attributes.normal.setUsage(THREE.DynamicDrawUsage);
       gutterRibbon.geometry.computeBoundingSphere();
-      gutterRibbon.geometry.boundingSphere.radius += .033;
+      gutterRibbon.geometry.boundingSphere.radius += .06;
       gutterFlex = createRibbonFlex(gutterRibbon.geometry);
       gutterRibbon.castShadow = true;
       gutterRibbon.receiveShadow = true;
       gutterRibbon.visible = false;
       bookGroup.add(gutterRibbon);
+
+      // Slender companion antique-gold silk thread ribbon draping gracefully left along walnut strip with sculpted octagonal brass weight charm!
+      const companionMat = new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        map: silkMaps.companionMap,
+        bumpMap: silkMaps.bumpMap,
+        bumpScale: 0.0020,
+        roughness: 0.50,
+        metalness: 0.28,
+        emissive: 0x181004,
+        emissiveIntensity: 0.10,
+        envMapIntensity: 0.85,
+        side: THREE.DoubleSide
+      });
+      applySilkSheen(companionMat, true);
+      const companionCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.006, COVER_T + BLOCK_T - 0.002, -PAGE_H / 2 + 0.005),
+        new THREE.Vector3(-0.013, COVER_T + BLOCK_T + 0.006, -0.82),
+        new THREE.Vector3(-0.010, COVER_T + BLOCK_T + 0.006, 0.42),
+        new THREE.Vector3(-0.020, COVER_T + BLOCK_T + 0.009, 1.32),
+        new THREE.Vector3(-0.030, COVER_T + BLOCK_T + 0.013, PAGE_H / 2 + 0.004),
+        new THREE.Vector3(-0.062, COVER_T + BLOCK_T * 0.46, PAGE_H / 2 + 0.056),
+        new THREE.Vector3(-0.118, COVER_T + 0.016, BOARD_H / 2 + 0.018),
+        new THREE.Vector3(-0.225, 0.020, BOARD_H / 2 + 0.068),
+        new THREE.Vector3(-0.355, 0.010, BOARD_H / 2 + 0.102),
+        new THREE.Vector3(-0.465, 0.009, BOARD_H / 2 + 0.115)
+      ]);
+      const companionGeo = createFlatRibbonGeo(THREE, companionCurve, 48, 0.020, false, { miter: true, twist: -0.08, notchDepth: 0.055 });
+      companionGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
+      companionGeo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
+      companionGeo.computeBoundingSphere();
+      companionGeo.boundingSphere.radius += .06;
+      companionRibbon = new THREE.Mesh(companionGeo, companionMat);
+      companionRibbon.castShadow = true;
+      companionRibbon.receiveShadow = true;
+      companionRibbon.visible = false;
+      bookGroup.add(companionRibbon);
+
+      // Sculpted octagonal antique-brass bookmark charm (压书铜佩) linked cleanly onto the companion silk ribbon tip!
+      bookmarkCharm = new THREE.Group();
+      const charmBody = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.039, 0.012, 8), goldFoilMat);
+      charmBody.scale.set(0.84, 1, 1.28);
+      charmBody.castShadow = charmBody.receiveShadow = true;
+      const charmCore = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.022, 0.022, 0.0135, 8),
+        useExteriorShadow(THREE, new THREE.MeshStandardMaterial({ color: 0x6b1414, roughness: 0.46, metalness: 0.16 }))
+      );
+      charmCore.scale.set(0.84, 1, 1.24);
+      const jumpRing = new THREE.Mesh(new THREE.TorusGeometry(0.013, 0.0034, 8, 18), goldFoilMat);
+      jumpRing.rotation.x = Math.PI / 2;
+      jumpRing.position.set(0, 0.002, -0.048);
+      bookmarkCharm.add(charmBody, charmCore, jumpRing);
+      const tipPt = companionGeo.userData.tipPoint || new THREE.Vector3(-0.465, 0.009, BOARD_H / 2 + 0.115);
+      const tipTan = companionGeo.userData.tipTangent || new THREE.Vector3(-0.96, 0, 0.24);
+      bookmarkCharmBase = new THREE.Vector3(tipPt.x + tipTan.x * 0.044, 0.009, tipPt.z + tipTan.z * 0.044);
+      bookmarkCharm.position.copy(bookmarkCharmBase);
+      bookmarkCharm.rotation.y = Math.atan2(tipTan.x, tipTan.z);
+      bookmarkCharm.visible = false;
+      bookGroup.add(bookmarkCharm);
+
+      companionFlex = createRibbonFlex(companionGeo, (dx, dy) => {
+        if (!bookmarkCharm || !bookmarkCharmBase) return;
+        bookmarkCharm.position.set(bookmarkCharmBase.x + dx, bookmarkCharmBase.y + dy * 0.55, bookmarkCharmBase.z);
+        bookmarkCharm.rotation.z = -dx * 2.2;
+      });
+      bookmarkHitTargets = [gutterRibbon, companionRibbon, charmBody, charmCore];
     }
 
     /* Right Page Stack (physical striated page edges + subtly arched printed top surface!) */
@@ -1426,6 +1583,22 @@ class FrameBudgetScheduler {
       }
       coverGuards.push(guard);
       coverPivot.add(guard);
+      // V12 Symmetric 4-Corner Brass Protectors: match the two outer corners of the back hardcover board as well!
+      if (edition === "portfolio") {
+        const backGuard = new THREE.Mesh(guardGeometry, goldFoilMat);
+        backGuard.position.set(BOARD_W - .006, COVER_T / 2, side * (BOARD_H / 2 - .006));
+        backGuard.scale.z = side;
+        backGuard.receiveShadow = true;
+        if (guardPinGeo) {
+          for (const [px, pz] of [[-0.165, -0.011], [-0.011, -0.165]]) {
+            const pin = new THREE.Mesh(guardPinGeo, goldFoilMat);
+            pin.position.set(px, guardDepth * 0.5 + 0.0085, pz);
+            pin.receiveShadow = true;
+            backGuard.add(pin);
+          }
+        }
+        bookGroup.add(backGuard);
+      }
     }
     /* Bookbinder French-joint spine hinge groove fillet along the front cover board */
     if (edition === "portfolio") {
@@ -2793,6 +2966,7 @@ class FrameBudgetScheduler {
               raycaster.intersectObjects(ch4Stand.hitTargets, false).length > 0)) return;
           if (ch5Steps?.group.visible && raycaster.intersectObjects(ch5Steps.hitTargets, false).length > 0) return;
           if (cinnabarSeal?.group.visible && raycaster.intersectObjects(cinnabarSeal.hitTargets, false).length > 0) return;
+          if (gutterRibbon?.visible && bookmarkHitTargets.length && raycaster.intersectObjects(bookmarkHitTargets, false).length > 0) return;
           if (chapterCanEnter(ui.currentChapter) && popupPivot.visible &&
               raycaster.intersectObjects(papercraft.hitTargets, false).length > 0) return;
           const grab = detectPageCornerGrab(raycaster, pointer, camera, leftPageTop, rightPageTop, ui.currentChapter, activeChapters.length - 1);
@@ -2884,7 +3058,11 @@ class FrameBudgetScheduler {
             raycaster.intersectObjects(ch5Steps.hitTargets, false).length > 0;
           hoveringSeal = edition === "portfolio" && Boolean(cinnabarSeal?.group.visible) &&
             raycaster.intersectObjects(cinnabarSeal.hitTargets, false).length > 0;
-          hoveringWindow = !hoveringLamp && !hoveringPullTab && !hoveringDial && !hoveringSliderKind &&
+          hoveringBookmark = edition === "portfolio" && Boolean(gutterRibbon?.visible) && bookmarkHitTargets.length > 0 &&
+            raycaster.intersectObjects(bookmarkHitTargets, false).length > 0;
+          gutterFlex?.setHover?.(hoveringBookmark);
+          companionFlex?.setHover?.(hoveringBookmark);
+          hoveringWindow = !hoveringLamp && !hoveringPullTab && !hoveringDial && !hoveringSliderKind && !hoveringBookmark &&
             ((ui.currentChapter === 2 && popupPivot.visible && raycaster.intersectObjects(papercraft.hitTargets, false).length > 0) ||
              hoveringPortalCh3 || hoveringPortalCh4);
           ui.onWindowHover?.(hoveringWindow);
@@ -2899,6 +3077,7 @@ class FrameBudgetScheduler {
             else if (hoveringSliderKind === "ch4") projectCallout(ch4Slider.group, 0.08, "PULL", "左右拖拽红签 · 穿梭五层偏心半调光隧焦点");
             else if (hoveringSliderKind === "ch5") projectCallout(ch5Slider.group, 0.08, "SUNDIAL", "拖拽日晷红签 · 转动黄铜灯影扫过 Paper City 桁架塔");
             else if (hoveringSeal) projectCallout(cinnabarSeal.group, 0.14, "STAMP", "点击重新落印朱砂篆刻「工匠造物」");
+            else if (hoveringBookmark) projectCallout(bookmarkCharm || gutterRibbon, 0.48, "BOOKMARK", "点击轻拨真丝织锦书签 · 标记当前章节");
             else if (hoveringPortalCh3) projectCallout(isolationChamber.group, 1.56, "ENTER ▸", "点击穿孔入镜 · 步入多环境隔离交互展厅");
             else if (hoveringPortalCh4) projectCallout(ch4Stand.group, 1.56, "ENTER ▸", "点击穿孔入镜 · 飞穿激光半调光隧查看笔记");
             else if (hoveringWindow) projectCallout(popupPivot, WINDOW_CENTER + 0.55, "ENTER ▸", "点击步入 429 限流换路深层空间");
@@ -2909,7 +3088,7 @@ class FrameBudgetScheduler {
           } else {
             ui.onCallout?.(null);
           }
-          if (edition === "portfolio" && !hoveringLamp && !hoveringDial && !hoveringSliderKind && !hoveringPullTab && !hoveringChamber && !hoveringCh4 && !hoveringCh5 && !hoveringSeal && !hoveringWindow && stageShell.dataset.scene === "book-open") {
+          if (edition === "portfolio" && !hoveringLamp && !hoveringDial && !hoveringSliderKind && !hoveringPullTab && !hoveringChamber && !hoveringCh4 && !hoveringCh5 && !hoveringSeal && !hoveringBookmark && !hoveringWindow && stageShell.dataset.scene === "book-open") {
             hoverCorner = detectPageCornerGrab(raycaster, pointer, camera, leftPageTop, rightPageTop, ui.currentChapter, activeChapters.length - 1);
             ui.onCornerHover?.(hoverCorner);
           } else {
@@ -2917,7 +3096,7 @@ class FrameBudgetScheduler {
             ui.onCornerHover?.(null);
           }
           webglHost.style.cursor = (hoveringDial || hoveringSliderKind) ? "grab"
-            : (hoveringWindow || hoveringLamp || hoveringPullTab || hoveringChamber || hoveringCh4 || hoveringCh5 || hoveringSeal) ? "pointer"
+            : (hoveringWindow || hoveringLamp || hoveringPullTab || hoveringChamber || hoveringCh4 || hoveringCh5 || hoveringSeal || hoveringBookmark) ? "pointer"
             : hoverCorner ? "grab"
             : (edition === "portfolio" ? "default" : "grab");
         }
@@ -2937,6 +3116,9 @@ class FrameBudgetScheduler {
         hoveringCh4 = false;
         hoveringCh5 = false;
         hoveringSeal = false;
+        hoveringBookmark = false;
+        gutterFlex?.setHover?.(false);
+        companionFlex?.setHover?.(false);
         hoverCorner = null;
         pointerLive = false;
         lamp.setHover?.(false);
@@ -3005,6 +3187,15 @@ class FrameBudgetScheduler {
           stampSeal(false);
           return;
         }
+        if (edition === "portfolio" && gutterRibbon?.visible && bookmarkHitTargets.length &&
+            raycaster.intersectObjects(bookmarkHitTargets, false).length > 0) {
+          gutterFlex?.flick?.(1.35, 1);
+          companionFlex?.flick?.(1.15, -1);
+          craftAudio?.playPageRustle?.(0.55);
+          ui.onCallout?.(null);
+          ui.onBookmarkToggle?.(ui.currentChapter);
+          return;
+        }
         if (ui.currentChapter === 0) {
           if (raycaster.intersectObjects(coverHitTargets, false).length > 0) {
             goToChapter(1);
@@ -3063,6 +3254,14 @@ class FrameBudgetScheduler {
       syncChapter2Media(edition, ui, targetIdx, ensureChapter2VideoTexture);
       leftBlock.visible = false;
       leftBlock.scale.y = edition === "portfolio" ? 1 : .05;
+      if (gutterRibbon) {
+        gutterRibbon.visible = false;
+        if (companionRibbon) companionRibbon.visible = false;
+        if (bookmarkCharm) bookmarkCharm.visible = false;
+        if (openBindingGroup) openBindingGroup.visible = false;
+        if (closedHeadbands) closedHeadbands.visible = true;
+        ribbonMesh.visible = true;
+      }
       setCoverFlyleaf(0);
       setPaperRise(0,targetIdx);
 
@@ -3901,6 +4100,14 @@ class FrameBudgetScheduler {
       setCoverFlyleaf(0);
       leftBlock.visible = false;
       leftBlock.scale.y = edition === "portfolio" ? 1 : .05;
+      if (gutterRibbon) {
+        gutterRibbon.visible = false;
+        if (companionRibbon) companionRibbon.visible = false;
+        if (bookmarkCharm) bookmarkCharm.visible = false;
+        if (openBindingGroup) openBindingGroup.visible = false;
+        if (closedHeadbands) closedHeadbands.visible = true;
+        ribbonMesh.visible = true;
+      }
       turnPivot.visible = false;
       turnWash = turnLanding = turnArcSmooth = 0;
       bookGroup.rotation.z = 0;
@@ -3969,6 +4176,7 @@ class FrameBudgetScheduler {
       ensureCoverTurnReady();
       ensurePopupReady();
       var ci = targetChapter || 1;
+      if (edition === "portfolio" && ci === 2) warmReadingRoom();
       ensureChapterMechanism(ci);
       if (activeTween) { activeTween.kill(); activeTween = null; }
       setIsolationRise(chapterHasChamber(ci) ? 1 : 0);
@@ -4016,6 +4224,14 @@ class FrameBudgetScheduler {
       lockDust?.sample(0,0);
       setPaperRise(1,ci,0,0,true);
 
+      if (gutterRibbon) {
+        gutterRibbon.visible = true;
+        if (companionRibbon) companionRibbon.visible = true;
+        if (bookmarkCharm) bookmarkCharm.visible = true;
+        if (openBindingGroup) openBindingGroup.visible = true;
+        if (closedHeadbands) closedHeadbands.visible = false;
+        ribbonMesh.visible = false;
+      }
       setCameraPose(getOpenPose());
       keySpot.position.copy(defaultSpotPos);
       keySpot.target.position.copy(defaultSpotTarget);
@@ -4767,10 +4983,20 @@ class FrameBudgetScheduler {
       let ribbonShadowDirty = false;
       if (gutterRibbon) {
         const open = leftBlock.visible;
-        const revision = gutterFlex.revision;
-        gutterFlex.update(dt, open ? turnWash * 1.38 : 0);
-        ribbonShadowDirty = gutterRibbon.visible !== open || (open && gutterFlex.revision !== revision);
+        const targetHover = open && hoveringBookmark ? 1 : 0;
+        ribbonHoverUniform.value += (targetHover - ribbonHoverUniform.value) * (1 - Math.exp(-Math.min(dt, 0.05) * 10));
+        const revMain = gutterFlex.revision;
+        const revComp = companionFlex ? companionFlex.revision : 0;
+        const wind = open ? turnWash * 1.42 : 0;
+        gutterFlex.update(dt, wind, turnDirection);
+        companionFlex?.update(dt, wind * 0.92, -turnDirection);
+        ribbonShadowDirty = gutterRibbon.visible !== open ||
+          (open && (gutterFlex.revision !== revMain || (companionFlex && companionFlex.revision !== revComp)));
         gutterRibbon.visible = open;
+        if (companionRibbon) companionRibbon.visible = open;
+        if (bookmarkCharm) bookmarkCharm.visible = open;
+        if (openBindingGroup) openBindingGroup.visible = open;
+        if (closedHeadbands) closedHeadbands.visible = !open;
         ribbonMesh.visible = !open;
       }
       const bookInView = edition === "platform" || !journey || passageProgress < .84;
@@ -5250,7 +5476,7 @@ class FrameBudgetScheduler {
         { roots: [desk], depth: true },
         { roots: [frontCoverFace], depth: false },
         { roots: [endpaperFace, rightCutEdges], depth: false },
-        { roots: [backBoard, coverGuards[0], ribbonMesh], depth: false },
+        { roots: [backBoard, coverGuards[0], ribbonMesh, companionRibbon, openBindingGroup].filter(Boolean), depth: false },
         { roots: [rightPageTop], depth: false },
         { roots: [leftPageTop], depth: false },
         { roots: [coverFlyleaf, coverEdge], depth: false },

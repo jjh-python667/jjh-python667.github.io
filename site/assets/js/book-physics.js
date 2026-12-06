@@ -159,10 +159,13 @@
 
   /* Cut and beveled card stock */
 
-  export function createFlatRibbonGeo(THREE, curve, segs, halfW, swallowtail) {
-      const cols = 4;
+  export function createFlatRibbonGeo(THREE, curve, segs, halfW, swallowtail, opts = {}) {
+      const cols = 6;
+      const miter = Boolean(opts.miter);
+      const twistAmp = opts.twist || 0;
+      const notchDepth = opts.notchDepth || 0.088;
       const positions = [], uvs = [], indices = [];
-      const pt = new THREE.Vector3(), tan = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+      const pt = new THREE.Vector3(), tan = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), bi = new THREE.Vector3();
       for (let i = 0; i <= segs; i++) {
         const t = i / segs;
         curve.getPoint(t, pt);
@@ -170,20 +173,36 @@
         right.crossVectors(up, tan);
         if (right.lengthSq() < 1e-5) right.set(1, 0, 0);
         else right.normalize();
-        const wave = Math.sin(t * Math.PI * 2.2) * 0.004 * t;
+        bi.crossVectors(tan, right).normalize();
+        // Subtle silk roll along the hanging desk drape so raking lamplight catches an authentic satin sheen ribbon wave
+        if (twistAmp) {
+          const roll = Math.sin(Math.max(0, t - 0.55) * Math.PI * 2.1) * twistAmp;
+          const cr = Math.cos(roll), sr = Math.sin(roll);
+          const rx = right.x * cr + bi.x * sr, ry = right.y * cr + bi.y * sr, rz = right.z * cr + bi.z * sr;
+          const bx = bi.x * cr - right.x * sr, by = bi.y * cr - right.y * sr, bz = bi.z * cr - right.z * sr;
+          right.set(rx, ry, rz);
+          bi.set(bx, by, bz);
+        }
+        const wave = Math.sin(t * Math.PI * 2.6) * 0.0038 * t * t;
         for (let c = 0; c <= cols; c++) {
           const s = (c / cols) * 2 - 1; // -1..1 across ribbon width
-          const crease = (1 - Math.abs(s)) * 0.0032;
-          // Crisp V-notch swallowtail cut at the tail tip (t -> 1, center pulled back along tangent)
-          const notch = swallowtail && t > 0.84
-            ? -Math.max(0, 1 - Math.abs(s)) * ((t - 0.84) / 0.16) * 0.068
-            : 0;
+          // Soft woven-silk transverse camber (subtle raised crown in center, curled selvedge edges)
+          const crease = (1 - s * s) * 0.0034;
+          // Crisp V-notch swallowtail cut (燕尾剪口) OR tailored oblique miter cut at tail tip
+          let tipCut = 0;
+          if (swallowtail && t > 0.85) {
+            const k = (t - 0.85) / 0.15;
+            tipCut = -(1 - Math.abs(s)) * k * notchDepth;
+          } else if (miter && t > 0.86) {
+            const k = (t - 0.86) / 0.14;
+            tipCut = -((s + 1) * 0.5) * k * (notchDepth * 0.65);
+          }
           positions.push(
-            pt.x + right.x * s * halfW + tan.x * notch,
-            pt.y + crease + wave + tan.y * notch,
-            pt.z + right.z * s * halfW + tan.z * notch
+            pt.x + right.x * s * halfW + bi.x * (crease + wave) + tan.x * tipCut,
+            pt.y + right.y * s * halfW + bi.y * (crease + wave) + tan.y * tipCut,
+            pt.z + right.z * s * halfW + bi.z * (crease + wave) + tan.z * tipCut
           );
-          uvs.push(c / cols, t);
+          uvs.push(c / cols, 1 - t);
         }
       }
       for (let i = 0; i < segs; i++) {
@@ -198,6 +217,10 @@
       g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
       g.setIndex(indices);
       g.computeVertexNormals();
+      const tipPoint = curve.getPoint(1).clone();
+      const tipTangent = curve.getTangent(1).normalize().clone();
+      g.userData.tipPoint = tipPoint;
+      g.userData.tipTangent = tipTangent;
       return g;
     }
 
@@ -288,76 +311,128 @@ export function keepRibbonAboveBoard(geometry, board) {
   }
 }
 
-export function createRibbonFlex(geometry) {
+export function createRibbonFlex(geometry, onTipOffset = null) {
   const position = geometry.attributes.position;
   const uvs = geometry.attributes.uv;
   const base = new Float32Array(position.array);
-  const offsets = new Float32Array(8);
-  const previous = new Float32Array(8);
-  const next = new Float32Array(8);
-  const painted = new Float32Array(8);
-  const weights = new Float32Array(8);
+  const N = 12;
+  const offsetsY = new Float32Array(N);
+  const prevY = new Float32Array(N);
+  const nextY = new Float32Array(N);
+  const paintedY = new Float32Array(N);
+  const offsetsX = new Float32Array(N);
+  const prevX = new Float32Array(N);
+  const nextX = new Float32Array(N);
+  const paintedX = new Float32Array(N);
+  const weightsY = new Float32Array(N);
+  const weightsX = new Float32Array(N);
   const vertexNodes = new Uint8Array(position.count);
   const vertexWeights = new Float32Array(position.count);
   let carry = 0;
   let lastWash = 0;
   let still = true;
   let revision = 0;
+  let hoverPhase = 0;
+  let hoverBlend = 0;
+  let hovering = false;
   const step = 1 / 120;
-  const last = offsets.length - 1;
-  for (let i = 0; i < offsets.length; i++) weights[i] = Math.sin(i / last * Math.PI * .76);
+  const last = N - 1;
+  for (let i = 0; i < N; i++) {
+    const u = i / last;
+    // Vertical wave peaks along mid-gutter and flows softly into tail; lateral S-wave grows gracefully toward free hanging tail!
+    weightsY[i] = Math.sin(u * Math.PI * .86);
+    weightsX[i] = Math.pow(u, 1.55) * (0.45 + 0.55 * Math.sin(u * Math.PI * 1.15));
+  }
   for (let i = 0; i < position.count; i++) {
     const row = uvs.getY(i) * last;
     vertexNodes[i] = Math.min(last - 1, Math.floor(row));
     vertexWeights[i] = row - vertexNodes[i];
   }
 
-  function update(dt, wash) {
-    if (still && wash === 0) return 0;
+  function flick(strength = 1.0, lateralDir = 1) {
     still = false;
+    const s = Math.max(0.2, Math.min(2.2, strength));
+    for (let i = 1; i <= last; i++) {
+      const u = i / last;
+      prevY[i] -= s * (0.011 * weightsY[i] + 0.008 * Math.sin(u * Math.PI * 2.0));
+      prevX[i] -= s * lateralDir * 0.016 * weightsX[i];
+    }
+  }
+
+  function setHover(active) {
+    const next = Boolean(active);
+    if (next && !hovering) flick(0.36, 1);
+    hovering = next;
+    if (hovering) still = false;
+  }
+
+  function update(dt, wash, lateralWind = 0) {
+    if (still && wash === 0 && !hovering && hoverBlend < 0.001) return 0;
+    still = false;
+    hoverBlend += ((hovering ? 1 : 0) - hoverBlend) * (1 - Math.exp(-Math.min(dt, 0.05) * 8));
+    hoverPhase += Math.min(dt, 0.05) * 4.2;
     const impulse = Math.max(0, wash - lastWash);
     lastWash = wash;
     carry = Math.min(carry + dt, step * 4);
-    for (let i = 1; i <= last; i++) previous[i] -= impulse * weights[i] * .017;
+    for (let i = 1; i <= last; i++) {
+      prevY[i] -= impulse * weightsY[i] * .018;
+      prevX[i] -= (impulse * (lateralWind || 0.7) * weightsX[i] * .015);
+    }
     while (carry >= step) {
       carry -= step;
       for (let i = 1; i <= last; i++) {
-        const y = offsets[i];
-        const following = i < last ? offsets[i + 1] : y;
-        const velocity = (y - previous[i]) * .91;
-        const displacement = y + velocity + (offsets[i - 1] + following - 2 * y) * .15 - y * .055;
-        next[i] = Math.max(0, Math.min(.033, displacement));
+        const y = offsetsY[i];
+        const followY = i < last ? offsetsY[i + 1] : y;
+        const velY = (y - prevY[i]) * .925;
+        const hoverY = hoverBlend > 0.002 ? Math.sin(hoverPhase - i * 0.55) * 0.00018 * hoverBlend * weightsY[i] : 0;
+        const dispY = y + velY + (offsetsY[i - 1] + followY - 2 * y) * .17 - y * .048 + hoverY;
+        nextY[i] = Math.max(0, Math.min(.042, dispY));
+
+        const x = offsetsX[i];
+        const followX = i < last ? offsetsX[i + 1] : x;
+        const velX = (x - prevX[i]) * .935;
+        const hoverX = hoverBlend > 0.002 ? Math.cos(hoverPhase * 0.85 - i * 0.48) * 0.00024 * hoverBlend * weightsX[i] : 0;
+        const dispX = x + velX + (offsetsX[i - 1] + followX - 2 * x) * .16 - x * .042 + hoverX;
+        nextX[i] = Math.max(-.055, Math.min(.055, dispX));
       }
-      previous.set(offsets);
-      offsets.set(next);
+      prevY.set(offsetsY);
+      offsetsY.set(nextY);
+      prevX.set(offsetsX);
+      offsetsX.set(nextX);
     }
     let amplitude = 0;
     let velocity = 0;
     for (let i = 1; i <= last; i++) {
-      amplitude = Math.max(amplitude, offsets[i]);
-      velocity = Math.max(velocity, Math.abs(offsets[i] - previous[i]));
+      amplitude = Math.max(amplitude, offsetsY[i], Math.abs(offsetsX[i]));
+      velocity = Math.max(velocity, Math.abs(offsetsY[i] - prevY[i]), Math.abs(offsetsX[i] - prevX[i]));
     }
-    still = wash === 0 && amplitude < .0002 && velocity < .0002;
+    still = wash === 0 && !hovering && hoverBlend < 0.002 && amplitude < .00018 && velocity < .00018;
     if (still) {
-      offsets.fill(0);
-      previous.fill(0);
+      offsetsY.fill(0); prevY.fill(0);
+      offsetsX.fill(0); prevX.fill(0);
       carry = 0;
       amplitude = 0;
     }
     let changed = false;
-    for (let i = 1; i <= last; i++) changed ||= offsets[i] !== painted[i];
+    for (let i = 1; i <= last; i++) {
+      if (offsetsY[i] !== paintedY[i] || offsetsX[i] !== paintedX[i]) { changed = true; break; }
+    }
     if (!changed) return amplitude;
-    painted.set(offsets);
+    paintedY.set(offsetsY);
+    paintedX.set(offsetsX);
     for (let i = 0; i < position.count; i++) {
       const j = vertexNodes[i];
-      const y = offsets[j] + (offsets[j + 1] - offsets[j]) * vertexWeights[i];
-      position.setY(i, base[i * 3 + 1] + y);
+      const w = vertexWeights[i];
+      const dy = offsetsY[j] + (offsetsY[j + 1] - offsetsY[j]) * w;
+      const dx = offsetsX[j] + (offsetsX[j + 1] - offsetsX[j]) * w;
+      position.setXYZ(i, base[i * 3] + dx, base[i * 3 + 1] + dy, base[i * 3 + 2]);
     }
     position.needsUpdate = true;
     geometry.computeVertexNormals();
+    if (onTipOffset) onTipOffset(offsetsX[last], offsetsY[last]);
     revision++;
     return amplitude;
   }
 
-  return { update, get revision() { return revision; } };
+  return { update, flick, setHover, get revision() { return revision; } };
 }

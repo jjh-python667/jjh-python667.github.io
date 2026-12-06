@@ -576,7 +576,7 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
         ctx.fillStyle = sample() > .45 ? "rgba(255, 245, 206, 0.22)" : "rgba(92, 62, 24, 0.14)";
         ctx.fillRect(x,y,1+sample()*34,.4+sample()*.6);
       }
-      // Ultra-fine 96-sheet micro-striations so the thinned folio block reads as hundreds of razor-thin rag pages
+      // Ultra-fine 96-sheet micro-striations + 5 authentic folded signature gathering seams (五帖锁线帖口)
       const fineSheets = 96;
       for (let s = 0; s < fineSheets; s++) {
         const y = (s / fineSheets) * h;
@@ -585,6 +585,13 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
         ctx.fillRect(0, y + wave, w, 0.85);
         ctx.fillStyle = "rgba(255, 246, 212, 0.26)";
         ctx.fillRect(0, y + wave - 0.85, w, 0.65);
+      }
+      for (let sig = 1; sig < 5; sig++) {
+        const sy = (sig / 5) * h;
+        ctx.fillStyle = "rgba(56, 34, 12, 0.34)";
+        ctx.fillRect(0, sy, w, 2.2);
+        ctx.fillStyle = "rgba(255, 240, 192, 0.32)";
+        ctx.fillRect(0, sy + 2.2, w, 1.1);
       }
       for (let leaf = 0; leaf < PORTFOLIO_PAPER_LAYERS; leaf++) {
         const runout = .08 * Math.sin(leaf * 2.17);
@@ -602,6 +609,165 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
     ctx.fillStyle = portfolio ? "rgba(255, 236, 174, 0.48)" : "rgba(216, 174, 94, 0.28)";
     ctx.fillRect(0, 0, w, 14);
     return configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
+  }
+
+  /* V12 Museum Woven Silk Grosgrain Bookmark Textures (Imperial Oxblood Brocade + Antique-Gold Companion + Bump) */
+  export function createSilkRibbonTextures(THREE, maxAniso) {
+    const w = 256, h = 1024;
+    const makeCanvas = () => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+
+    // 1. Imperial Deep-Oxblood Silk Grosgrain Main Ribbon (宫墙深绛朱 · 双道泥金织边 · 回纹暗纹 · 尾端织金「工」字印)
+    const mainC = makeCanvas();
+    const ctx = mainC.getContext("2d", { willReadFrequently: true });
+    const grad = ctx.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, "#290407");
+    grad.addColorStop(0.11, "#530b0f");
+    grad.addColorStop(0.50, "#661015");
+    grad.addColorStop(0.89, "#530b0f");
+    grad.addColorStop(1, "#290407");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Fine horizontal silk grosgrain weft ribs & rich woven shadow troughs
+    for (let y = 0; y < h; y += 3) {
+      ctx.fillStyle = y % 6 === 0 ? "rgba(255, 220, 188, 0.06)" : "rgba(18, 2, 4, 0.34)";
+      ctx.fillRect(0, y, w, 1.5);
+    }
+    // Delicate herringbone warp micro-weave down center panel
+    ctx.strokeStyle = "rgba(232, 178, 108, 0.055)";
+    ctx.lineWidth = 1;
+    for (let y = 0; y < h; y += 14) {
+      ctx.beginPath();
+      ctx.moveTo(44, y); ctx.lineTo(w * 0.5, y + 7); ctx.lineTo(w - 44, y);
+      ctx.stroke();
+    }
+    // Crisp double woven antique-gold selvedge stitch lines along both margins (双金丝锁边)
+    for (const [gx, gw, col] of [
+      [14, 5, "#e2ba68"], [25, 2.5, "rgba(240, 204, 126, 0.78)"],
+      [w - 27.5, 2.5, "rgba(240, 204, 126, 0.78)"], [w - 19, 5, "#e2ba68"]
+    ]) {
+      ctx.fillStyle = col;
+      ctx.fillRect(gx, 0, gw, h);
+    }
+    // Woven gold key-fret meander (织金回纹) + embroidered maker's seal 「工」 centered right on the visible desk tail (t=0.725..0.835) above swallowtail tip (t=0.85..1.0)
+    const bandY = Math.round(h * 0.725);
+    ctx.fillStyle = "#e6c276";
+    ctx.fillRect(32, bandY, w - 64, 4);
+    ctx.fillRect(32, bandY + 28, w - 64, 3);
+    ctx.strokeStyle = "#deb564";
+    ctx.lineWidth = 2.6;
+    for (let kx = 38; kx < w - 52; kx += 22) {
+      ctx.strokeRect(kx, bandY + 8, 16, 15);
+      ctx.strokeRect(kx + 4, bandY + 12, 8, 7);
+    }
+    // Embroidered gilded artisan emblem 「工」 centered in the tail medallion
+    ctx.save();
+    ctx.strokeStyle = "#ecc980";
+    ctx.lineWidth = 3.2;
+    ctx.strokeRect(w * 0.5 - 32, bandY + 44, 64, 64);
+    ctx.strokeStyle = "rgba(240, 206, 134, 0.60)";
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(w * 0.5 - 26, bandY + 50, 52, 52);
+    ctx.fillStyle = "#f4d692";
+    ctx.font = "700 38px " + BOOK_SERIF;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("工", w * 0.5, bandY + 78);
+    ctx.restore();
+
+    // 2. Synchronized Woven Grosgrain Silk Bump Map
+    const bumpC = makeCanvas();
+    const bctx = bumpC.getContext("2d", { willReadFrequently: true });
+    bctx.fillStyle = "#808080";
+    bctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 3) {
+      bctx.fillStyle = y % 6 === 0 ? "#a8a8a8" : "#565656";
+      bctx.fillRect(0, y, w, 1.5);
+    }
+    bctx.fillStyle = "#cecece";
+    for (const gx of [14, 25, w - 28, w - 19]) bctx.fillRect(gx, 0, 4, h);
+
+    // 3. Slender Companion Antique-Gold Silk Ribbon (沉香泥金绛边副签 — rich contrast against both ivory paper and walnut desk)
+    const goldC = makeCanvas();
+    const gctx = goldC.getContext("2d", { willReadFrequently: true });
+    const gGrad = gctx.createLinearGradient(0, 0, w, 0);
+    gGrad.addColorStop(0, "#3b260f");
+    gGrad.addColorStop(0.14, "#966d2a");
+    gGrad.addColorStop(0.50, "#b88d3c");
+    gGrad.addColorStop(0.86, "#966d2a");
+    gGrad.addColorStop(1, "#3b260f");
+    gctx.fillStyle = gGrad;
+    gctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 3) {
+      gctx.fillStyle = y % 6 === 0 ? "rgba(255, 240, 200, 0.12)" : "rgba(42, 24, 8, 0.30)";
+      gctx.fillRect(0, y, w, 1.5);
+    }
+    gctx.fillStyle = "#5a0e11";
+    gctx.fillRect(16, 0, 14, h);
+    gctx.fillRect(w - 30, 0, 14, h);
+    gctx.fillStyle = "#f0d48e";
+    gctx.fillRect(34, 0, 5, h);
+    gctx.fillRect(w - 39, 0, 5, h);
+
+    return {
+      mainMap: configureTex(THREE, new THREE.CanvasTexture(mainC), maxAniso, true),
+      companionMap: configureTex(THREE, new THREE.CanvasTexture(goldC), maxAniso, true),
+      bumpMap: configureTex(THREE, new THREE.CanvasTexture(bumpC), maxAniso, false)
+    };
+  }
+
+  /* V12 Braided Crimson-Ivory-Gold Chevron Silk Headband & Tailband Texture (织锦堵头布)
+   * Note: Three.js CylinderGeometry maps UV.x around circumference and UV.y along cylinder axis (left-right across spine after rotateZ(PI/2)).
+   * Therefore braided alternating stripes MUST march along Y so crisp crimson-ivory-gold cords span across the spine width! */
+  export function createHeadbandTexture(THREE, maxAniso) {
+    const w = 128, h = 256;
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#d9c6a2";
+    ctx.fillRect(0, 0, w, h);
+    // Crisp alternating woven silk chevron bands marching along cylinder length (Y): Deep Crimson -> Warm Ivory -> Antique Gold -> Warm Ivory
+    const band = 16;
+    const palette = ["#781210", "#dfd0b2", "#b88936", "#dfd0b2"];
+    for (let y = -w; y < h + w; y += band) {
+      const idx = Math.floor((y + w) / band);
+      ctx.fillStyle = palette[((idx % 4) + 4) % 4];
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w * 0.5, y + 8);
+      ctx.lineTo(w, y);
+      ctx.lineTo(w, y + band);
+      ctx.lineTo(w * 0.5, y + band + 8);
+      ctx.lineTo(0, y + band);
+      ctx.closePath();
+      ctx.fill();
+      // Fine dark silk cord twist seam between adjacent woven bands
+      ctx.strokeStyle = "rgba(22, 8, 5, 0.42)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w * 0.5, y + 8);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+    // Fine lengthwise silk warp ribbing wrapping around the cylinder circumference (X)
+    for (let x = 0; x < w; x += 4) {
+      ctx.fillStyle = x % 8 === 0 ? "rgba(255, 246, 224, 0.14)" : "rgba(20, 8, 4, 0.24)";
+      ctx.fillRect(x, 0, 1.8, h);
+    }
+    // Subtle dark spine-cavity vignette near the underside seam around circumference
+    const shade = ctx.createLinearGradient(0, 0, w, 0);
+    shade.addColorStop(0, "rgba(16, 7, 4, 0.44)");
+    shade.addColorStop(0.28, "rgba(16, 7, 4, 0.04)");
+    shade.addColorStop(0.55, "rgba(255, 248, 228, 0.06)");
+    shade.addColorStop(0.82, "rgba(16, 7, 4, 0.12)");
+    shade.addColorStop(1, "rgba(16, 7, 4, 0.48)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, w, h);
+    const tex = configureTex(THREE, new THREE.CanvasTexture(c), maxAniso, true);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 2.2);
+    return tex;
   }
 
   /* Clean archival paper sheet with subtle blind-debossed margin frame (sits behind native 2x HTML typography at rest) */

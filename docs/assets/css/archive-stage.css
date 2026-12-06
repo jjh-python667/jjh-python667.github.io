@@ -624,6 +624,18 @@ html.archive-active { overflow: hidden; }
   border-color: #e5be78;
   color: #fff0ce;
 }
+.archive-chapter-rail button[data-bookmarked="true"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: -8px;
+  width: 8px;
+  height: 12px;
+  background: linear-gradient(180deg, #b8241d 0%, #6c0f10 100%);
+  border-top: 1.5px solid #f0cb80;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 65%);
+}
 .archive-dock-actions {
   justify-self: start;
   white-space: nowrap;

@@ -1086,10 +1086,29 @@
     stage.dataset.scene = name;
   }
 
+  let bookmarkedChapter = 0;
+  try {
+    const savedBm = Number(localStorage.getItem("jjh-book-bookmark") || 0);
+    if (savedBm >= 1 && savedBm <= 5) bookmarkedChapter = savedBm;
+  } catch {}
+  function syncBookmarkRail() {
+    rail.forEach(button => {
+      const chNum = Number(button.dataset.homeChapter);
+      if (bookmarkedChapter && chNum === bookmarkedChapter) {
+        button.dataset.bookmarked = "true";
+        button.title = "已夹入真丝书签";
+      } else {
+        delete button.dataset.bookmarked;
+        button.removeAttribute("title");
+      }
+    });
+  }
+
   function syncUI() {
     bookControls.hidden = stage.dataset.scene !== "book-open";
     stage.dataset.bookOpen = String(chapter > 0);
     rail.forEach(button => button.setAttribute("aria-current", Number(button.dataset.homeChapter) === chapter ? "step" : "false"));
+    syncBookmarkRail();
     if (pull429Btn) {
       pull429Btn.hidden = chapter !== 2;
       pull429Btn.disabled = isTransitioning || preparingTurn;
@@ -2269,6 +2288,18 @@
         },
         onSealStamp(st) {
           if (st?.phase === "descending") showCraftToast("朱砂篆刻落印 · 「工匠造物」", 2000);
+        },
+        onBookmarkToggle(chIdx) {
+          const idx = Math.max(1, Math.min(5, Number(chIdx) || chapter || 1));
+          const title = chapters?.[idx]?.title || `第 ${idx} 章`;
+          if (bookmarkedChapter === idx) {
+            showCraftToast(`真丝织锦书签 · 当前已标记「0${idx} ${title}」`, 2400);
+          } else {
+            bookmarkedChapter = idx;
+            try { localStorage.setItem("jjh-book-bookmark", String(idx)); } catch {}
+            syncBookmarkRail();
+            showCraftToast(`已夹入真丝书签 · 「0${idx} ${title}」`, 2600);
+          }
         },
         onSoundChange(enabled) {
           if (soundToggle) {
