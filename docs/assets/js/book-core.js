@@ -96,7 +96,21 @@ class FrameBudgetScheduler {
       "num": "01",
       "title": "卷首自述",
       "paragraphs": [
-        "我是人工智能专业的大一学生，正在学习 Python 与 AI 工作流，关注 AI 产品的界面与执行过程：先理清一个问题怎样被拆解和核对，再借助 AI 编程助手一步步实现、检查与迭代。接下来继续学习 C、C++、算法与 NumPy。"
+        "我是人工智能专业的大一学生，关注 AI 产品的界面与执行可审计性：先理清一个问题怎样被拆解和核对，再借助 AI 编程助手一步步实现、检查与迭代。"
+      ],
+      "bullets": [
+        [
+          "可追踪 AI 工作流 · JJH Builds",
+          "同一 trace_id 串起 429 短冷却换路、独立审批检查点与官方用量入账。"
+        ],
+        [
+          "Rust 12-Crate 隔离原型",
+          "Win32 JobObject、独占锁与虚拟机快照边界，拆清三层故障隔离。"
+        ],
+        [
+          "边缘上线产品 · Workers + D1",
+          "全球羊毛情报中心已部署上线，本机 44 项测试与 24 项交互验收通过。"
+        ]
       ]
     },
     {
@@ -4134,14 +4148,14 @@ class FrameBudgetScheduler {
       keySpot.position.x += Math.sin(volvelleSmooth) * 0.22;
       keySpot.target.position.set(defaultSpotTarget.x + lampAimX + dialAimX, defaultSpotTarget.y, defaultSpotTarget.z + lampAimZ + dialAimZ);
       if (ch5SundialBlend > 0.001) {
-        // Ray-calibrated sundial sweep keeping the studio brass lamp gracefully framed in the upper-left
-        // while sweeping the pagoda spire's lattice shadow cleanly across the spine-side dated records!
+        // V7 Ray-calibrated sundial sweep: keeps the studio brass lamp gracefully framed in the upper-left
+        // while sweeping the pagoda spire shadow tick-by-tick across the 4 fixed spine-side dates (58% -> 88%)!
         const sunPosX = -2.24;
         const sunPosY = 2.40;
-        const sunPosZ = THREE.MathUtils.lerp(1.74, 0.74, sundialSmooth);
-        const sunTgtX = 0.52;
+        const sunPosZ = THREE.MathUtils.lerp(1.96, 0.84, sundialSmooth);
+        const sunTgtX = 0.56;
         const sunTgtY = 0.24;
-        const sunTgtZ = THREE.MathUtils.lerp(-0.18, 0.72, sundialSmooth);
+        const sunTgtZ = THREE.MathUtils.lerp(0.18, 1.06, sundialSmooth);
         keySpot.position.x = THREE.MathUtils.lerp(keySpot.position.x, sunPosX, ch5SundialBlend);
         keySpot.position.y = THREE.MathUtils.lerp(keySpot.position.y, sunPosY, ch5SundialBlend);
         keySpot.position.z = THREE.MathUtils.lerp(keySpot.position.z, sunPosZ, ch5SundialBlend);

@@ -1427,58 +1427,140 @@ html.archive-active { overflow: hidden; }
   color: #8c2714;
 }
 
-/* Ch 5 Right-Page Spine-Date Shadow-Linked Milestone Ledger */
+/* Ch 1 Left Foreword V7 & Clean Unoccluded Ch 1 Colophon */
+.sheet-foreword-v7 {
+  margin: 4px 0 8px;
+  font-size: 27px;
+  line-height: 1.56;
+  font-weight: 600;
+  color: #19120c;
+}
+.plate-ch1-colophon {
+  top: 92.2%;
+  left: 62%;
+  right: 7.2%;
+  text-align: right;
+  font-size: 19px;
+  color: #362517;
+  letter-spacing: 0.05em;
+}
+.plate-ch1-colophon small {
+  margin-top: 3px;
+  font-size: 16px;
+  color: #6b5139;
+}
+
+/* Ch 5 Right-Page Two-Zone Shadow-Exact Architecture: Upper Showcase Stage + Lower Spine-Calibrated Date Sundial */
 .plate-growth-shadow {
-  inset: 5.2% 7.2% 6.5% 5.5%;
+  inset: 4.6% 7.2% 5.2% 5.2%;
+  display: flex;
+  flex-direction: column;
 }
 .plate-shadow-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 14px;
-  margin-bottom: 24px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
   border-bottom: 2px solid #8c663e99;
 }
 .plate-shadow-head h3 {
   margin: 0;
-  font-size: 36px;
+  font-size: 34px;
   letter-spacing: 0.08em;
 }
 .plate-shadow-head span {
   color: #9e321e;
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
+.shadow-stage {
+  margin-bottom: 16px;
+  padding: 12px 14px 14px;
+  border: 1.8px solid rgba(154, 107, 46, 0.48);
+  background: rgba(252, 246, 234, 0.88);
+  box-shadow: 0 8px 20px rgba(24, 16, 10, 0.10);
+}
+.shadow-milestone-shot {
+  margin: 0 0 10px;
+  padding: 5px;
+  border: 1.5px solid rgba(116, 84, 52, 0.45);
+  background: #fbf5e8;
+}
+.shadow-milestone-shot img {
+  display: block;
+  width: 100%;
+  height: 256px;
+  object-fit: cover;
+  object-position: top center;
+}
+.shadow-stage-meta {
+  display: grid;
+  gap: 4px;
+}
+.shadow-stage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 2px 10px;
+  border: 1.5px solid #b82d16;
+  background: rgba(184, 45, 22, 0.09);
+  color: #9e220f;
+  font-size: 16px;
+  font-weight: 700;
+}
+.shadow-stage-pill time {
+  color: #9e220f;
+  margin: 0;
+  font-size: 16px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+.shadow-stage-meta strong {
+  font-size: 24px;
+  color: #140e09;
+  line-height: 1.28;
+}
+.shadow-stage-meta p {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  color: #2f2217;
+  line-height: 1.4;
+}
 .shadow-milestone-list {
-  display: flex !important;
-  flex-direction: column;
-  gap: 12px !important;
+  display: grid !important;
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 6px !important;
   flex: 1;
+  margin-top: auto !important;
 }
 .shadow-milestone {
   position: relative;
-  padding: 0 0 0 22px !important;
+  display: flex;
+  align-items: center;
+  padding: 0 0 0 24px !important;
   border-top: 1.5px solid #8e6d505c !important;
-  transition: background-color 0.24s ease, border-color 0.24s ease;
+  transition: background-color 0.22s ease, border-color 0.22s ease;
 }
 .shadow-spine-tick {
   position: absolute;
   left: 0;
-  top: 22px;
-  width: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
   height: 4px;
-  background: rgba(138, 102, 62, 0.45);
+  background: rgba(138, 102, 62, 0.48);
   transition: width 0.22s ease, background-color 0.22s ease;
 }
 .shadow-milestone.is-shadow-hit {
   border-top: 2.5px solid #b52d18 !important;
-  background: linear-gradient(90deg, rgba(181, 45, 24, 0.09), rgba(181, 45, 24, 0.015) 92%, transparent);
-  padding-bottom: 14px !important;
+  background: linear-gradient(90deg, rgba(181, 45, 24, 0.13), rgba(181, 45, 24, 0.02) 92%, transparent);
 }
 .shadow-milestone.is-shadow-hit .shadow-spine-tick {
-  width: 16px;
+  width: 18px;
   height: 6px;
   background: #bd3018;
 }
@@ -1493,17 +1575,16 @@ html.archive-active { overflow: hidden; }
 .archive-stage .shadow-milestone-head {
   display: flex;
   align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 12px;
   width: 100%;
   min-height: 0;
-  padding: 12px 10px 10px 4px;
+  padding: 10px 8px 10px 4px;
   text-align: left;
   color: #1b130d;
   font-family: var(--book-serif);
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.25;
   pointer-events: none;
 }
 .archive-sheet-slot:not([inert]) .shadow-milestone-head {
@@ -1512,7 +1593,7 @@ html.archive-active { overflow: hidden; }
 }
 .shadow-milestone-head time {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 700;
   color: #8f2a17;
   margin-inline-end: 0;
@@ -1521,49 +1602,26 @@ html.archive-active { overflow: hidden; }
 .shadow-milestone-head strong {
   color: #16100a;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .shadow-hit-badge {
   display: none;
   margin-left: auto;
-  padding: 2px 10px;
+  padding: 2px 9px;
   border: 1.5px solid #b82d16;
   color: #9e220f;
-  background: rgba(255, 248, 236, 0.9);
-  font-size: 16px;
+  background: rgba(255, 248, 236, 0.92);
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
+  flex: none;
 }
 .shadow-milestone.is-shadow-hit .shadow-hit-badge {
   display: inline-block;
 }
 .shadow-milestone:not(.is-shadow-hit) .shadow-milestone-head {
-  opacity: 0.72;
-  font-size: 20px;
-}
-.shadow-milestone:not(.is-shadow-hit) .shadow-milestone-reveal {
-  display: none;
-}
-.shadow-milestone-reveal {
-  padding: 4px 12px 2px 4px;
-}
-.shadow-milestone-shot {
-  margin: 0 0 10px;
-  padding: 6px;
-  border: 1.8px solid rgba(116, 84, 52, 0.48);
-  background: #fbf5e8;
-  box-shadow: 0 8px 20px rgba(24, 16, 10, 0.16);
-}
-.shadow-milestone-shot img {
-  display: block;
-  width: 100%;
-  height: 274px;
-  object-fit: cover;
-  object-position: top center;
-}
-.shadow-milestone-reveal p {
-  margin: 0;
-  color: #261b12;
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.48;
+  opacity: 0.68;
+  font-size: 19.5px;
 }

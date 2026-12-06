@@ -365,11 +365,20 @@
     activeShadowIdx = Math.max(0, Math.min(SHADOW_MILESTONES.length - 1, activeIdx));
     const slot = plateSlots.nodes.get(5);
     if (!slot) return;
+    const m = SHADOW_MILESTONES[activeShadowIdx];
+    const stageImg = slot.querySelector("[data-shadow-stage-img]");
+    const stageDate = slot.querySelector("[data-shadow-stage-date]");
+    const stageTitle = slot.querySelector("[data-shadow-stage-title]");
+    const stageDetail = slot.querySelector("[data-shadow-stage-detail]");
+    if (stageImg && m) { stageImg.src = m.img; stageImg.alt = m.alt; }
+    if (stageDate && m) stageDate.textContent = m.date;
+    if (stageTitle && m) stageTitle.textContent = m.title;
+    if (stageDetail && m) stageDetail.textContent = m.detail;
     slot.querySelectorAll(".shadow-milestone").forEach((item, idx) => {
       const hit = idx === activeShadowIdx;
       item.classList.toggle("is-shadow-hit", hit);
       const btn = item.querySelector(".shadow-milestone-head");
-      if (btn) btn.setAttribute("aria-expanded", String(hit));
+      if (btn) btn.setAttribute("aria-pressed", String(hit));
     });
   }
 
@@ -380,11 +389,7 @@
     const rows = index === 5 ? growth.inProgress.map(item => [item.title, item.detail]) : (entry.bullets ?? []);
     const paragraphs = (entry.paragraphs ?? []).map(para => {
       if (index === 1) {
-        const lines = para.match(/.+?(?:学生，|工作流，|执行过程：|和核对，|与迭代。|$)/gu);
-        if (lines) {
-          return '<p class="sheet-para sheet-foreword">' +
-            lines.map(line => "<span>" + escapeHtml(line) + "</span>").join("") + "</p>";
-        }
+        return '<p class="sheet-para sheet-foreword-v7">' + escapeHtml(para) + "</p>";
       }
       return '<p class="sheet-para">' + escapeHtml(para) + "</p>";
     }).join("");
@@ -400,15 +405,16 @@
       '</section>'
     ) : "";
     const activeRow = index === 4 ? activeCh4Row : (index === 3 ? activeCh3Row : -1);
+    const compactRows = index === 5 || index === 1;
     return "<span class=\"sheet-folio\" aria-hidden=\"true\">" + entry.num + "</span>" +
       "<h2 class=\"sheet-title\">" + escapeHtml(entry.title) + "</h2>" +
       (lead ? "<p class=\"sheet-lead\">" + escapeHtml(lead) + "</p>" : "") +
       paragraphs +
       ch2Quiz +
-      (rows.length ? "<dl class=\"sheet-body" + (index === 5 ? " sheet-body-compact" : "") + "\">" + rows.map(([title, detail], rowIdx) =>
+      (rows.length ? "<dl class=\"sheet-body" + (compactRows ? " sheet-body-compact" : "") + "\">" + rows.map(([title, detail], rowIdx) =>
         "<div class=\"sheet-row" + (rowIdx === activeRow ? " is-cinnabar-active" : "") + "\" data-row-idx=\"" + rowIdx + "\"><dt>" + escapeHtml(title) + "</dt><dd>" + escapeHtml(detail) + "</dd></div>"
       ).join("") + "</dl>" : "") +
-      (index === 1 ? '<footer class="sheet-foot sheet-imprint">工匠 · @jjh-python667</footer>' :
+      (index === 1 ? '<footer class="sheet-foot sheet-imprint">工匠 · @jjh-python667 · 接下来继续学习 C/C++、算法与 NumPy</footer>' :
         entry.foot ? '<footer class="sheet-foot">' + escapeHtml(entry.foot) + "</footer>" : "");
   }
 
@@ -580,10 +586,9 @@
       '</p><span aria-hidden="true">' + chapters[index].num + '</span></div>';
     switch (index) {
       case 1:
-        return imprint("步步锦窗格");
+        return '<p class="plate-caption plate-ch1-colophon">01 · 步步锦窗格<small>拖转星盘调光影</small></p>';
       case 2:
-        return imprint("429 限流换路") +
-          '<p class="plate-caption plate-foot">合成回放，非生产实况<small>trace_id = demo-route-01</small></p>';
+        return '<p class="plate-caption plate-foot">02 · 429 限流换路 · 合成回放，非生产实况<small>trace_id = demo-route-01 · 拖拉红签或穿窗入展厅</small></p>';
       case 3:
         return imprint("五层网点隔离舱") +
           '<p class="plate-caption plate-foot">五层弧顶激光半调拱龛 · Rust / VM 隔离<small>trace_id = iso-synth-03 · 拖签演练或点击拱洞穿孔入镜</small></p>';
@@ -596,26 +601,31 @@
             "</time><strong>" + escapeHtml(title) + "</strong></li>").join("");
           return '<div class="plate-growth plate-growth-earlier"><h3>更早记录</h3><ol>' + items + "</ol></div>";
         }
+        const cur = SHADOW_MILESTONES[activeShadowIdx] || SHADOW_MILESTONES[0];
         const items = SHADOW_MILESTONES.map((m, idx) => {
           const hit = idx === activeShadowIdx;
           return '<li class="shadow-milestone' + (hit ? " is-shadow-hit" : "") + '" data-shadow-idx="' + idx + '">' +
             '<span class="shadow-spine-tick" aria-hidden="true"></span>' +
-            '<button type="button" class="shadow-milestone-head" data-shadow-pick="' + idx + '" aria-expanded="' + String(hit) + '">' +
+            '<button type="button" class="shadow-milestone-head" data-shadow-pick="' + idx + '" aria-pressed="' + String(hit) + '">' +
               '<time>' + escapeHtml(m.date) + '</time>' +
               '<strong>' + escapeHtml(m.title) + '</strong>' +
               '<span class="shadow-hit-badge">塔影所指</span>' +
             '</button>' +
-            '<div class="shadow-milestone-reveal">' +
-              '<figure class="shadow-milestone-shot">' +
-                '<img src="' + escapeHtml(m.img) + '" alt="' + escapeHtml(m.alt) + '" decoding="async">' +
-              '</figure>' +
-              '<p>' + escapeHtml(m.detail) + '</p>' +
-            '</div>' +
           '</li>';
         }).join("");
         return '<div class="plate-growth plate-growth-shadow">' +
-          '<div class="plate-shadow-head"><h3>塔影纪事</h3><span>拖左页日晷 · 塔影触日展图</span></div>' +
-          '<ol class="shadow-milestone-list">' + items + '</ol>' +
+          '<div class="plate-shadow-head"><h3>塔影纪事</h3><span>拖左页日晷 · 影落书脊展图</span></div>' +
+          '<section class="shadow-stage" aria-label="塔影所指历史记录实拍">' +
+            '<figure class="shadow-milestone-shot">' +
+              '<img data-shadow-stage-img src="' + escapeHtml(cur.img) + '" alt="' + escapeHtml(cur.alt) + '" decoding="async">' +
+            '</figure>' +
+            '<div class="shadow-stage-meta">' +
+              '<span class="shadow-stage-pill">塔影所指 · <time data-shadow-stage-date>' + escapeHtml(cur.date) + '</time></span>' +
+              '<strong data-shadow-stage-title>' + escapeHtml(cur.title) + '</strong>' +
+              '<p data-shadow-stage-detail>' + escapeHtml(cur.detail) + '</p>' +
+            '</div>' +
+          '</section>' +
+          '<ol class="shadow-milestone-list" aria-label="书脊塔影日晷刻度">' + items + '</ol>' +
           '</div>';
       }
       default:

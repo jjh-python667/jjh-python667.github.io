@@ -2134,20 +2134,64 @@ import {
     captionMesh.position.set(0, -0.44, -2.791);
     group.add(captionMesh);
 
-    // X7: Mechanical 429 brass routing rail, 4 etched station pins, cooldown diverter gate, and glowing bead
-    // Reuse captionMesh (mapped Basic + toneMapped:false) & contactMesh (mapped Basic + transparent) clipArchitecture shaders (0 new shaders!)
+    // V7: Engraved Antique-Brass Astrolabe Routing Track (`429 · 短冷却 · 200 · completed`), etched station pins & glowing bead
+    // Reuses captionMesh (mapped Basic + toneMapped:false) & contactMesh (mapped Basic + transparent) clipArchitecture shaders (0 new shaders!)
     const whitePixel = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat);
     whitePixel.needsUpdate = true;
     const railGroup = new THREE.Group();
     railGroup.position.set(0, -0.715, -0.66);
-    const railBrassMat = clipArchitecture(new THREE.MeshBasicMaterial({ map: whitePixel, color: 0xc2954f, toneMapped: false }));
-    const railBase = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.010, 0.022), railBrassMat);
+    const railMap = paintRoom(1024, 192, rctx => {
+      const bg = rctx.createLinearGradient(0, 0, 1024, 0);
+      bg.addColorStop(0, "#231912");
+      bg.addColorStop(0.5, "#312319");
+      bg.addColorStop(1, "#231912");
+      rctx.fillStyle = bg;
+      rctx.fillRect(0, 0, 1024, 192);
+      // Antique-brass perimeter double engraving
+      rctx.strokeStyle = "#c89b52";
+      rctx.lineWidth = 4;
+      rctx.strokeRect(8, 8, 1008, 176);
+      rctx.strokeStyle = "rgba(218, 176, 104, 0.42)";
+      rctx.lineWidth = 1.5;
+      rctx.strokeRect(18, 18, 988, 156);
+      // Recessed central routing groove + fine vernier ticks
+      rctx.fillStyle = "#130d09";
+      rctx.fillRect(68, 54, 888, 22);
+      rctx.strokeStyle = "#b98a42";
+      rctx.lineWidth = 2;
+      rctx.strokeRect(68, 54, 888, 22);
+      rctx.fillStyle = "rgba(224, 182, 112, 0.52)";
+      for (let i = 0; i <= 48; i++) {
+        const tx = 86 + (i / 48) * 852;
+        const major = i % 16 === 0;
+        rctx.fillRect(tx - 1, major ? 34 : 42, major ? 3 : 1.5, major ? 18 : 10);
+        rctx.fillRect(tx - 1, 78, major ? 3 : 1.5, major ? 18 : 10);
+      }
+      // Crisp engraved station labels aligned with the 4 pins
+      const labels = ["01 · 通道A 429", "02 · 短冷却", "03 · 通道B 200", "04 · completed"];
+      rctx.textAlign = "center";
+      rctx.textBaseline = "middle";
+      rctx.font = "700 28px " + serif;
+      labels.forEach((lbl, i) => {
+        const lx = 114 + i * 265;
+        rctx.fillStyle = i <= 1 ? "#f2b880" : "#e8d2a6";
+        rctx.fillText(lbl, lx, 140);
+      });
+    });
+    const railTrackMat = clipArchitecture(new THREE.MeshBasicMaterial({ map: railMap, toneMapped: false }));
+    const railTrackPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.21), railTrackMat);
+    railTrackPlate.rotation.x = -Math.PI / 2;
+    railTrackPlate.position.set(0, 0.002, 0.032);
+    railGroup.add(railTrackPlate);
+    const railBrassMat = clipArchitecture(new THREE.MeshBasicMaterial({ map: whitePixel, color: 0x9c7238, toneMapped: false }));
+    const railBase = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.008, 0.016), railBrassMat);
+    railBase.position.y = 0.005;
     railGroup.add(railBase);
-    const stationGeo = new THREE.CylinderGeometry(0.017, 0.019, 0.016, 16);
+    const stationGeo = new THREE.CylinderGeometry(0.017, 0.020, 0.018, 16);
     const stationXs = [-0.42, -0.14, 0.14, 0.42];
     for (const sx of stationXs) {
       const pin = new THREE.Mesh(stationGeo, railBrassMat);
-      pin.position.set(sx, 0.008, 0);
+      pin.position.set(sx, 0.011, 0);
       railGroup.add(pin);
     }
     // Mechanical cooldown diverter gate between station 0 (429) and station 2 (200)
@@ -2278,8 +2322,8 @@ import {
         cardBoard: firstCardBoard,
         cardFaceMat: firstCardFaceMat,
         cardMaps,
-        miscMaps: [paperSkin, paperCut, contactMap, dustMap, captionMesh.material.map],
-        miscMeshes: [contactMesh, shaft, dust, captionMesh]
+        miscMaps: [paperSkin, paperCut, contactMap, dustMap, captionMesh.material.map, railMap],
+        miscMeshes: [contactMesh, shaft, dust, captionMesh, railTrackPlate]
       },
       clipExterior: material => clipArchitecture(material,true),
       setVisible(active) {
@@ -3404,6 +3448,37 @@ import {
       pods.push({ id, pivot: podPivot, ledMat, targetTilt: 0, tilt: 0 });
       hitTargets.push(body, clamp, win, label);
     });
+
+    // V7: Physical Cinnabar Fault-Containment Shutter (`隔离闸板`) between env-demo-02 & env-demo-03 — drops on fault to show 0 blast radius!
+    const barrierCanvas = document.createElement("canvas");
+    barrierCanvas.width = 128; barrierCanvas.height = 384;
+    const bctx = barrierCanvas.getContext("2d");
+    const bGrad = bctx.createLinearGradient(0, 0, 0, 384);
+    bGrad.addColorStop(0, "rgba(218, 56, 30, 0.88)");
+    bGrad.addColorStop(0.5, "rgba(196, 44, 22, 0.44)");
+    bGrad.addColorStop(1, "rgba(218, 56, 30, 0.88)");
+    bctx.fillStyle = bGrad;
+    bctx.fillRect(0, 0, 128, 384);
+    bctx.strokeStyle = "#ffd6a0";
+    bctx.lineWidth = 6;
+    bctx.strokeRect(6, 6, 116, 372);
+    bctx.fillStyle = "rgba(255, 240, 210, 0.85)";
+    for (let y = 32; y < 356; y += 28) bctx.fillRect(18, y, 92, 3);
+    const barrierTex = configureTex(THREE, new THREE.CanvasTexture(barrierCanvas), 4, true);
+    const barrierMat = new THREE.MeshBasicMaterial({
+      map: barrierTex, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, toneMapped: false
+    });
+    const barrierMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.62), barrierMat);
+    barrierMesh.rotation.y = Math.PI / 2;
+    barrierMesh.position.set(0.20, 0.34, 0.02);
+    barrierMesh.visible = false;
+    l1Group.add(barrierMesh);
+    const barrierPillar = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.62, 0.022), brassMat);
+    barrierPillar.position.set(0.20, 0.34, 0.16);
+    barrierPillar.visible = false;
+    l1Group.add(barrierPillar);
+    let barrierLevel = 0;
+
     pivot.add(l1Group);
 
     let mode = "healthy";
@@ -3558,6 +3633,20 @@ import {
           coreGlowMat.opacity = 0.78;
         }
         dirty = true;
+      }
+      const targetBarrier = mode === "fault" ? 1 : 0;
+      if (Math.abs(barrierLevel - targetBarrier) > 0.002) {
+        barrierLevel += (targetBarrier - barrierLevel) * blend;
+        dirty = true;
+      }
+      const showBarrier = barrierLevel > 0.02 && foldLevel > 0.45;
+      barrierMesh.visible = barrierPillar.visible = showBarrier;
+      if (showBarrier) {
+        barrierMesh.scale.y = Math.max(0.05, barrierLevel);
+        barrierPillar.scale.y = Math.max(0.05, barrierLevel);
+        barrierMesh.position.y = 0.65 - 0.31 * barrierLevel;
+        barrierPillar.position.y = 0.65 - 0.31 * barrierLevel;
+        barrierMat.opacity = barrierLevel * (0.76 + 0.14 * Math.sin(elapsed * 6.0));
       } else if (mode === "healthy") {
         restoreRingMat.opacity = 0;
       }

@@ -3906,25 +3906,33 @@ html.artisan-theme-ripple::view-transition-new(root) {
 }
 
 @media (max-width: 859px) {
+  .portfolio-home .hero-shell .hero {
+    padding-block: 16px 18px;
+  }
   .portfolio-home .hero {
-    padding-block: 16px 20px;
-    gap: 16px;
+    padding-block: 14px 16px;
+    gap: 14px;
   }
   .portfolio-home .hero-intro {
     margin-bottom: 6px;
   }
+  .portfolio-home .platform-hero .hero-kicker {
+    margin-top: 8px;
+    font-size: 0.72rem;
+  }
   .portfolio-home .hero-copy h1 {
-    font-size: 1.78rem;
-    margin-bottom: 8px;
+    font-size: 1.72rem;
+    margin-block: 6px 8px;
   }
   .portfolio-home .hero-copy .lead {
-    font-size: 0.90rem;
-    line-height: 1.65;
+    font-size: 0.87rem;
+    line-height: 1.56;
+    margin-bottom: 10px;
   }
   .hero-proof-strip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
-    margin-top: 10px;
+    margin-top: 8px;
   }
   .hero-proof-strip a {
     padding: 7px 6px;
@@ -3934,25 +3942,26 @@ html.artisan-theme-ripple::view-transition-new(root) {
     text-align: center;
   }
   .hero-proof-strip strong {
-    font-size: 0.74rem;
+    font-size: 0.73rem;
   }
   .hero-proof-strip span {
     display: none;
   }
   .portfolio-home .hero-actions {
-    margin-top: 12px;
-    gap: 8px;
+    margin-top: 10px;
+    gap: 7px;
   }
   .portfolio-home .hero-actions .btn {
-    padding: 8px 12px;
-    font-size: 0.80rem;
+    min-height: 38px;
+    padding: 7px 11px;
+    font-size: 0.79rem;
   }
-  /* Mobile first-screen flagship spotlight card right above the fold on 390px! */
+  /* Mobile first-screen flagship spotlight card — fits 100% cleanly above 844px fold! */
   .mobile-featured-card {
     display: block;
-    margin-top: 14px;
-    padding: 14px 15px;
-    border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+    margin-top: 11px;
+    padding: 12px 13px;
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
     border-radius: 14px;
     background: var(--bg-elevated);
     box-shadow: var(--shadow);
@@ -3962,36 +3971,39 @@ html.artisan-theme-ripple::view-transition-new(root) {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }
   .mobile-featured-proof {
-    font-size: 0.72rem;
+    font-size: 0.71rem;
     font-weight: 600;
     color: var(--accent);
   }
   .mobile-featured-card h2 {
-    margin: 0 0 6px;
-    font-size: 1.04rem;
-    line-height: 1.35;
+    margin: 0 0 4px;
+    font-size: 1.0rem;
+    line-height: 1.32;
   }
   .mobile-featured-card h2 a {
     color: var(--text);
     text-decoration: none;
   }
   .mobile-featured-card p {
-    margin: 0 0 11px;
-    font-size: 0.84rem;
-    line-height: 1.6;
+    margin: 0 0 9px;
+    font-size: 0.81rem;
+    line-height: 1.5;
     color: var(--text-muted);
   }
   .mobile-featured-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    flex-wrap: nowrap;
+    gap: 7px;
   }
   .mobile-featured-actions .btn {
-    padding: 7px 12px;
-    font-size: 0.80rem;
+    flex: 1 1 auto;
+    min-height: 38px;
+    padding: 7px 9px;
+    font-size: 0.78rem;
+    white-space: nowrap;
   }
   .mobile-papercraft-card {
     margin-top: 12px;
