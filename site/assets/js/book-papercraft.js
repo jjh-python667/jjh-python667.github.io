@@ -2616,7 +2616,7 @@ import {
         rctx.fillRect(tx - 1, 78, major ? 3 : 1.5, major ? 18 : 10);
       }
       // Crisp engraved station labels aligned with the 4 pins
-      const labels = ["01 · 通道A 429", "02 · 短冷却", "03 · 通道B 200", "04 · completed"];
+      const labels = ["第 3 步 · 429", "第 4 步 · 换路 B", "第 5 步 · 200", "第 6 步 · 入账"];
       rctx.textAlign = "center";
       rctx.textBaseline = "middle";
       rctx.font = "700 28px " + serif;
@@ -5271,7 +5271,7 @@ import {
       hitTargets.push(...bld.meshes, cap);
     });
 
-    const milestoneDates = ["2026-12-05", "2026-12-02", "2026-11-10", "2026-11-02"];
+    const milestoneDates = ["2026-12-05", "2026-11-10", "2026-11-09", "2026-11-05"];
     let activeStep = 0;
     let foldLevel = 0;
     let wireLevel = 0;

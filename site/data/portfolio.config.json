@@ -274,7 +274,8 @@
             "学习笔记",
             "工作流",
             "文档"
-          ]
+          ],
+          "repository": "https://github.com/jjh-python667/grokbot-workflow-notes"
         },
         {
           "id": "yujiang-deepseek",
@@ -285,7 +286,8 @@
             "DeepSeek API",
             "QQ Bot",
             "文档"
-          ]
+          ],
+          "repository": "https://github.com/jjh-python667/yujiang-deepseek"
         }
       ]
     }

@@ -76,7 +76,7 @@
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
   const sheetWidth = 820;
   const sheetHeight = 1060;
-  const projScale = 1.5;
+  const projScale = 1;
   const projWidth = sheetWidth * projScale;
   const projHeight = sheetHeight * projScale;
   const inkBleed = 3.25;
@@ -470,31 +470,31 @@
   const SHADOW_MILESTONES = [
     {
       date: "2026-12-05",
-      title: "JJH Builds 429 换路回放与典藏书",
-      detail: "同一 trace_id 遇 429 切至通道 B 返回 200，可复查闭环落成。",
+      title: "非遗纸艺典藏书与隔离架构专题",
+      detail: "上线 90gsm 宣纸翻页、三层隔离架构沙盘与 429 换路回放（第 3 步 429 → 第 4 步换路 → 第 5 步 200）。",
       img: "assets/img/screenshots/jjh-builds-replay.webp",
       alt: "JJH Builds 429 限流换路回放界面"
     },
     {
-      date: "2026-12-02",
-      title: "学习搭子 v0.4.0 多用户界面",
-      detail: "邀请同学登录、分步学习状态机，本地 51 项测试通过。",
-      img: "assets/img/screenshots/pla-v040-workspace.webp",
-      alt: "学习搭子 v0.4.0 多用户工作区界面"
-    },
-    {
       date: "2026-11-10",
       title: "Deal Hunter 公开门户上线",
-      detail: "Workers + D1 边缘上线，28 条中英对照与 44 项测试通过。",
+      detail: "Workers + D1 边缘上线，28 条中英对照、44 项测试与 24 项交互验收通过（同日星球大战 mini 30 项回归收官）。",
       img: "assets/img/screenshots/dealhunter-desktop.webp",
       alt: "Deal Hunter 全球羊毛情报中心桌面端界面"
     },
     {
-      date: "2026-11-02",
-      title: "星球大战 mini 入门收官",
-      detail: "Pygame 主循环、窗口失焦自动暂停与 30 项本地回归。",
-      img: "assets/img/optimized/swm-run-960.webp",
-      alt: "星球大战 mini 游戏运行实机画面"
+      date: "2026-11-09",
+      title: "私人资讯台与案头 v3.2 落地",
+      detail: "Newsdesk 24/25 源采集与 24 项回归通过；案头 v3.2 补齐流式正文与 47 项本地测试。",
+      img: "assets/img/screenshots/newsdesk-desktop.webp",
+      alt: "资讯台 Newsdesk 阅读界面"
+    },
+    {
+      date: "2026-11-05",
+      title: "学习搭子 v0.4.0 多用户与邀请隔离",
+      detail: "PR #1 合入 main，新增邀请登录与多用户数据隔离，本地 51 项测试与验收 1–6 通过。",
+      img: "assets/img/screenshots/pla-v040-workspace.webp",
+      alt: "学习搭子 v0.4.0 多用户工作区界面"
     }
   ];
   let activeShadowIdx = 0;
@@ -2452,6 +2452,12 @@
     if (!item) return;
     activeIsoEvidence = evidenceKey;
     isoDrawer.hidden = false;
+    isoDrawer.dataset.state = resolvedState;
+    const statusTone = afterVal => {
+      if (resolvedState === "fault" && /TERMINATED|RELEASED|OPEN|ISOLATED|QUARANTINED|awaiting|ENGAGED/i.test(afterVal)) return " is-fault";
+      if (resolvedState === "baseline" && /STANDBY|PENDING|NO FAULT/i.test(afterVal)) return " is-standby";
+      return "";
+    };
     isoDrawer.innerHTML = `
       <div class="iso-drawer-head">
         <div>
@@ -2466,7 +2472,7 @@
           <div class="iso-drawer-row">
             <span class="iso-drawer-key">${escapeHtml(k)}</span>
             <code class="iso-drawer-val">${escapeHtml(beforeVal)}</code>
-            <code class="iso-drawer-status">${escapeHtml(afterVal)}</code>
+            <code class="iso-drawer-status${statusTone(afterVal)}">${escapeHtml(afterVal)}</code>
           </div>`).join("")}
       </div>`;
     cardsEl?.querySelectorAll("[data-iso-evidence]").forEach(btn => {
@@ -3018,6 +3024,13 @@
           syncUI();
           syncBookHistoryState(true);
         },
+        onDragTurnSettled() {
+          if (queuedChapter !== null) {
+            const next = queuedChapter;
+            queuedChapter = null;
+            goToChapter(next);
+          }
+        },
         onCallout(info) {
           if (!calloutEl || !calloutVerb || !calloutText) return;
           if (!info || stage.dataset.scene !== "book-open") {
@@ -3272,6 +3285,8 @@
     growthExpanded = !growthExpanded;
     olderGrowth.setAttribute("aria-pressed", String(growthExpanded));
     olderGrowth.textContent = growthExpanded ? "收起更早记录" : "展开更早记录";
+    prepareSheetSlot(plateSlots, 5, growthExpanded);
+    markInteracted();
   });
   rail.forEach(button => button.addEventListener("click", () => goToChapter(Number(button.dataset.homeChapter))));
   stage.addEventListener("cancel", handleEscape);

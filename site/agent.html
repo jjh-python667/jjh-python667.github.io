@@ -59,9 +59,9 @@
   <section id="workspace-preview" class="agent-demo-section" aria-labelledby="agent-demo-title">
     <div class="section-head"><div class="section-display" aria-hidden="true"><span class="display-inner">TRY A LITTLE.</span></div><h2 id="agent-demo-title">先体验学习的节奏</h2><p>3 组互动微课示例 · 讲解、出题、即时反馈与延伸</p></div>
     <div class="agent-lesson-switcher" role="tablist" aria-label="切换互动例题">
-      <button type="button" class="agent-lesson-btn is-active" data-lesson-pick="0" aria-selected="true">01 · Python 列表索引</button>
-      <button type="button" class="agent-lesson-btn" data-lesson-pick="1" aria-selected="false">02 · 字典安全取值 .get()</button>
-      <button type="button" class="agent-lesson-btn" data-lesson-pick="2" aria-selected="false">03 · AI Prompt 结构化拆解</button>
+      <button type="button" class="agent-lesson-btn is-active" role="tab" data-lesson-pick="0" aria-selected="true" tabindex="0">01 · Python 列表索引</button>
+      <button type="button" class="agent-lesson-btn" role="tab" data-lesson-pick="1" aria-selected="false" tabindex="-1">02 · 字典安全取值 .get()</button>
+      <button type="button" class="agent-lesson-btn" role="tab" data-lesson-pick="2" aria-selected="false" tabindex="-1">03 · AI Prompt 结构化拆解</button>
     </div>
     <div class="agent-demo-grid"><div class="card-cover cover-flow" data-flow-demo data-detail-href="projects/personal-learning-agent.html">
   <div class="flow-badge">流程示意</div>
@@ -215,34 +215,60 @@
             '<p class="flow-status-banner is-try" role="status">本次作答「' + pickedItem.label + '」未通过</p>' +
             '<p class="flow-feedback bad" data-cfeed role="status">' + (pickedItem.hint || "再仔细核对一下讲解示例。") + ' 可以直接改选其他答案。</p>';
         }
-        panelEl.innerHTML = '<div class="flow-kicker">答题</div><p>' + L.answer.prompt + '</p><div class="flow-choices" role="group" aria-label="选项">' +
+        panelEl.innerHTML = '<p class="flow-panel-kicker">答题</p><p class="flow-panel-body">' + L.answer.prompt + '</p><div class="flow-choices" role="group" aria-label="选项">' +
           choicesHtml + '</div><div class="flow-feedback-slot">' + feedHtml + '</div>';
-        actionsEl.innerHTML = st.solved
+        var actHtml = st.solved
           ? '<button type="button" class="btn btn-primary" data-cnext="continue">下一步：继续</button>'
           : (st.picked !== null ? '<button type="button" class="btn btn-ghost" data-cretry>清空重选</button>' : '');
+        actionsEl.innerHTML = actHtml;
+        actionsEl.classList.toggle("is-empty", !actHtml);
       }
+      var flowArrows = root.querySelectorAll("[data-flow-arrow]");
+      var flowLive = root.querySelector("[data-flow-live]");
+      var stepOrder = ["explain", "quiz", "answer", "continue"];
       function renderCustom(idx, step) {
         var L = lessons[idx];
         if (!L) return;
         if (titleEl) titleEl.textContent = L.title;
-        stepBtns.forEach(function (b) {
+        var curIdx = stepOrder.indexOf(step);
+        if (curIdx < 0) curIdx = 0;
+        stepBtns.forEach(function (b, si) {
           var on = b.getAttribute("data-flow-step") === step;
           b.classList.toggle("is-active", on);
+          b.classList.toggle("is-done", si < curIdx);
           b.setAttribute("aria-selected", on ? "true" : "false");
+          b.setAttribute("tabindex", on ? "0" : "-1");
+          if (on && b.id) panelEl.setAttribute("aria-labelledby", b.id);
+        });
+        flowArrows.forEach(function (a, ai) {
+          a.classList.toggle("is-done", ai < curIdx);
         });
         if (step === "explain") {
-          panelEl.innerHTML = '<div class="flow-kicker">讲解</div><pre class="flow-code"><code>' + L.explain.code.replace(/</g, "&lt;") + '</code></pre><p>' + L.explain.body + '</p>';
+          panelEl.innerHTML = '<p class="flow-panel-kicker">讲解</p><pre class="flow-code"><code>' + L.explain.code.replace(/</g, "&lt;") + '</code></pre><p class="flow-panel-body">' + L.explain.body + '</p>';
           actionsEl.innerHTML = '<button type="button" class="btn btn-primary" data-cnext="quiz">下一步：出题</button>';
+          actionsEl.classList.remove("is-empty");
         } else if (step === "quiz") {
-          panelEl.innerHTML = '<div class="flow-kicker">出题</div><p>' + L.quiz.body + '</p><p><strong>' + L.quiz.question + '</strong></p>';
+          panelEl.innerHTML = '<p class="flow-panel-kicker">出题</p><p class="flow-panel-body">' + L.quiz.body + '</p><p class="flow-q">' + L.quiz.question + '</p>';
           actionsEl.innerHTML = '<button type="button" class="btn btn-primary" data-cnext="answer">下一步：答题</button>';
+          actionsEl.classList.remove("is-empty");
         } else if (step === "answer") {
           renderCustomAnswer(idx);
         } else {
-          panelEl.innerHTML = '<div class="flow-kicker">继续</div><p>' + L.next + '</p><p class="flow-note">真实学习搭子会把每次错题与掌握度按课程隔离保存。</p>';
-          actionsEl.innerHTML = '<button type="button" class="btn btn-secondary" data-crestart>重新体验</button>';
+          panelEl.innerHTML = '<p class="flow-panel-kicker">继续</p><p class="flow-panel-body">' + L.next + '</p><p class="flow-panel-body muted">真实学习搭子会把每次错题与掌握度按课程隔离保存。</p>';
+          actionsEl.innerHTML = '<button type="button" class="btn btn-ghost" data-crestart>重新体验</button><a class="btn btn-primary" href="projects/personal-learning-agent.html">查看项目详情</a>';
+          actionsEl.classList.remove("is-empty");
         }
+        if (flowLive) flowLive.textContent = L.title + " · 第 " + (curIdx + 1) + " 步";
       }
+      root.addEventListener("keydown", function (ev) {
+        if (activeLesson === 0) return;
+        var tab = ev.target && ev.target.closest ? ev.target.closest("[data-flow-step]") : null;
+        if (tab && (ev.key === "Enter" || ev.key === " ")) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+          renderCustom(activeLesson, tab.getAttribute("data-flow-step"));
+        }
+      }, true);
       root.addEventListener("click", function (ev) {
         if (activeLesson === 0) return;
         var restartBtn = ev.target.closest("[data-crestart]");
@@ -276,22 +302,37 @@
         var tab = ev.target.closest("[data-flow-step]");
         if (tab) { ev.stopImmediatePropagation(); renderCustom(activeLesson, tab.getAttribute("data-flow-step")); }
       }, true);
-      btns.forEach(function (btn) {
+      function pickLesson(idx) {
+        activeLesson = idx;
+        syncCompanionCopy(idx);
+        btns.forEach(function (b) {
+          var on = Number(b.getAttribute("data-lesson-pick")) === idx;
+          b.classList.toggle("is-active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+          b.setAttribute("tabindex", on ? "0" : "-1");
+        });
+        if (idx === 0) {
+          if (titleEl) titleEl.textContent = origData.title;
+          var firstTab = root.querySelector('[data-flow-step="explain"]');
+          if (firstTab) firstTab.click();
+        } else {
+          renderCustom(idx, "explain");
+        }
+      }
+      btns.forEach(function (btn, bi) {
         btn.addEventListener("click", function () {
-          var idx = Number(btn.getAttribute("data-lesson-pick"));
-          activeLesson = idx;
-          syncCompanionCopy(idx);
-          btns.forEach(function (b) {
-            var on = Number(b.getAttribute("data-lesson-pick")) === idx;
-            b.classList.toggle("is-active", on);
-            b.setAttribute("aria-selected", on ? "true" : "false");
-          });
-          if (idx === 0) {
-            if (titleEl) titleEl.textContent = origData.title;
-            var firstTab = root.querySelector('[data-flow-step="explain"]');
-            if (firstTab) firstTab.click();
-          } else {
-            renderCustom(idx, "explain");
+          pickLesson(Number(btn.getAttribute("data-lesson-pick")));
+        });
+        btn.addEventListener("keydown", function (ev) {
+          var nextIdx = null;
+          if (ev.key === "ArrowRight" || ev.key === "ArrowDown") nextIdx = (bi + 1) % btns.length;
+          else if (ev.key === "ArrowLeft" || ev.key === "ArrowUp") nextIdx = (bi - 1 + btns.length) % btns.length;
+          else if (ev.key === "Home") nextIdx = 0;
+          else if (ev.key === "End") nextIdx = btns.length - 1;
+          if (nextIdx !== null) {
+            ev.preventDefault();
+            btns[nextIdx].focus();
+            pickLesson(Number(btns[nextIdx].getAttribute("data-lesson-pick")));
           }
         });
       });

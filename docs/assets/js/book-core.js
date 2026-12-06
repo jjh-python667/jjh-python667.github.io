@@ -2887,6 +2887,7 @@ class FrameBudgetScheduler {
               stampSeal(true);
             }
             syncUI();
+            ui.onDragTurnSettled?.();
           }
         });
         activeTween = timeline;
@@ -2947,6 +2948,7 @@ class FrameBudgetScheduler {
             cornerDrag.settling = false;
             ui.isTransitioning = false;
             syncUI();
+            ui.onDragTurnSettled?.();
           }
         });
         activeTween = timeline;
@@ -3730,12 +3732,19 @@ class FrameBudgetScheduler {
       }, leafStart);
       if (edition === "portfolio") {
         appendChapterReveal(timeline,toIdx,{settleDust:true,waitForRoom:toIdx === 2});
-      } else if (chapterHasWindow(toIdx)) {
-        const rise = {value:0};
-        timeline.to(rise,{
-          value:1,duration:.83,delay:1.03,ease:"none",
-          onUpdate:() => setPaperRise(rise.value,toIdx)
+      } else {
+        const print = {value:0};
+        timeline.to(print,{
+          value:1,duration:.36,delay:.06,ease:"power2.out",
+          onUpdate:() => setRightPrint(print.value,toIdx)
         });
+        if (chapterHasWindow(toIdx)) {
+          const rise = {value:0};
+          timeline.to(rise,{
+            value:1,duration:.68,ease:"power2.out",
+            onUpdate:() => setPaperRise(rise.value,toIdx)
+          }, "-=.12");
+        }
       }
     }
 
@@ -3746,6 +3755,8 @@ class FrameBudgetScheduler {
         if (isolationLift > 0 || ch4Lift > 0 || ch5Lift > 0) foldAllOrigami();
         hidePageMechanisms();
         activeTween.timeScale(turnPivot.visible ? 2.6 : 6.0);
+      } else if (edition === "platform" && activeTween && typeof activeTween.timeScale === "function") {
+        activeTween.timeScale(turnPivot.visible ? 2.8 : 5.0);
       }
     }
 

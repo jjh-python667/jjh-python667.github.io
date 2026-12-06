@@ -253,7 +253,7 @@ export function createBookVideoTexture(THREE, video) {
     function dispose() {
       enabled = false;
       if (ctx) {
-        try { ctx.close(); } catch {}
+        try { ctx.close?.()?.catch?.(() => {}); } catch {}
         ctx = null;
       }
       noiseBuffer = null;

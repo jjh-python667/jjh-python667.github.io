@@ -186,7 +186,7 @@
         "badge": "全站分组目录",
         "kind": "root",
         "term": "按产品形态划分的四组平行兄弟分支，不混淆技术从属关系",
-        "summary": "本视图仅用于按首页 #works 的真实分组方式浏览全部公开条目：旗舰平台、线上产品、本地工具与练习笔记彼此平行，不存在虚假的上下级从属。",
+        "summary": "本视图仅用于按首页 #works 的真实分组方式浏览全部公开条目：旗舰平台、线上产品、本地系统与工具、练习与笔记彼此平行，不存在虚假的上下级从属。",
         "href": "index.html#works",
         "external": false,
         "cta": "返回首页作品分组 →",
@@ -281,15 +281,15 @@
           },
           {
             "id": "grp-local",
-            "label": "本地工具",
-            "lines": ["本地工具"],
+            "label": "本地系统与工具",
+            "lines": ["本地系统与工具"],
             "badge": "分组 03",
             "kind": "branch",
             "term": "独立运行的本地系统与 Python/Rust 原型",
             "summary": "面向系统环境隔离、本地办公交付与个人学习场景的三款独立本地原型，均独立于 JJH Builds 平台。",
             "href": "index.html#works-local",
             "external": false,
-            "cta": "定位到本地工具组 →",
+            "cta": "定位到本地系统与工具组 →",
             "children": [
               {
                 "id": "pf-isolation",

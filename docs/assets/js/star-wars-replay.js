@@ -311,7 +311,7 @@
 
     ctx.textAlign = "right";
     ctx.fillStyle = st.isPaused ? "#ff9768" : "#c7d4e4";
-    ctx.fillText("TICK 00:0" + st.gameTick.toFixed(2) + (st.isPaused ? " [FROZEN]" : ""), W - 20, 22);
+    ctx.fillText("TICK 00:" + String(st.gameTick.toFixed(2)).padStart(5, "0") + (st.isPaused ? " [FROZEN]" : ""), W - 20, 22);
 
     // Simulated OS window blur overlay OR post-refocus safety pause overlay!
     if (st.isBlurred) {
@@ -351,7 +351,7 @@
       ctx.fillText(realBlurPaused ? "检测到真实窗口失焦 · 已自动暂停" : "PAUSED · 窗口失焦已自动暂停", W / 2, H / 2 - 14);
       ctx.fillStyle = "#c8d5e4";
       ctx.font = "500 15px system-ui, -apple-system, 'PingFang SC', sans-serif";
-      ctx.fillText("飞船、外星人与 TICK 计时全部停在 00:0" + st.gameTick.toFixed(2) + "，不会后台偷跑掉命", W / 2, H / 2 + 24);
+      ctx.fillText("飞船、外星人与 TICK 计时全部停在 00:" + String(st.gameTick.toFixed(2)).padStart(5, "0") + "，不会后台偷跑掉命", W / 2, H / 2 + 24);
       ctx.restore();
     } else if (st.isFocusPaused) {
       ctx.fillStyle = "rgba(6, 11, 18, 0.46)";
@@ -387,12 +387,12 @@
       ctx.fillText("切回后仍保持暂停 · 等待玩家确认", W / 2, H / 2 - 20);
       ctx.fillStyle = "#e2ebf5";
       ctx.font = "600 15px system-ui, -apple-system, 'PingFang SC', sans-serif";
-      ctx.fillText("按键盘 P / Esc 或点下方「按 P / Esc 继续」从 00:0" + st.gameTick.toFixed(2) + " 续跑", W / 2, H / 2 + 16);
+      ctx.fillText("按键盘 P / Esc 或点下方「按 P / Esc 继续」从 00:" + String(st.gameTick.toFixed(2)).padStart(5, "0") + " 续跑", W / 2, H / 2 + 16);
       ctx.fillStyle = "#94a9c2";
       ctx.font = "500 13px ui-monospace, Consolas, sans-serif";
       var holdHint = awaitingManualResume
         ? "WAITING FOR PLAYER INPUT · [P] / [ESC]"
-        : (timelineT > 6.8 ? "AUTO DEMO · SIMULATING KEY [P] → RESUMING…" : "TICK 00:0" + st.gameTick.toFixed(2) + " [PAUSED] · 随时可按 P / Esc 亲手继续");
+        : (timelineT > 6.8 ? "AUTO DEMO · SIMULATING KEY [P] → RESUMING…" : "TICK 00:" + String(st.gameTick.toFixed(2)).padStart(5, "0") + " [PAUSED] · 随时可按 P / Esc 亲手继续");
       ctx.fillText(holdHint, W / 2, H / 2 + 46);
       ctx.restore();
     } else if (st.focusToast) {
@@ -457,6 +457,27 @@
     }
   }
 
+  var isVisibleInViewport = true;
+
+  function needsLoop() {
+    if (document.hidden || !isVisibleInViewport) return false;
+    var activeRun = playing && !realBlurPaused && !awaitingManualResume && !(manualMode && manualBlur);
+    return activeRun || resumeToastTimer > 0;
+  }
+
+  function syncLoop() {
+    if (needsLoop()) {
+      if (!rafId) {
+        lastNow = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+      lastNow = 0;
+    }
+  }
+
   function resumeFromPause() {
     var st = computeState(timelineT);
     if (!st.isFocusPaused && !realBlurPaused && !awaitingManualResume) return false;
@@ -469,11 +490,16 @@
       timelineT = 7.45;
     }
     renderFrame(performance.now());
+    syncLoop();
     return true;
   }
 
   function tick(now) {
-    rafId = requestAnimationFrame(tick);
+    rafId = 0;
+    if (!needsLoop()) {
+      lastNow = 0;
+      return;
+    }
     if (!lastNow) lastNow = now;
     var dt = Math.min(0.05, Math.max(0, (now - lastNow) * 0.001));
     lastNow = now;
@@ -487,6 +513,9 @@
       }
     }
     renderFrame(now);
+    if (needsLoop()) {
+      rafId = requestAnimationFrame(tick);
+    }
   }
 
   resumeBtn?.addEventListener("click", function () {
@@ -500,6 +529,7 @@
       playing = !playing;
     }
     renderFrame(performance.now());
+    syncLoop();
   });
 
   blurBtn?.addEventListener("click", function () {
@@ -515,6 +545,7 @@
     }
     playing = true;
     renderFrame(performance.now());
+    syncLoop();
   });
 
   hitBtn?.addEventListener("click", function () {
@@ -525,6 +556,7 @@
     manualHitTimer = 1.6;
     playing = true;
     renderFrame(performance.now());
+    syncLoop();
   });
 
   var PHASE_STARTS = [0.4, 3.2, 5.6, 7.65];
@@ -539,6 +571,7 @@
       // Clicking Phase 3 ("切回后仍暂停") holds cleanly in pause so visitor can press P / Esc!
       awaitingManualResume = (p === 2);
       renderFrame(performance.now());
+      syncLoop();
     });
   });
 
@@ -560,6 +593,7 @@
     if (playing && !manualBlur) {
       realBlurPaused = true;
       renderFrame(performance.now());
+      syncLoop();
     }
   });
   window.addEventListener("focus", function () {
@@ -567,12 +601,26 @@
       realBlurPaused = false;
       awaitingManualResume = true;
       renderFrame(performance.now());
+      syncLoop();
     }
+  });
+  document.addEventListener("visibilitychange", function () {
+    syncLoop();
   });
   document.addEventListener("jjh:motionchange", function (ev) {
     if (ev.detail && ev.detail.reduced) playing = false;
+    renderFrame(performance.now());
+    syncLoop();
   });
 
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      isVisibleInViewport = entries.some(function (e) { return e.isIntersecting; });
+      syncLoop();
+    }, { threshold: 0.02 });
+    io.observe(host);
+  }
+
   renderFrame(performance.now());
-  rafId = requestAnimationFrame(tick);
+  syncLoop();
 })();

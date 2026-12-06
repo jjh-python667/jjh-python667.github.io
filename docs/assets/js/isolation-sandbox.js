@@ -18,7 +18,7 @@
 
   var tier = "process";
   var step = 0;
-  var faulted = false;
+  var faultPhase = "none"; // "none" | "fault" | "recovered"
   var timer = null;
   var lastReceipt = "";
 
@@ -152,37 +152,71 @@
     if (tierBadge) {
       tierBadge.textContent = tier === "vm" ? "强隔离 · VM 基线快照边界" : "进程级 · Win32 JobObject";
     }
+    var isFault = faultPhase === "fault";
+    var isRecovered = faultPhase === "recovered";
     stepEls.forEach(function (li, idx) {
-      var active = !faulted && idx === step;
-      li.classList.toggle("is-active", active);
-      li.classList.toggle("is-done", !faulted && idx < step);
-      li.classList.toggle("is-fault", faulted && idx === 5);
-      if (active) li.setAttribute("aria-current", "step");
+      var active = !isFault && !isRecovered && idx === step;
+      li.classList.toggle("is-active", active || (isRecovered && idx === 5));
+      li.classList.toggle("is-done", (!isFault && idx < step) || (isRecovered && idx < 5));
+      li.classList.toggle("is-fault", isFault && idx === 5);
+      if (active || (isRecovered && idx === 5)) li.setAttribute("aria-current", "step");
       else li.removeAttribute("aria-current");
     });
+    if (faultBtn) {
+      faultBtn.textContent = isFault
+        ? (tier === "vm" ? "回滚 #vm-base-01 快照" : "执行恢复并重置锁")
+        : "注入单舱异常";
+      faultBtn.setAttribute("aria-pressed", String(isFault));
+    }
 
-    if (faulted) {
+    if (isFault) {
       if (pod3) {
         pod3.classList.remove("is-healthy", "is-focus");
         pod3.classList.add("is-quarantined");
       }
-      if (pod3Status) pod3Status.textContent = "已熔断回滚";
+      if (pod3Status) pod3Status.textContent = "已熔断隔离（待回滚）";
       if (pod3Meta) {
         pod3Meta.textContent = tier === "vm"
-          ? "检测到出口异常 → 销毁脏 VM 并回滚快照 #vm-base-01（其余两舱 0 波及）"
-          : "检测到出口异常 → 终止 JobObject 并释放 jjh.profile.lock（其余两舱 0 波及）";
+          ? "检测到出口异常 → 03 舱熔断隔离，脏写叠层待丢弃（其余两舱 0 波及，点击按钮执行快照回滚）"
+          : "检测到出口异常 → Win32 JobObject 已收口并释放独占锁（其余两舱 0 波及，点击按钮执行洁净恢复）";
       }
       if (globalState) {
-        globalState.textContent = "单舱隔离回滚 · 其余 2 舱健康";
+        globalState.textContent = "03 舱已熔断隔离 · 其余 2 舱健康";
         globalState.classList.add("is-warn");
       }
-      showReceipt("fault", tier === "vm" ? "故障 · 恢复基线快照" : "故障 · 结束作业并释放锁", {
+      showReceipt("fault-" + tier, tier === "vm" ? "故障 · 03 舱熔断隔离（待回滚快照）" : "故障 · 03 舱终止作业并释放锁", {
         trace_id: "iso-synth-03",
-        event: "QUARANTINE_AND_ROLLBACK",
+        event: "QUARANTINE_ENGAGED",
         fault_injected: "egress_timeout_synthetic",
-        action: tier === "vm" ? "restore_baseline_snapshot" : "close_job_and_release_lock",
-        cooldown_sec: 30,
-        affected_pods: ["env-demo-03"]
+        pod3_state: "ISOLATED_PENDING_RECOVERY",
+        peer_pods: ["env-demo-01:healthy", "env-demo-02:healthy"],
+        blast_radius: "0/2 peer pods"
+      });
+      return;
+    }
+
+    if (isRecovered) {
+      if (pod3) {
+        pod3.classList.remove("is-quarantined", "is-focus");
+        pod3.classList.add("is-healthy");
+      }
+      if (pod3Status) pod3Status.textContent = "已回滚健康";
+      if (pod3Meta) {
+        pod3Meta.textContent = tier === "vm"
+          ? "已从干净基线快照 #vm-base-01 恢复 · 脏写叠层清空 · 3/3 探针通过（其余两舱全程 0 波及）"
+          : "已按新进程树洁净拉起并重获 jjh.profile.lock · 3/3 探针通过（其余两舱全程 0 波及）";
+      }
+      if (globalState) {
+        globalState.textContent = "已回滚恢复 · 三舱健康";
+        globalState.classList.remove("is-warn");
+      }
+      showReceipt("recovered-" + tier, tier === "vm" ? "恢复 · 回滚 #vm-base-01 并验收通过" : "恢复 · 洁净重启并验收通过", {
+        trace_id: "iso-synth-03",
+        event: "ROLLBACK_VERIFIED",
+        action: tier === "vm" ? "restore_baseline_snapshot(#vm-base-01)" : "respawn_clean_job_and_reacquire_lock",
+        probes: "3/3 OK",
+        peer_pods: ["env-demo-01:healthy", "env-demo-02:healthy"],
+        fleet_health: "3/3 RECOVERED"
       });
       return;
     }
@@ -215,7 +249,7 @@
 
   function reset() {
     stopAuto();
-    faulted = false;
+    faultPhase = "none";
     step = 0;
     lastReceipt = "";
     auditEl?.replaceChildren();
@@ -224,8 +258,8 @@
 
   stepBtn?.addEventListener("click", function () {
     stopAuto();
-    if (faulted) {
-      faulted = false;
+    if (faultPhase !== "none") {
+      faultPhase = "none";
       step = 0;
     } else {
       step = (step + 1) % STAGES.length;
@@ -238,7 +272,7 @@
       stopAuto();
       return;
     }
-    faulted = false;
+    faultPhase = "none";
     autoBtn.setAttribute("aria-pressed", "true");
     autoBtn.textContent = "暂停演示";
     timer = window.setInterval(function () {
@@ -250,7 +284,7 @@
 
   faultBtn?.addEventListener("click", function () {
     stopAuto();
-    faulted = true;
+    faultPhase = faultPhase === "fault" ? "recovered" : "fault";
     render();
   });
 
@@ -267,7 +301,7 @@
   stepEls.forEach(function (li, idx) {
     li.addEventListener("click", function () {
       stopAuto();
-      faulted = false;
+      faultPhase = "none";
       step = idx;
       render();
     });

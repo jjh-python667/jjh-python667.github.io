@@ -76,7 +76,8 @@
 .card-support { padding: 12px 14px; border-radius: 14px; font-size: 13px; }
 .tags { gap: 6px; margin-top: 16px; }
 .tags li { padding: 3px 8px; border-radius: 7px; font-size: 11px; font-weight: 400; }
-.card-actions { gap: 10px; margin-top: 20px; }
+.card-actions,
+.detail-actions { gap: 10px; margin-top: 20px; }
 .btn {
   border-radius: 14px;
   font-size: 14px;
@@ -1866,7 +1867,7 @@ body.portfolio-home main :focus-visible {
 .network-mode-btn[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .network-mode-btn:disabled {
   opacity: 0.48;
@@ -2489,7 +2490,7 @@ body.portfolio-home main :focus-visible {
 .tree-btn[aria-pressed="true"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 .tree-btn:hover:not([aria-pressed="true"]) {
   border-color: var(--accent);
@@ -2944,19 +2945,20 @@ body.portfolio-home main :focus-visible {
 }
 
 /* Native Cross-Page View Transitions + Circular Ink-Ripple Theme Transition */
-@view-transition { navigation: auto; }
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.42s;
-  animation-timing-function: var(--artisan-ease);
-}
-html.artisan-theme-ripple::view-transition-old(root) {
-  animation: none;
-  z-index: 1;
-}
-html.artisan-theme-ripple::view-transition-new(root) {
-  z-index: 2;
-  animation: artisan-ink-ripple 0.52s var(--artisan-ease) both;
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.42s;
+    animation-timing-function: var(--artisan-ease);
+  }
+  html.artisan-theme-ripple::view-transition-old(root) {
+    animation: none;
+    z-index: 1;
+  }
+  html.artisan-theme-ripple::view-transition-new(root) {
+    z-index: 2;
+    animation: artisan-ink-ripple 0.52s var(--artisan-ease) both;
+  }
 }
 @keyframes artisan-ink-ripple {
   from { clip-path: circle(0px at var(--ripple-x, 50%) var(--ripple-y, 0%)); }
@@ -3242,8 +3244,9 @@ html.artisan-theme-ripple::view-transition-new(root) {
     min-width: 0;
     overflow-x: auto;
     padding: .3rem;
-    scrollbar-width: thin;
+    scrollbar-width: none;
   }
+  .platform-toc ul::-webkit-scrollbar { display: none; }
   .platform-toc li {
     flex: 0 0 auto;
   }

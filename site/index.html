@@ -161,7 +161,7 @@
             </div>
           </div>
           <div class="device-base" aria-hidden="true"></div>
-          <figcaption>合成回放 · 通道 A 返回 429 后切到通道 B 返回 200（非生产实况，点右上角按钮随时播放/暂停）</figcaption>
+          <figcaption>合成回放 · 第 3 步通道 A 返回 429，第 4 步记录换路至通道 B，第 5 步收到 200（非生产实况，点右上角按钮随时播放/暂停）</figcaption>
         </figure>
       </div>
     </section>
@@ -169,7 +169,7 @@
     <section class="section wrap" id="works" aria-labelledby="works-title">
       <div class="section-head">
         <h2 id="works-title">精选作品</h2>
-        <p>按真实关系分为旗舰平台、线上产品、本地工具与练习笔记四组</p>
+        <p>按真实关系分为旗舰平台、线上产品、本地系统与工具、练习与笔记四组</p>
       </div>
       <div class="works-toolbar">
         <div class="works-toolbar-top">
@@ -177,8 +177,8 @@
           <nav class="works-group-nav" aria-label="按分组快速跳转">
             <a href="#works-flagship" data-group-jump="works-flagship"><span>01</span>旗舰平台<em class="works-group-count">1</em></a>
             <a href="#works-online" data-group-jump="works-online"><span>02</span>线上产品<em class="works-group-count">2</em></a>
-            <a href="#works-local" data-group-jump="works-local"><span>03</span>本地系统<em class="works-group-count">3</em></a>
-            <a href="#works-practice" data-group-jump="works-practice"><span>04</span>练习笔记<em class="works-group-count">3</em></a>
+            <a href="#works-local" data-group-jump="works-local"><span>03</span>本地系统与工具<em class="works-group-count">3</em></a>
+            <a href="#works-practice" data-group-jump="works-practice"><span>04</span>练习与笔记<em class="works-group-count">3</em></a>
           </nav>
         </div>
         <div class="works-filter" data-works-filter data-collapsed="true"><div class="filter-bar" role="toolbar" aria-label="按标签筛选作品"><button type="button" class="filter-chip" data-filter-tag="*" aria-pressed="true">全部作品</button><button type="button" class="filter-toggle" data-filter-toggle aria-expanded="false" aria-controls="works-filter-chips">按技术筛选</button><span class="filter-current" data-filter-current hidden></span></div><div class="filter-chips" id="works-filter-chips" data-filter-chips hidden><button type="button" class="filter-chip" data-filter-tag="Rust" aria-pressed="false">Rust</button><button type="button" class="filter-chip" data-filter-tag="系统隔离" aria-pressed="false">系统隔离</button><button type="button" class="filter-chip" data-filter-tag="TypeScript" aria-pressed="false">TypeScript</button><button type="button" class="filter-chip" data-filter-tag="JavaScript" aria-pressed="false">JavaScript</button><button type="button" class="filter-chip" data-filter-tag="Cloudflare Workers" aria-pressed="false">Cloudflare</button><button type="button" class="filter-chip" data-filter-tag="Python" aria-pressed="false">Python</button><button type="button" class="filter-chip" data-filter-tag="FastAPI" aria-pressed="false">FastAPI</button><button type="button" class="filter-chip" data-filter-tag="SQLite" aria-pressed="false">SQLite</button><button type="button" class="filter-chip" data-filter-tag="DeepSeek API" aria-pressed="false">DeepSeek API</button><button type="button" class="filter-chip" data-filter-tag="QQ Bot" aria-pressed="false">QQ Bot</button><button type="button" class="filter-chip" data-filter-tag="Pygame" aria-pressed="false">Pygame</button><button type="button" class="filter-chip" data-filter-tag="入门练习" aria-pressed="false">入门练习</button><button type="button" class="filter-chip" data-filter-tag="学习笔记" aria-pressed="false">学习笔记</button><button type="button" class="filter-chip" data-filter-tag="工作流" aria-pressed="false">工作流</button><button type="button" class="filter-chip" data-filter-tag="文档" aria-pressed="false">文档</button></div></div>
@@ -223,40 +223,51 @@
                     <span class="receipt-node" aria-hidden="true">01</span>
                     <div class="receipt-step-body">
                       <div class="receipt-step-top">
-                        <strong>同一追踪号立单</strong>
+                        <strong>第 1 步 · 同一追踪号立单</strong>
                         <span class="receipt-tag">task · running</span>
                       </div>
                       <p>从 Studio 签发 <code>demo-route-01</code>，全程绑定审批检查点与 <code>route_attempts</code> 账本。</p>
                     </div>
                   </li>
                   <li class="receipt-step is-warn">
-                    <span class="receipt-node" aria-hidden="true">02</span>
-                    <div class="receipt-step-body">
-                      <div class="receipt-step-top">
-                        <strong>通道 A 返回 HTTP 429</strong>
-                        <span class="receipt-tag is-warn">attempt = 1 · 短冷却 30s</span>
-                      </div>
-                      <p>第 1 次尝试触发限流，立即记入尝试轨迹并切出，30s 恢复窗内按比例回权。</p>
-                      <a class="receipt-jump" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=3" target="_blank" rel="noopener noreferrer">打开 429 换路回放 ↗</a>
-                    </div>
-                  </li>
-                  <li class="receipt-step is-ok">
                     <span class="receipt-node" aria-hidden="true">03</span>
                     <div class="receipt-step-body">
                       <div class="receipt-step-top">
-                        <strong>通道 B 返回 HTTP 200</strong>
-                        <span class="receipt-tag is-ok">attempt = 2 · channel-b</span>
+                        <strong>第 3 步 · 通道 A 返回 HTTP 429</strong>
+                        <span class="receipt-tag is-warn">attempt = 1 · 短冷却 30s</span>
                       </div>
-                      <p>沿原追踪号切换备用通道并返回 200，保留第 1 次 429 尝试轨迹，避免人工重跑或丢上下文。</p>
+                      <p>第 1 次尝试触发限流，立即记入尝试轨迹并切出，30s 恢复窗内按比例回权。</p>
+                      <a class="receipt-jump" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=3" target="_blank" rel="noopener noreferrer">核对第 3 步 429 ↗</a>
+                    </div>
+                  </li>
+                  <li class="receipt-step is-init">
+                    <span class="receipt-node" aria-hidden="true">04</span>
+                    <div class="receipt-step-body">
+                      <div class="receipt-step-top">
+                        <strong>第 4 步 · 记录换路至通道 B</strong>
+                        <span class="receipt-tag">attempt = 2 · 结果待回</span>
+                      </div>
+                      <p>沿原追踪号选出备用通道 B 并记账（此时仅完成换路决策，请求仍可能失败）。</p>
+                      <a class="receipt-jump" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=4" target="_blank" rel="noopener noreferrer">核对第 4 步换路 ↗</a>
+                    </div>
+                  </li>
+                  <li class="receipt-step is-ok">
+                    <span class="receipt-node" aria-hidden="true">05</span>
+                    <div class="receipt-step-body">
+                      <div class="receipt-step-top">
+                        <strong>第 5 步 · 通道 B 返回 HTTP 200</strong>
+                        <span class="receipt-tag is-ok">200 OK · channel-b</span>
+                      </div>
+                      <p>备用通道 B 成功返回 200，保留前序 429 尝试轨迹，避免人工重跑或丢上下文。</p>
                       <a class="receipt-jump" href="projects/jjh-builds-platform.html#algorithms">用示例输入复算 0.77 →</a>
                     </div>
                   </li>
                   <li class="receipt-step is-done">
-                    <span class="receipt-node" aria-hidden="true">04</span>
+                    <span class="receipt-node" aria-hidden="true">06</span>
                     <div class="receipt-step-body">
                       <div class="receipt-step-top">
-                        <strong>完成回执入账</strong>
-                        <span class="receipt-tag is-done">completed</span>
+                        <strong>第 6 步 · 完成回执入账</strong>
+                        <span class="receipt-tag is-done">completed · official</span>
                       </div>
                       <p>按 <code>usage_source = official</code> 落盘用量，达标后更新动态能力雷达与构建指纹。</p>
                     </div>
