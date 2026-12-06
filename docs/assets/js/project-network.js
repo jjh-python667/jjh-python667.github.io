@@ -963,9 +963,11 @@
     var ns = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(ns, "svg");
     var compact = !desktopMQ.matches;
-    var halfWidth = compact ? 174 : 410;
+    var halfWidth = compact ? 186 : 410;
+    var viewTop = compact ? -232 : -220;
+    var viewHeight = compact ? 452 : 440;
     var focusedNode;
-    svg.setAttribute("viewBox", [-halfWidth, -220, halfWidth * 2, 440].join(" "));
+    svg.setAttribute("viewBox", [-halfWidth, viewTop, halfWidth * 2, viewHeight].join(" "));
     svg.setAttribute("class", "network-static-svg");
     svg.setAttribute("role", "group");
     svg.setAttribute("aria-label", "项目关系静止图：JJH Builds 为中心枢纽，周围五个节点为平台里的判断模块，其余按真实关系连接");
@@ -984,22 +986,59 @@
     /* Background click clears focus */
     var bgRect = document.createElementNS(ns, "rect");
     bgRect.setAttribute("x", String(-halfWidth));
-    bgRect.setAttribute("y", "-220");
+    bgRect.setAttribute("y", String(viewTop));
     bgRect.setAttribute("width", String(halfWidth * 2));
-    bgRect.setAttribute("height", "440");
+    bgRect.setAttribute("height", String(viewHeight));
     bgRect.setAttribute("fill", "transparent");
     bgRect.addEventListener("click", function () {
       if (userFocusedId) clearFocus();
     });
     svg.appendChild(bgRect);
 
+    var COMPACT_POS = {
+      "isolation-vm": [-118, -192],
+      "isolation-architecture": [0, -192],
+      "isolation-lifecycle": [118, -192],
+      "antou-office-agent": [-144, -104],
+      "algo-route-select": [-74, -102],
+      "algo-429-recovery": [6, -124],
+      "algo-radar-score": [76, -84],
+      "dealhunter": [144, -126],
+      "personal-learning-agent": [-146, 10],
+      "platform-replay": [-88, -32],
+      "jjh-builds": [0, 0],
+      "module-examples": [86, 22],
+      "newsdesk": [148, -14],
+      "learning-space": [-136, 114],
+      "algo-radar-activation": [-52, 102],
+      "algo-evidence-priority": [36, 118],
+      "star-wars-mini": [128, 112]
+    };
+    var COMPACT_LABELS = {
+      "jjh-builds": "JJH Builds",
+      "algo-route-select": "通道选路",
+      "algo-429-recovery": "冷却恢复",
+      "algo-radar-score": "雷达计分",
+      "algo-radar-activation": "升维门槛",
+      "algo-evidence-priority": "补证排序",
+      "platform-replay": "工作回放",
+      "module-examples": "模块示例",
+      "dealhunter": "羊毛情报",
+      "newsdesk": "资讯台",
+      "antou-office-agent": "案头",
+      "personal-learning-agent": "学习搭子",
+      "learning-space": "学习空间",
+      "isolation-architecture": "进程监管",
+      "isolation-vm": "VM 快照",
+      "isolation-lifecycle": "生命周期",
+      "star-wars-mini": "星战 mini"
+    };
+
     var positions = new Map(graphData.nodes.map(function (node) {
-      var [x, y] = node.pos2d || [0, 0];
-      if (compact) {
-        x *= .4;
-        if (node.id === "antou-office-agent") x -= 8;
-        if (node.id === "algo-radar-activation") y -= 26;
+      if (compact && COMPACT_POS[node.id]) {
+        return [node.id, COMPACT_POS[node.id]];
       }
+      var [x, y] = node.pos2d || [0, 0];
       return [node.id, [x, y]];
     }));
 
@@ -1047,15 +1086,17 @@
       var p = positions.get(n.id);
       var hit = !focusId || neighbors.has(n.id);
       var isHub = n.group === "lead";
-      var lines = Array.isArray(n.displayLines) && n.displayLines.length ? n.displayLines : [n.label];
+      var lines = compact
+        ? [COMPACT_LABELS[n.id] || n.shortLabel || n.label]
+        : (Array.isArray(n.displayLines) && n.displayLines.length ? n.displayLines : [n.label]);
       var g = document.createElementNS(ns, "g");
       g.setAttribute("class", "net-node");
       g.setAttribute("tabindex", "0");
       g.setAttribute("role", "button");
-      g.setAttribute("aria-label", lines.join(" ") + "（" + n.groupLabel + "）");
+      g.setAttribute("aria-label", n.label + "（" + n.groupLabel + "）");
       g.setAttribute("aria-pressed", String(n.id === userFocusedId));
       if (n.id === focusedNodeId) focusedNode = g;
-      var r = isHub ? 17 : (n.group === "module" ? 8.5 : 10);
+      var r = isHub ? (compact ? 15 : 17) : (n.group === "module" ? 8 : 9.5);
 
       if (hit && isHub) {
         var ring = document.createElementNS(ns, "circle");
@@ -1079,16 +1120,33 @@
       }
       g.appendChild(circle);
 
-      var labelAbove = compact && n.group === "platform-entry" && p[0] < 0;
-      var labelAlignedLeft = compact && n.group === "module" && p[0] < 0 && p[1] > 0;
-      var labelX = p[0] - (labelAlignedLeft ? r : 0);
-      var labelY = labelAbove ? p[1] - r - 5 - 13.5 * (lines.length - 1) : p[1] + r + 15;
+      var labelX = p[0];
+      var labelY = p[1] + r + (compact ? 14 : 15);
+      if (compact) {
+        var textWidth = 0;
+        for (var ci = 0; ci < lines[0].length; ci++) {
+          textWidth += lines[0].charCodeAt(ci) < 128 ? (isHub ? 6.6 : 5.8) : (isHub ? 11.4 : 10.2);
+        }
+        var pillW = Math.max(32, textWidth + 10);
+        var pill = document.createElementNS(ns, "rect");
+        pill.setAttribute("x", String(labelX - pillW / 2));
+        pill.setAttribute("y", String(labelY - 10.5));
+        pill.setAttribute("width", String(pillW));
+        pill.setAttribute("height", "15.5");
+        pill.setAttribute("rx", "4");
+        pill.setAttribute("fill", n.id === focusId ? "rgba(30, 44, 58, 0.94)" : (hit ? "rgba(10, 16, 24, 0.78)" : "rgba(10, 16, 24, 0.36)"));
+        if (n.id === focusId) {
+          pill.setAttribute("stroke", "rgba(255, 176, 138, 0.8)");
+          pill.setAttribute("stroke-width", "1");
+        }
+        g.appendChild(pill);
+      }
       var text = document.createElementNS(ns, "text");
       text.setAttribute("x", String(labelX));
       text.setAttribute("y", String(labelY));
-      text.setAttribute("text-anchor", labelAlignedLeft ? "start" : "middle");
-      text.setAttribute("font-size", isHub ? "12.5" : "10.5");
-      text.setAttribute("font-weight", isHub ? "700" : "500");
+      text.setAttribute("text-anchor", "middle");
+      text.setAttribute("font-size", isHub ? (compact ? "11.5" : "12.5") : (compact ? "10" : "10.5"));
+      text.setAttribute("font-weight", (isHub || n.id === focusId) ? "700" : "500");
       text.setAttribute("fill", hit ? "#eef5fc" : "rgba(176, 194, 212, 0.34)");
       lines.forEach(function (line, idx) {
         var tspan = document.createElementNS(ns, "tspan");
@@ -1115,7 +1173,12 @@
     host.appendChild(svg);
     if (focusedNode) focusedNode.focus({ preventScroll: true });
     if (statusEl) statusEl.textContent = "静止关系图 · 支持键盘选择项目";
-    if (hintEl) hintEl.textContent = "选中节点查看相邻关系 · 再次选中打开页面";
+    if (hintEl) {
+      var focusedObj = userFocusedId ? graphData.nodes.find(function (x) { return x.id === userFocusedId; }) : null;
+      hintEl.textContent = focusedObj
+        ? "当前选中：" + focusedObj.label + "（再点打开，下方可看详情）"
+        : (compact ? "点短标签查看完整问题与相邻关系 · 再点打开页面" : "选中节点查看相邻关系 · 再次选中打开页面");
+    }
   }
 
   function hydrateSemanticFocusButtons() {

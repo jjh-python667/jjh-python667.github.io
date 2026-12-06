@@ -124,7 +124,7 @@
               <span class="mobile-featured-proof">demo-route-01 可核查</span>
             </div>
             <h2>JJH Builds 本地 AI 工作平台</h2>
-            <p class="mobile-featured-outcome"><strong>实测结果：</strong>通道 A 返回 429 限流后，同一次请求沿原追踪号自动换到通道 B 返回 200 并完成入账；敏感动作经独立审批与检查点续跑。</p>
+            <p class="mobile-featured-outcome"><strong>这次合成回放的结果：</strong>第 3 步通道 A 返回 429 后，第 4 步沿原追踪号换路至通道 B，第 5 步收到 200 并在第 6 步按 official 用量入账；敏感动作经独立审批与检查点续跑。</p>
             <div class="mobile-featured-actions">
               <a class="btn btn-primary" href="projects/jjh-builds-platform.html">读案例（痛点/做法）</a>
               <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=3" target="_blank" rel="noopener noreferrer">看 429 换路回放 ↗</a>
@@ -619,19 +619,20 @@
     <canvas data-archive-trace-canvas width="1440" height="810" role="img" aria-label="429 限流换路合成回放"></canvas>
     <canvas data-archive-world-canvas class="archive-world-canvas" width="1440" height="900" aria-hidden="true" hidden></canvas>
     <div class="archive-deep-exhibit" id="archive-deep-exhibit" hidden>
+      <div class="archive-iso-drawer" id="archive-iso-drawer" hidden></div>
       <div class="archive-deep-cards" id="archive-deep-cards"></div>
     </div>
     <header class="archive-deep-plaque">
       <h2 id="archive-deep-title">JJH Builds · 429 限流换路</h2>
       <p class="archive-deep-meta" id="archive-deep-meta">合成回放，非生产实况 <code>trace_id = demo-route-01</code></p>
-      <p id="archive-deep-desc">第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却。第 4 步同一请求沿原追踪号切至通道 B 返回 200。</p>
+      <p id="archive-deep-desc">第 3 步通道 A 返回 429 触发短冷却；第 4 步记录换路至备用通道 B（结果尚未返回）；第 5 步通道 B 返回 200，第 6 步按 official 用量入账。</p>
       <div class="archive-deep-cta-row">
         <a id="archive-deep-link" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=3" target="_blank" rel="noopener noreferrer">打开完整 429 公开回放 ↗</a>
         <button type="button" class="archive-deep-action-btn" id="archive-deep-iso-toggle" hidden>演练 03 舱熔断</button>
       </div>
       <div class="archive-deep-back">
         <button type="button" id="archive-deep-close">← 退回书页</button>
-        <span>滚动或按 Esc</span>
+        <span id="archive-deep-exit-hint">大幅上滑或按 Esc</span>
       </div>
     </header>
     <div class="archive-replay-controls" id="archive-replay-controls">

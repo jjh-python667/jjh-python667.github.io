@@ -54,6 +54,8 @@
   const deep = stage.querySelector("#archive-deep-scene");
   const deepClose = stage.querySelector("#archive-deep-close");
   const deepIsoToggle = stage.querySelector("#archive-deep-iso-toggle");
+  const deepExitHint = stage.querySelector("#archive-deep-exit-hint");
+  const isoDrawer = stage.querySelector("#archive-iso-drawer");
   const traceCanvas = stage.querySelector("[data-archive-trace-canvas]");
   const worldCanvas = stage.querySelector("[data-archive-world-canvas]");
   const videoToggle = stage.querySelector("#archive-video-toggle");
@@ -92,12 +94,88 @@
   let lastTelemetry = null;
   let hintToastTimer = 0;
   let skipPending = false;
-  let pendingBookChapter = (() => {
+  let activeCh4CardIdx = 0;
+  let activeIsoEvidence = null;
+  const RESUME_KEY = "jjh-book-resume";
+
+  function readBookResumeState(preferStorage = false) {
+    let urlCh = null, urlCard = null, urlRoom = false, urlIso = null;
     try {
-      const raw = Number(new URLSearchParams(location.search).get("book"));
-      return Number.isInteger(raw) && raw >= 1 && raw <= 5 ? raw : null;
-    } catch { return null; }
-  })();
+      const sp = new URLSearchParams(location.search);
+      const rawCh = Number(sp.get("book"));
+      if (Number.isInteger(rawCh) && rawCh >= 1 && rawCh <= 5) urlCh = rawCh;
+      const rawCard = sp.get("card");
+      if (rawCard !== null && rawCard !== "") {
+        const c = Number(rawCard);
+        if (Number.isInteger(c) && c >= 0 && c <= 2) urlCard = c;
+      }
+      urlRoom = sp.get("room") === "1" || sp.get("room") === "true";
+      const rawIso = sp.get("iso");
+      if (rawIso === "fault" || rawIso === "healthy") urlIso = rawIso;
+    } catch {}
+    if (urlCh !== null) {
+      return { chapter: urlCh, card: urlCard, room: urlRoom, iso: urlIso };
+    }
+    const navType = (() => {
+      try { return performance.getEntriesByType?.("navigation")?.[0]?.type || ""; } catch { return ""; }
+    })();
+    if (preferStorage || navType === "back_forward") {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(RESUME_KEY) || "null");
+        if (saved && Number.isInteger(saved.chapter) && saved.chapter >= 1 && saved.chapter <= 5) {
+          return {
+            chapter: saved.chapter,
+            card: Number.isInteger(saved.card) && saved.card >= 0 && saved.card <= 2 ? saved.card : null,
+            room: Boolean(saved.room),
+            iso: saved.iso === "fault" ? "fault" : null
+          };
+        }
+      } catch {}
+    }
+    return null;
+  }
+
+  const initialResume = readBookResumeState(false);
+  let pendingBookChapter = initialResume ? initialResume.chapter : null;
+  let pendingBookCard = initialResume ? initialResume.card : null;
+  let pendingBookRoom = initialResume ? initialResume.room : false;
+  let pendingBookIso = initialResume ? initialResume.iso : null;
+  if (pendingBookCard !== null) activeCh4CardIdx = pendingBookCard;
+
+  function syncBookHistoryState(active) {
+    try {
+      const url = new URL(location.href);
+      if (active && chapter >= 1) {
+        const inRoom = stage.dataset.scene === "deep" && [2, 3, 4].includes(chapter);
+        const cardIdx = chapter === 4
+          ? Math.max(0, Math.min(2, engine?.getNotebookState?.()?.activeIndex ?? activeCh4CardIdx))
+          : activeCh4CardIdx;
+        const isoMode = chapter === 3 ? (engine?.getIsolationState?.()?.mode || "healthy") : "healthy";
+        url.searchParams.set("book", String(chapter));
+        if (chapter === 4) url.searchParams.set("card", String(cardIdx));
+        else url.searchParams.delete("card");
+        if (chapter === 3 && isoMode === "fault") url.searchParams.set("iso", "fault");
+        else url.searchParams.delete("iso");
+        if (inRoom) url.searchParams.set("room", "1");
+        else url.searchParams.delete("room");
+        history.replaceState(null, "", url.pathname + url.search + url.hash);
+        sessionStorage.setItem(RESUME_KEY, JSON.stringify({
+          chapter,
+          card: cardIdx,
+          iso: isoMode,
+          room: inRoom
+        }));
+      } else {
+        let changed = false;
+        for (const k of ["book", "card", "room", "iso"]) {
+          if (url.searchParams.has(k)) { url.searchParams.delete(k); changed = true; }
+        }
+        if (changed) history.replaceState(null, "", url.pathname + url.search + url.hash);
+        sessionStorage.removeItem(RESUME_KEY);
+      }
+    } catch {}
+  }
+
   const initialForParam = (() => {
     try {
       const raw = new URLSearchParams(location.search).get("for");
@@ -785,10 +863,10 @@
     const duration = 10.6;
     const center = width / 2;
     const stages = [
-      { until: 2.35, key: "rate-limited", token: "429", size: 154, label: "第 3 步 · 通道 A", detail: "第 1 次尝试返回 HTTP 429" },
-      { until: 5.2, key: "cooldown", token: "短冷却", size: 94, label: "第 3 步 · 通道 A", detail: "触发短冷却", printedDetail: "第 1 次尝试 · HTTP 429" },
-      { until: 8, key: "rerouted", token: "200", size: 154, label: "第 4 步 · 通道 B", detail: "同一请求沿原追踪号切换" },
-      { until: duration, key: "receipt", token: "completed", size: 66, label: "第 6 步 · 回执", detail: "按官方用量口径写入 completed 回执", printedDetail: "usage_source = official" }
+      { until: 2.35, key: "rate-limited", token: "429", size: 154, label: "第 3 步 · 通道 A", detail: "第 1 次尝试返回 HTTP 429，触发短冷却" },
+      { until: 5.2, key: "cooldown", token: "换路 B", size: 94, label: "第 4 步 · 换路决策", detail: "沿原追踪号切至通道 B（结果尚未返回）", printedDetail: "attempt = 2 · slot = channel-b" },
+      { until: 8, key: "rerouted", token: "200", size: 154, label: "第 5 步 · 备用返回", detail: "备用通道 B 返回 HTTP 200" },
+      { until: duration, key: "receipt", token: "completed", size: 66, label: "第 6 步 · 回执入账", detail: "按官方用量口径写入 completed 回执", printedDetail: "attempts = 2 · usage_source = official" }
     ];
     let time = 0;
     let playing = false;
@@ -1086,10 +1164,16 @@
     skip.textContent = "跳过动画 · 看三维书";
   }
 
-  function openDirectToChapter(targetCh = 1, focus = false) {
+  function openDirectToChapter(targetCh = 1, focus = false, opts = null) {
     const ch = Math.max(1, Math.min(chapters.length - 1 || 5, Number(targetCh) || 1));
+    const restoreCard = opts && typeof opts.card === "number" ? opts.card : pendingBookCard;
+    const restoreRoom = opts && typeof opts.room === "boolean" ? opts.room : pendingBookRoom;
+    const restoreIso = opts && opts.iso ? opts.iso : pendingBookIso;
     skipPending = false;
     pendingBookChapter = null;
+    pendingBookCard = null;
+    pendingBookRoom = false;
+    pendingBookIso = null;
     resetSkipButton();
     introTimeline?.kill();
     introTimeline = null;
@@ -1098,13 +1182,24 @@
     prepareSheetSlot(pageSlots, ch);
     prepareSheetSlot(plateSlots, ch, ch === 5 && growthExpanded);
     engine.snapToOpen(ch, true);
-    if (ch === 4) syncLeftCinnabarRow(4, engine.getNotebookState?.()?.activeIndex ?? 0);
-    if (ch === 3) syncLeftCinnabarRow(3, engine.getIsolationState?.()?.mode === "fault" ? 2 : 0);
+    if (ch === 4) {
+      const cardIdx = typeof restoreCard === "number" ? Math.max(0, Math.min(2, restoreCard)) : (engine.getNotebookState?.()?.activeIndex ?? activeCh4CardIdx);
+      activeCh4CardIdx = cardIdx;
+      engine.selectNotebookCard?.(cardIdx, true);
+      syncLeftCinnabarRow(4, cardIdx);
+    }
+    if (ch === 3) {
+      if (restoreIso === "fault") engine.setIsolationMode?.("fault", true);
+      syncLeftCinnabarRow(3, engine.getIsolationState?.()?.mode === "fault" ? 2 : 0);
+    }
     if (ch === 5) {
       engine.setSliderProgress?.(5, 0, true);
       syncShadowMilestone(0);
     }
-    finishIntro(focus, ch);
+    finishIntro(focus && !restoreRoom, ch);
+    if (restoreRoom && [2, 3, 4].includes(ch)) {
+      enterDeepScene(true);
+    }
   }
 
   function skipIntro(focus = false) {
@@ -1130,6 +1225,7 @@
     setScene("book-open");
     markInteracted();
     syncUI();
+    syncBookHistoryState(true);
     const railTarget = rail[Math.max(0, Math.min(rail.length - 1, chapter - 1))] || rail[0];
     if (focus || document.activeElement === skip) railTarget?.focus({ preventScroll: true });
   }
@@ -1245,6 +1341,7 @@
     }
     preparingTurn = false;
     chapter = target;
+    syncBookHistoryState(true);
     stage.classList.remove("archive-window-hover");
     currentEngine.turnSpreadPage(from, target, () => {
       if (queuedChapter !== null) {
@@ -1253,15 +1350,17 @@
         goToChapter(next);
       }
       syncUI();
+      syncBookHistoryState(true);
     });
   }
 
   function createDeepWorldRenderer(canvas) {
-    if (!canvas) return { start() {}, stop() {}, setMode() {} };
+    if (!canvas) return { start() {}, stop() {}, setMode() {}, setFocusedCard() {} };
     const ctx = canvas.getContext("2d");
     let rafId = 0;
     let activeChapter = 0;
     let isoMode = "healthy";
+    let focusedCardIdx = 0;
     let restorePulse = 0;
     let ptrX = 0.5, ptrY = 0.45;
     let smoothX = 0.5, smoothY = 0.45;
@@ -1509,14 +1608,15 @@
       }
       ctx.restore();
 
-      // Glowing 3-node constellation arc above horizon linking the 3 notebook milestones
+      // Glowing 3-node constellation arc above horizon linking the 3 notebook milestones,
+      // dynamically focusing the exact card drawn in Chapter 4!
       const nodes = [
         { x: cx - w * 0.22, y: horizonY - h * 0.14, label: "01 · PYGAME 失焦暂停" },
         { x: cx, y: horizonY - h * 0.23, label: "02 · AI 多角色工作流" },
         { x: cx + w * 0.22, y: horizonY - h * 0.14, label: "03 · DEEPSEEK 本地边界" }
       ];
       ctx.save();
-      ctx.strokeStyle = "rgba(238, 194, 118, 0.42)";
+      ctx.strokeStyle = "rgba(238, 194, 118, 0.36)";
       ctx.lineWidth = 1.6;
       ctx.setLineDash([6, 8]);
       ctx.beginPath();
@@ -1525,20 +1625,61 @@
       ctx.stroke();
       ctx.setLineDash([]);
       nodes.forEach((n, idx) => {
-        const bob = Math.sin(sec * 1.8 + idx * 1.9) * 5;
+        const isFocus = idx === focusedCardIdx;
+        const bob = Math.sin(sec * 1.8 + idx * 1.9) * (isFocus ? 4 : 5);
         const ny = n.y + bob;
-        const halo = ctx.createRadialGradient(n.x, ny, 2, n.x, ny, 26);
-        halo.addColorStop(0, "rgba(255, 224, 158, 0.92)");
-        halo.addColorStop(0.45, "rgba(218, 86, 48, 0.40)");
-        halo.addColorStop(1, "rgba(218, 86, 48, 0)");
+        if (isFocus) {
+          // Vertical golden-vermilion focus beam down toward the highlighted bottom card
+          const beam = ctx.createLinearGradient(n.x, ny, n.x, horizonY + h * 0.22);
+          beam.addColorStop(0, "rgba(255, 214, 134, 0.32)");
+          beam.addColorStop(0.55, "rgba(222, 86, 44, 0.14)");
+          beam.addColorStop(1, "rgba(222, 86, 44, 0)");
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(n.x - 10, ny);
+          ctx.lineTo(n.x + 10, ny);
+          ctx.lineTo(n.x + 68, horizonY + h * 0.22);
+          ctx.lineTo(n.x - 68, horizonY + h * 0.22);
+          ctx.closePath();
+          ctx.fill();
+        }
+        const haloR = isFocus ? 44 + Math.sin(sec * 3.1) * 5 : 22;
+        const halo = ctx.createRadialGradient(n.x, ny, 2, n.x, ny, haloR);
+        if (isFocus) {
+          halo.addColorStop(0, "rgba(255, 240, 196, 1)");
+          halo.addColorStop(0.32, "rgba(248, 186, 92, 0.72)");
+          halo.addColorStop(0.65, "rgba(222, 78, 38, 0.34)");
+          halo.addColorStop(1, "rgba(222, 78, 38, 0)");
+        } else {
+          halo.addColorStop(0, "rgba(245, 212, 152, 0.54)");
+          halo.addColorStop(0.5, "rgba(218, 86, 48, 0.18)");
+          halo.addColorStop(1, "rgba(218, 86, 48, 0)");
+        }
         ctx.fillStyle = halo;
-        ctx.beginPath(); ctx.arc(n.x, ny, 26, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#fff5dc";
-        ctx.beginPath(); ctx.arc(n.x, ny, 4.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "rgba(247, 232, 200, 0.88)";
-        ctx.font = `700 ${Math.round(Math.max(12, w * 0.0092))}px ui-monospace, Consolas, monospace`;
+        ctx.beginPath(); ctx.arc(n.x, ny, haloR, 0, Math.PI * 2); ctx.fill();
+        if (isFocus) {
+          ctx.save();
+          ctx.translate(n.x, ny);
+          ctx.rotate(sec * 0.55);
+          ctx.strokeStyle = "rgba(255, 224, 146, 0.85)";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+        ctx.fillStyle = isFocus ? "#fffaf0" : "rgba(255, 240, 212, 0.72)";
+        ctx.beginPath(); ctx.arc(n.x, ny, isFocus ? 6.5 : 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isFocus ? "#ffe7b3" : "rgba(232, 216, 186, 0.56)";
+        const fSize = Math.round(Math.max(12, w * (isFocus ? 0.0112 : 0.0088)));
+        ctx.font = `${isFocus ? 700 : 600} ${fSize}px ui-monospace, Consolas, monospace`;
         ctx.textAlign = "center";
-        ctx.fillText(n.label, n.x, ny - 18);
+        ctx.fillText(n.label, n.x, ny - (isFocus ? 28 : 16));
+        if (isFocus) {
+          ctx.fillStyle = "#ff9768";
+          ctx.font = `700 ${Math.round(Math.max(11, w * 0.0082))}px ui-monospace, Consolas, monospace`;
+          ctx.fillText("● 当前抽出焦点", n.x, ny + 36);
+        }
       });
       ctx.restore();
     }
@@ -1559,9 +1700,10 @@
     }
 
     return {
-      start(chIdx, mode = "healthy") {
+      start(chIdx, mode = "healthy", cardIdx = 0) {
         activeChapter = chIdx;
         isoMode = mode;
+        focusedCardIdx = Math.max(0, Math.min(2, Number(cardIdx) || 0));
         canvas.hidden = false;
         t0 = 0;
         lastFrame = 0;
@@ -1573,6 +1715,9 @@
         isoMode = mode;
         if (pulseRestore) restorePulse = 1;
       },
+      setFocusedCard(cardIdx) {
+        focusedCardIdx = Math.max(0, Math.min(2, Number(cardIdx) || 0));
+      },
       stop() {
         activeChapter = 0;
         cancelAnimationFrame(rafId);
@@ -1583,6 +1728,151 @@
     };
   }
   const deepWorld = createDeepWorldRenderer(worldCanvas);
+
+  const CH4_NOTEBOOK_ITEMS = [
+    {
+      idx: 0,
+      code: "01 · PYGAME",
+      title: "星球大战入门练习",
+      question: "「窗口失焦时，游戏为什么还在跑？」补齐暂停状态机、非阻塞受击恢复与 30 项本地回归测试。",
+      cta: "打开星球大战项目页 →",
+      href: "projects/star-wars-mini.html"
+    },
+    {
+      idx: 1,
+      code: "02 · WORKFLOW",
+      title: "AI 工具工作流笔记",
+      question: "「任务断掉后，怎样沿检查点续跑？」记录连续对话、异步任务与多角色边界。",
+      cta: "阅读 AI 工作流笔记 →",
+      href: "projects/grokbot-workflow-notes.html"
+    },
+    {
+      idx: 2,
+      code: "03 · DEPLOY",
+      title: "雨酱 · DeepSeek 部署记录",
+      question: "「哪些留本机，哪些抽成 MIT 组件？」清晰划定密钥与公仓边界，附两项公开组件。",
+      cta: "阅读雨酱 DeepSeek 记录 →",
+      href: "projects/yujiang-deepseek.html"
+    }
+  ];
+
+  function buildIsoEvidence(mode) {
+    const isFault = mode === "fault";
+    return {
+      diff: {
+        tag: "01 · STATE DIFF · ENV-03",
+        title: isFault ? "故障前后状态对照（当前：03 舱已熔断隔离）" : "故障前后状态对照（当前：03 舱已回滚健康）",
+        summary: isFault
+          ? "env-demo-03 触发异常句柄后，Win32 JobObject 在 18ms 内收口整棵进程树并释放独占 Profile 锁，熔断器切入 OPEN，阻断跨舱外溢。"
+          : "对照 03 舱在熔断前、故障中与快照回滚后的关键隔离指标；点击上方「演练 03 舱隔离熔断」可即时切换现场状态。",
+        rows: [
+          ["JobObject 进程树", "active (pid 4812)", isFault ? "TERMINATED · 0 orphan proc" : "restored · clean pid 5021"],
+          ["Profile 独占锁", "held (env-demo-03)", isFault ? "RELEASED · sealed" : "re-acquired (isolated)"],
+          ["熔断器状态", "CLOSED (healthy)", isFault ? "OPEN · ISOLATED (18ms)" : "CLOSED · VERIFIED"],
+          ["跨舱影响半径", "0 pods", "0 pods (ENV-01 / ENV-02 untouched)"]
+        ]
+      },
+      receipts: {
+        tag: "02 · HEALTH RECEIPTS · ENV-01 & ENV-02",
+        title: "未受影响两舱回执（凭什么算健康）",
+        summary: isFault
+          ? "03 舱熔断期间，env-01 与 env-02 各自持有独立 Profile 锁、只读基线层与出口规则，连续 3 轮心跳探针零报错、延迟无抖动。"
+          : "env-01 与 env-02 通过独立进程边界、独立只读快照层与独立出口隔离策略持续返回健康回执，任何单舱故障均无法越界。",
+        rows: [
+          ["env-01 · 进程/锁回执", "job_handle = OK · profile_lock = INTACT", "http 200 · p95 14ms · err 0.00%"],
+          ["env-02 · 快照/出口回执", "base_layer = #vm-base-01 (RO)", "http 200 · p95 16ms · egress isolated"],
+          ["跨舱串写检测", "shared_fd = 0 · shared_cookie = 0", "PASS · blast_radius = 0/2"],
+          ["演练追踪号", "trace_id = iso-synth-03", isFault ? "isolation_gate = ENGAGED" : "fleet_health = 3/3 HEALTHY"]
+        ]
+      },
+      verify: {
+        tag: "03 · SNAPSHOT VERIFY · #vm-base-01",
+        title: "基线快照回滚后的检查结果",
+        summary: isFault
+          ? "当前 03 舱处于熔断隔离态，脏写叠层已标记待丢弃；点击上方「回滚 #vm-base-01 基线快照」即可执行一键复原并验证校验和。"
+          : "03 舱已从只读基线 #vm-base-01 恢复：临时脏写叠层清空、AES-GCM 凭据腔重封，且连续 3 次健康检查全部通过。",
+        rows: [
+          ["基线镜像摘要", "#vm-base-01 (read-only)", "sha256:9f4c…b81a · MATCH"],
+          ["临时脏写叠层", isFault ? "quarantined (pending purge)" : "purged · 0 residual files", isFault ? "awaiting rollback" : "CLEAN"],
+          ["AES-GCM 凭据边界", "per-pod key · no cross-read", "RE-SEALED · PASS"],
+          ["恢复后探针验收", isFault ? "03 舱已隔离（等待回滚）" : "3/3 probes OK · ready in 420ms", isFault ? "ISOLATED" : "READY"]
+        ]
+      }
+    };
+  }
+
+  function renderIsoDrawer(evidenceKey, mode) {
+    if (!isoDrawer) return;
+    const cardsEl = stage.querySelector("#archive-deep-cards");
+    if (!evidenceKey) {
+      activeIsoEvidence = null;
+      isoDrawer.hidden = true;
+      isoDrawer.innerHTML = "";
+      cardsEl?.querySelectorAll("[data-iso-evidence]").forEach(btn => {
+        btn.classList.remove("is-focused-card");
+        btn.setAttribute("aria-expanded", "false");
+        const badge = btn.querySelector(".deep-card-badge");
+        if (badge) badge.textContent = "点击展开";
+      });
+      return;
+    }
+    const all = buildIsoEvidence(mode || engine?.getIsolationState?.()?.mode || "healthy");
+    const item = all[evidenceKey];
+    if (!item) return;
+    activeIsoEvidence = evidenceKey;
+    isoDrawer.hidden = false;
+    isoDrawer.innerHTML = `
+      <div class="iso-drawer-head">
+        <div>
+          <span class="iso-drawer-tag">${escapeHtml(item.tag)}</span>
+          <h3>${escapeHtml(item.title)}</h3>
+        </div>
+        <button type="button" class="iso-drawer-close" data-iso-drawer-close aria-label="收起证据详情">收起 ×</button>
+      </div>
+      <p class="iso-drawer-summary">${escapeHtml(item.summary)}</p>
+      <div class="iso-drawer-grid">
+        ${item.rows.map(([k, beforeVal, afterVal]) => `
+          <div class="iso-drawer-row">
+            <span class="iso-drawer-key">${escapeHtml(k)}</span>
+            <code class="iso-drawer-val">${escapeHtml(beforeVal)}</code>
+            <code class="iso-drawer-status">${escapeHtml(afterVal)}</code>
+          </div>`).join("")}
+      </div>`;
+    cardsEl?.querySelectorAll("[data-iso-evidence]").forEach(btn => {
+      const on = btn.getAttribute("data-iso-evidence") === evidenceKey;
+      btn.classList.toggle("is-focused-card", on);
+      btn.setAttribute("aria-expanded", String(on));
+      const badge = btn.querySelector(".deep-card-badge");
+      if (badge) badge.textContent = on ? "已展开" : "点击展开";
+    });
+  }
+
+  function syncCh4DeepFocus(idx, syncBook = false) {
+    const safeIdx = Math.max(0, Math.min(CH4_NOTEBOOK_ITEMS.length - 1, Number(idx) || 0));
+    activeCh4CardIdx = safeIdx;
+    const active = CH4_NOTEBOOK_ITEMS[safeIdx];
+    const descEl = stage.querySelector("#archive-deep-desc");
+    const linkEl = stage.querySelector("#archive-deep-link");
+    const cardsEl = stage.querySelector("#archive-deep-cards");
+    if (descEl) descEl.textContent = `当前聚焦第 ${safeIdx + 1} 张手账卡「${active.title}」：${active.question}`;
+    if (linkEl) {
+      linkEl.href = active.href;
+      linkEl.removeAttribute("target");
+      linkEl.textContent = active.cta;
+    }
+    cardsEl?.querySelectorAll("[data-ch4-card]").forEach(card => {
+      const on = Number(card.getAttribute("data-ch4-card")) === safeIdx;
+      card.classList.toggle("is-focused-card", on);
+      const badge = card.querySelector(".deep-card-badge");
+      if (badge) badge.hidden = !on;
+    });
+    deepWorld.setFocusedCard(safeIdx);
+    if (syncBook && engine) {
+      engine.selectNotebookCard?.(safeIdx, true);
+      syncLeftCinnabarRow(4, safeIdx);
+      syncBookHistoryState(true);
+    }
+  }
 
   function syncDeepIsoBtn(mode) {
     if (!deepIsoToggle) return;
@@ -1601,6 +1891,7 @@
     const replayCtrl = stage.querySelector("#archive-replay-controls");
     const traceCanvasEl = stage.querySelector("[data-archive-trace-canvas]");
     deep.dataset.deepChapter = String(chIdx);
+    renderIsoDrawer(null);
     if (chIdx === 2) {
       deepWorld.stop();
       if (traceCanvasEl) traceCanvasEl.hidden = false;
@@ -1609,7 +1900,7 @@
       if (deepIsoToggle) deepIsoToggle.hidden = true;
       if (titleEl) titleEl.textContent = "JJH Builds · 429 限流换路";
       if (metaEl) metaEl.innerHTML = '合成回放，非生产实况 <code>trace_id = demo-route-01</code>';
-      if (descEl) descEl.textContent = "第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却。第 4 步同一请求沿原追踪号切至通道 B 返回 200。";
+      if (descEl) descEl.textContent = "第 3 步通道 A 返回 429 触发短冷却；第 4 步记录换路至备用通道 B（结果尚未返回）；第 5 步通道 B 返回 200，第 6 步按 official 用量入账。";
       if (linkEl) { linkEl.href = "https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&step=3"; linkEl.target = "_blank"; linkEl.textContent = "打开完整 429 公开回放 ↗"; }
     } else if (chIdx === 3) {
       if (traceCanvasEl) traceCanvasEl.hidden = true;
@@ -1619,70 +1910,110 @@
       if (deepIsoToggle) { deepIsoToggle.hidden = false; syncDeepIsoBtn(curMode); }
       if (titleEl) titleEl.textContent = "隔离架构 · 三层沙盘实时展厅";
       if (metaEl) metaEl.innerHTML = '合成隔离演练 <code>trace_id = iso-synth-03</code> · Rust 12-Crate + VM Snapshot';
-      if (descEl) descEl.textContent = "穿过 5 层激光半调拱龛，直达多环境隔离实时沙盘：点击右侧按钮可现场演练 03 舱熔断隔离与基线快照回滚。";
+      if (descEl) descEl.textContent = "穿过 5 层激光半调拱龛，直达多环境隔离实时沙盘：点击右侧按钮演练 03 舱熔断与回滚，点击下方三份材料展开核对证据。";
       if (linkEl) { linkEl.href = "projects/isolation-architecture.html"; linkEl.removeAttribute("target"); linkEl.textContent = "打开隔离架构专题页 →"; }
       if (cardsEl) {
         cardsEl.innerHTML = `
-          <a class="deep-exhibit-card" href="projects/isolation-architecture.html"><span>L1–L3 · RUST + VM</span><h3>多环境隔离架构专题</h3><p>12-Crate 进程监管、独占 Profile 锁、VM 基线快照边界与六阶段健康调度。</p></a>
-          <a class="deep-exhibit-card" href="projects/dealhunter.html"><span>EDGE · PRODUCT</span><h3>Deal Hunter</h3><p>汇集 AI 工具、云服务与学生数字优惠，44 项本机测试跑通。</p></a>
-          <a class="deep-exhibit-card" href="projects/antou-office-agent.html"><span>LOCAL · AGENT</span><h3>案头 Office Agent</h3><p>本地文档与表格处理原型，完整保留工具调用轨迹与会话历史。</p></a>
-          <a class="deep-exhibit-card" href="agent.html"><span>INTERACTIVE · LAB</span><h3>学习空间（免登录示例）</h3><p>3 组互动微课，直接体验分步讲解、出题与即时校验。</p></a>`;
+          <button type="button" class="deep-exhibit-card deep-evidence-trigger" data-iso-evidence="diff" aria-expanded="false">
+            <span class="deep-card-head"><span>01 · STATE DIFF</span><em class="deep-card-badge">点击展开</em></span>
+            <h3>故障前后状态对照</h3>
+            <p>对照 env-demo-03 熔断前后的 JobObject 进程树、Profile 独占锁与熔断器状态。</p>
+          </button>
+          <button type="button" class="deep-exhibit-card deep-evidence-trigger" data-iso-evidence="receipts" aria-expanded="false">
+            <span class="deep-card-head"><span>02 · HEALTH RECEIPTS</span><em class="deep-card-badge">点击展开</em></span>
+            <h3>未受影响两舱回执</h3>
+            <p>查验 env-01 与 env-02 的独立心跳、p95 延迟与零串写校验（0 blast radius）。</p>
+          </button>
+          <button type="button" class="deep-exhibit-card deep-evidence-trigger" data-iso-evidence="verify" aria-expanded="false">
+            <span class="deep-card-head"><span>03 · SNAPSHOT VERIFY</span><em class="deep-card-badge">点击展开</em></span>
+            <h3>基线快照回滚检查</h3>
+            <p>核对 #vm-base-01 只读层摘要、脏写叠层清空与 AES-GCM 凭据腔重封结果。</p>
+          </button>`;
       }
+      if (curMode === "fault") renderIsoDrawer("receipts", curMode);
       deepWorld.start(3, curMode);
     } else if (chIdx === 4) {
       if (traceCanvasEl) traceCanvasEl.hidden = true;
       if (exhibitEl) exhibitEl.hidden = false;
       if (replayCtrl) replayCtrl.hidden = true;
       if (deepIsoToggle) deepIsoToggle.hidden = true;
+      const drawnIdx = Math.max(0, Math.min(2, engine?.getNotebookState?.()?.activeIndex ?? activeCh4CardIdx));
+      activeCh4CardIdx = drawnIdx;
       if (titleEl) titleEl.textContent = "练习与笔记 · 星图代码视界";
       if (metaEl) metaEl.innerHTML = '穿越 5 层莲花半调光隧 · <code>SHAPE OF LEARNING</code>';
-      if (descEl) descEl.textContent = "从大一第一行 Pygame 失焦暂停、多角色 AI 工作流拆解到 DeepSeek 本地部署边界，每张卡片都可直达源码与笔记。";
-      if (linkEl) { linkEl.href = "projects/grokbot-workflow-notes.html"; linkEl.removeAttribute("target"); linkEl.textContent = "阅读 AI 工作流笔记 →"; }
       if (cardsEl) {
-        cardsEl.innerHTML = `
-          <a class="deep-exhibit-card" href="projects/star-wars-mini.html"><span>01 · PYGAME</span><h3>星球大战入门练习</h3><p>「窗口失焦时，游戏为什么还在跑？」补齐暂停状态机与 30 项本地测试。</p></a>
-          <a class="deep-exhibit-card" href="projects/grokbot-workflow-notes.html"><span>02 · WORKFLOW</span><h3>AI 工具工作流笔记</h3><p>「任务断掉后，怎样沿检查点续跑？」记录连续对话与多角色边界。</p></a>
-          <a class="deep-exhibit-card" href="projects/yujiang-deepseek.html"><span>03 · DEPLOY</span><h3>雨酱 · DeepSeek 部署记录</h3><p>「哪些留本机，哪些抽成 MIT 组件？」清晰划定密钥与公仓边界。</p></a>`;
+        cardsEl.innerHTML = CH4_NOTEBOOK_ITEMS.map(item => `
+          <a class="deep-exhibit-card${item.idx === drawnIdx ? " is-focused-card" : ""}" data-ch4-card="${item.idx}" href="${item.href}">
+            <span class="deep-card-head"><span>${item.code}</span><em class="deep-card-badge"${item.idx === drawnIdx ? "" : " hidden"}>当前抽出</em></span>
+            <h3>${item.title}</h3>
+            <p>${item.question}</p>
+          </a>`).join("");
       }
-      deepWorld.start(4);
+      deepWorld.start(4, "healthy", drawnIdx);
+      syncCh4DeepFocus(drawnIdx, false);
     }
   }
 
-  function enterDeepScene() {
-    if (stage.dataset.scene !== "book-open" || ![2, 3, 4].includes(chapter) || isTransitioning || preparingTurn) return;
+  let deepEnteredAt = 0;
+  let deepExitAccum = 0;
+  let deepExitLastAt = 0;
+  let deepExitHintTimer = 0;
+
+  function resetDeepExitScroll() {
+    deepExitAccum = 0;
+    deepExitLastAt = 0;
+    clearTimeout(deepExitHintTimer);
+    if (deepExitHint) deepExitHint.textContent = "大幅上滑或按 Esc";
+  }
+
+  function enterDeepScene(instant = false) {
+    const snap = instant === true;
+    if ((!snap && stage.dataset.scene !== "book-open") || ![2, 3, 4].includes(chapter) || (!snap && (isTransitioning || preparingTurn))) return;
     markInteracted();
     populateDeepExhibit(chapter);
+    resetDeepExitScroll();
     setScene("passage-in");
     stage.classList.remove("archive-window-hover");
     engine.pushCameraIntoWindow(() => {
+      deepEnteredAt = performance.now();
       setScene("deep");
       syncUI();
+      syncBookHistoryState(true);
       deep.hidden = false;
       deepClose.focus({ preventScroll: true });
-    });
+    }, snap);
   }
 
   function exitDeepScene() {
     if (stage.dataset.scene !== "deep" || isTransitioning) return;
     markInteracted();
+    resetDeepExitScroll();
+    renderIsoDrawer(null);
     deepWorld.stop();
     deep.hidden = true;
     setScene("passage-out");
     engine.pullCameraOutOfWindow(() => {
       setScene("book-open");
       syncUI();
+      syncBookHistoryState(true);
       enter.focus({ preventScroll: true });
     });
   }
 
-  function shutStage(focus = false, keepRenderer = false) {
+  function shutStage(focus = false, keepRenderer = false, preserveResume = false) {
     cancelAnimationFrame(prepareSlotsFrame);
     prepareSlotsFrame = 0;
     serial++;
     pending = false;
     skipPending = false;
     pendingBookChapter = null;
+    pendingBookCard = null;
+    pendingBookRoom = false;
+    pendingBookIso = null;
+    if (!preserveResume) syncBookHistoryState(false);
     resetSkipButton();
+    resetDeepExitScroll();
+    renderIsoDrawer(null);
     deepWorld.stop();
     introTimeline?.kill();
     introTimeline = null;
@@ -1879,6 +2210,7 @@
         onIsolationChange(state) {
           syncUI();
           syncLeftCinnabarRow(3, state.mode === "fault" ? 2 : state.mode === "restoring" ? 1 : 0);
+          syncBookHistoryState(true);
           if (state.mode === "fault") {
             showCraftToast("合成演练 trace_id = iso-synth-03 · env-demo-03 隔离熔断（其余 2 舱 0 波及）", 3200);
           } else {
@@ -1886,7 +2218,11 @@
           }
         },
         onNotebookCardChange(st) {
-          if (typeof st?.activeIndex === "number") syncLeftCinnabarRow(4, st.activeIndex);
+          if (typeof st?.activeIndex === "number") {
+            activeCh4CardIdx = st.activeIndex;
+            syncLeftCinnabarRow(4, st.activeIndex);
+            syncBookHistoryState(true);
+          }
           if (st?.activeTitle) showCraftToast("手账抽卡 · " + st.activeTitle, 2200);
         },
         onSundialChange(st) {
@@ -1947,6 +2283,7 @@
         onDragTurnCommit(toIdx) {
           chapter = toIdx;
           syncUI();
+          syncBookHistoryState(true);
         },
         onCallout(info) {
           if (!calloutEl || !calloutVerb || !calloutText) return;
@@ -2083,6 +2420,44 @@
     const nextMode = nextState?.mode || "healthy";
     syncDeepIsoBtn(nextMode);
     deepWorld.setMode(nextMode, nextMode !== "fault");
+    syncBookHistoryState(true);
+    if (activeIsoEvidence) renderIsoDrawer(activeIsoEvidence, nextMode);
+    else if (nextMode === "fault") renderIsoDrawer("receipts", nextMode);
+  });
+
+  // Ch 3 expandable isolation evidence drawers + Ch 4 live focus & return-state sync
+  const deepExhibitHost = stage.querySelector("#archive-deep-exhibit");
+  deepExhibitHost?.addEventListener("click", ev => {
+    const closeBtn = ev.target.closest?.("[data-iso-drawer-close]");
+    if (closeBtn) {
+      renderIsoDrawer(null);
+      return;
+    }
+    const isoBtn = ev.target.closest?.("[data-iso-evidence]");
+    if (isoBtn) {
+      const key = isoBtn.getAttribute("data-iso-evidence");
+      renderIsoDrawer(activeIsoEvidence === key ? null : key);
+      return;
+    }
+    const ch4Card = ev.target.closest?.("[data-ch4-card]");
+    if (ch4Card) {
+      const idx = Number(ch4Card.getAttribute("data-ch4-card"));
+      if (Number.isInteger(idx)) syncCh4DeepFocus(idx, true);
+    }
+  });
+  deepExhibitHost?.addEventListener("pointerenter", ev => {
+    const ch4Card = ev.target.closest?.("[data-ch4-card]");
+    if (ch4Card && stage.dataset.scene === "deep" && chapter === 4) {
+      const idx = Number(ch4Card.getAttribute("data-ch4-card"));
+      if (Number.isInteger(idx) && idx !== activeCh4CardIdx) syncCh4DeepFocus(idx, true);
+    }
+  }, true);
+  deepExhibitHost?.addEventListener("focusin", ev => {
+    const ch4Card = ev.target.closest?.("[data-ch4-card]");
+    if (ch4Card && stage.dataset.scene === "deep" && chapter === 4) {
+      const idx = Number(ch4Card.getAttribute("data-ch4-card"));
+      if (Number.isInteger(idx) && idx !== activeCh4CardIdx) syncCh4DeepFocus(idx, true);
+    }
   });
   // V8: Ch 2 Left-Page Interactive 429 Recovery Routing Guess (unambiguous recovery window phrasing)
   pageSlots.host.addEventListener("click", ev => {
@@ -2126,7 +2501,7 @@
     engine?.setSliderProgress?.(5, idx / 3);
   });
   close.addEventListener("click", () => shutStage(true,true));
-  enter.addEventListener("click", enterDeepScene);
+  enter.addEventListener("click", () => enterDeepScene(false));
   deepClose.addEventListener("click", exitDeepScene);
   olderGrowth.addEventListener("click", () => {
     growthExpanded = !growthExpanded;
@@ -2136,10 +2511,35 @@
   rail.forEach(button => button.addEventListener("click", () => goToChapter(Number(button.dataset.homeChapter))));
   stage.addEventListener("cancel", handleEscape);
   let lastWheelTurnAt = 0;
+  let deepTouchStartY = null;
   stage.addEventListener("wheel", event => {
-    if (stage.dataset.scene === "deep" && Math.abs(event.deltaY) > 0 && event.target !== videoTime) {
+    if (stage.dataset.scene === "deep" && event.target !== videoTime) {
+      // Allow vertical scrolling inside an expanded evidence drawer without triggering exit
+      if (isoDrawer && !isoDrawer.hidden && isoDrawer.contains(event.target) && isoDrawer.scrollHeight > isoDrawer.clientHeight + 2) {
+        if (event.deltaY > 0 || isoDrawer.scrollTop > 0) return;
+      }
       event.preventDefault();
-      exitDeepScene();
+      const now = performance.now();
+      if (now - deepEnteredAt < 420) return;
+      // Only a deliberate, sustained upward gesture (deltaY < 0, >= 220px within 380ms) exits the deep room!
+      if (event.deltaY >= 0) {
+        resetDeepExitScroll();
+        return;
+      }
+      if (now - deepExitLastAt > 380) deepExitAccum = 0;
+      deepExitLastAt = now;
+      const stepY = event.deltaMode === 1 ? Math.abs(event.deltaY) * 28 : Math.abs(event.deltaY);
+      deepExitAccum += stepY;
+      if (deepExitAccum >= 220) {
+        resetDeepExitScroll();
+        exitDeepScene();
+        return;
+      }
+      if (deepExitAccum >= 55 && deepExitHint) {
+        deepExitHint.textContent = "继续大幅上滑退回书页…";
+        clearTimeout(deepExitHintTimer);
+        deepExitHintTimer = setTimeout(resetDeepExitScroll, 520);
+      }
       return;
     }
     if (stage.dataset.scene === "book-open" && (!pressForm || pressForm.hidden) && Math.abs(event.deltaY) >= 18) {
@@ -2154,6 +2554,18 @@
       }
     }
   }, { passive: false });
+
+  deep?.addEventListener("touchstart", ev => {
+    if (stage.dataset.scene !== "deep" || ev.touches.length !== 1) return;
+    if (isoDrawer && !isoDrawer.hidden && isoDrawer.contains(ev.target)) return;
+    deepTouchStartY = ev.touches[0].clientY;
+  }, { passive: true });
+  deep?.addEventListener("touchend", ev => {
+    if (deepTouchStartY === null || stage.dataset.scene !== "deep") { deepTouchStartY = null; return; }
+    const dy = deepTouchStartY - (ev.changedTouches?.[0]?.clientY ?? deepTouchStartY);
+    deepTouchStartY = null;
+    if (dy >= 120 && performance.now() - deepEnteredAt > 420) exitDeepScene();
+  }, { passive: true });
 
   document.addEventListener("keydown", event => {
     if (!stage.open || event.defaultPrevented) return;
@@ -2204,7 +2616,20 @@
     }
   });
 
-  window.addEventListener("pagehide", () => { if (pending || stage.open || engine) shutStage(); });
+  window.addEventListener("pagehide", () => { if (pending || stage.open || engine) shutStage(false, false, true); });
+  window.addEventListener("pageshow", ev => {
+    if (!ev.persisted || !syncEligibility()) return;
+    const resumed = readBookResumeState(true);
+    if (!resumed) return;
+    pendingBookChapter = resumed.chapter;
+    pendingBookCard = resumed.card;
+    pendingBookRoom = resumed.room;
+    pendingBookIso = resumed.iso;
+    if (pendingBookCard !== null) activeCh4CardIdx = pendingBookCard;
+    skipPending = true;
+    if (!stage.open && !pending) startTheater(true);
+    else if (engine && stage.open && stage.dataset.scene !== "loading") openDirectToChapter(resumed.chapter, true, resumed);
+  });
   document.addEventListener("jjh:motionchange", syncEligibility);
   desktop.addEventListener("change", syncEligibility);
   reduced.addEventListener("change", syncEligibility);
@@ -2212,6 +2637,18 @@
   window.__jjhOpeningBook = {
     get available() { return Boolean(permitted()); },
     openChapter(ch) { return openBookAtChapter(ch); },
+    selectNotebookCard(idx) {
+      const st = engine?.selectNotebookCard?.(idx, false);
+      if (typeof st?.activeIndex === "number") {
+        activeCh4CardIdx = st.activeIndex;
+        syncLeftCinnabarRow(4, st.activeIndex);
+        if (stage.dataset.scene === "deep" && chapter === 4) syncCh4DeepFocus(st.activeIndex, false);
+        syncBookHistoryState(true);
+      }
+      return st ?? null;
+    },
+    get activeCh4Card() { return activeCh4CardIdx; },
+    get activeIsoEvidence() { return activeIsoEvidence; },
     get skipPending() { return skipPending; },
     get chapter() { return chapter; },
     get inDeep() { return stage.dataset.scene === "deep"; },
@@ -2258,5 +2695,5 @@
     get orbit() { return engine?.getOrbitState() ?? { yaw: 0, pitch: 0 }; },
     get windowBounds() { return engine?.getWindowBounds?.() ?? null; }
   };
-  if (syncEligibility() && (!location.hash || location.hash === "#main") && window.scrollY < 120) startTheater();
+  if (syncEligibility() && (pendingBookChapter !== null || ((!location.hash || location.hash === "#main") && window.scrollY < 120))) startTheater();
 })();

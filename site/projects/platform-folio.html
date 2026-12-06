@@ -141,7 +141,7 @@
             </div>
             <div class="folio-stage-detail">
               <h3>追踪号对账：<code>trace_id = demo-route-01</code></h3>
-              <p>第 3 步：模型路由节点选择通道 A，第 1 次尝试返回 <code>429</code>，触发短冷却。<br>第 4 步：同一请求沿原追踪号切到通道 B，第 2 次尝试返回 <code>200</code>。<br>第 6 步：回执账本落盘 <code>completed</code>，<code>usage_source = official</code> 表示采用供应商官方回传用量口径。</p>
+              <p>第 3 步：模型路由节点选择通道 A，第 1 次尝试返回 <code>429</code>，触发短冷却。<br>第 4 步：同一请求沿原追踪号记录换路至备用通道 B（此时只完成选路，尚未收到结果）。<br>第 5 步：备用通道 B 返回 <code>200</code>。<br>第 6 步：回执账本落盘 <code>completed</code>，<code>usage_source = official</code> 表示采用供应商官方回传用量口径。</p>
               <p style="margin-top:10px;font-size:.84rem">限度说明：视频录制自脱敏公开仓的合成回放，用于演示换路与留痕流程，非线上生产流量。</p>
             </div>
           </div>
@@ -271,7 +271,7 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
         <li class="folio-flat-chapter" id="flat-ch-02" tabindex="-1">
           <span class="folio-flat-chapter-num">02 / 合成事件回放</span>
           <h2>429 回放</h2>
-          <p>在「限流换路」合成场景（<code>trace_id = demo-route-01</code>）中：第 3 步通道 A 第 1 次尝试返回 429，第 4 步仍在模型路由节点切至通道 B 返回 200，最终落盘 <code>completed</code> 回执与 <code>usage_source = official</code>。</p>
+          <p>在「限流换路」合成场景（<code>trace_id = demo-route-01</code>）中：第 3 步通道 A 第 1 次尝试返回 429，第 4 步记录换路至通道 B（结果待回），第 5 步由通道 B 返回 200，第 6 步落盘 <code>completed</code> 回执与 <code>usage_source = official</code>。</p>
           <figure class="platform-case-image" style="margin-block:14px 0">
             <div class="platform-device-frame" data-replay-video-frame tabindex="0" role="group" aria-label="429 限流换路静音预览框">
               <div class="device-chrome" aria-hidden="true">

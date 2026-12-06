@@ -1498,10 +1498,10 @@ import {
     }
     const serif = '"Noto Serif SC", "Songti SC", SimSun, serif';
     const beats = [
-      { token: "429", size: 168, label: "第 3 步 · 通道 A", detail: "第 1 次尝试返回 HTTP 429" },
-      { token: "短冷却", size: 92, label: "第 3 步 · 通道 A", detail: "触发短冷却" },
-      { token: "200", size: 168, label: "第 4 步 · 通道 B", detail: "同一追踪号切至通道 B" },
-      { token: "completed", size: 58, label: "第 6 步 · 回执", detail: "usage_source = official" }
+      { token: "429", size: 168, label: "第 3 步 · 通道 A", detail: "第 1 次尝试返回 HTTP 429，触发短冷却" },
+      { token: "换路 B", size: 92, label: "第 4 步 · 换路决策", detail: "沿原追踪号切至通道 B（结果待回）" },
+      { token: "200", size: 168, label: "第 5 步 · 备用返回", detail: "备用通道 B 返回 HTTP 200" },
+      { token: "completed", size: 58, label: "第 6 步 · 回执", detail: "attempts = 2 · usage_source = official" }
     ];
 
     const roomPaint = new Map();

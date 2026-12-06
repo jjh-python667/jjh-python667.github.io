@@ -102,7 +102,7 @@ class FrameBudgetScheduler {
       index: 2, num: "02", title: "JJH Builds",
       lead: "我大一搭建的本地 AI 工作平台。",
       paragraphs: [
-        "第 3 步模型路由选择通道 A，第 1 次尝试返回 429 触发短冷却；第 4 步同一请求沿原追踪号切至通道 B 返回 200。"
+        "第 3 步模型路由选中通道 A，第 1 次尝试返回 429 触发短冷却；第 4 步沿原追踪号记录换路至备用通道 B（此时请求尚未完成）；第 5 步通道 B 返回 200，第 6 步按 official 用量落盘回执。"
       ],
       foot: "合成回放，非生产实况 · trace_id = demo-route-01"
     },
@@ -155,7 +155,7 @@ class FrameBudgetScheduler {
       num: "02",
       title: "429 回放",
       kicker: "CHAPTER 02 · SYNTHETIC REPLAY",
-      lead: "以合成事件回放 trace_id = demo-route-01 对照限流换路：第 3 步通道 A 返回 429，第 4 步仍在模型路由节点切至通道 B 返回 200。",
+      lead: "以合成事件回放 trace_id = demo-route-01 对照限流换路：第 3 步通道 A 返回 429，第 4 步记录换路至通道 B（结果待回），第 5 步由通道 B 返回 200。",
       bullets: [
         ["第 1 次尝试", "模型路由选中通道 A，返回 HTTP 429，通道进入短冷却。"],
         ["第 2 次尝试", "同一追踪号立刻切换至备用通道 B，返回 HTTP 200。"],
@@ -2311,6 +2311,28 @@ class FrameBudgetScheduler {
       return st;
     }
 
+    function setIsolationMode(mode, silent = false) {
+      ensureChapterMechanism(3);
+      if (!isolationChamber) return null;
+      const cur = isolationChamber.getState?.()?.mode || "healthy";
+      if ((mode === "fault") !== (cur === "fault")) {
+        const st = isolationChamber.toggleFault();
+        ch3Slider?.setValue(st.mode === "fault" ? 0.66 : 1.0);
+        if (!silent) ui.onIsolationChange?.(st);
+        return st;
+      }
+      return isolationChamber.getState?.() ?? null;
+    }
+
+    function selectNotebookCard(idx, silent = false) {
+      ensureChapterMechanism(4);
+      if (!ch4Stand) return null;
+      const st = ch4Stand.selectCard(Number(idx) || 0);
+      ch4Slider?.setValue(st.progress ?? 0);
+      if (!silent) ui.onNotebookCardChange?.(st);
+      return st;
+    }
+
     function cycleNotebookCard() {
       ensureChapterMechanism(4);
       if (!ch4Stand) return null;
@@ -3578,10 +3600,10 @@ class FrameBudgetScheduler {
       }
     }
 
-    function pushCameraIntoWindow(onEntered) {
+    function pushCameraIntoWindow(onEntered, instant = false) {
       activePassageChapter = ui.currentChapter;
       if (edition === "portfolio" && ui.currentChapter === 2) warmReadingRoom();
-      ui.isTransitioning = true;
+      ui.isTransitioning = !instant;
       hidePageMechanisms();
       ui.onWindowHover?.(false);
       syncUI();
@@ -3618,6 +3640,13 @@ class FrameBudgetScheduler {
         portalWarp.visible = true;
       } else {
         portalWarp.visible = false;
+      }
+      if (instant) {
+        renderPassage(1, initial);
+        ui.isTransitioning = false;
+        onEntered?.();
+        syncUI();
+        return;
       }
       journey = gsap.timeline({
         onComplete() {
@@ -6084,7 +6113,9 @@ class FrameBudgetScheduler {
         sliderVisible: Boolean(ch2Slider?.group.visible || ch3Slider?.group.visible || ch4Slider?.group.visible)
       }),
       toggleIsolationFault,
+      setIsolationMode,
       getIsolationState: () => isolationChamber?.getState?.() ?? null,
+      selectNotebookCard,
       cycleNotebookCard,
       getNotebookState: () => ch4Stand?.getState?.() ?? null,
       cycleTimelineStep,

@@ -283,17 +283,23 @@
         '</p><p class="flow-q">' +
         (A.prompt_html || "") +
         '</p><div class="flow-choices" role="group" aria-label="选项">';
+      var pickedChoice = picked ? A.choices.filter(function (c) { return c.id === picked; })[0] : null;
+      var inspectingOther = Boolean(answeredCorrect && pickedChoice && !pickedChoice.correct);
       A.choices.forEach(function (c) {
         var cls = "flow-choice";
-        var disabled = "";
-        var pressed = ' aria-pressed="false"';
+        var tagHtml = "";
+        var pressed = picked === c.id ? ' aria-pressed="true"' : ' aria-pressed="false"';
         if (answeredCorrect) {
-          disabled = " disabled";
-          if (c.correct) cls += " is-correct";
-          if (picked === c.id && !c.correct) cls += " is-wrong";
+          if (c.correct) {
+            cls += inspectingOther ? " is-solved-anchor" : " is-correct";
+            tagHtml = '<span class="flow-choice-tag is-pass">已答对 ✓</span>';
+          } else if (picked === c.id) {
+            cls += " is-inspecting-wrong";
+            tagHtml = '<span class="flow-choice-tag is-inspect">当前试选</span>';
+          }
         } else if (picked === c.id && !c.correct) {
           cls += " is-wrong";
-          pressed = ' aria-pressed="true"';
+          tagHtml = '<span class="flow-choice-tag is-err">本次作答</span>';
         }
         html +=
           '<button type="button" class="' +
@@ -301,26 +307,33 @@
           '" data-choice="' +
           c.id +
           '"' +
-          disabled +
           pressed +
           ">" +
-          escapeHtml(c.label) +
+          '<span>' + escapeHtml(c.label) + "</span>" +
+          tagHtml +
           "</button>";
       });
       html += '</div><div class="flow-feedback-slot">';
-      if (picked) {
-        var choice = A.choices.filter(function (c) {
-          return c.id === picked;
-        })[0];
-        var ok = choice && choice.correct;
-        var msg = ok ? A.ok : (choice && choice.hint) || A.bad_fallback;
+      if (answeredCorrect && inspectingOther && pickedChoice) {
+        var inspectHint = pickedChoice.hint || A.bad_fallback;
         html +=
-          '<p class="flow-feedback ' +
-          (ok ? "ok" : "bad") +
-          '" role="status">' +
+          '<p class="flow-status-banner is-inspect" role="status">本题已完成 · 正在试选其他答案「' + escapeHtml(pickedChoice.label) + '」</p>' +
+          '<p class="flow-feedback inspect" role="status">解析当前试选项：' +
+          escapeHtml(inspectHint) +
+          '（你已答对本题，可直接点下方「下一步：继续」。）</p>';
+      } else if (answeredCorrect) {
+        html +=
+          '<p class="flow-status-banner is-done" role="status">本题已完成 · 已解锁下一步</p>' +
+          '<p class="flow-feedback ok" role="status">' +
+          escapeHtml(A.ok) +
+          '（也可点击其他选项查看错因解析）</p>';
+      } else if (pickedChoice) {
+        var msg = pickedChoice.hint || A.bad_fallback;
+        html +=
+          '<p class="flow-status-banner is-try" role="status">本次作答「' + escapeHtml(pickedChoice.label) + '」未通过</p>' +
+          '<p class="flow-feedback bad" role="status">' +
           escapeHtml(msg) +
-          (ok ? "" : " 可以再选一次。") +
-          "</p>";
+          ' 可以直接改选其他答案。</p>';
       } else {
         html +=
           '<p class="flow-feedback muted" role="status">点一个选项作答；答错可重试。</p>';
@@ -330,21 +343,20 @@
 
       if (answeredCorrect) {
         setActions(
-          '<button type="button" class="btn btn-primary flow-next" data-flow-next="continue">继续</button>'
+          '<button type="button" class="btn btn-primary flow-next" data-flow-next="continue">下一步：继续</button>'
         );
-        announce("第" + (stepIndex("answer") + 1) + "步·答题·正确。" + A.ok);
+        announce(inspectingOther
+          ? "本题已完成，正在试选其他答案：" + pickedChoice.label + "。" + (pickedChoice.hint || A.bad_fallback)
+          : "第" + (stepIndex("answer") + 1) + "步·答题·正确。" + A.ok);
       } else if (picked && !answeredCorrect) {
         setActions(
-          '<button type="button" class="btn btn-ghost flow-retry" data-flow-retry>再试一次</button>'
+          '<button type="button" class="btn btn-ghost flow-retry" data-flow-retry>清空重选</button>'
         );
-        var badChoice = A.choices.filter(function (c) {
-          return c.id === picked;
-        })[0];
         announce(
           "第" +
             (stepIndex("answer") + 1) +
             "步·答题·错误。" +
-            ((badChoice && badChoice.hint) || A.bad_fallback)
+            ((pickedChoice && pickedChoice.hint) || A.bad_fallback)
         );
       } else {
         setActions("");
@@ -353,16 +365,16 @@
 
       panel.querySelectorAll("[data-choice]").forEach(function (b) {
         b.addEventListener("click", function () {
-          if (answeredCorrect) return;
+          var wasSolved = answeredCorrect;
           picked = b.getAttribute("data-choice");
           var choice = A.choices.filter(function (c) {
             return c.id === picked;
           })[0];
-          answeredCorrect = !!(choice && choice.correct);
+          if (choice && choice.correct) answeredCorrect = true;
           renderAnswer();
           motionFeedback(panel.querySelector(".flow-feedback"),
             [{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 280 });
-          if (answeredCorrect) {
+          if (!wasSolved && answeredCorrect) {
             var cont = actions && actions.querySelector("[data-flow-next]");
             if (cont) cont.focus();
           } else {
@@ -1443,7 +1455,28 @@
       }
     });
   });
-  /* ---------- 3.10 Direct 3D book chapter jumps with graceful non-desktop fallback ---------- */
+  /* ---------- 3.10 Direct 3D book chapter jumps + mobile/direct-link parity (?book=1..5) ---------- */
+  var BOOK_CHAPTER_FALLBACKS = {
+    1: "#works",
+    2: "#works-flagship",
+    3: "#works-local",
+    4: "#works-practice",
+    5: "#growth"
+  };
+
+  function jumpToChapterFallback(ch, explicitHref, instant) {
+    var hash = (explicitHref && explicitHref.startsWith("#")) ? explicitHref : BOOK_CHAPTER_FALLBACKS[ch];
+    if (!hash) return false;
+    var target = document.getElementById(hash.slice(1));
+    if (!target) return false;
+    if (location.hash !== hash) {
+      try { history.replaceState(null, "", location.pathname + location.search + hash); } catch (err) { location.hash = hash; }
+    }
+    var behavior = (instant || reduceMotion) ? "instant" : "smooth";
+    target.scrollIntoView({ behavior: behavior, block: "start" });
+    return true;
+  }
+
   document.addEventListener("click", function (e) {
     var link = e.target.closest?.("[data-open-book-chapter]");
     if (!link) return;
@@ -1454,16 +1487,35 @@
       window.__jjhOpeningBook.openChapter(ch);
       return;
     }
-    var fallback = link.getAttribute("data-fallback-href");
-    if (fallback && fallback.startsWith("#")) {
-      var target = document.getElementById(fallback.slice(1));
-      if (target) {
-        e.preventDefault();
-        location.hash = fallback;
-        target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-      }
+    if (jumpToChapterFallback(ch, link.getAttribute("data-fallback-href"), false)) {
+      e.preventDefault();
     }
   });
+
+  // On initial load (pasted/shared ?book=N link on narrow/mobile or reduced-motion), land directly on the matching section!
+  if (document.documentElement.dataset.archiveHome === "true") {
+    try {
+      var initialBookCh = Number(new URLSearchParams(location.search).get("book"));
+      var canRun3DBook = matchMedia("(min-width:860px)").matches &&
+        !reduceMotion &&
+        document.documentElement.dataset.motion !== "paused";
+      if (Number.isInteger(initialBookCh) && initialBookCh >= 1 && initialBookCh <= 5 && !canRun3DBook) {
+        var userScrolled = false;
+        var markScroll = function () { userScrolled = true; };
+        window.addEventListener("wheel", markScroll, { once: true, passive: true });
+        window.addEventListener("touchstart", markScroll, { once: true, passive: true });
+        requestAnimationFrame(function () {
+          jumpToChapterFallback(initialBookCh, null, true);
+        });
+        setTimeout(function () {
+          if (!userScrolled) jumpToChapterFallback(initialBookCh, null, true);
+        }, 160);
+        window.addEventListener("load", function () {
+          if (!userScrolled) jumpToChapterFallback(initialBookCh, null, true);
+        }, { once: true });
+      }
+    } catch (err) {}
+  }
 })();
 
 // Provide the same short exit on engines without cross-document view transitions.

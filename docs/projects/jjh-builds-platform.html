@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-ecbd428e9c86.css">
+  <link rel="stylesheet" href="/assets/css/site-f1817e95f339.css">
 
 
 
@@ -164,14 +164,14 @@
               <button type="button" class="replay-ctrl-btn" data-replay-toggle aria-pressed="false">▶ 播放回放</button>
             </div>
             <div class="device-screen">
-              <video class="platform-preview-video" data-replay-video muted loop playsinline preload="metadata" poster="../assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" aria-label="合成回放静音短片：第 3 步通道 A 返回 429，第 4 步切到通道 B 返回 200 并落盘回执">
+              <video class="platform-preview-video" data-replay-video muted loop playsinline preload="metadata" poster="../assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" aria-label="合成回放静音短片：第 3 步通道 A 返回 429，第 4 步记录换路至通道 B，第 5 步收到 200，第 6 步落盘回执">
                 <source src="../assets/video/jjh-builds-replay-429.webm" type="video/webm">
                 <source src="../assets/video/jjh-builds-replay-429.mp4" type="video/mp4">
               </video>
             </div>
           </div>
           <div class="device-base" aria-hidden="true"></div>
-          <figcaption>合成回放 · 第 3 步记录了通道 A 的限流，第 4 步切到通道 B 返回 200（点击右上角「播放/暂停回放」按钮或悬停控制，非生产实况）</figcaption>
+          <figcaption>合成回放 · 第 3 步通道 A 返回 429，第 4 步记录换路至通道 B，第 5 步收到 200 并在第 6 步入账（点击右上角「播放/暂停回放」按钮或悬停控制，非生产实况）</figcaption>
         </figure>
         <p>我先在路由处看到 A 的第 1 次尝试返回 429。下一步还在同一个节点，通道变成 B，尝试次数变成 2。B 随后返回 200。末尾的回执把结果记为 <code>completed</code>，两次尝试都能沿原追踪号查到。</p>
         <p>对账时，我到 <code>route_attempts</code> 核对用量和来源。样例中的 <code>usage_source = official</code> 表示采用供应商回传的用量。这份合成回执只展示来源字段，实际 token 数要看对应的用量记录。</p>
@@ -414,7 +414,7 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
     <p><a href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">@jjh-python667</a></p>
   </div>
 </footer>
-<script src="/assets/js/portfolio-7c040a9718f0.js" defer></script>
+<script src="/assets/js/portfolio-36d0477f84dc.js" defer></script>
 
 
 

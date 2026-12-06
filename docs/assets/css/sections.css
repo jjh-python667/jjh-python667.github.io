@@ -4384,3 +4384,134 @@ html.artisan-theme-ripple::view-transition-new(root) {
     padding: 8px 10px;
   }
 }
+
+/* Star Wars Mini interactive blur-pause & non-blocking recovery recording */
+.swm-gameplay-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 0.95fr);
+  gap: 20px;
+  align-items: start;
+}
+.swm-replay-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+.swm-replay-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+.swm-replay-kicker {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+.swm-replay-head h2 {
+  margin: 0;
+  font-size: clamp(1.05rem, 1.8vw, 1.24rem);
+  line-height: 1.3;
+}
+.swm-replay-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.swm-replay-status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.swm-replay-time {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+.swm-replay-stage {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(154, 184, 214, 0.22);
+  background: #090d14;
+  aspect-ratio: 16 / 9;
+}
+.swm-replay-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.swm-replay-phases {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.swm-phase-btn {
+  appearance: none;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.swm-phase-btn:hover,
+.swm-phase-btn:focus-visible {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.swm-phase-btn.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+.swm-replay-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.swm-replay-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+.swm-companion-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.swm-static-ref {
+  margin: 0;
+}
+.swm-static-ref img {
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+@media (max-width: 900px) {
+  .swm-gameplay-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .swm-replay-phases {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

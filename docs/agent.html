@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-99b7e12725a3.css">
+  <link rel="stylesheet" href="/assets/css/site-bbb66569d162.css">
 
 
 
@@ -216,6 +216,55 @@
       var actionsEl = root.querySelector("[data-flow-actions]");
       var stepBtns = root.querySelectorAll("[data-flow-step]");
       var activeLesson = 0;
+      var lessonStates = {
+        1: { solved: false, picked: null },
+        2: { solved: false, picked: null }
+      };
+      function renderCustomAnswer(idx) {
+        var L = lessons[idx];
+        var st = lessonStates[idx] || (lessonStates[idx] = { solved: false, picked: null });
+        var pickedItem = st.picked !== null ? L.answer.choices[st.picked] : null;
+        var inspectingOther = Boolean(st.solved && pickedItem && !pickedItem.ok);
+        var choicesHtml = L.answer.choices.map(function (c, ci) {
+          var cls = "flow-choice";
+          var tag = "";
+          var pressed = st.picked === ci ? ' aria-pressed="true"' : ' aria-pressed="false"';
+          if (st.solved) {
+            if (c.ok) {
+              cls += inspectingOther ? " is-solved-anchor" : " is-correct";
+              tag = '<span class="flow-choice-tag is-pass">已答对 ✓</span>';
+            } else if (st.picked === ci) {
+              cls += " is-inspecting-wrong";
+              tag = '<span class="flow-choice-tag is-inspect">当前试选</span>';
+            }
+          } else if (st.picked === ci && !c.ok) {
+            cls += " is-wrong";
+            tag = '<span class="flow-choice-tag is-err">本次作答</span>';
+          }
+          return '<button type="button" class="' + cls + '" data-cchoice="' + ci + '"' + pressed + '><span>' + c.label + '</span>' + tag + '</button>';
+        }).join('');
+        var feedHtml = '<p class="flow-feedback muted" data-cfeed role="status">点一个选项作答；答错可重试。</p>';
+        if (st.solved && inspectingOther && pickedItem) {
+          feedHtml =
+            '<p class="flow-status-banner is-inspect" role="status">本题已完成 · 正在试选其他答案「' + pickedItem.label + '」</p>' +
+            '<p class="flow-feedback inspect" data-cfeed role="status">解析当前试选项：' +
+            (pickedItem.hint || "再仔细核对一下讲解示例。") +
+            '（你已答对本题，可直接点下方「下一步：继续」。）</p>';
+        } else if (st.solved) {
+          feedHtml =
+            '<p class="flow-status-banner is-done" role="status">本题已完成 · 已解锁下一步</p>' +
+            '<p class="flow-feedback ok" data-cfeed role="status">' + L.answer.ok + '（也可点击其他选项查看错因解析）</p>';
+        } else if (pickedItem && !pickedItem.ok) {
+          feedHtml =
+            '<p class="flow-status-banner is-try" role="status">本次作答「' + pickedItem.label + '」未通过</p>' +
+            '<p class="flow-feedback bad" data-cfeed role="status">' + (pickedItem.hint || "再仔细核对一下讲解示例。") + ' 可以直接改选其他答案。</p>';
+        }
+        panelEl.innerHTML = '<div class="flow-kicker">答题</div><p>' + L.answer.prompt + '</p><div class="flow-choices" role="group" aria-label="选项">' +
+          choicesHtml + '</div><div class="flow-feedback-slot">' + feedHtml + '</div>';
+        actionsEl.innerHTML = st.solved
+          ? '<button type="button" class="btn btn-primary" data-cnext="continue">下一步：继续</button>'
+          : (st.picked !== null ? '<button type="button" class="btn btn-ghost" data-cretry>清空重选</button>' : '');
+      }
       function renderCustom(idx, step) {
         var L = lessons[idx];
         if (!L) return;
@@ -232,33 +281,40 @@
           panelEl.innerHTML = '<div class="flow-kicker">出题</div><p>' + L.quiz.body + '</p><p><strong>' + L.quiz.question + '</strong></p>';
           actionsEl.innerHTML = '<button type="button" class="btn btn-primary" data-cnext="answer">下一步：答题</button>';
         } else if (step === "answer") {
-          panelEl.innerHTML = '<div class="flow-kicker">答题</div><p>' + L.answer.prompt + '</p><div class="flow-choices">' +
-            L.answer.choices.map(function (c, ci) { return '<button type="button" class="flow-choice" data-cchoice="' + ci + '">' + c.label + '</button>'; }).join('') +
-            '</div><p class="flow-feedback" data-cfeed></p>';
-          actionsEl.innerHTML = '';
+          renderCustomAnswer(idx);
         } else {
           panelEl.innerHTML = '<div class="flow-kicker">继续</div><p>' + L.next + '</p><p class="flow-note">真实学习搭子会把每次错题与掌握度按课程隔离保存。</p>';
-          actionsEl.innerHTML = '<button type="button" class="btn btn-secondary" data-cnext="explain">重新体验</button>';
+          actionsEl.innerHTML = '<button type="button" class="btn btn-secondary" data-crestart>重新体验</button>';
         }
       }
       root.addEventListener("click", function (ev) {
         if (activeLesson === 0) return;
+        var restartBtn = ev.target.closest("[data-crestart]");
+        if (restartBtn) {
+          ev.stopImmediatePropagation();
+          lessonStates[activeLesson] = { solved: false, picked: null };
+          renderCustom(activeLesson, "explain");
+          return;
+        }
+        var retryBtn = ev.target.closest("[data-cretry]");
+        if (retryBtn) {
+          ev.stopImmediatePropagation();
+          lessonStates[activeLesson] = { solved: false, picked: null };
+          renderCustomAnswer(activeLesson);
+          return;
+        }
         var nextBtn = ev.target.closest("[data-cnext]");
         if (nextBtn) { ev.stopImmediatePropagation(); renderCustom(activeLesson, nextBtn.getAttribute("data-cnext")); return; }
         var chBtn = ev.target.closest("[data-cchoice]");
         if (chBtn) {
           ev.stopImmediatePropagation();
           var L = lessons[activeLesson];
-          var item = L.answer.choices[Number(chBtn.getAttribute("data-cchoice"))];
-          var fb = panelEl.querySelector("[data-cfeed]");
-          if (item && item.ok) {
-            chBtn.classList.add("is-correct");
-            if (fb) fb.textContent = L.answer.ok;
-            actionsEl.innerHTML = '<button type="button" class="btn btn-primary" data-cnext="continue">下一步：继续</button>';
-          } else {
-            chBtn.classList.add("is-wrong");
-            if (fb) fb.textContent = (item && item.hint) || "再仔细核对一下讲解示例。";
-          }
+          var ci = Number(chBtn.getAttribute("data-cchoice"));
+          var item = L.answer.choices[ci];
+          var st = lessonStates[activeLesson] || (lessonStates[activeLesson] = { solved: false, picked: null });
+          st.picked = ci;
+          if (item && item.ok) st.solved = true;
+          renderCustomAnswer(activeLesson);
           return;
         }
         var tab = ev.target.closest("[data-flow-step]");
@@ -284,7 +340,7 @@
       });
     })();
   </script>
-<script src="/assets/js/portfolio-b970a9ce8e47.js" defer></script>
+<script src="/assets/js/portfolio-faf6bfda4860.js" defer></script>
 
 
 
