@@ -101,12 +101,12 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #09090b;
-  --bg-elevated: #121215;
-  --bg-header: rgba(9, 9, 11, 0.9);
+  --bg: #13110f;
+  --bg-elevated: #1a1714;
+  --bg-header: rgba(19, 17, 15, 0.90);
   --text: #f5f0e6;
-  --text-muted: #a89f92;
-  --border: #2a2621;
+  --text-muted: #aba194;
+  --border: #2e2923;
   --accent: #e5bc6f;
   --accent-hover: #f3d28e;
   --accent-soft: #221c12;

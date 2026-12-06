@@ -85,12 +85,12 @@
   <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="preload" as="image" href="assets/img/screenshots/jjh-builds-replay.webp" fetchpriority="high">
-  <link rel="stylesheet" href="/assets/css/site-df7c0a5cae72.css">
+  <link rel="stylesheet" href="/assets/css/site-8b55bfb5cf44.css">
 
 
 
-  <link rel="preload" as="script" href="/assets/js/portfolio-6896db4f805a.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
-  <link rel="preload" as="style" href="/assets/css/site-3d732e76e050.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
+  <link rel="preload" as="script" href="/assets/js/portfolio-1b79c79ce37c.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
+  <link rel="preload" as="style" href="/assets/css/site-8d662dfd4298.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://jjh-python667.github.io/#author","name":"工匠","alternateName":"jjh-python667","url":"https://jjh-python667.github.io/","sameAs":["https://github.com/jjh-python667"],"description":"人工智能专业大一学生 · 可追踪 AI 工作流、Rust 系统隔离与 Web 产品实践者","knowsAbout":["AI Agent Workflows","Python","Rust Systems Programming","Win32 Process Isolation","WebGL / Three.js","Cloudflare Workers"]},{"@type":"WebSite","@id":"https://jjh-python667.github.io/#website","url":"https://jjh-python667.github.io/","name":"工匠的 GitHub 工坊","description":"工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。","inLanguage":"zh-CN","author":{"@id":"https://jjh-python667.github.io/#author"}}]}</script>
   <style>
 :root { --accent: #9a6b1f; --accent-hover: #7a5212; --accent-soft: #f3ead7; }
@@ -251,31 +251,78 @@
           </header>
           <div class="featured-grid multi">
             <article class="card card-interactive platform-feature" data-project="jjh-builds-platform" data-tags="Python,TypeScript,SQLite,Local control plane,Task protocol,Agent orchestration" style="--vt-title: vt-title-jjh-builds-platform;">
-              <div>
+              <div class="flagship-story">
                 <p class="platform-feature-eyebrow">主项目 · 本地 AI 工作平台</p>
                 <h3><a class="card-title-link" href="projects/jjh-builds-platform.html">JJH Builds 平台</a></h3>
-                <p class="platform-feature-summary">我把一次 AI 请求拆成可以回查的过程：发起时登记任务号与全局追踪号 <code>trace_id</code>，执行中经独立审批与检查点续跑，遇 429 按通道健康评分换路并留痕，结束时按官方用量口径 <code>usage_source = official</code> 汇入账本与动态能力雷达。</p>
+                <p class="platform-feature-summary">我把一次 AI 请求拆成可以回查的闭环：发起时登记全局追踪号 <code>trace_id</code>，遇 429 限流按健康评分自动换路并留痕，敏感动作经独立审批与检查点续跑，结束时按官方用量口径入账。</p>
                 <dl class="card-contrib card-contrib-flagship" aria-label="个人贡献、进展与证据">
-                  <div><dt>亲自负责</dt><dd>控制面任务协议、六项路由评分与 429 冷却算法、审批检查点、脱敏回放 UI</dd></div>
+                  <div><dt>亲自负责</dt><dd>任务协议、六项路由评分与 429 短冷却算法、审批检查点、脱敏回放 UI</dd></div>
                   <div><dt>做到哪步</dt><dd>本机闭环运行；4 种合成回放、原理文档与 2 项独立可测模块已公开</dd></div>
-                  <div><dt>核心证据</dt><dd><code>demo-route-01</code> 换路回放 · 公开源码 5 处行号对照 · 模块仓 Node/Python 单测（2026-12-02）</dd></div>
+                  <div><dt>核心证据</dt><dd><code>demo-route-01</code> 换路回放 · 源码 5 处行号对照 · 模块单测（2026-12-02）</dd></div>
                 </dl>
                 <div class="card-actions">
                   <a class="btn btn-primary card-detail-link" href="projects/jjh-builds-platform.html">阅读平台案例</a>
-                  <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/">打开工作回放 ↗</a>
                   <a class="btn btn-secondary" href="projects/jjh-builds-platform.html#module-examples">独立模块示例</a>
                 </div>
-                <nav class="flagship-views-strip" aria-label="JJH Builds 交互式证据视图">
-                  <a class="flagship-view-link" href="projects/platform-folio.html"><strong>平台案例册</strong><span>五章证据 · 可选三维翻页视图</span></a>
-                  <a class="flagship-view-link" href="projects/network.html"><strong>项目网络</strong><span>图谱 17 节点 13 边（文字归并 15 项 11 关系）</span></a>
-                  <a class="flagship-view-link" href="projects/platform-tree.html"><strong>平台结构树</strong><span>自根生长 · 真实从属层级</span></a>
-                </nav>
               </div>
-              <dl class="platform-capabilities">
-                <div><dt>通道健康评分与 429 恢复</dt><dd>六项指标加权择优选路，遇限流先切健康通道，冷却后按 30 秒恢复窗口逐步回权并保留每次 <code>route_attempts</code>。</dd></div>
-                <div><dt>独立审批与检查点续跑</dt><dd>敏感动作由另一位合格复核人独立批准，暂停时落盘检查点，批准后沿原进度续跑。</dd></div>
-                <div><dt>动态能力雷达与构建指纹</dt><dd>七维基线按证据新鲜度与官方用量占比达标才升维至十维；切换版本前核验新进程源码原始字节指纹。</dd></div>
-              </dl>
+              <aside class="flagship-receipt" aria-label="可追查请求回执：demo-route-01 限流换路闭环">
+                <header class="receipt-head">
+                  <div>
+                    <span class="receipt-kicker">REQUEST TRACE RECEIPT</span>
+                    <strong class="receipt-trace-id">trace_id = demo-route-01</strong>
+                  </div>
+                  <span class="receipt-pill is-synth">合成回放 · 可复查</span>
+                </header>
+                <ol class="receipt-steps">
+                  <li class="receipt-step is-init">
+                    <span class="receipt-node" aria-hidden="true">01</span>
+                    <div class="receipt-step-body">
+                      <div class="receipt-step-top">
+                        <strong>同一追踪号立单</strong>
+                        <span class="receipt-tag">task · running</span>
+                      </div>
+                      <p>从 Studio 签发 <code>demo-route-01</code>，全程绑定审批检查点与 <code>route_attempts</code> 账本。</p>
+                    </div>
+                  </li>
+                  <li class="receipt-step is-warn">
+                    <span class="receipt-node" aria-hidden="true">02</span>
+                    <div class="receipt-step-body">
+                      <div class="receipt-step-top">
+                        <strong>通道 A 返回 HTTP 429</strong>
+                        <span class="receipt-tag is-warn">短冷却 30s</span>
+                      </div>
+                      <p>第 1 次尝试触发限流，立即记入尝试轨迹并切出，30s 恢复窗内按比例回权。</p>
+                      <a class="receipt-jump" href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">打开 429 换路回放 ↗</a>
+                    </div>
+                  </li>
+                  <li class="receipt-step is-ok">
+                    <span class="receipt-node" aria-hidden="true">03</span>
+                    <div class="receipt-step-body">
+                      <div class="receipt-step-top">
+                        <strong>通道 B 返回 HTTP 200</strong>
+                        <span class="receipt-tag is-ok">健康评分 0.77</span>
+                      </div>
+                      <p>沿原追踪号切换备用通道，六项健康指标加权择优，避免人工重跑或丢上下文。</p>
+                      <a class="receipt-jump" href="projects/jjh-builds-platform.html#algorithms">核对评分公式与源码 →</a>
+                    </div>
+                  </li>
+                  <li class="receipt-step is-done">
+                    <span class="receipt-node" aria-hidden="true">04</span>
+                    <div class="receipt-step-body">
+                      <div class="receipt-step-top">
+                        <strong>完成回执入账</strong>
+                        <span class="receipt-tag is-done">completed</span>
+                      </div>
+                      <p>按 <code>usage_source = official</code> 落盘用量，达标后更新动态能力雷达与构建指纹。</p>
+                    </div>
+                  </li>
+                </ol>
+                <nav class="receipt-views" aria-label="JJH Builds 深入证据视图">
+                  <a href="projects/platform-folio.html">平台案例册</a>
+                  <a href="projects/network.html">项目网络（17 节点）</a>
+                  <a href="projects/platform-tree.html">平台结构树</a>
+                </nav>
+              </aside>
             </article>
           </div>
         </section>
@@ -300,8 +347,8 @@
                 <div><dt>核心证据</dt><dd>2026-11-10 本机 Node 24 跑通 44 项测试 + 24 项交互验收（覆盖 320–1440px、原文切换、筛选分页与无结果恢复）</dd></div>
               </dl>
               <ul class="tags"><li>TypeScript</li><li>Cloudflare</li><li>D1</li><li>RSS</li></ul>
-              <div class="card-actions"><a class="btn btn-secondary" href="https://github.com/jjh-python667/dealhunter" target="_blank" rel="noopener noreferrer">查看源码</a><a class="btn btn-secondary" href="https://dealhunter.gongjiang667.workers.dev/" target="_blank" rel="noopener noreferrer">访问线上门户 ↗</a><a class="btn btn-ghost card-detail-link" href="projects/dealhunter.html">查看项目 <span class="card-arrow" aria-hidden="true">→</span></a></div></div>
-              <a class="card-cover" href="projects/dealhunter.html" aria-label="查看全球羊毛情报中心项目"><img src="assets/img/screenshots/dealhunter-desktop.webp" alt="优惠情报站新版本机界面：中文简介、来源标识、分类与收藏，使用公开数据快照" width="1440" height="900" loading="lazy" decoding="async"><span class="cover-caption">新版本机预览 · 公开数据快照</span></a>
+              <div class="card-actions"><a class="btn btn-primary" href="https://dealhunter.gongjiang667.workers.dev/" target="_blank" rel="noopener noreferrer">访问线上门户 ↗</a><a class="btn btn-secondary" href="https://github.com/jjh-python667/dealhunter" target="_blank" rel="noopener noreferrer">查看源码</a><a class="btn btn-ghost card-detail-link" href="projects/dealhunter.html">查看项目 <span class="card-arrow" aria-hidden="true">→</span></a></div></div>
+              <a class="card-cover card-cover-dealhunter" href="projects/dealhunter.html" aria-label="查看全球羊毛情报中心项目"><img src="assets/img/screenshots/dealhunter-desktop.webp" alt="优惠情报站界面：JetBrains 学生开发工具包中文简介、免费标值与英文原文对照入口" width="1440" height="900" decoding="async"><span class="cover-caption">中文导读与原文核验对照 · 公开数据快照</span></a>
             </article>
             <article class="card card-interactive large" data-project="newsdesk" data-tags="JavaScript,Cloudflare Workers,D1,RSS,资讯工具" style="--vt-title: vt-title-newsdesk; --vt-cover: vt-cover-newsdesk;">
               <div class="card-body"><div class="card-top"><span class="status">个人自用 · 公开源码</span></div>
@@ -525,7 +572,7 @@
 </footer>
 <button type="button" class="archive-return-bookmark" id="archive-launch-float" hidden aria-label="重返三维纸艺典藏书">
   <span class="bookmark-seal" aria-hidden="true">工</span>
-  <span class="bookmark-copy"><strong>重返三维典藏书</strong><small>非遗纸艺 · V5</small></span>
+  <span class="bookmark-copy"><strong>重返三维典藏书</strong><small>非遗纸艺 · V6</small></span>
 </button>
 
 <dialog id="archive-stage" class="archive-stage" aria-label="工匠的作品集" data-scene="loading" hidden>
@@ -607,7 +654,7 @@
       <nav class="archive-chapter-rail" aria-label="作品集章节">
         <button type="button" data-home-chapter="1" aria-current="step">卷首自述</button>
         <button type="button" data-home-chapter="2">JJH Builds</button>
-        <button type="button" data-home-chapter="3">线上产品</button>
+        <button type="button" data-home-chapter="3">隔离架构</button>
         <button type="button" data-home-chapter="4">练习与笔记</button>
         <button type="button" data-home-chapter="5">成长记录</button>
       </nav>
@@ -615,8 +662,8 @@
         <button type="button" id="archive-pull-429" hidden>推拉 429 换路</button>
         <button type="button" id="archive-enter-deep" aria-controls="archive-deep-scene" hidden>进入</button>
         <button type="button" id="archive-iso-fault" hidden>演练隔离熔断</button>
-        <button type="button" id="archive-ch4-next" hidden>切换手账卡</button>
-        <button type="button" id="archive-ch5-next" hidden>步进年轮</button>
+        <button type="button" id="archive-ch4-next" hidden>抽出手账卡</button>
+        <button type="button" id="archive-ch5-next" hidden>移动塔影</button>
         <button type="button" id="archive-older-growth" aria-pressed="false" hidden>展开更早记录</button>
       </div>
     </div>

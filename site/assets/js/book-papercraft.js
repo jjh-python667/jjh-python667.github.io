@@ -1899,52 +1899,56 @@ import {
     const plates = beats.map((beat, idx) => {
       const map = paintRoom(1024, 640, (ctx) => {
         const face = ctx.createLinearGradient(0, 0, 1024, 640);
-        face.addColorStop(0, "#f5ead6");
-        face.addColorStop(0.55, "#e8d5b8");
-        face.addColorStop(1, "#cdb38c");
+        face.addColorStop(0, "#fbf4e6");
+        face.addColorStop(0.55, "#f2e4ca");
+        face.addColorStop(1, "#dfd0b3");
         ctx.fillStyle = face;
         ctx.fillRect(0, 0, 1024, 640);
         // Subtle rag-paper texture & soft hand-toned deckle margin (leaves center crisp for typography).
-        ctx.globalAlpha = 0.13;
+        ctx.globalAlpha = 0.09;
         ctx.drawImage(paperSkin.image, 0, 0, 1024, 640);
         ctx.globalAlpha = 1;
-        const edgeGrad = ctx.createRadialGradient(512, 320, 260, 512, 320, 620);
+        const edgeGrad = ctx.createRadialGradient(512, 320, 290, 512, 320, 640);
         edgeGrad.addColorStop(0, "rgba(110, 78, 46, 0)");
-        edgeGrad.addColorStop(1, "rgba(86, 58, 32, 0.16)");
+        edgeGrad.addColorStop(1, "rgba(74, 48, 26, 0.14)");
         ctx.fillStyle = edgeGrad;
         ctx.fillRect(0, 0, 1024, 640);
+        // Bright cut-paper outer catch-light rim so knife-edge cardstock thickness reads crisply against darkened rear gallery.
+        ctx.strokeStyle = "rgba(255, 251, 240, 0.92)";
+        ctx.lineWidth = 7;
+        ctx.strokeRect(4, 4, 1016, 632);
         // Fine blind-debossed double archival mount hairline with corner registration ticks.
-        ctx.strokeStyle = "rgba(136, 98, 58, 0.72)";
+        ctx.strokeStyle = "rgba(132, 92, 50, 0.78)";
         ctx.lineWidth = 3;
         ctx.strokeRect(24, 22, 976, 596);
-        ctx.strokeStyle = "rgba(136, 98, 58, 0.34)";
+        ctx.strokeStyle = "rgba(132, 92, 50, 0.36)";
         ctx.lineWidth = 1.5;
         ctx.strokeRect(36, 34, 952, 572);
-        ctx.fillStyle = "rgba(128, 90, 52, 0.64)";
+        ctx.fillStyle = "rgba(128, 90, 52, 0.68)";
         for (const [cx, cy, sx, sy] of [[24, 22, 1, 1], [1000, 22, -1, 1], [24, 618, 1, -1], [1000, 618, -1, -1]]) {
           ctx.fillRect(cx, cy, sx * 22, sy * 3);
           ctx.fillRect(cx, cy, sx * 3, sy * 22);
         }
-        ctx.fillStyle = "#362619";
+        ctx.fillStyle = "#2d1d12";
         ctx.font = "700 44px " + serif;
         ctx.textAlign = "center";
         ctx.fillText(beat.label, 512, 118);
-        ctx.fillStyle = "#2a2118";
+        ctx.fillStyle = idx <= 1 ? "#5e170c" : "#15100b";
         ctx.font = "700 " + beat.size + "px " + serif;
         ctx.fillText(beat.token, 512, 318);
         ctx.font = "700 45px " + serif;
-        ctx.fillStyle = "#281d15";
+        ctx.fillStyle = "#1c130d";
         ctx.fillText(beat.detail, 512, 448);
-        ctx.font = "600 35px " + serif;
-        ctx.fillStyle = "#302419";
+        ctx.font = "600 34px " + serif;
+        ctx.fillStyle = "#3c2c1e";
         ctx.fillText("合成回放，非生产实况", 512, 540);
         ctx.fillText("trace_id = demo-route-01", 512, 587);
       });
       cardMaps.push(map);
       const glow = { value: 0.05 };
       const faceMat = new THREE.MeshStandardMaterial({
-        map, color: 0xcbb69b, roughness: 0.83, metalness: 0,
-        envMapIntensity: 0.14
+        map, color: 0xe6d6be, roughness: 0.78, metalness: 0,
+        envMapIntensity: 0.16
       });
       useDensePenumbra(THREE, faceMat, { room: true });
       clipArchitecture(faceMat, false, true, glow);
@@ -1962,22 +1966,26 @@ import {
       // slotted display cleat, and angled paper easel prop sharing roomFaceMat/roomCutMat (0 extra shaders).
       const pFaces = makeBatch(), pCuts = makeBatch();
       const sign = idx % 2 === 0 ? 1 : -1;
-      mountBoardInto(pFaces, pCuts, [0.708, 0.456, 0.012], [sign * 0.014, -0.008, -0.016],
-        chipboard, 211 + idx * 7, [0, 0, sign * 0.014], 0.005, 0.008);
-      mountBoardInto(pFaces, pCuts, [0.652, 0.468, 0.010], [-sign * 0.018, 0.006, -0.029],
-        kraft, 212 + idx * 7, [0, 0, -sign * 0.018], 0.005, 0.009);
-      // 4-sided beveled archival mat-window molding framing the typography face cleanly.
-      mountBoardInto(pFaces, pCuts, [0.678, 0.022, 0.014], [0, 0.214, 0.007], facing, 215 + idx * 7, upright, 0.003, 0.004);
-      mountBoardInto(pFaces, pCuts, [0.678, 0.022, 0.014], [0, -0.214, 0.007], facing, 216 + idx * 7, upright, 0.003, 0.004);
-      mountBoardInto(pFaces, pCuts, [0.022, 0.410, 0.014], [-0.330, 0, 0.007], kraft, 217 + idx * 7, upright, 0.003, 0.004);
-      mountBoardInto(pFaces, pCuts, [0.022, 0.410, 0.014], [0.330, 0, 0.007], kraft, 218 + idx * 7, upright, 0.003, 0.004);
+      // Darkened rear backing plies so the foreground cream card pops cleanly off the gallery depth.
+      const darkBack = new THREE.Color(0x524031);
+      const darkPly = new THREE.Color(0x3f3024);
+      const brightRim = new THREE.Color(0xf6ead6);
+      mountBoardInto(pFaces, pCuts, [0.714, 0.464, 0.014], [sign * 0.014, -0.008, -0.018],
+        darkBack, 211 + idx * 7, [0, 0, sign * 0.014], 0.005, 0.008);
+      mountBoardInto(pFaces, pCuts, [0.664, 0.474, 0.012], [-sign * 0.018, 0.006, -0.032],
+        darkPly, 212 + idx * 7, [0, 0, -sign * 0.018], 0.005, 0.009);
+      // 4-sided luminous ivory cut-paper bevel molding highlighting cardstock edge thickness.
+      mountBoardInto(pFaces, pCuts, [0.684, 0.020, 0.015], [0, 0.214, 0.008], brightRim, 215 + idx * 7, upright, 0.003, 0.004);
+      mountBoardInto(pFaces, pCuts, [0.684, 0.020, 0.015], [0, -0.214, 0.008], brightRim, 216 + idx * 7, upright, 0.003, 0.004);
+      mountBoardInto(pFaces, pCuts, [0.020, 0.412, 0.015], [-0.332, 0, 0.008], brightRim, 217 + idx * 7, upright, 0.003, 0.004);
+      mountBoardInto(pFaces, pCuts, [0.020, 0.412, 0.015], [0.332, 0, 0.008], brightRim, 218 + idx * 7, upright, 0.003, 0.004);
       // Slotted display base cleat + rear angled easel support prop.
       mountBoardInto(pFaces, pCuts, [0.56, 0.036, 0.072], [sign * 0.008, -0.222, -0.008],
-        backing, 213 + idx * 7, upright, 0.004, 0.005);
+        darkBack, 213 + idx * 7, upright, 0.004, 0.005);
       mountBoardInto(pFaces, pCuts, [0.62, 0.018, 0.098], [-sign * 0.006, -0.246, -0.004],
         facing, 214 + idx * 7, upright, 0.004, 0.006);
       mountBoardInto(pFaces, pCuts, [0.11, 0.30, 0.014], [sign * 0.09, -0.08, -0.078],
-        boardLining, 219 + idx * 7, [-0.28, sign * 0.14, 0], 0.004, 0.006);
+        darkPly, 219 + idx * 7, [-0.28, sign * 0.14, 0], 0.004, 0.006);
       for (const [bData, bMat] of [[pFaces, roomFaceMat], [pCuts, roomCutMat]]) {
         const bGeo = new THREE.BufferGeometry();
         roomBatches.push([bGeo, bData]);
@@ -1986,6 +1994,7 @@ import {
         holder.add(bMesh);
       }
       holder.userData.cardGlow = glow;
+      holder.userData.faceMat = faceMat;
       group.add(holder);
       return holder;
     });
@@ -2070,7 +2079,7 @@ import {
       }));
     group.add(shaft);
 
-    const dustPositions = new Float32Array(170 * 3);
+    const dustPositions = new Float32Array(140 * 3);
     let dustSeed = 90210;
     for (let i = 0; i < dustPositions.length; i += 3) {
       dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
@@ -2079,14 +2088,19 @@ import {
       const b = dustSeed / 4294967296;
       dustSeed = (Math.imul(dustSeed, 1664525) + 1013904223) >>> 0;
       const c = dustSeed / 4294967296;
-      dustPositions[i] = (a - 0.5) * 1.25;
-      dustPositions[i + 1] = -0.34 + b * 0.84;
-      dustPositions[i + 2] = -0.45 - c * 2.05;
+      // V6: Confine chamber dust strictly inside the slanted side window light beam so 0 flecks cross the reading typography!
+      const alongBeam = b; // 0 near upper-left window source (-0.52, 0.61), 1 deeper along side pilaster
+      const xBeam = -0.82 + a * 0.42 + alongBeam * 0.14;
+      const yBeam = 0.56 - alongBeam * 0.72 + (a - 0.5) * 0.18;
+      // Keep the central card reading corridor (x > -0.36 && y < 0.08) completely clean
+      dustPositions[i] = yBeam < 0.10 ? Math.min(xBeam, -0.44 - a * 0.18) : xBeam;
+      dustPositions[i + 1] = yBeam;
+      dustPositions[i + 2] = -0.38 - c * 1.95;
     }
     const dustMap = paintRoom(32, 32, (ctx, w, h) => {
       const falloff = ctx.createRadialGradient(w * 0.5, h * 0.5, 1, w * 0.5, h * 0.5, w * 0.46);
-      falloff.addColorStop(0, "rgba(255, 255, 255, 0.9)");
-      falloff.addColorStop(0.4, "rgba(255, 255, 255, 0.42)");
+      falloff.addColorStop(0, "rgba(255, 255, 255, 0.88)");
+      falloff.addColorStop(0.4, "rgba(255, 255, 255, 0.36)");
       falloff.addColorStop(1, "rgba(255, 255, 255, 0)");
       ctx.fillStyle = falloff;
       ctx.fillRect(0, 0, w, h);
@@ -2094,7 +2108,7 @@ import {
     const dust = new THREE.Points(
       new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(dustPositions, 3)),
       clipArchitecture(new THREE.PointsMaterial({
-        map: dustMap, color: 0xf3ddb8, size: 0.0095, transparent: true, opacity: 0.44,
+        map: dustMap, color: 0xf3ddb8, size: 0.0085, transparent: true, opacity: 0.32,
         depthWrite: false, sizeAttenuation: true
       }))
     );
@@ -2207,19 +2221,25 @@ import {
       const focus = index === 0 ? 0 : index - 1 + ease;
       if (focus === lastFocus) return;
       lastFocus = focus;
+      const activeCardColor = new THREE.Color(0xf4e8d4);
+      const recedingCardColor = new THREE.Color(0x524234);
       plates.forEach((plate, i) => {
         const offset = i - focus;
         const abs = Math.abs(offset);
         const c = cardCadence[i] || cardCadence[0];
-        // Active card seats square for crisp reading; flanking cards show curated gallery stagger.
+        // Active card seats square for crisp reading; flanking cards recede and darken so the eye locks onto the foreground card.
         const stagger = Math.min(1, abs * 1.15);
+        const focusWeight = Math.max(0, 1 - abs * 1.18);
         plate.position.set(
           offset * 0.295 + c.dx * stagger,
-          -0.502 - abs * 0.040 + c.dy * stagger,
-          -0.92 - abs * 0.365 + c.dz * stagger
+          -0.502 - abs * 0.042 + c.dy * stagger,
+          -0.91 - abs * 0.39 + c.dz * stagger
         );
         plate.rotation.set(WINDOW_TILT * 0.68, -offset * 0.22 + c.yaw * stagger, c.roll * stagger);
-        plate.userData.cardGlow.value = 0.03 + Math.max(0, 1 - abs) * 0.11;
+        plate.userData.cardGlow.value = 0.005 + focusWeight * 0.19;
+        if (plate.userData.faceMat) {
+          plate.userData.faceMat.color.copy(recedingCardColor).lerp(activeCardColor, focusWeight * focusWeight);
+        }
       });
       // Ease the same lamp and shaft toward the incoming card as it crosses the rail.
       const arrival = THREE.MathUtils.smoothstep(sweep, .03, .82);
@@ -2519,7 +2539,11 @@ import {
         const y = totalH * 0.48 + lx * sinR + ly * cosR;
         if (Math.abs(x) > w * 0.5 - 0.036 || y < 0.055 || y > topYAt(x) - 0.055) continue;
         const dAp = apertureDist(x, y);
-        if (dAp < 0.038) continue;
+        const minApMargin = pattern === "radial-vortex" ? 0.135 : 0.038;
+        if (dAp < minApMargin) continue;
+        // V6: Leave a calm, unperforated blank ivory cotton band (`素纸`) behind the foreground pull-out sketchbook card!
+        if (pattern === "radial-vortex" && (layerTag === "L0" || layerTag === "L1") &&
+            Math.abs(x) < 0.58 && y > 0.14 && y < 0.84) continue;
 
         // Compute organic halftone dot density [0..1] based on artistic pattern
         let density = 0;
@@ -2538,16 +2562,20 @@ import {
           const sideCols = Math.exp(-Math.pow((Math.abs(x) - (w * 0.43)) / 0.11, 2)) * 0.86;
           density = Math.max(rimProx * 0.95, topBand, botBand, sideCols) * (0.72 + 0.28 * nWave);
         } else {
-          // "radial-vortex": Quadrant corner clouds + concentric rim fade (Shape of Learning aesthetic)
-          const rimProx = Math.exp(-Math.pow((dAp - 0.04) / 0.16, 2)) * 0.68;
-          const cornerProx = Math.max(
-            Math.exp(-Math.hypot((x - w * 0.44) * 1.15, (y - (h - 0.12)) * 1.1) * 2.2),
-            Math.exp(-Math.hypot((x + w * 0.44) * 1.15, (y - 0.14) * 1.1) * 2.1),
-            Math.exp(-Math.hypot((x - w * 0.44) * 1.2, (y - 0.14) * 1.2) * 2.5),
-            Math.exp(-Math.hypot((x + w * 0.44) * 1.2, (y - (h - 0.14)) * 1.2) * 2.5)
+          // V6 "radial-vortex": Dense along outer perimeter & corners, fading gracefully sparse inward toward calm blank `素纸`!
+          const outerEdgeX = THREE.MathUtils.smoothstep(Math.abs(x), w * 0.26, w * 0.47);
+          const outerEdgeY = Math.max(
+            THREE.MathUtils.smoothstep(y, h * 0.74, h * 0.98),
+            THREE.MathUtils.smoothstep(0.28 - y, 0.0, 0.20)
           );
-          const diagSweep = Math.exp(-Math.pow((x * 0.62 - (y - totalH * 0.48) * 0.78) / 0.48, 2)) * 0.28;
-          density = Math.max(rimProx, cornerProx * 1.08, diagSweep * (0.4 + 0.6 * nWave));
+          const cornerProx = Math.max(
+            Math.exp(-Math.hypot((x - w * 0.45) * 1.1, (y - (h - 0.10)) * 1.05) * 2.1),
+            Math.exp(-Math.hypot((x + w * 0.45) * 1.1, (y - (h - 0.10)) * 1.05) * 2.1),
+            Math.exp(-Math.hypot((x - w * 0.45) * 1.15, (y - 0.13) * 1.15) * 2.2),
+            Math.exp(-Math.hypot((x + w * 0.45) * 1.15, (y - 0.13) * 1.15) * 2.2)
+          );
+          const innerFade = THREE.MathUtils.smoothstep(dAp, 0.135, 0.34);
+          density = Math.max(cornerProx * 1.06, Math.max(outerEdgeX, outerEdgeY) * 0.86) * innerFade * (0.76 + 0.24 * nWave);
         }
 
         if (density < 0.24) continue;
@@ -2676,18 +2704,20 @@ import {
         }
       }
     } else if (heritageMotif === "lotus-mandala" && aperture.type === "circle") {
-      // 24-Petal Imperial Lotus Caisson Mandala (国宝团花藻井24瓣莲瓣镂空圈) encircling the circular portal!
+      // V6 Outer-Ring Imperial Lotus Caisson Mandala (outer-dense, leaving serene blank `素纸` halo around circular rim & behind card)
       const acx = aperture.cx || 0, acy = aperture.cy;
-      const petalRingR = aperture.r + 0.072;
+      const petalRingR = aperture.r + 0.145;
       const petalCount = 24;
       for (let i = 0; i < petalCount; i++) {
         const a = (i / petalCount) * Math.PI * 2;
         const wx = acx + Math.cos(a) * petalRingR;
         const wy = acy + Math.sin(a) * petalRingR;
-        if (Math.abs(wx) > w * 0.47 || wy < 0.075 || wy > topYAt(wx) - 0.055) continue;
+        if (Math.abs(wx) > w * 0.47 || wy < 0.085 || wy > topYAt(wx) - 0.055) continue;
+        // Preserve serene blank `素纸` behind the foreground pull-out card on L0/L1
+        if ((layerTag === "L0" || layerTag === "L1") && Math.abs(wx) < 0.58 && wy < 0.82) continue;
         const px = toX(wx), py = toY(wy);
-        const pLen = 0.038 * scaleX;
-        const pWid = 0.015 * scaleX;
+        const pLen = 0.036 * scaleX;
+        const pWid = 0.014 * scaleX;
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(-a);
@@ -2700,13 +2730,14 @@ import {
         ctx.fill();
         ctx.restore();
       }
-      // Second outer ring of 12 crescent moon & Begonia filigree medallions in the four corners
-      const outerR = aperture.r + 0.165;
+      // Corner Begonia & Ruyi filigree medallions anchoring the outer margins
+      const outerR = aperture.r + 0.22;
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * Math.PI * 2 + Math.PI / 12;
         const wx = acx + Math.cos(a) * outerR;
         const wy = acy + Math.sin(a) * outerR;
         if (Math.abs(wx) > w * 0.44 || wy < 0.095 || wy > topYAt(wx) - 0.065) continue;
+        if ((layerTag === "L0" || layerTag === "L1") && Math.abs(wx) < 0.58 && wy < 0.82) continue;
         if (i % 2 === 0) punchBegoniaFlower(wx, wy, 0.036);
         else punchRuyiCloud(wx, wy, 0.036, wx >= 0 ? 1 : -1);
       }
@@ -3815,37 +3846,171 @@ import {
       color: 0xe0482b, roughness: 0.48, metalness: 0.05, envMapIntensity: 0.32, emissive: 0x450e05, emissiveIntensity: 0.16
     }));
 
-    const makeCardFaceTex = (num, title, line1, line2, tag) => {
+    const makeCardFaceTex = (num, title, note, subline, tag, sketchKind) => {
       const c = document.createElement("canvas");
-      c.width = 512; c.height = 300;
+      c.width = 920; c.height = 560;
       const ctx = c.getContext("2d", { willReadFrequently: true });
-      const grad = ctx.createLinearGradient(0, 0, 512, 300);
-      grad.addColorStop(0, "#fdfbf6");
-      grad.addColorStop(1, "#f2eadc");
+      const grad = ctx.createLinearGradient(0, 0, 920, 560);
+      grad.addColorStop(0, "#fffdf8");
+      grad.addColorStop(0.65, "#faf4e8");
+      grad.addColorStop(1, "#f0e5d2");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 512, 300);
-      ctx.strokeStyle = "rgba(184, 58, 32, 0.72)";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(14, 14, 484, 272);
-      ctx.strokeStyle = "rgba(138, 108, 72, 0.22)";
-      ctx.lineWidth = 1.2;
-      for (let y = 148; y <= 248; y += 34) {
-        ctx.beginPath(); ctx.moveTo(32, y); ctx.lineTo(480, y); ctx.stroke();
+      ctx.fillRect(0, 0, 920, 560);
+
+      // Bright hand-cut paper bevel rim + double museum archival frame + cinnabar top rule
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 914, 554);
+      ctx.strokeStyle = "rgba(182, 50, 26, 0.84)";
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(18, 18, 884, 524);
+      ctx.strokeStyle = "rgba(136, 102, 62, 0.28)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(28, 28, 864, 504);
+
+      // Left hand-drawn notebook sketch box (256 × 336) with warm graph paper grid
+      const sx = 46, sy = 154, sw = 248, sh = 322;
+      ctx.fillStyle = "#f4ecdc";
+      ctx.fillRect(sx, sy, sw, sh);
+      ctx.strokeStyle = "rgba(128, 96, 62, 0.16)";
+      ctx.lineWidth = 1;
+      for (let gx = sx + 22; gx < sx + sw; gx += 22) {
+        ctx.beginPath(); ctx.moveTo(gx, sy); ctx.lineTo(gx, sy + sh); ctx.stroke();
       }
-      ctx.fillStyle = "#c84424";
-      ctx.font = "700 21px ui-monospace, Consolas, monospace";
-      ctx.fillText(num + "  ·  " + tag, 34, 52);
-      ctx.fillStyle = "#17100a";
-      ctx.font = "700 38px " + BOOK_SERIF;
-      ctx.fillText(title, 34, 106);
-      ctx.fillStyle = "#2b1e14";
-      ctx.font = "600 23px " + BOOK_SERIF;
-      ctx.fillText(line1, 34, 174);
-      ctx.fillText(line2, 34, 214);
-      ctx.fillStyle = "rgba(116, 82, 48, 0.78)";
-      ctx.font = "600 16px ui-monospace, Consolas, monospace";
-      ctx.fillText("PULL SLIDER · CLICK VORTEX TO ENTER", 34, 266);
-      return configureTex(THREE, new THREE.CanvasTexture(c), 4, true);
+      for (let gy = sy + 22; gy < sy + sh; gy += 22) {
+        ctx.beginPath(); ctx.moveTo(sx, gy); ctx.lineTo(sx + sw, gy); ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(74, 52, 34, 0.52)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(sx, sy, sw, sh);
+
+      // Crisp architectural / engineering ink sketch tailored to each study notebook card
+      ctx.save();
+      ctx.strokeStyle = "#221810";
+      ctx.fillStyle = "#221810";
+      ctx.lineWidth = 3;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (sketchKind === "pygame") {
+        // Starship silhouette + twin laser dashes + window-blur PAUSE [ ‖ ] stamp
+        const cx = sx + sw * 0.5, cy = sy + 216;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 66); ctx.lineTo(cx + 52, cy + 36); ctx.lineTo(cx + 16, cy + 20);
+        ctx.lineTo(cx, cy + 44); ctx.lineTo(cx - 16, cy + 20); ctx.lineTo(cx - 52, cy + 36);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 64); ctx.lineTo(cx, cy + 42);
+        ctx.stroke();
+        // Twin laser trajectories
+        ctx.strokeStyle = "#c0321a";
+        ctx.setLineDash([10, 8]);
+        ctx.beginPath();
+        ctx.moveTo(cx - 34, cy - 28); ctx.lineTo(cx - 34, sy + 62);
+        ctx.moveTo(cx + 34, cy - 28); ctx.lineTo(cx + 34, sy + 62);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // Window blur Pause badge in upper sketch
+        ctx.strokeStyle = "#b82d16";
+        ctx.lineWidth = 2.6;
+        ctx.strokeRect(sx + 56, sy + 26, 136, 48);
+        ctx.fillStyle = "#b82d16";
+        ctx.fillRect(sx + 74, sy + 38, 8, 24);
+        ctx.fillRect(sx + 88, sy + 38, 8, 24);
+        ctx.font = "700 20px ui-monospace, Consolas, monospace";
+        ctx.fillText("BLUR", sx + 110, sy + 57);
+      } else if (sketchKind === "workflow") {
+        // 3 connected state-machine boxes: 对话 -> 异步 -> 多角色 + red checkpoint flag
+        const nodes = [
+          [sx + 34, sy + 34, "01 连续会话"],
+          [sx + 34, sy + 132, "02 异步队列"],
+          [sx + 34, sy + 230, "03 多角色边界"]
+        ];
+        nodes.forEach(([nx, ny, lbl], i) => {
+          ctx.strokeStyle = i === 1 ? "#b82d16" : "#221810";
+          ctx.lineWidth = i === 1 ? 3.2 : 2.4;
+          ctx.strokeRect(nx, ny, 180, 56);
+          ctx.fillStyle = i === 1 ? "#b82d16" : "#221810";
+          ctx.font = "700 22px " + BOOK_SERIF;
+          ctx.fillText(lbl, nx + 16, ny + 36);
+          if (i < 2) {
+            ctx.beginPath();
+            ctx.moveTo(nx + 90, ny + 56); ctx.lineTo(nx + 90, ny + 96);
+            ctx.lineTo(nx + 82, ny + 86); ctx.moveTo(nx + 90, ny + 96); ctx.lineTo(nx + 98, ny + 86);
+            ctx.stroke();
+          }
+        });
+      } else {
+        // Local secrets vault + dashed isolation wall + 2 extracted MIT plug-in cards
+        ctx.strokeStyle = "#221810";
+        ctx.lineWidth = 2.6;
+        ctx.strokeRect(sx + 26, sy + 30, 196, 86);
+        ctx.fillStyle = "#221810";
+        ctx.font = "700 21px ui-monospace, Consolas, monospace";
+        ctx.fillText("LOCAL SECRETS", sx + 40, sy + 68);
+        ctx.font = "600 18px " + BOOK_SERIF;
+        ctx.fillStyle = "#624b36";
+        ctx.fillText("严守本机 · 不入公仓", sx + 40, sy + 98);
+        ctx.strokeStyle = "#b82d16";
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(sx + 22, sy + 146); ctx.lineTo(sx + 226, sy + 146); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.strokeStyle = "#221810";
+        ctx.strokeRect(sx + 26, sy + 174, 196, 52);
+        ctx.strokeRect(sx + 26, sy + 242, 196, 52);
+        ctx.fillStyle = "#b82d16";
+        ctx.font = "700 19px ui-monospace, Consolas, monospace";
+        ctx.fillText("MIT · qq-check", sx + 40, sy + 206);
+        ctx.fillText("MIT · bili-inbox", sx + 40, sy + 274);
+      }
+      ctx.restore();
+
+      // Header folio + oversized default-camera-readable card title
+      ctx.fillStyle = "#b82d16";
+      ctx.font = "700 26px ui-monospace, Consolas, monospace";
+      ctx.fillText(num + "  ·  " + tag, 46, 66);
+      ctx.fillStyle = "#120b06";
+      ctx.font = "700 52px " + BOOK_SERIF;
+      ctx.fillText(title, 46, 128);
+
+      // Right column: lined notebook paper + handwritten vermilion dev reflection (`朱笔批注`)
+      const rx = 324, rw = 548;
+      ctx.strokeStyle = "rgba(138, 108, 72, 0.24)";
+      ctx.lineWidth = 1.4;
+      for (let ly = 214; ly <= 452; ly += 48) {
+        ctx.beginPath(); ctx.moveTo(rx, ly); ctx.lineTo(rx + rw, ly); ctx.stroke();
+      }
+      // Subtle vermilion stamp chip: "手账批注"
+      ctx.fillStyle = "rgba(184, 45, 22, 0.10)";
+      ctx.fillRect(rx, 158, 134, 36);
+      ctx.strokeStyle = "rgba(184, 45, 22, 0.65)";
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(rx, 158, 134, 36);
+      ctx.fillStyle = "#a82410";
+      ctx.font = "700 22px " + BOOK_SERIF;
+      ctx.fillText("朱笔批注", rx + 22, 184);
+
+      // Large, unmistakable handwritten-style vermilion dev question (wraps cleanly into 2 crisp lines)
+      ctx.fillStyle = "#a82410";
+      ctx.font = "700 34px " + BOOK_SERIF;
+      const splitIdx = note.indexOf("，");
+      if (splitIdx > 0 && note.length > 13) {
+        ctx.fillText(note.slice(0, splitIdx + 1), rx, 252);
+        ctx.fillText(note.slice(splitIdx + 1), rx + 18, 304);
+      } else {
+        ctx.fillText(note, rx, 266);
+      }
+
+      // Authentic outcome note underneath
+      ctx.fillStyle = "#261a11";
+      ctx.font = "600 26px " + BOOK_SERIF;
+      ctx.fillText(subline, rx, 392);
+
+      // Bottom registration line
+      ctx.fillStyle = "rgba(110, 78, 44, 0.85)";
+      ctx.font = "600 20px ui-monospace, Consolas, monospace";
+      ctx.fillText("SLOT PULL-OUT · 拖拉红签沿纸槽抽出", rx, 496);
+      return configureTex(THREE, new THREE.CanvasTexture(c), 8, true);
     };
 
     const apron = new THREE.Mesh(
@@ -3855,6 +4020,17 @@ import {
     apron.rotation.x = -Math.PI / 2;
     apron.position.set(0, 0.012, 0.06);
     pivot.add(apron);
+
+    // V6: Tactile Recessed Paper Pull-Slot Rail (`纸槽`) mounted right across the foreground of L0
+    const slotGroup = new THREE.Group();
+    const slotBack = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.065, 0.022), ivoryCardMat);
+    slotBack.position.set(0, 0.036, 0.032);
+    slotBack.castShadow = slotBack.receiveShadow = true;
+    const slotLip = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.032, 0.014), brassTabMat);
+    slotLip.position.set(0, 0.022, 0.056);
+    slotLip.castShadow = slotLip.receiveShadow = true;
+    slotGroup.add(slotBack, slotLip);
+    pivot.add(slotGroup);
 
     // 5 Curved-Top Snow-Ivory Eccentric Concentric Laser-Cut Halftone Walls (exact Shape of Learning crescent cascade!)
     const archSpecs = [
@@ -3949,38 +4125,68 @@ import {
     portalHitTargets.push(portalHit);
     pivot.add(lanternGroup);
 
-    // 3 Compact Feather-Thin Floating Study Folio Cards anchored gracefully in the lower half of the vortex
+    // V6: 3 Pull-Out Readable Sketchbook Cards sliding out along the paper slot into the foreground!
     const specs = [
-      { num: "01", title: "星球大战练习", line1: "Python + Pygame 入门实战", line2: "暂停状态机与窗口失焦保护", tag: "PYGAME" },
-      { num: "02", title: "AI 工作流笔记", line1: "连续对话与异步任务编排", line2: "多角色协作与检查点设计", tag: "WORKFLOW" },
-      { num: "03", title: "雨酱 · DeepSeek", line1: "提示词拆解与结构化评测", line2: "轻量工具链迭代实验记录", tag: "PROMPT" }
+      {
+        num: "01",
+        title: "星球大战入门练习",
+        note: "「窗口失焦时，游戏为什么还在跑？」",
+        subline: "补齐失焦自动暂停与 30 项本地回归测试",
+        tag: "PYGAME · 手账",
+        sketch: "pygame"
+      },
+      {
+        num: "02",
+        title: "AI 工具工作流笔记",
+        note: "「任务断掉后，怎样沿检查点续跑？」",
+        subline: "拆清连续会话、异步队列与多角色职责",
+        tag: "WORKFLOW · 手账",
+        sketch: "workflow"
+      },
+      {
+        num: "03",
+        title: "雨酱 DeepSeek 记录",
+        note: "「哪些留本机，哪些能抽成 MIT 组件？」",
+        subline: "剥离密钥，公开 2 项独立校验与读取组件",
+        tag: "DEEPSEEK · 手账",
+        sketch: "deploy"
+      }
     ];
 
     const cards = [];
-    const cardGeo = new THREE.BoxGeometry(0.62, 0.36, 0.012);
-    const tabGeo = new THREE.BoxGeometry(0.18, 0.036, 0.016);
-    const faceGeo = new THREE.PlaneGeometry(0.59, 0.34);
+    const cardGeo = new THREE.BoxGeometry(1.16, 0.70, 0.016);
+    const backingShadowGeo = new THREE.PlaneGeometry(1.22, 0.75);
+    const backingShadowMat = new THREE.MeshBasicMaterial({
+      color: 0x22170e, transparent: true, opacity: 0.28, depthWrite: false
+    });
+    const tabGeo = new THREE.BoxGeometry(0.24, 0.044, 0.018);
+    const faceGeo = new THREE.PlaneGeometry(1.13, 0.68);
 
     specs.forEach((sp, idx) => {
       const holder = new THREE.Group();
+      const shadowPlate = new THREE.Mesh(backingShadowGeo, backingShadowMat);
+      shadowPlate.position.set(0.012, 0.34, -0.014);
+      holder.add(shadowPlate);
+
       const board = new THREE.Mesh(cardGeo, ivoryCardMat);
-      board.position.y = 0.18;
+      board.position.y = 0.35;
       board.castShadow = board.receiveShadow = true;
       holder.add(board);
 
       const face = new THREE.Mesh(faceGeo, new THREE.MeshBasicMaterial({
-        map: makeCardFaceTex(sp.num, sp.title, sp.line1, sp.line2, sp.tag)
+        map: makeCardFaceTex(sp.num, sp.title, sp.note, sp.subline, sp.tag, sp.sketch),
+        toneMapped: false
       }));
-      face.position.set(0, 0.18, 0.008);
+      face.position.set(0, 0.35, 0.009);
       holder.add(face);
 
       const tab = new THREE.Mesh(tabGeo, idx === 0 ? vermilionMat : brassTabMat);
-      tab.position.set((idx - 1) * 0.12, 0.37, 0);
+      tab.position.set((idx - 1) * 0.24, 0.72, 0);
       tab.castShadow = tab.receiveShadow = true;
       holder.add(tab);
 
       pivot.add(holder);
-      cards.push({ id: sp.num, title: sp.title, holder });
+      cards.push({ id: sp.num, title: sp.title, note: sp.note, holder, shadowPlate });
       hitTargets.push(board, face, tab);
     });
 
@@ -3991,7 +4197,7 @@ import {
     let wireLevel = 0;
 
     function layoutTunnelAndCards() {
-      const spread = 1 + Math.sin(scrubProgress * Math.PI) * 0.24;
+      const spread = 1 + Math.sin(scrubProgress * Math.PI) * 0.22;
       const openTilt = -0.24;
       for (let i = 0; i < tunnelLayers.length; i++) {
         const l = tunnelLayers[i];
@@ -4009,6 +4215,8 @@ import {
         l.wireMesh.visible = wireOp > 0.01;
         l.wireMat.opacity = wireOp;
       }
+      slotGroup.visible = foldLevel > 0.26;
+      slotGroup.scale.y = Math.max(0.01, foldLevel);
       lanternGroup.visible = foldLevel > 0.22;
       lanternGroup.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
       lanternGroup.position.z = -0.58 * foldLevel * spread;
@@ -4017,14 +4225,19 @@ import {
         const c = cards[i];
         const offset = i - displayFocus;
         const abs = Math.abs(offset);
-        c.holder.visible = foldLevel > 0.36 && abs < 1.25;
-        const tx = THREE.MathUtils.clamp(offset * 0.42, -0.50, 0.50);
-        const ty = 0.26 - abs * 0.04;
-        const tz = (-0.16 - abs * 0.14) * foldLevel * spread;
-        const sc = Math.max(0.64, 1 - abs * 0.24);
-        c.holder.position.set(tx, ty * foldLevel + 0.02, tz);
-        c.holder.rotation.set(openTilt + 0.14 * (1 - Math.min(1, abs)), -offset * 0.22, 0);
+        // Active card pulls smoothly out along the foreground paper slot to z = +0.20, tilted squarely toward default camera!
+        const pullOut = Math.max(0, 1 - abs * 1.35);
+        const smoothPull = pullOut * pullOut * (3 - 2 * pullOut);
+        c.holder.visible = foldLevel > 0.34 && abs < 1.35;
+        const tx = THREE.MathUtils.clamp(offset * 0.44 * (1 - smoothPull * 0.55), -0.52, 0.52);
+        const ty = THREE.MathUtils.lerp(0.15, 0.24, smoothPull) * foldLevel + 0.02;
+        const tz = THREE.MathUtils.lerp(-0.22 - abs * 0.12, 0.21, smoothPull) * foldLevel;
+        const sc = THREE.MathUtils.lerp(0.64, 1.0, smoothPull);
+        const rx = THREE.MathUtils.lerp(openTilt, -0.52, smoothPull);
+        c.holder.position.set(tx, ty, tz);
+        c.holder.rotation.set(rx, -offset * 0.18 * (1 - smoothPull * 0.75), 0);
         c.holder.scale.setScalar(sc);
+        c.shadowPlate.visible = smoothPull > 0.2;
       }
     }
 
@@ -4328,7 +4541,7 @@ import {
       { date: "2026.09", label: "Python 启程", x: -0.78, z: -0.02, w: 0.24, d: 0.20, h: 0.21, spire: false },
       { date: "2026.11", label: "边缘产品线", x: -0.34, z: -0.08, w: 0.24, d: 0.20, h: 0.28, spire: false },
       { date: "2026.12", label: "隔离架构原型", x: 0.12, z: -0.04, w: 0.26, d: 0.21, h: 0.34, spire: false },
-      { date: "V4.0", label: "造物典藏书", x: 0.82, z: -0.04, w: 0.165, d: 0.165, h: 0.94, spire: true }
+      { date: "V4.0", label: "造物典藏书", x: 0.82, z: -0.06, w: 0.165, d: 0.165, h: 0.94, spire: true }
     ];
 
     const steps = [];
@@ -4358,10 +4571,11 @@ import {
       hitTargets.push(...bld.meshes, cap);
     });
 
-    let activeStep = 3;
+    const milestoneDates = ["2026-12-05", "2026-12-02", "2026-11-10", "2026-11-02"];
+    let activeStep = 0;
     let foldLevel = 0;
     let wireLevel = 0;
-    let sundialProgress = 0.35;
+    let sundialProgress = 0;
 
     function setFold(ratio, wireRatio = 0) {
       foldLevel = THREE.MathUtils.clamp(ratio, 0, 1);
@@ -4386,17 +4600,26 @@ import {
 
     function setSundial(v) {
       sundialProgress = THREE.MathUtils.clamp(v, 0, 1);
+      activeStep = Math.min(3, Math.floor(sundialProgress * 3.999));
       return sundialProgress;
     }
 
     function cycleStep() {
-      activeStep = (activeStep + 1) % steps.length;
+      activeStep = (activeStep + 1) % 4;
+      sundialProgress = activeStep / 3;
       return getState();
     }
 
     function getState() {
-      const s = steps[activeStep];
-      return { activeIndex: activeStep, date: s.date, label: s.label, sundial: Number(sundialProgress.toFixed(3)), fold: Number(foldLevel.toFixed(3)) };
+      const s = steps[Math.min(steps.length - 1, activeStep)];
+      return {
+        activeIndex: activeStep,
+        milestoneDate: milestoneDates[activeStep] || s.date,
+        date: milestoneDates[activeStep] || s.date,
+        label: s.label,
+        sundial: Number(sundialProgress.toFixed(3)),
+        fold: Number(foldLevel.toFixed(3))
+      };
     }
 
     function update(dt) {

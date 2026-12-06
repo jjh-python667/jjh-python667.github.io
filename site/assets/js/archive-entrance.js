@@ -317,6 +317,62 @@
     };
   }
 
+  const SHADOW_MILESTONES = [
+    {
+      date: "2026-12-05",
+      title: "JJH Builds 429 换路回放与典藏书",
+      detail: "同一 trace_id 遇 429 切至通道 B 返回 200，可复查闭环落成。",
+      img: "assets/img/screenshots/jjh-builds-replay.webp",
+      alt: "JJH Builds 429 限流换路回放界面"
+    },
+    {
+      date: "2026-12-02",
+      title: "学习搭子 v0.4.0 多用户界面",
+      detail: "邀请同学登录、分步学习状态机，本地 51 项测试通过。",
+      img: "assets/img/screenshots/pla-v040-workspace.webp",
+      alt: "学习搭子 v0.4.0 多用户工作区界面"
+    },
+    {
+      date: "2026-11-10",
+      title: "Deal Hunter 公开门户上线",
+      detail: "Workers + D1 边缘上线，28 条中英对照与 44 项测试通过。",
+      img: "assets/img/screenshots/dealhunter-desktop.webp",
+      alt: "Deal Hunter 全球羊毛情报中心桌面端界面"
+    },
+    {
+      date: "2026-11-02",
+      title: "星球大战 mini 入门收官",
+      detail: "Pygame 主循环、窗口失焦自动暂停与 30 项本地回归。",
+      img: "assets/img/optimized/swm-run-960.webp",
+      alt: "星球大战 mini 游戏运行实机画面"
+    }
+  ];
+  let activeShadowIdx = 0;
+  let activeCh4Row = 0;
+  let activeCh3Row = 0;
+
+  function syncLeftCinnabarRow(chapterIdx, rowIdx) {
+    if (chapterIdx === 4) activeCh4Row = rowIdx;
+    if (chapterIdx === 3) activeCh3Row = rowIdx;
+    const slot = pageSlots.nodes.get(chapterIdx);
+    if (!slot) return;
+    slot.querySelectorAll(".sheet-row").forEach((row, idx) => {
+      row.classList.toggle("is-cinnabar-active", idx === rowIdx);
+    });
+  }
+
+  function syncShadowMilestone(activeIdx) {
+    activeShadowIdx = Math.max(0, Math.min(SHADOW_MILESTONES.length - 1, activeIdx));
+    const slot = plateSlots.nodes.get(5);
+    if (!slot) return;
+    slot.querySelectorAll(".shadow-milestone").forEach((item, idx) => {
+      const hit = idx === activeShadowIdx;
+      item.classList.toggle("is-shadow-hit", hit);
+      const btn = item.querySelector(".shadow-milestone-head");
+      if (btn) btn.setAttribute("aria-expanded", String(hit));
+    });
+  }
+
   function renderPage(index) {
     const entry = chapters[index];
     if (!entry) return "";
@@ -332,12 +388,25 @@
       }
       return '<p class="sheet-para">' + escapeHtml(para) + "</p>";
     }).join("");
+    const ch2Quiz = index === 2 ? (
+      '<section class="sheet-quiz" aria-label="429 恢复选路快问">' +
+        '<p class="sheet-quiz-q">先猜一步 · 30s 短冷却刚过 15s，下一次请求通道 A 怎么算？</p>' +
+        '<div class="sheet-quiz-opts">' +
+          '<button type="button" class="sheet-quiz-btn" data-quiz-choice="drop">A. 直接踢出候选</button>' +
+          '<button type="button" class="sheet-quiz-btn" data-quiz-choice="half">B. 冷却项折半，参与评分</button>' +
+          '<button type="button" class="sheet-quiz-btn" data-quiz-choice="full">C. 立刻恢复满分</button>' +
+        '</div>' +
+        '<p class="sheet-quiz-verdict" data-quiz-verdict>点一项验证工程判断，右侧 429 机关同步推演</p>' +
+      '</section>'
+    ) : "";
+    const activeRow = index === 4 ? activeCh4Row : (index === 3 ? activeCh3Row : -1);
     return "<span class=\"sheet-folio\" aria-hidden=\"true\">" + entry.num + "</span>" +
       "<h2 class=\"sheet-title\">" + escapeHtml(entry.title) + "</h2>" +
       (lead ? "<p class=\"sheet-lead\">" + escapeHtml(lead) + "</p>" : "") +
       paragraphs +
-      (rows.length ? "<dl class=\"sheet-body" + (index === 5 ? " sheet-body-compact" : "") + "\">" + rows.map(([title, detail]) =>
-        "<div class=\"sheet-row\"><dt>" + escapeHtml(title) + "</dt><dd>" + escapeHtml(detail) + "</dd></div>"
+      ch2Quiz +
+      (rows.length ? "<dl class=\"sheet-body" + (index === 5 ? " sheet-body-compact" : "") + "\">" + rows.map(([title, detail], rowIdx) =>
+        "<div class=\"sheet-row" + (rowIdx === activeRow ? " is-cinnabar-active" : "") + "\" data-row-idx=\"" + rowIdx + "\"><dt>" + escapeHtml(title) + "</dt><dd>" + escapeHtml(detail) + "</dd></div>"
       ).join("") + "</dl>" : "") +
       (index === 1 ? '<footer class="sheet-foot sheet-imprint">工匠 · @jjh-python667</footer>' :
         entry.foot ? '<footer class="sheet-foot">' + escapeHtml(entry.foot) + "</footer>" : "");
@@ -520,15 +589,34 @@
           '<p class="plate-caption plate-foot">五层弧顶激光半调拱龛 · Rust / VM 隔离<small>trace_id = iso-synth-03 · 拖签演练或点击拱洞穿孔入镜</small></p>';
       case 4:
         return imprint("同心网点手账隧道") +
-          '<p class="plate-caption plate-foot">五层偏心激光半调光隧 · 刀模压痕<small>拖拽红签穿梭焦点 · 或点击焦心穿隧入镜</small></p>';
+          '<p class="plate-caption plate-foot">外密内疏 · 素纸承托手账抽卡<small>拖拽红签沿纸槽抽出卡面 · 左页同步添朱线</small></p>';
       case 5: {
-        const records = earlier ? growth.older : growth.recent;
-        const items = records.map(({date,title,detail}) => "<li><time>" + escapeHtml(date) +
-          "</time><strong>" + escapeHtml(title) + "</strong>" +
-          (detail && !earlier ? "<p>" + escapeHtml(detail) + "</p>" : "") + "</li>").join("");
-        return "<div class=\"plate-growth" + (earlier ? " plate-growth-earlier" : "") +
-          "\"><h3>" + (earlier ? "更早记录" : "最近记录") +
-          "</h3><ol>" + items + "</ol></div>";
+        if (earlier) {
+          const items = growth.older.map(({date,title}) => "<li><time>" + escapeHtml(date) +
+            "</time><strong>" + escapeHtml(title) + "</strong></li>").join("");
+          return '<div class="plate-growth plate-growth-earlier"><h3>更早记录</h3><ol>' + items + "</ol></div>";
+        }
+        const items = SHADOW_MILESTONES.map((m, idx) => {
+          const hit = idx === activeShadowIdx;
+          return '<li class="shadow-milestone' + (hit ? " is-shadow-hit" : "") + '" data-shadow-idx="' + idx + '">' +
+            '<span class="shadow-spine-tick" aria-hidden="true"></span>' +
+            '<button type="button" class="shadow-milestone-head" data-shadow-pick="' + idx + '" aria-expanded="' + String(hit) + '">' +
+              '<time>' + escapeHtml(m.date) + '</time>' +
+              '<strong>' + escapeHtml(m.title) + '</strong>' +
+              '<span class="shadow-hit-badge">塔影所指</span>' +
+            '</button>' +
+            '<div class="shadow-milestone-reveal">' +
+              '<figure class="shadow-milestone-shot">' +
+                '<img src="' + escapeHtml(m.img) + '" alt="' + escapeHtml(m.alt) + '" decoding="async">' +
+              '</figure>' +
+              '<p>' + escapeHtml(m.detail) + '</p>' +
+            '</div>' +
+          '</li>';
+        }).join("");
+        return '<div class="plate-growth plate-growth-shadow">' +
+          '<div class="plate-shadow-head"><h3>塔影纪事</h3><span>拖左页日晷 · 塔影触日展图</span></div>' +
+          '<ol class="shadow-milestone-list">' + items + '</ol>' +
+          '</div>';
       }
       default:
         return "";
@@ -1362,6 +1450,7 @@
         },
         onIsolationChange(state) {
           syncUI();
+          syncLeftCinnabarRow(3, state.mode === "fault" ? 2 : state.mode === "restoring" ? 1 : 0);
           if (state.mode === "fault") {
             showCraftToast("合成演练 trace_id = iso-synth-03 · env-demo-03 隔离熔断（其余 2 舱 0 波及）", 3200);
           } else {
@@ -1369,10 +1458,15 @@
           }
         },
         onNotebookCardChange(st) {
-          if (st?.activeTitle) showCraftToast("手账立牌焦点 · " + st.activeTitle, 2200);
+          if (typeof st?.activeIndex === "number") syncLeftCinnabarRow(4, st.activeIndex);
+          if (st?.activeTitle) showCraftToast("手账抽卡 · " + st.activeTitle, 2200);
+        },
+        onSundialChange(st) {
+          if (typeof st?.activeIndex === "number") syncShadowMilestone(st.activeIndex);
         },
         onTimelineStepChange(st) {
-          if (st?.date) showCraftToast("成长年轮 · " + st.date + " · " + st.label, 2200);
+          if (typeof st?.activeIndex === "number") syncShadowMilestone(st.activeIndex);
+          if (st?.date) showCraftToast("塔影所指 · " + st.date + " · " + (SHADOW_MILESTONES[st.activeIndex]?.title || st.label), 2400);
         },
         onSealStamp(st) {
           if (st?.phase === "descending") showCraftToast("朱砂篆刻落印 · 「工匠造物」", 2000);
@@ -1535,6 +1629,47 @@
   isoFaultBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 3) engine.toggleIsolationFault?.(); });
   ch4NextBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 4) engine.cycleNotebookCard?.(); });
   ch5NextBtn?.addEventListener("click", () => { if (engine && !isTransitioning && chapter === 5) engine.cycleTimelineStep?.(); });
+  // V6: Ch 2 Left-Page Interactive 429 Recovery Routing Guess + Ch 5 Spine-Date Click-to-Aim Pagoda Shadow
+  pageSlots.host.addEventListener("click", ev => {
+    const btn = ev.target.closest?.(".sheet-quiz-btn");
+    if (!btn || stage.dataset.scene !== "book-open" || chapter !== 2) return;
+    const choice = btn.dataset.quizChoice;
+    const box = btn.closest(".sheet-quiz");
+    if (!box) return;
+    box.querySelectorAll(".sheet-quiz-btn").forEach(b => b.classList.remove("is-picked", "is-correct", "is-wrong"));
+    const verdict = box.querySelector("[data-quiz-verdict]");
+    if (choice === "half") {
+      btn.classList.add("is-picked", "is-correct");
+      if (verdict) {
+        verdict.textContent = "✓ 判断准确：15 ÷ 30 = 0.5 → 冷却项按 0.5 × 0.15 = 0.075 计入，状态 recovering 参与六项评分，避免冷启动流量尖刺。";
+        verdict.dataset.state = "ok";
+      }
+      showCraftToast("工程判断准确 · 通道 A 以 recovering(0.075) 参与评分", 2800);
+    } else if (choice === "drop") {
+      btn.classList.add("is-picked", "is-wrong");
+      box.querySelector('[data-quiz-choice="half"]')?.classList.add("is-correct");
+      if (verdict) {
+        verdict.textContent = "× 并非直接剔除：短冷却后进入 30s 恢复窗，第 15s 恢复系数 0.5，冷却项拿 0.075（recovering）温和回权。";
+        verdict.dataset.state = "hint";
+      }
+    } else {
+      btn.classList.add("is-picked", "is-wrong");
+      box.querySelector('[data-quiz-choice="half"]')?.classList.add("is-correct");
+      if (verdict) {
+        verdict.textContent = "× 不会一步回满：立刻满分容易把刚解封的通道再次打爆；按 15 ÷ 30 = 0.5 渐进回权（0.075）更稳。";
+        verdict.dataset.state = "hint";
+      }
+    }
+    engine?.setSliderProgress?.(2, 0.36);
+  });
+  plateSlots.host.addEventListener("click", ev => {
+    const btn = ev.target.closest?.(".shadow-milestone-head");
+    if (!btn || stage.dataset.scene !== "book-open" || chapter !== 5) return;
+    const idx = Number(btn.dataset.shadowPick);
+    if (!Number.isFinite(idx)) return;
+    syncShadowMilestone(idx);
+    engine?.setSliderProgress?.(5, idx / 3);
+  });
   close.addEventListener("click", () => shutStage(true,true));
   enter.addEventListener("click", enterDeepScene);
   deepClose.addEventListener("click", exitDeepScene);

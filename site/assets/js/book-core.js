@@ -102,12 +102,14 @@ class FrameBudgetScheduler {
       foot: "合成回放，非生产实况 · trace_id = demo-route-01"
     },
     {
-      index: 3, num: "03", title: "线上产品",
+      index: 3, num: "03", title: "隔离架构",
+      lead: "把多环境隔离、虚拟机边界与故障回滚拆成三层。",
       bullets: [
-        ["Deal Hunter", "汇集 AI 工具、云服务、学生资源与数字优惠，提供中文导读和原文对照。"],
-        ["案头", "处理表格和文档的本地原型，保留工具记录、会话与任务历史。"],
-        ["学习搭子", "用自己的资料做分步练习。新版加入邀请登录并分开保存各自的进度。"]
-      ]
+        ["L1 · Rust 12-Crate 进程沙箱", "Win32 JobObject、独占 Profile 锁与 AES-GCM 凭证保护，锁死单实例越界。"],
+        ["L2 · 虚拟机强隔离快照边界", "按快照基线（#vm-base-01）切分出口与磁盘，故障不跨舱扩散。"],
+        ["L3 · env-demo-03 故障隔离演练", "拖拉右页红签或点击拱洞，观察 03 号舱独立熔断并回滚，其余 2 舱 0 波及。"]
+      ],
+      foot: "脱敏架构演练 · trace_id = iso-synth-03"
     },
     {
       index: 4, num: "04", title: "练习与笔记",
@@ -1616,9 +1618,11 @@ class FrameBudgetScheduler {
     let volvelleAngle = 0;
     let volvelleSmooth = 0;
     let lastVolvelleSmooth = 0;
-    let sundialProgress = 0.35;
+    let sundialProgress = 0;
     let sundialSmooth = 0;
     let lastSundialSmooth = 0;
+    let ch5SundialBlend = 0;
+    let lastCh5SundialBlend = 0;
     let activeMechanismDrag = null;
     let hoveringDial = false;
     let hoveringSliderKind = null;
@@ -1723,11 +1727,11 @@ class FrameBudgetScheduler {
       } else if (ci === 5) {
         if (!ch5Steps) {
           ch5Steps = buildChapter5TimelineSteps(THREE);
-          ch5Steps.group.position.set(-PAGE_W * 0.50, COVER_T + BLOCK_T + 0.048, 1.38);
+          ch5Steps.group.position.set(-PAGE_W * 0.50, COVER_T + BLOCK_T + 0.048, 1.36);
           bookGroup.add(ch5Steps.group);
         }
         if (!ch5Slider) {
-          ch5Slider = buildPageSliderTrack(THREE, { width: 1.56, stops: 5, label: "ch5-sundial", initial: 0.35 });
+          ch5Slider = buildPageSliderTrack(THREE, { width: 1.56, stops: 4, label: "ch5-sundial", initial: 0 });
           ch5Slider.group.position.set(-PAGE_W * 0.50, COVER_T + BLOCK_T + 0.049, 1.66);
           bookGroup.add(ch5Slider.group);
         }
@@ -2083,9 +2087,13 @@ class FrameBudgetScheduler {
       }
       if (chapterIdx === 5 && ch5Steps) {
         ch5Slider?.setValue(v, instant);
+        const prevIdx = ch5Steps.getState().activeIndex;
         sundialProgress = ch5Steps.setSundial(v);
-        if (instant) sundialSmooth = (sundialProgress - 0.35) * 2.1;
-        return { chapter: 5, value: v, sundial: sundialProgress };
+        if (instant) sundialSmooth = sundialProgress;
+        const st = ch5Steps.getState();
+        if (st.activeIndex !== prevIdx) craftAudio?.playRouteTick(st.activeIndex);
+        ui.onSundialChange?.(st);
+        return { chapter: 5, value: v, ...st };
       }
       return null;
     }
@@ -2122,7 +2130,10 @@ class FrameBudgetScheduler {
       ensureChapterMechanism(5);
       if (!ch5Steps) return null;
       const st = ch5Steps.cycleStep();
+      sundialProgress = st.sundial ?? 0;
+      ch5Slider?.setValue(sundialProgress);
       craftAudio?.playOrigamiSnap();
+      ui.onSundialChange?.(st);
       ui.onTimelineStepChange?.(st);
       return st;
     }
@@ -2467,8 +2478,7 @@ class FrameBudgetScheduler {
       } else if (chIdx === 4 && res) {
         projectCallout(slider.group, 0.08, "PULL", "光隧焦点 · " + (res.activeTitle || ""));
       } else if (chIdx === 5 && res) {
-        const hr = Math.round(7 + res.value * 11);
-        projectCallout(slider.group, 0.08, "SUNDIAL", "纸城日晷 · 桁架影移 " + String(hr).padStart(2, "0") + ":00");
+        projectCallout(slider.group, 0.08, "SUNDIAL", "塔影所指 · " + (res.date || "2026-12-05"));
       }
     }
 
@@ -3131,11 +3141,22 @@ class FrameBudgetScheduler {
     }
     for (let i=0;i<grainCount;i++) {
       let x=randomGrain()-.5, y=randomGrain()-.5;
-      if (edition === "portfolio" && i%5<3) {
-        const rail = randomGrain() < .5 ? -.5 : .5;
-        const inset = .22 * randomGrain()**2;
-        if (i%2) x = rail * (1-inset);
-        else y = rail * (1-inset);
+      if (edition === "portfolio") {
+        // V6: Gather gallery dust inside the slanted side window beam & outer pilasters so the central card reading zone stays serene!
+        if (i % 5 < 4) {
+          const leftBeam = randomGrain() < 0.72;
+          if (leftBeam) {
+            x = -0.5 + 0.24 * randomGrain() ** 1.45;
+            y = -0.42 + randomGrain() * 0.92;
+          } else {
+            x = 0.5 - 0.16 * randomGrain() ** 1.8;
+            y = -0.45 + randomGrain() * 0.90;
+          }
+        } else {
+          // Delicate upper-window halo motes well above the foreground card
+          x = (randomGrain() - 0.5) * 0.86;
+          y = 0.22 + randomGrain() * 0.28;
+        }
       }
       grains[i*3] = x * WINDOW_WIDTH*.98;
       grains[i*3+1] = WINDOW_CENTER + y * WINDOW_WIDTH*.98;
@@ -3149,12 +3170,13 @@ class FrameBudgetScheduler {
     const dustInk = new THREE.ShaderMaterial({
       transparent:true,depthWrite:false,vertexColors:true,blending:THREE.AdditiveBlending,
       uniforms:{time:{value:0},density:{value:0},bloom:{value:0},ratio:{value:renderer.getPixelRatio()},
-        spread:{value:edition === "portfolio" ? new THREE.Vector2(.32,.208) : new THREE.Vector2(.18,.105)},
+        spread:{value:edition === "portfolio" ? new THREE.Vector2(.24,.16) : new THREE.Vector2(.18,.105)},
         scatter:{value:0},apertureBurst:{value:0},windowCenter:{value:WINDOW_CENTER},windowRadius:{value:WINDOW_WIDTH*.5},
         vortex:{value:new THREE.Vector3(0,0,0)}},
       vertexShader:`
         varying vec3 ink;
         varying float flake;
+        varying float beamMask;
         uniform float time,ratio,bloom,scatter,apertureBurst,windowCenter,windowRadius;
         uniform vec2 spread;
         uniform vec3 vortex;
@@ -3167,24 +3189,30 @@ class FrameBudgetScheduler {
           float ring = mix(.04, .55 + .72 * flake, blossom);
           p.xy = mix(p.xy, dir * ring, blossom);
           p.z = mix(p.z, -.04 - .18 * flake, blossom);
-          p.x += (.035+spread.x*bloom)*sin(time*.72+p.z*4.+p.y*6.) + (.022*sin(p.y*5.2-time*.55)*cos(p.z*3.1));
-          p.y += (.021+spread.y*bloom)*cos(time*.62+p.x*7.+p.z*3.) + (.018*cos(p.x*4.8+time*.48));
+          p.x += (.028+spread.x*bloom)*sin(time*.72+p.z*4.+p.y*6.) + (.018*sin(p.y*5.2-time*.55)*cos(p.z*3.1));
+          p.y += (.018+spread.y*bloom)*cos(time*.62+p.x*7.+p.z*3.) + (.014*cos(p.x*4.8+time*.48));
           p.xy += vec2(-vortex.y, vortex.x) * vortex.z * (.09 + .08 * flake);
           p.xy += dir * scatter * (.55 + .95 * flake);
           p.z -= .12 * bloom * flake;
+          // V6 Reading-zone protection: inside the deep gallery, confine floating highlights strictly to the slanted window side-beam!
+          float sideShaft = smoothstep(0.26, 0.56, abs(p.x));
+          float upperShaft = smoothstep(0.24, 0.52, p.y - windowCenter);
+          float safeDeep = clamp(max(sideShaft, upperShaft * 0.85), 0.0, 1.0);
+          beamMask = mix(1.0, safeDeep, smoothstep(0.12, 0.55, bloom));
           vec4 eye=modelViewMatrix*vec4(p,1.);
           gl_Position=projectionMatrix*eye;
-          gl_PointSize=clamp((2.0+15.0*blossom*flake+3.6*bloom*flake)/max(.23,-eye.z),1.1,18.0)*ratio;
+          gl_PointSize=clamp((1.8+13.5*blossom*flake+2.8*bloom*flake)/max(.23,-eye.z),1.0,15.0)*ratio;
           ink=color;
         }`,
       fragmentShader:`
         varying vec3 ink;
         varying float flake;
+        varying float beamMask;
         uniform float density,bloom;
         void main(){
           vec2 q = gl_PointCoord-.5;
           float r = length(vec2(q.x + q.y*(flake-.5),q.y*(1.05+flake)));
-          float opacity = density*(.7+1.05*flake)*(1.-smoothstep(.08,.48,r));
+          float opacity = density*beamMask*(.62+.92*flake)*(1.-smoothstep(.08,.48,r));
           gl_FragColor=vec4(ink,opacity);
           #include <encodings_fragment>
         }`
@@ -4012,7 +4040,9 @@ class FrameBudgetScheduler {
       const patternVisible = patternLight.intensity > 0;
       const keyVisible = !journey || passageProgress < .86;
       const roomMoved = Math.abs(evidenceStage.focus - lastRoomFocus) > .0007;
-      const dialMoved = Math.abs(volvelleSmooth - lastVolvelleSmooth) > .002 || Math.abs(sundialSmooth - lastSundialSmooth) > .002;
+      const dialMoved = Math.abs(volvelleSmooth - lastVolvelleSmooth) > .002 ||
+        Math.abs(sundialSmooth - lastSundialSmooth) > .002 ||
+        Math.abs(ch5SundialBlend - lastCh5SundialBlend) > .002;
       const lampMoved = Math.abs(archiveSlide - lastLampSlide) * .05 > .0015 ||
         Math.hypot(lampAimX - lastLampAimX, lampAimZ - lastLampAimZ) > .0025 || dialMoved;
       const needKey = keyVisible && (moved || ribbonShadowDirty || lampMoved || !keyWasVisible || !keySpot.shadow.map);
@@ -4026,6 +4056,7 @@ class FrameBudgetScheduler {
         lastLampAimZ = lampAimZ;
         lastVolvelleSmooth = volvelleSmooth;
         lastSundialSmooth = sundialSmooth;
+        lastCh5SundialBlend = ch5SundialBlend;
       }
       if (needRoom) lastRoomFocus = evidenceStage.focus;
       if (needKey) keySpot.shadow.needsUpdate = true;
@@ -4043,22 +4074,21 @@ class FrameBudgetScheduler {
       const intro = entranceRig.active ? Math.max(0, entranceRig.beamBoost) : 0;
       const slideTarget = Math.min(1, motion * .8 + intro * .35);
       archiveSlide += (slideTarget - archiveSlide) * (1 - Math.exp(-dt * 2.8));
-      // X5 + V3 Volvelle Sundial + V4 Ch 5 Paper City Sundial shadow sweep!
+      // X5 + V3 Volvelle Sundial + V6 Ch 5 Pagoda Shadow physically pointing to right-page dated milestones!
       const dialActive = !entranceRig.active && !ui.inDeepScene && !journey && ui.currentChapter === 1;
       const targetVolvelle = dialActive ? volvelleAngle : 0;
       volvelleSmooth += (targetVolvelle - volvelleSmooth) * (1 - Math.exp(-dt * 10));
       if (!dialActive && Math.abs(volvelleSmooth) < .0004) volvelleSmooth = 0;
 
       const sundialActive = !entranceRig.active && !ui.inDeepScene && !journey && ui.currentChapter === 5;
-      const targetSundial = sundialActive ? (sundialProgress - 0.35) * 2.1 : 0;
-      sundialSmooth += (targetSundial - sundialSmooth) * (1 - Math.exp(-dt * 9));
-      if (!sundialActive && Math.abs(sundialSmooth) < .0004) sundialSmooth = 0;
+      ch5SundialBlend += ((sundialActive ? 1 : 0) - ch5SundialBlend) * (1 - Math.exp(-dt * 7.5));
+      if (!sundialActive && ch5SundialBlend < .0004) ch5SundialBlend = 0;
+      sundialSmooth += (sundialProgress - sundialSmooth) * (1 - Math.exp(-dt * 11));
 
-      const sweepAngle = volvelleSmooth + sundialSmooth;
-      const dialAimX = Math.sin(sweepAngle) * 1.18;
-      const dialAimZ = (Math.cos(sweepAngle) - 1) * 0.42;
+      const dialAimX = Math.sin(volvelleSmooth) * 1.18;
+      const dialAimZ = (Math.cos(volvelleSmooth) - 1) * 0.42;
       const trackActive = pointerLive && !entranceRig.active && !ui.isTransitioning && !ui.inDeepScene &&
-        ui.currentChapter > 0 && !cornerDrag.active && !journey && !activeMechanismDrag;
+        ui.currentChapter > 0 && ui.currentChapter !== 5 && !cornerDrag.active && !journey && !activeMechanismDrag;
       const aimTargetX = trackActive ? THREE.MathUtils.clamp(pointer.x * .44, -.48, .48) : 0;
       const aimTargetZ = trackActive ? THREE.MathUtils.clamp(-pointer.y * .26, -.28, .28) : 0;
       const aimBlend = 1 - Math.exp(-dt * 5.2);
@@ -4066,10 +4096,24 @@ class FrameBudgetScheduler {
       lampAimZ += (aimTargetZ - lampAimZ) * aimBlend;
       if (!trackActive && Math.abs(lampAimX) < .0004 && Math.abs(lampAimZ) < .0004) lampAimX = lampAimZ = 0;
       keySpot.position.copy(defaultSpotPos).addScaledVector(archiveAxis, archiveSlide * .05);
-      keySpot.position.x += Math.sin(sweepAngle) * 0.22;
-      keySpot.position.y += Math.sin(sundialSmooth) * 0.24;
-      keySpot.position.z -= Math.sin(sundialSmooth) * 0.58;
-      keySpot.target.position.set(defaultSpotTarget.x + lampAimX + dialAimX, defaultSpotTarget.y, defaultSpotTarget.z + lampAimZ + dialAimZ - Math.sin(sundialSmooth) * 0.45);
+      keySpot.position.x += Math.sin(volvelleSmooth) * 0.22;
+      keySpot.target.position.set(defaultSpotTarget.x + lampAimX + dialAimX, defaultSpotTarget.y, defaultSpotTarget.z + lampAimZ + dialAimZ);
+      if (ch5SundialBlend > 0.001) {
+        // Ray-calibrated sundial sweep keeping the studio brass lamp gracefully framed in the upper-left
+        // while sweeping the pagoda spire's lattice shadow cleanly across the spine-side dated records!
+        const sunPosX = -2.24;
+        const sunPosY = 2.40;
+        const sunPosZ = THREE.MathUtils.lerp(1.74, 0.74, sundialSmooth);
+        const sunTgtX = 0.52;
+        const sunTgtY = 0.24;
+        const sunTgtZ = THREE.MathUtils.lerp(-0.18, 0.72, sundialSmooth);
+        keySpot.position.x = THREE.MathUtils.lerp(keySpot.position.x, sunPosX, ch5SundialBlend);
+        keySpot.position.y = THREE.MathUtils.lerp(keySpot.position.y, sunPosY, ch5SundialBlend);
+        keySpot.position.z = THREE.MathUtils.lerp(keySpot.position.z, sunPosZ, ch5SundialBlend);
+        keySpot.target.position.x = THREE.MathUtils.lerp(keySpot.target.position.x, sunTgtX, ch5SundialBlend);
+        keySpot.target.position.y = THREE.MathUtils.lerp(keySpot.target.position.y, sunTgtY, ch5SundialBlend);
+        keySpot.target.position.z = THREE.MathUtils.lerp(keySpot.target.position.z, sunTgtZ, ch5SundialBlend);
+      }
       sliceLight.position.copy(defaultSpotPos).addScaledVector(archiveAxis, .42);
       const washTarget = turnWash * .22;
       sliceLight.intensity += (washTarget - sliceLight.intensity) * (1 - Math.exp(-dt * 5));
