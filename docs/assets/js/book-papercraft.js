@@ -2616,7 +2616,7 @@ import {
         rctx.fillRect(tx - 1, 78, major ? 3 : 1.5, major ? 18 : 10);
       }
       // Crisp engraved station labels aligned with the 4 pins
-      const labels = ["01 · 通道A 429", "02 · 短冷却", "03 · 通道B 200", "04 · completed"];
+      const labels = ["第 3 步 · 429", "第 4 步 · 换路 B", "第 5 步 · 200", "第 6 步 · 入账"];
       rctx.textAlign = "center";
       rctx.textBaseline = "middle";
       rctx.font = "700 28px " + serif;

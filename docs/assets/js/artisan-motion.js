@@ -21,17 +21,29 @@
         docEl.style.setProperty("--ripple-r", Math.ceil(maxR) + "px");
         var next = docEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
         docEl.classList.add("artisan-theme-ripple");
-        var vt = document.startViewTransition(function () {
+        var applyThemeDom = function () {
           docEl.setAttribute("data-theme", next);
           docEl.style.colorScheme = next;
           try { localStorage.setItem("jjh-theme", next); } catch (e) {}
           document.querySelectorAll("[data-theme-toggle]").forEach(function (t) {
             t.setAttribute("aria-label", next === "dark" ? "切换到浅色主题" : "切换到深色主题");
           });
-        });
-        vt.finished.finally(function () {
+        };
+        var cleanupRipple = function () {
           docEl.classList.remove("artisan-theme-ripple");
-        });
+        };
+        var vt = null;
+        try {
+          vt = document.startViewTransition(applyThemeDom);
+        } catch (err) {
+          applyThemeDom();
+          cleanupRipple();
+          return;
+        }
+        if (vt && vt.ready) vt.ready.catch(function () {});
+        if (vt && vt.updateCallbackDone) vt.updateCallbackDone.catch(function () {});
+        if (vt && vt.finished) vt.finished.then(cleanupRipple, cleanupRipple);
+        else cleanupRipple();
       }, true);
     });
   }

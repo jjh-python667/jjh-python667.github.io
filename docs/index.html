@@ -85,14 +85,15 @@
   <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
   <link rel="preload" as="image" href="assets/img/screenshots/jjh-builds-replay.webp" fetchpriority="high">
-  <link rel="stylesheet" href="/assets/css/site-636c0e59c6c1.css">
+  <link rel="stylesheet" href="/assets/css/site-c21209be9838.css">
 
 
 
-  <link rel="preload" as="script" href="/assets/js/portfolio-daa4485a3fd7.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
-  <link rel="preload" as="style" href="/assets/css/site-070ad0ba3432.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
+  <link rel="preload" as="script" href="/assets/js/portfolio-6b4384a5cd6a.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
+  <link rel="preload" as="style" href="/assets/css/site-babeaca447d4.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://jjh-python667.github.io/#author","name":"工匠","alternateName":"jjh-python667","url":"https://jjh-python667.github.io/","sameAs":["https://github.com/jjh-python667"],"description":"人工智能专业大一学生 · 可追踪 AI 工作流、Rust 系统隔离与 Web 产品实践者","knowsAbout":["AI Agent Workflows","Python","Rust Systems Programming","Win32 Process Isolation","WebGL / Three.js","Cloudflare Workers"]},{"@type":"WebSite","@id":"https://jjh-python667.github.io/#website","url":"https://jjh-python667.github.io/","name":"工匠的 GitHub 工坊","description":"工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。","inLanguage":"zh-CN","author":{"@id":"https://jjh-python667.github.io/#author"}}]}</script>
   <style>
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 :root { --accent: #9a6b1f; --accent-hover: #7a5212; --accent-soft: #f3ead7; }
 :root[data-theme="dark"] { --accent: #e5bc6f; --accent-hover: #f3d28e; --accent-soft: #221c12; }
   </style>
@@ -232,7 +233,7 @@
             </div>
           </div>
           <div class="device-base" aria-hidden="true"></div>
-          <figcaption>合成回放 · 通道 A 返回 429 后切到通道 B 返回 200（非生产实况，点右上角按钮随时播放/暂停）</figcaption>
+          <figcaption>合成回放 · 第 3 步通道 A 返回 429，第 4 步记录换路至通道 B，第 5 步收到 200（非生产实况，点右上角按钮随时播放/暂停）</figcaption>
         </figure>
       </div>
     </section>
@@ -240,7 +241,7 @@
     <section class="section wrap" id="works" aria-labelledby="works-title">
       <div class="section-head">
         <h2 id="works-title">精选作品</h2>
-        <p>按真实关系分为旗舰平台、线上产品、本地工具与练习笔记四组</p>
+        <p>按真实关系分为旗舰平台、线上产品、本地系统与工具、练习与笔记四组</p>
       </div>
       <div class="works-toolbar">
         <div class="works-toolbar-top">
@@ -248,8 +249,8 @@
           <nav class="works-group-nav" aria-label="按分组快速跳转">
             <a href="#works-flagship" data-group-jump="works-flagship"><span>01</span>旗舰平台<em class="works-group-count">1</em></a>
             <a href="#works-online" data-group-jump="works-online"><span>02</span>线上产品<em class="works-group-count">2</em></a>
-            <a href="#works-local" data-group-jump="works-local"><span>03</span>本地系统<em class="works-group-count">3</em></a>
-            <a href="#works-practice" data-group-jump="works-practice"><span>04</span>练习笔记<em class="works-group-count">3</em></a>
+            <a href="#works-local" data-group-jump="works-local"><span>03</span>本地系统与工具<em class="works-group-count">3</em></a>
+            <a href="#works-practice" data-group-jump="works-practice"><span>04</span>练习与笔记<em class="works-group-count">3</em></a>
           </nav>
         </div>
         <div class="works-filter" data-works-filter data-collapsed="true"><div class="filter-bar" role="toolbar" aria-label="按标签筛选作品"><button type="button" class="filter-chip" data-filter-tag="*" aria-pressed="true">全部作品</button><button type="button" class="filter-toggle" data-filter-toggle aria-expanded="false" aria-controls="works-filter-chips">按技术筛选</button><span class="filter-current" data-filter-current hidden></span></div><div class="filter-chips" id="works-filter-chips" data-filter-chips hidden><button type="button" class="filter-chip" data-filter-tag="Rust" aria-pressed="false">Rust</button><button type="button" class="filter-chip" data-filter-tag="系统隔离" aria-pressed="false">系统隔离</button><button type="button" class="filter-chip" data-filter-tag="TypeScript" aria-pressed="false">TypeScript</button><button type="button" class="filter-chip" data-filter-tag="JavaScript" aria-pressed="false">JavaScript</button><button type="button" class="filter-chip" data-filter-tag="Cloudflare Workers" aria-pressed="false">Cloudflare</button><button type="button" class="filter-chip" data-filter-tag="Python" aria-pressed="false">Python</button><button type="button" class="filter-chip" data-filter-tag="FastAPI" aria-pressed="false">FastAPI</button><button type="button" class="filter-chip" data-filter-tag="SQLite" aria-pressed="false">SQLite</button><button type="button" class="filter-chip" data-filter-tag="DeepSeek API" aria-pressed="false">DeepSeek API</button><button type="button" class="filter-chip" data-filter-tag="QQ Bot" aria-pressed="false">QQ Bot</button><button type="button" class="filter-chip" data-filter-tag="Pygame" aria-pressed="false">Pygame</button><button type="button" class="filter-chip" data-filter-tag="入门练习" aria-pressed="false">入门练习</button><button type="button" class="filter-chip" data-filter-tag="学习笔记" aria-pressed="false">学习笔记</button><button type="button" class="filter-chip" data-filter-tag="工作流" aria-pressed="false">工作流</button><button type="button" class="filter-chip" data-filter-tag="文档" aria-pressed="false">文档</button></div></div>
@@ -294,40 +295,51 @@
                     <span class="receipt-node" aria-hidden="true">01</span>
                     <div class="receipt-step-body">
                       <div class="receipt-step-top">
-                        <strong>同一追踪号立单</strong>
+                        <strong>第 1 步 · 同一追踪号立单</strong>
                         <span class="receipt-tag">task · running</span>
                       </div>
                       <p>从 Studio 签发 <code>demo-route-01</code>，全程绑定审批检查点与 <code>route_attempts</code> 账本。</p>
                     </div>
                   </li>
                   <li class="receipt-step is-warn">
-                    <span class="receipt-node" aria-hidden="true">02</span>
-                    <div class="receipt-step-body">
-                      <div class="receipt-step-top">
-                        <strong>通道 A 返回 HTTP 429</strong>
-                        <span class="receipt-tag is-warn">attempt = 1 · 短冷却 30s</span>
-                      </div>
-                      <p>第 1 次尝试触发限流，立即记入尝试轨迹并切出，30s 恢复窗内按比例回权。</p>
-                      <a class="receipt-jump" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=3" target="_blank" rel="noopener noreferrer">打开 429 换路回放 ↗</a>
-                    </div>
-                  </li>
-                  <li class="receipt-step is-ok">
                     <span class="receipt-node" aria-hidden="true">03</span>
                     <div class="receipt-step-body">
                       <div class="receipt-step-top">
-                        <strong>通道 B 返回 HTTP 200</strong>
-                        <span class="receipt-tag is-ok">attempt = 2 · channel-b</span>
+                        <strong>第 3 步 · 通道 A 返回 HTTP 429</strong>
+                        <span class="receipt-tag is-warn">attempt = 1 · 短冷却 30s</span>
                       </div>
-                      <p>沿原追踪号切换备用通道并返回 200，保留第 1 次 429 尝试轨迹，避免人工重跑或丢上下文。</p>
+                      <p>第 1 次尝试触发限流，立即记入尝试轨迹并切出，30s 恢复窗内按比例回权。</p>
+                      <a class="receipt-jump" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=3" target="_blank" rel="noopener noreferrer">核对第 3 步 429 ↗</a>
+                    </div>
+                  </li>
+                  <li class="receipt-step is-init">
+                    <span class="receipt-node" aria-hidden="true">04</span>
+                    <div class="receipt-step-body">
+                      <div class="receipt-step-top">
+                        <strong>第 4 步 · 记录换路至通道 B</strong>
+                        <span class="receipt-tag">attempt = 2 · 结果待回</span>
+                      </div>
+                      <p>沿原追踪号选出备用通道 B 并记账（此时仅完成换路决策，请求仍可能失败）。</p>
+                      <a class="receipt-jump" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=4" target="_blank" rel="noopener noreferrer">核对第 4 步换路 ↗</a>
+                    </div>
+                  </li>
+                  <li class="receipt-step is-ok">
+                    <span class="receipt-node" aria-hidden="true">05</span>
+                    <div class="receipt-step-body">
+                      <div class="receipt-step-top">
+                        <strong>第 5 步 · 通道 B 返回 HTTP 200</strong>
+                        <span class="receipt-tag is-ok">200 OK · channel-b</span>
+                      </div>
+                      <p>备用通道 B 成功返回 200，保留前序 429 尝试轨迹，避免人工重跑或丢上下文。</p>
                       <a class="receipt-jump" href="projects/jjh-builds-platform.html#algorithms">用示例输入复算 0.77 →</a>
                     </div>
                   </li>
                   <li class="receipt-step is-done">
-                    <span class="receipt-node" aria-hidden="true">04</span>
+                    <span class="receipt-node" aria-hidden="true">06</span>
                     <div class="receipt-step-body">
                       <div class="receipt-step-top">
-                        <strong>完成回执入账</strong>
-                        <span class="receipt-tag is-done">completed</span>
+                        <strong>第 6 步 · 完成回执入账</strong>
+                        <span class="receipt-tag is-done">completed · official</span>
                       </div>
                       <p>按 <code>usage_source = official</code> 落盘用量，达标后更新动态能力雷达与构建指纹。</p>
                     </div>
@@ -552,7 +564,7 @@
         <h2 id="updates-title">近期交付</h2>
         <p>从 JJH Builds、Rust 隔离架构到其他项目的版本更新。</p>
       </div>
-<div class="updates"><article class="update-item"><time datetime="2026-12-06">2026-12-06</time><div><h3><a href="#updates">三维典藏书与全站体验升级：抽卡手账、塔影纪事、请求回执与穿窗交互</a></h3><p>补齐三维典藏书第四章手账抽卡、第五章塔影日晷纪事与穿孔光隧动态展厅；全站同步修复 429 换路回放直达、命令板与作品搜索同源、平板单列播放控件及手机首屏信息去重。</p> <span class="book-chapter-jumps"><a class="book-chapter-jump" href="?book=4" data-open-book-chapter="4" data-fallback-href="#works-practice">体验抽卡（第四章）</a><a class="book-chapter-jump" href="?book=5" data-open-book-chapter="5" data-fallback-href="#growth">看塔影（第五章）</a></span></div></article><article class="update-item"><time datetime="2026-12-05">2026-12-05</time><div><h3><a href="projects/isolation-architecture.html">公开 JJH Browser（Rust）与三层隔离执行流水线架构</a></h3><p>整理 12-Crate Rust 隔离浏览器进程监管、虚拟机快照边界与多环境生命周期调度状态机，并上线全站工匠动态工艺与统一命令检索。</p></div></article><article class="update-item"><time datetime="2026-12-04">2026-12-04</time><div><h3><a href="projects/jjh-builds-platform.html">上线三维古籍作品集开场与四层步步锦窗格</a></h3><p>完成桌面 WebGL 三维开场书、四层错位步步锦纸雕、429 微缩展厅穿窗通道与 3↔4 深度测试翻页底页。</p></div></article><article class="update-item"><time datetime="2026-12-01">2026-12-01</time><div><h3><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/4">JJH Builds 改进手机回放</a></h3><p>在控制按钮旁显示当前步骤与异常；切换通道和新增雷达维度时，直接标出变化。</p></div></article><article class="update-item"><time datetime="2026-12-01">2026-12-01</time><div><h3><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/2">JJH Builds 上线四种工作回放</a></h3><p>四种回放可以逐步查看请求、审批、限流换路和雷达升维。</p></div></article><article class="update-item"><time datetime="2026-12-01">2026-12-01</time><div><h3><a href="https://github.com/jjh-python667/platform-module-examples/commit/0d71f8c42bcb3d003cf7b127ef798f4b1d657f36">公开平台模块示例</a></h3><p>公开了动态雷达和后端构建指纹的独立示例。</p></div></article><article class="update-item"><time datetime="2026-11-15">2026-11-15</time><div><h3><a href="https://github.com/jjh-python667/dealhunter/pull/13">DealHunter 修复 GitHub 登录</a></h3><p>修复了 DealHunter 在 Workers 上处理 GitHub 登录重定向的方式。</p></div></article><article class="update-item"><time datetime="2026-11-05">2026-11-05</time><div><h3><a href="https://github.com/jjh-python667/personal-learning-agent/pull/1">学习搭子发布 v0.4.0</a></h3><p>学习搭子加入邀请登录，每位同学分别保存资料和学习进度。</p></div></article></div>
+<div class="updates"><article class="update-item"><time datetime="2026-12-06">2026-12-06</time><div><h3><a href="#updates">三维典藏书与全站体验升级：抽卡手账、塔影纪事、请求回执与穿窗交互</a></h3><p>补齐三维典藏书第四章手账抽卡、第五章塔影日晷纪事与穿孔光隧动态展厅；全站同步修复 429 换路回放直达、命令板与作品搜索同源、平板单列播放控件及手机首屏信息去重。</p> <span class="book-chapter-jumps"><a class="book-chapter-jump" href="?book=4" data-open-book-chapter="4" data-fallback-href="#works-practice">体验抽卡（第四章）</a><a class="book-chapter-jump" href="?book=5" data-open-book-chapter="5" data-fallback-href="#growth">看塔影（第五章）</a></span></div></article><article class="update-item"><time datetime="2026-12-05">2026-12-05</time><div><h3><a href="projects/isolation-architecture.html">公开 JJH Browser（Rust）与三层隔离执行流水线架构</a></h3><p>整理 12-Crate Rust 隔离浏览器进程监管、虚拟机快照边界与多环境生命周期调度状态机，并上线全站工匠动态工艺与统一命令检索。</p></div></article><article class="update-item"><time datetime="2026-12-04">2026-12-04</time><div><h3><a href="projects/jjh-builds-platform.html">上线三维古籍作品集开场与四层步步锦窗格</a></h3><p>完成桌面 WebGL 三维开场书、四层错位步步锦纸雕、429 微缩展厅穿窗通道与 3↔4 深度测试翻页底页。</p></div></article><article class="update-item"><time datetime="2026-12-01">2026-12-01</time><div><h3><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/4" target="_blank" rel="noopener noreferrer">JJH Builds 改进手机回放</a></h3><p>在控制按钮旁显示当前步骤与异常；切换通道和新增雷达维度时，直接标出变化。</p></div></article><article class="update-item"><time datetime="2026-12-01">2026-12-01</time><div><h3><a href="https://github.com/jjh-python667/jjh-builds-platform-public/pull/2" target="_blank" rel="noopener noreferrer">JJH Builds 上线四种工作回放</a></h3><p>四种回放可以逐步查看请求、审批、限流换路和雷达升维。</p></div></article><article class="update-item"><time datetime="2026-12-01">2026-12-01</time><div><h3><a href="https://github.com/jjh-python667/platform-module-examples/commit/0d71f8c42bcb3d003cf7b127ef798f4b1d657f36" target="_blank" rel="noopener noreferrer">公开平台模块示例</a></h3><p>公开了动态雷达和后端构建指纹的独立示例。</p></div></article><article class="update-item"><time datetime="2026-11-15">2026-11-15</time><div><h3><a href="https://github.com/jjh-python667/dealhunter/pull/13" target="_blank" rel="noopener noreferrer">DealHunter 修复 GitHub 登录</a></h3><p>修复了 DealHunter 在 Workers 上处理 GitHub 登录重定向的方式。</p></div></article><article class="update-item"><time datetime="2026-11-05">2026-11-05</time><div><h3><a href="https://github.com/jjh-python667/personal-learning-agent/pull/1" target="_blank" rel="noopener noreferrer">学习搭子发布 v0.4.0</a></h3><p>学习搭子加入邀请登录，每位同学分别保存资料和学习进度。</p></div></article></div>
     </section>
 
     <section class="section wrap artisan-reveal" id="growth" aria-labelledby="growth-title">
@@ -745,7 +757,7 @@
     else viewport.addEventListener("change", loadArchive, { once: true });
   }
 </script>
-<script src="/assets/js/portfolio-ca8f4ea506e0.js" defer></script>
+<script src="/assets/js/portfolio-33c92ee74094.js" defer></script>
 
 
 

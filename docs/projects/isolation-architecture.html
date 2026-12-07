@@ -21,12 +21,13 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-18a14738255d.css">
+  <link rel="stylesheet" href="/assets/css/site-655798ca256c.css">
 
 
 
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://jjh-python667.github.io/#author","name":"工匠","alternateName":"jjh-python667","url":"https://jjh-python667.github.io/","sameAs":["https://github.com/jjh-python667"],"description":"人工智能专业大一学生 · 可追踪 AI 工作流、Rust 系统隔离与 Web 产品实践者","knowsAbout":["AI Agent Workflows","Python","Rust Systems Programming","Win32 Process Isolation","WebGL / Three.js","Cloudflare Workers"]},{"@type":"WebSite","@id":"https://jjh-python667.github.io/#website","url":"https://jjh-python667.github.io/","name":"工匠的 GitHub 工坊","description":"工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。","inLanguage":"zh-CN","author":{"@id":"https://jjh-python667.github.io/#author"}},{"@type":"WebPage","@id":"https://jjh-python667.github.io/projects/isolation-architecture.html#page","url":"https://jjh-python667.github.io/projects/isolation-architecture.html","name":"JJH Browser 与多环境隔离执行流水线 · 工匠的 GitHub 工坊","description":"12-Crate Rust 多环境隔离浏览器原型、虚拟机强隔离快照边界与六阶段环境生命周期调度流水线架构思路（脱敏合成沙盘展示）。","inLanguage":"zh-CN","isPartOf":{"@id":"https://jjh-python667.github.io/#website"},"author":{"@id":"https://jjh-python667.github.io/#author"}}]}</script>
   <style>
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
 :root { --accent: #9a6b1f; --accent-hover: #7a5212; --accent-soft: #f3ead7; }
 :root[data-theme="dark"] { --accent: #e5bc6f; --accent-hover: #f3d28e; --accent-soft: #221c12; }
   </style>
@@ -115,13 +116,6 @@
         <a class="btn btn-secondary" href="#rust-crates">拆解 Rust 12-Crate</a>
         <a class="btn btn-secondary" href="jjh-builds-platform.html">对照 JJH Builds 平台</a>
       </div>
-      <nav class="mobile-jump-rail" aria-label="快速跳转本页章节">
-        <a href="#isolation-sandbox">交互沙盘</a>
-        <a href="#rust-crates">Rust 12-Crate</a>
-        <a href="#vm-boundary">VM 隔离边界</a>
-        <a href="#lifecycle-pipeline">生命周期流水线</a>
-        <a href="#compliance-boundary">合规与边界</a>
-      </nav>
     </header>
 
     <nav class="platform-toc" aria-labelledby="iso-toc-title">
@@ -155,7 +149,7 @@
 
       <!-- Interactive 3-Layer Sandbox & Lifecycle Pipeline Simulator -->
       <section id="isolation-sandbox" class="platform-section artisan-reveal" aria-labelledby="sandbox-title">
-        <p class="platform-eyebrow">01 · 交互式脱敏合成沙盘（零真实凭据）</p>
+        <span class="case-section-eyebrow">01 / 交互式脱敏合成沙盘（零真实凭据）</span>
         <h2 id="sandbox-title">三层隔离舱与生命周期流水线演练</h2>
         <p>选择进程监管或虚拟机快照场景，逐步查看合成环境 <code>env-demo-03</code> 的健康状态和模拟回执。注入单舱异常后，账本会显示当前场景的处置动作与另外两舱的状态。</p>
 
@@ -267,7 +261,7 @@
 
       <!-- Section 2: Rust 12-Crate Architecture -->
       <section id="rust-crates" class="platform-section artisan-reveal" aria-labelledby="crates-title">
-        <p class="platform-eyebrow">02 · 本地 Rust 原型（jjh-browser-v1-m1）</p>
+        <span class="case-section-eyebrow">02 / 本地 Rust 原型（jjh-browser-v1-m1）</span>
         <h2 id="crates-title">12-Crate Rust 隔离浏览器工程拆解</h2>
         <p>为了在非管理员权限的 Windows 11 Home 环境下做到干净、可审计、无孤儿进程的浏览器实例管理，我把本地原型拆成了职责清晰的 <strong>12 个 Rust Crate</strong>，核心聚焦在「生命周期可控」「权限最小化」「内核诚实识别」与「存储加密」四件事：</p>
 
@@ -297,7 +291,7 @@
 
       <!-- Section 3: VM Isolation Boundary -->
       <section id="vm-boundary" class="platform-section artisan-reveal" aria-labelledby="vm-title">
-        <p class="platform-eyebrow">03 · 强隔离执行边界设计</p>
+        <span class="case-section-eyebrow">03 / 强隔离执行边界设计</span>
         <h2 id="vm-title">何时停在进程隔离，何时下沉到虚拟机快照？</h2>
         <p>并不是所有任务都需要开笨重的完整虚拟机，也不是所有场景靠浏览器 Profile 隔离就足够。这套分层思路根据任务的风险等级与资源预算动态选层：</p>
 
@@ -338,7 +332,7 @@
 
       <!-- Section 4: Lifecycle & Warmup Pipeline -->
       <section id="lifecycle-pipeline" class="platform-section artisan-reveal" aria-labelledby="pipeline-title">
-        <p class="platform-eyebrow">04 · 多环境编排与状态保持思路</p>
+        <span class="case-section-eyebrow">04 / 多环境编排与状态保持思路</span>
         <h2 id="pipeline-title">六阶段环境生命周期调度流水线</h2>
         <p>当同时维护多套长期运行的测试/工作环境时，最难的不是“第一次拉起来”，而是<strong>持续保持环境健康、参数一致、节流克制且异常可自愈</strong>。这条流水线与 JJH Builds 的 429 冷却选路一脉相承，核心遵循「有节制、可观测、可回滚」原则：</p>
 
@@ -354,7 +348,7 @@
 
       <!-- Section 5: Compliance & Honesty Boundary -->
       <section id="compliance-boundary" class="platform-section artisan-reveal" aria-labelledby="compliance-title">
-        <p class="platform-eyebrow">05 · 安全、诚实与合规红线</p>
+        <span class="case-section-eyebrow">05 / 安全、诚实与合规红线</span>
         <h2 id="compliance-title">明确的工程边界与不做什么</h2>
         <div class="iso-boundary-card">
           <ul>
@@ -378,7 +372,7 @@
     <p><a href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">@jjh-python667</a></p>
   </div>
 </footer>
-<script src="/assets/js/portfolio-b590056235b6.js" defer></script>
+<script src="/assets/js/portfolio-a241f3cff9e8.js" defer></script>
 
 
 

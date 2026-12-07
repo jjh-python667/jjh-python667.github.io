@@ -85,7 +85,7 @@
       phase = isBlurred ? 1 : (isFocusPaused ? 2 : (invuln > 0 ? 3 : 0));
       lives = manualLives;
       if (resumeToastTimer > 0 && !isBlurred && !isFocusPaused) {
-        focusToast = "KEY [P / ESC] · 玩家手动确认继续，从 0" + gameTick.toFixed(2) + "s 原位续跑";
+        focusToast = "KEY [P / ESC] · 玩家手动确认继续，从 " + String(gameTick.toFixed(2)).padStart(5, "0") + "s 原位续跑";
       }
     }
 
@@ -313,7 +313,7 @@
 
     ctx.textAlign = "right";
     ctx.fillStyle = st.isPaused ? "#ff9768" : "#c7d4e4";
-    ctx.fillText("TICK 00:0" + st.gameTick.toFixed(2) + (st.isPaused ? " [FROZEN]" : ""), W - 20, 22);
+    ctx.fillText("TICK 00:" + String(st.gameTick.toFixed(2)).padStart(5, "0") + (st.isPaused ? " [FROZEN]" : ""), W - 20, 22);
 
     // Simulated OS window blur overlay OR post-refocus safety pause overlay!
     if (st.isBlurred) {
@@ -353,7 +353,7 @@
       ctx.fillText(realBlurPaused ? "检测到真实窗口失焦 · 已自动暂停" : "PAUSED · 窗口失焦已自动暂停", W / 2, H / 2 - 14);
       ctx.fillStyle = "#c8d5e4";
       ctx.font = "500 15px system-ui, -apple-system, 'PingFang SC', sans-serif";
-      ctx.fillText("飞船、外星人与 TICK 计时全部停在 00:0" + st.gameTick.toFixed(2) + "，不会后台偷跑掉命", W / 2, H / 2 + 24);
+      ctx.fillText("飞船、外星人与 TICK 计时全部停在 00:" + String(st.gameTick.toFixed(2)).padStart(5, "0") + "，不会后台偷跑掉命", W / 2, H / 2 + 24);
       ctx.restore();
     } else if (st.isFocusPaused) {
       ctx.fillStyle = "rgba(6, 11, 18, 0.46)";
@@ -389,12 +389,12 @@
       ctx.fillText("切回后仍保持暂停 · 等待玩家确认", W / 2, H / 2 - 20);
       ctx.fillStyle = "#e2ebf5";
       ctx.font = "600 15px system-ui, -apple-system, 'PingFang SC', sans-serif";
-      ctx.fillText("按键盘 P / Esc 或点下方「按 P / Esc 继续」从 00:0" + st.gameTick.toFixed(2) + " 续跑", W / 2, H / 2 + 16);
+      ctx.fillText("按键盘 P / Esc 或点下方「继续游戏演示」从 00:" + String(st.gameTick.toFixed(2)).padStart(5, "0") + " 续跑", W / 2, H / 2 + 16);
       ctx.fillStyle = "#94a9c2";
       ctx.font = "500 13px ui-monospace, Consolas, sans-serif";
       var holdHint = awaitingManualResume
         ? "WAITING FOR PLAYER INPUT · [P] / [ESC]"
-        : (timelineT > 6.8 ? "AUTO DEMO · SIMULATING KEY [P] → RESUMING…" : "TICK 00:0" + st.gameTick.toFixed(2) + " [PAUSED] · 随时可按 P / Esc 亲手继续");
+        : (timelineT > 6.8 ? "AUTO DEMO · SIMULATING KEY [P] → RESUMING…" : "TICK 00:" + String(st.gameTick.toFixed(2)).padStart(5, "0") + " [PAUSED] · 随时可按 P / Esc 亲手继续");
       ctx.fillText(holdHint, W / 2, H / 2 + 46);
       ctx.restore();
     } else if (st.focusToast) {
@@ -460,7 +460,7 @@
       blurBtn.textContent = manualBlur ? "切回窗口 (Focus → 仍暂停)" : "模拟切出窗口 (Blur)";
       blurBtn.setAttribute("aria-pressed", String(manualBlur));
     }
-    if (hitBtn) hitBtn.disabled = manualBlur || realBlurPaused || awaitingManualResume;
+    if (hitBtn) hitBtn.disabled = !playing || st.isPaused || manualBlur || realBlurPaused || awaitingManualResume;
   }
 
   function beginManualMode() {
@@ -549,7 +549,8 @@
   });
 
   hitBtn?.addEventListener("click", function () {
-    if (manualBlur || realBlurPaused || awaitingManualResume) return;
+    var st = computeState(timelineT);
+    if (!playing || st.isPaused || manualBlur || realBlurPaused || awaitingManualResume) return;
     beginManualMode();
     manualHitTimer = 1.6;
     manualLives = 2;
@@ -607,17 +608,15 @@
     else if (document.hasFocus()) waitForManualResume();
   });
   document.addEventListener("jjh:motionchange", function (ev) {
-    if (ev.detail && ev.detail.reduced) {
-      playing = false;
-      drawAndSchedule();
-    }
+    if (ev.detail && ev.detail.reduced) playing = false;
+    drawAndSchedule();
   });
 
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (entries) {
-      replayInView = entries[0].isIntersecting;
+      replayInView = entries.some(function (e) { return e.isIntersecting; });
       drawAndSchedule();
-    }).observe(canvas);
+    }, { threshold: 0.02 }).observe(canvas);
   }
   drawAndSchedule();
 })();

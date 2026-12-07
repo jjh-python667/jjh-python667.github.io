@@ -75,14 +75,21 @@
     navBackdrop.addEventListener("click", function () { setNavOpen(false, true); });
     nav.addEventListener("click", function (event) {
       var link = event.target.closest("a[href]");
-      if (!link || !nav.classList.contains("is-open")) return;
-      setNavOpen(false, true);
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
-          link.pathname !== location.pathname || !link.hash) return;
+      if (!link) return;
+      var wasOpen = nav.classList.contains("is-open");
+      if (wasOpen) setNavOpen(false, false);
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !link.hash) return;
+      var sameOrigin = link.origin === location.origin;
+      var normLink = link.pathname.replace(/\/index\.html$/, "/");
+      var normLoc = location.pathname.replace(/\/index\.html$/, "/");
+      if (!sameOrigin || normLink !== normLoc) return;
       var target = document.getElementById(link.hash.slice(1));
       if (target) {
-        target.setAttribute("tabindex", "-1");
-        target.focus({ preventScroll: true });
+        event.preventDefault();
+        if (location.hash !== link.hash) {
+          try { history.pushState(null, "", location.pathname + location.search + link.hash); } catch (err) { location.hash = link.hash; }
+        }
+        scrollElementIntoViewStable(target, false, false);
       }
     });
     document.addEventListener("keydown", function (event) {
@@ -1078,10 +1085,10 @@
         (location.pathname === "/index.html" && url.pathname === "/");
       var target = url.hash && document.getElementById(url.hash.slice(1));
       if (samePage && target) {
-        location.hash = url.hash;
-        target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-        target.setAttribute("tabindex", "-1");
-        target.focus({ preventScroll: true });
+        if (location.hash !== url.hash) {
+          try { history.pushState(null, "", location.pathname + location.search + url.hash); } catch (err) { location.hash = url.hash; }
+        }
+        scrollElementIntoViewStable(target, false, false);
         return;
       }
       location.href = href;

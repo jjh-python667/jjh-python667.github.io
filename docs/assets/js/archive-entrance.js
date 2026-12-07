@@ -76,7 +76,7 @@
   const reduced = matchMedia("(prefers-reduced-motion:reduce)");
   const sheetWidth = 820;
   const sheetHeight = 1060;
-  const projScale = 1.5;
+  const projScale = 1;
   const projWidth = sheetWidth * projScale;
   const projHeight = sheetHeight * projScale;
   const inkBleed = 3.25;
@@ -2435,11 +2435,18 @@
       if (moveFocus || hadFocus) previousTrigger?.focus({ preventScroll: true });
       return;
     }
-    const all = buildIsoEvidence(isoLifecycleState);
+    const resolvedState = isoLifecycleState;
+    const all = buildIsoEvidence(resolvedState);
     const item = all[evidenceKey];
     if (!item) return;
     activeIsoEvidence = evidenceKey;
     isoDrawer.hidden = false;
+    isoDrawer.dataset.state = resolvedState;
+    const statusTone = afterVal => {
+      if (resolvedState === "fault" && /TERMINATED|RELEASED|OPEN|ISOLATED|QUARANTINED|awaiting|ENGAGED/i.test(afterVal)) return " is-fault";
+      if ((resolvedState === "baseline" || resolvedState === "restoring") && /STANDBY|PENDING|RESTORING|NO FAULT/i.test(afterVal)) return " is-standby";
+      return "";
+    };
     isoDrawer.innerHTML = `
       <div class="iso-drawer-head">
         <div>
@@ -2454,7 +2461,7 @@
           <div class="iso-drawer-row">
             <span class="iso-drawer-key">${escapeHtml(k)}</span>
             <code class="iso-drawer-val">${escapeHtml(beforeVal)}</code>
-            <code class="iso-drawer-status">${escapeHtml(afterVal)}</code>
+            <code class="iso-drawer-status${statusTone(afterVal)}">${escapeHtml(afterVal)}</code>
           </div>`).join("")}
       </div>`;
     cardsEl?.querySelectorAll("[data-iso-evidence]").forEach(btn => {
@@ -3025,6 +3032,13 @@
           syncUI();
           syncBookHistoryState(true);
         },
+        onDragTurnSettled() {
+          if (queuedChapter !== null) {
+            const next = queuedChapter;
+            queuedChapter = null;
+            goToChapter(next);
+          }
+        },
         onCallout(info) {
           if (!calloutEl || !calloutVerb || !calloutText) return;
           if (!info || stage.dataset.scene !== "book-open") {
@@ -3266,6 +3280,8 @@
     growthExpanded = !growthExpanded;
     olderGrowth.setAttribute("aria-pressed", String(growthExpanded));
     olderGrowth.textContent = growthExpanded ? "收起更早记录" : "展开更早记录";
+    prepareSheetSlot(plateSlots, 5, growthExpanded);
+    markInteracted();
   });
   rail.forEach(button => button.addEventListener("click", () => goToChapter(Number(button.dataset.homeChapter))));
   stage.addEventListener("cancel", handleEscape);

@@ -4,7 +4,9 @@
   left: -999px;
   top: 0;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
+  font-weight: 700;
+  border-radius: 10px;
   padding: 0.5rem 1rem;
   z-index: var(--z-skip-link);
 }
@@ -45,7 +47,7 @@
   height: 28px;
   border-radius: 12px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   display: grid;
   place-items: center;
   font-size: 0.85rem;
@@ -206,9 +208,9 @@
 }
 .btn-primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
-.btn-primary:hover { background: var(--accent-hover); color: #fff; }
+.btn-primary:hover { background: var(--accent-hover); color: var(--on-accent); }
 .btn-secondary {
   background: var(--button-secondary-bg);
   border-color: var(--button-secondary-border);
@@ -345,7 +347,8 @@
   color: var(--tag-fg);
   border: 1px solid var(--border);
 }
-.card-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.card-actions,
+.detail-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 
 /* Updates list */
 .updates {
@@ -490,6 +493,9 @@
   border-right: 1px solid var(--border);
 }
 .flow-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
   align-self: flex-start;
   font-size: 0.7rem;
   font-weight: 800;
@@ -911,7 +917,8 @@ html, body {
   margin-top: auto;
   padding-top: 0.35rem;
 }
-.card-actions .btn {
+.card-actions .btn,
+.detail-actions .btn {
   flex: 0 1 auto;
   min-width: 0;
 }
@@ -1111,7 +1118,8 @@ html, body {
   max-width: 40rem;
   color: var(--text);
 }
-.detail-hero .card-actions { margin-bottom: 0.25rem; }
+.detail-hero .card-actions,
+.detail-hero .detail-actions { margin-bottom: 0.25rem; }
 
 /* 详情立刻有用的内容块 */
 .detail-lead {
@@ -1734,8 +1742,14 @@ body:not(.cmdk-open) {
 [data-theme="dark"] .pla-round-steps > li {
   background: #171512;
 }
+[data-theme="dark"] .pla-k {
+  color: #f4b678;
+}
 [data-theme="dark"] .notes-quote {
   background: #1d1810;
+}
+[data-theme="dark"] .detail-shot {
+  background: #14120f;
 }
 [data-theme="dark"] .detail-shot figcaption {
   background: #10211a;
@@ -1887,7 +1901,6 @@ html.theme-animating .algorithm-note pre {
 #archive-stage[data-scene="book-open"] { --key-power: 4.35; }
 
 @media (prefers-reduced-motion:no-preference) {
-  @view-transition { navigation: auto; }
   ::view-transition-old(root) { animation-duration: 240ms; }
   ::view-transition-new(root) { animation-duration: 300ms; }
   html[data-motion="running"] :is(body, .site-header, .platform-hero, .hero-copy, .brand, .btn, .site-nav a, .card, .section, .icon-btn, .panel) {

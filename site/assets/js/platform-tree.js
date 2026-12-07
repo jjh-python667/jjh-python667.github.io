@@ -115,7 +115,7 @@
     var speedPxPerSec = 95; /* calm, deliberate architectural pulse */
 
     function tick(now) {
-      if (isReduced() || !pulseDots.length) { stopPulseLoop(); return; }
+      if (isReduced() || !pulseDots.length || document.hidden) { stopPulseLoop(); return; }
       var elapsed = (now - startT) * 0.001;
       var baseT = (elapsed * speedPxPerSec) / totalLen;
       for (var j = 0; j < pulseDots.length; j++) {
@@ -227,6 +227,7 @@
       if (expandedSet.has(id)) expandedSet.delete(id);
       else expandedSet.add(id);
       selectedId = id;
+      syncToggleAllLabel();
       renderTree(false);
       updateInspector(id);
       applyHighlight();
@@ -248,7 +249,7 @@
     var rootLines = Array.isArray(root.lines) ? root.lines : [root.label];
     var rootW = isPlatform ? 226 : 254;
     var rootH = rootLines.length > 1 ? 74 : 62;
-    var rootPos = { node: root, x: W / 2, y: 78, w: rootW, h: rootH, depth: 0 };
+    var rootPos = { node: root, x: W / 2, y: 98, w: rootW, h: rootH, depth: 0 };
     nodes.push(rootPos);
 
     var l1 = Array.isArray(root.children) ? root.children : [];
@@ -256,7 +257,7 @@
     if (l1Expanded && l1.length) {
       var marginX = isPlatform ? 74 : 132;
       var spanX = W - marginX * 2;
-      var l1Y = isPlatform ? 232 : 228;
+      var l1Y = isPlatform ? 246 : 242;
       var l1W = isPlatform ? 124 : 182;
       var l1H = isPlatform ? 64 : 60;
 
@@ -549,6 +550,20 @@
     if (l2Nodes.length) tl.to(l2Nodes, { opacity: 1, duration: 0.24, stagger: 0.032, ease: "power2.out" }, "-=0.26");
   }
 
+  function hasExpandedBranches() {
+    if (!treeData || !treeData.trees[activeTreeKey]) return false;
+    var root = treeData.trees[activeTreeKey].root;
+    var kids = Array.isArray(root.children) ? root.children : [];
+    return kids.some(function (c) {
+      return Array.isArray(c.children) && c.children.length > 0 && expandedSet.has(c.id);
+    });
+  }
+
+  function syncToggleAllLabel() {
+    if (!btnToggleAll) return;
+    btnToggleAll.textContent = hasExpandedBranches() ? "收起二级子级" : "展开全部子级";
+  }
+
   function setTree(key) {
     if (!treeData || !treeData.trees[key]) return;
     activeTreeKey = key;
@@ -556,24 +571,22 @@
     hoveredId = null;
     if (btnPlatform) btnPlatform.setAttribute("aria-pressed", String(key === "platform"));
     if (btnPortfolio) btnPortfolio.setAttribute("aria-pressed", String(key === "portfolio"));
+    syncToggleAllLabel();
     renderTree(true);
     updateInspector(selectedId);
   }
 
-  var allExpanded = true;
   function toggleAllBranches() {
     if (!treeData) return;
     var root = treeData.trees[activeTreeKey].root;
-    allExpanded = !allExpanded;
-    if (allExpanded) {
-      expandedSet.add(root.id);
+    var shouldExpand = !hasExpandedBranches();
+    expandedSet.add(root.id);
+    if (shouldExpand) {
       (root.children || []).forEach(function (c) { expandedSet.add(c.id); });
-      if (btnToggleAll) btnToggleAll.textContent = "收起二级子级";
     } else {
-      expandedSet.add(root.id);
       (root.children || []).forEach(function (c) { expandedSet.delete(c.id); });
-      if (btnToggleAll) btnToggleAll.textContent = "展开全部子级";
     }
+    syncToggleAllLabel();
     renderTree(false);
     updateInspector(selectedId);
     applyHighlight();
@@ -606,6 +619,10 @@
   }
   reducedMQ.addEventListener("change", onMotionChange);
   document.addEventListener("jjh:motionchange", onMotionChange);
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) stopPulseLoop();
+    else if (treeData) applyHighlight();
+  });
 
   fetch("../data/platform-tree.json")
     .then(function (r) {

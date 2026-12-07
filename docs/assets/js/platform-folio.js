@@ -64,6 +64,7 @@
   /* ---------- Three.js Book Engine State ---------- */
   var mode = "flat";
   var currentChapter = 0;
+  var queuedChapter = null;
   var inDeepScene = false;
   var isTransitioning = false;
   var threeReady = false;
@@ -104,11 +105,28 @@
     if (vid) { try { vid.pause(); } catch (e) {} }
   }
 
+  function drainQueuedChapter() {
+    if (queuedChapter !== null) {
+      var next = queuedChapter;
+      queuedChapter = null;
+      if (next !== currentChapter) {
+        goToChapter(next);
+        return;
+      }
+    }
+    syncUI();
+  }
+
   function goToChapter(targetIdx) {
     markInteracted();
-    if (!engine || isTransitioning || targetIdx < 0 || targetIdx >= CHAPTERS.length) return;
+    if (!engine || targetIdx < 0 || targetIdx >= CHAPTERS.length) return;
     if (inDeepScene) {
       exitDeepScene(function () { goToChapter(targetIdx); });
+      return;
+    }
+    if (isTransitioning) {
+      queuedChapter = targetIdx === currentChapter ? null : targetIdx;
+      if (queuedChapter !== null) engine.hastenChapterTurn?.();
       return;
     }
     if (targetIdx === currentChapter) return;
@@ -118,11 +136,11 @@
     resetPullThumb();
 
     if (prevIdx === 0 && targetIdx > 0) {
-      engine.openCoverToChapter(targetIdx);
+      engine.openCoverToChapter(targetIdx, drainQueuedChapter);
     } else if (prevIdx > 0 && targetIdx === 0) {
-      engine.closeBookToCover();
+      engine.closeBookToCover(drainQueuedChapter);
     } else {
-      engine.turnSpreadPage(prevIdx, targetIdx);
+      engine.turnSpreadPage(prevIdx, targetIdx, drainQueuedChapter);
     }
   }
 
@@ -392,7 +410,7 @@
     if (!canUseBookMode()) {
       if (engine) {
         engine.dispose(); engine = null; threeReady = false;
-        currentChapter = 0; inDeepScene = false; isTransitioning = false;
+        currentChapter = 0; queuedChapter = null; inDeepScene = false; isTransitioning = false;
         deepScene.hidden = true;
         deepScene.classList.remove("is-open");
       }

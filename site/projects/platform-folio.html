@@ -274,10 +274,11 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
           <p>在「限流换路」合成场景（<code>trace_id = demo-route-01</code>）中：第 3 步通道 A 第 1 次尝试返回 429，第 4 步记录换路至通道 B（结果待回），第 5 步由通道 B 返回 200，第 6 步落盘 <code>completed</code> 回执与 <code>usage_source = official</code>。</p>
           <figure class="platform-case-image" style="margin-block:14px 0">
             <div class="platform-device-frame" data-replay-video-frame tabindex="0" role="group" aria-label="429 限流换路静音预览框">
-              <div class="device-chrome" aria-hidden="true">
-                <span class="device-dots"><i></i><i></i><i></i></span>
+              <div class="device-chrome">
+                <span class="device-dots" aria-hidden="true"><i></i><i></i><i></i></span>
                 <span class="device-title">jjh-builds · demo-route-01 · 限流换路</span>
-                <span class="device-status" data-video-badge>静态封面</span>
+                <span class="device-status" data-video-badge>点击按钮或悬停播放 · 静音</span>
+                <button type="button" class="replay-ctrl-btn" data-replay-toggle aria-pressed="false">▶ 播放回放</button>
               </div>
               <div class="device-screen">
                 <video class="platform-preview-video" data-replay-video muted loop playsinline preload="metadata" poster="../assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" aria-label="合成回放静音短片：通道 A 返回 429 后切到通道 B 返回 200">

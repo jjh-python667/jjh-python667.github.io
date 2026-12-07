@@ -63,7 +63,7 @@ html.archive-active { overflow: hidden; }
   font-weight: 700;
   font-display: swap;
 }
-.archive-stage { --book-serif: "Noto Serif SC", "Songti SC", SimSun, serif; }
+.archive-stage { --book-serif: "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CN", "Songti SC", "STZhongsong", "Noto Serif CJK SC", "PingFang SC", "Microsoft YaHei", SimSun, serif; }
 .archive-depth-mask { position: absolute; pointer-events: none; }
 .archive-page-ink {
   position: absolute;
@@ -92,15 +92,12 @@ html.archive-active { overflow: hidden; }
   text-rendering: geometricPrecision;
   -webkit-font-smoothing: antialiased;
   font-family: var(--book-serif);
-  font-synthesis: none;
+  font-synthesis: weight;
 }
-/* V3: 1.5x supersampled backing layer (1230x1590) before CSS matrix3d warp for razor-sharp letterpress glyphs */
+/* Native 820x1060 projection backing (keeps CSS matrix3d downscale within Chromium's bilinear Nyquist limit so Songti hairlines like 一/工/三 stay crisp) */
 .archive-sheet-projection {
-  width: 1230px;
-  height: 1590px;
-}
-.archive-sheet-projection > .archive-sheet-slot {
-  zoom: 1.5;
+  width: 820px;
+  height: 1060px;
 }
 .archive-sheet-projection,
 .archive-sheet-slot {
@@ -204,10 +201,21 @@ html.archive-active { overflow: hidden; }
   color: #19120c;
   font-size: 37px;
   line-height: 1.6;
-  font-weight: 600;
+  font-weight: 700;
   line-break: strict;
 }
-.sheet-para { font-size: 31px; letter-spacing: .016em; color: #1e160f; }
+/* Letterpress vertical ink-weight reinforcement: prevents 1px Songti horizontal hairlines (一/工/三) from vanishing under oblique 3D matrix3d foreshortening */
+.sheet-lead,
+.sheet-para,
+.sheet-row dt,
+.sheet-row dd,
+.plate-caption,
+.shadow-stage-meta strong,
+.shadow-stage-meta p,
+.shadow-milestone-head strong {
+  text-shadow: 0 0.75px 0 rgba(25, 18, 12, 0.72), 0 -0.45px 0 rgba(25, 18, 12, 0.42);
+}
+.sheet-para { font-size: 31px; font-weight: 600; letter-spacing: .016em; color: #1e160f; }
 .sheet-foreword { margin-top: 15px; font-size: 30px; line-height: 1.65; font-weight: 700; }
 .sheet-foreword span { display: block; white-space: nowrap; }
 .sheet-foreword span:nth-child(3),
@@ -890,6 +898,14 @@ html.archive-active { overflow: hidden; }
 }
 .folio-hud-status {
   letter-spacing: 0.02em;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgba(12, 10, 8, 0.78);
+  border: 1px solid rgba(235, 212, 172, 0.22);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: rgba(242, 234, 220, 0.86);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 .folio-hud-status strong {
   color: #f6efe6;
@@ -1560,6 +1576,21 @@ html.archive-active { overflow: hidden; }
   font-weight: 700;
   color: #8ee5c2;
   text-align: right;
+}
+.iso-drawer-status.is-fault {
+  color: #fca58b;
+}
+.iso-drawer-status.is-standby {
+  color: #f2cf8c;
+}
+.archive-iso-drawer[data-state="fault"] {
+  border-left-color: #f0623e;
+}
+.archive-iso-drawer[data-state="restoring"] {
+  border-left-color: #f4c370;
+}
+.archive-iso-drawer[data-state="rolled_back"] {
+  border-left-color: #46c89a;
 }
 .archive-deep-scene[data-deep-chapter="1"] .archive-deep-plaque,
 .archive-deep-scene[data-deep-chapter="3"] .archive-deep-plaque,

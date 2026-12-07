@@ -282,11 +282,12 @@ export async function renderSite(directory, { requireIcp = false } = {}) {
         e(link.chapter) + '" data-fallback-href="' + e(link.fallback || '#works') + '">' + e(link.label) + '</a>'
       ).join('') + '</span>'
     : '';
+  const extAttrs = href => /^https?:\/\//i.test(href || '') ? ' target="_blank" rel="noopener noreferrer"' : '';
   const updateHtml = milestones.map(item => '<article class="update-item">' + deliveryDate(item) +
-    '<div><h3><a href="' + e(item.href) + '">' + e(item.title) + '</a></h3><p>' +
+    '<div><h3><a href="' + e(item.href) + '"' + extAttrs(item.href) + '>' + e(item.title) + '</a></h3><p>' +
     e(item.summary) + '</p>' + renderBookLinks(item) + '</div></article>').join('');
   const latest = milestones[0];
-  const latestDelivery = latest ? deliveryDate(latest) + ' <a href="' + e(latest.href) + '">' +
+  const latestDelivery = latest ? deliveryDate(latest) + ' <a href="' + e(latest.href) + '"' + extAttrs(latest.href) + '>' +
     e(latest.title) + '</a>' + renderBookLinks(latest) : '';
   const growthIds = new Set();
   const shadowOrders = new Set();
@@ -361,7 +362,11 @@ export async function renderSite(directory, { requireIcp = false } = {}) {
       const ld = buildJsonLd(portfolioCfg, file, page);
       if (ld) page = page.replace('</head>', ld + '</head>');
     }
-    if (tokens) page = page.replace('</head>', () => '  <style>\n' + tokens + '\n  </style>\n</head>');
+    const headStyles = [
+      '@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }',
+      tokens || ''
+    ].filter(Boolean).join('\n');
+    if (headStyles) page = page.replace('</head>', () => '  <style>\n' + headStyles + '\n  </style>\n</head>');
 
     const artisanJsSrc = resolveHref('assets/js/artisan-motion.js', file);
     if (!page.includes('artisan-motion.js')) {
