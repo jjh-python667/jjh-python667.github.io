@@ -180,72 +180,158 @@
   window.addEventListener("pageshow", function (event) { if (event.persisted) build(); });
   build();
 
-  /* ---------- Visible Luxury Ambient Gallery Particles (Lightweight Canvas 2D, Zero Dependencies) ---------- */
-  (function initAmbientParticles() {
-    var field = document.querySelector(".ambient-field");
-    if (!field) return;
-
+  /* ---------- Living Warm-Gold × Celadon Silk Aurora, Architectural Ink-Wave Contours & Delicate Motes ---------- */
+  (function initLivingBackdrops() {
     var desktopMQ = desktop;
     var reducedMQ = matchMedia("(prefers-reduced-motion: reduce)");
+    var pointer = { x: 0.5, y: 0.36, active: false };
+    var currentScrollY = window.scrollY || 0;
 
-    function createParticleField(canvas, opts) {
+    window.addEventListener("pointermove", function (ev) {
+      if (ev.pointerType === "touch") return;
+      pointer.x = ev.clientX;
+      pointer.y = ev.clientY;
+      pointer.active = true;
+    }, { passive: true });
+    window.addEventListener("pointerleave", function () { pointer.active = false; });
+    window.addEventListener("blur", function () { pointer.active = false; });
+    window.addEventListener("scroll", function () { currentScrollY = window.scrollY || 0; }, { passive: true });
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function lerpRgb(cur, target, t) {
+      cur[0] = lerp(cur[0], target[0], t);
+      cur[1] = lerp(cur[1], target[1], t);
+      cur[2] = lerp(cur[2], target[2], t);
+    }
+    function rgba(rgb, a) {
+      return "rgba(" + Math.round(rgb[0]) + "," + Math.round(rgb[1]) + "," + Math.round(rgb[2]) + "," + a.toFixed(3) + ")";
+    }
+
+    function createLivingBackdrop(canvas, opts) {
       var ctx = canvas.getContext("2d");
       if (!ctx) return null;
       var darkroom = Boolean(opts && opts.darkroom);
-      var count = (opts && opts.count) || (darkroom ? 64 : 78);
+      var stageEl = (opts && opts.stageEl) || null;
+      var moteCount = (opts && opts.count) || (darkroom ? 34 : 28);
       var raf = 0;
       var lastTs = 0;
+      var elapsed = 4.2;
       var w = 1, h = 1, dpr = 1;
       var excludeRect = null;
 
-      /* Deterministic seeded PRNG so static fallback frame also looks thoughtfully composed */
+      /* Smooth cursor & scroll springs */
+      var mx = 0.5, my = 0.32, mStrength = 0;
+      var smoothScroll = currentScrollY;
+
+      /* Smoothly interpolated RGB channels */
+      var palCur = {
+        primary: darkroom ? [242, 198, 118] : [202, 152, 66],
+        secondary: darkroom ? [112, 158, 196] : [96, 136, 166],
+        glow: darkroom ? [248, 206, 132] : [220, 176, 98],
+        mote: darkroom ? [246, 214, 144] : [168, 120, 38]
+      };
+
+      /* Deterministic seeded PRNG so static reduced-motion frames stay thoughtfully composed */
       var seed = darkroom ? 4177 : 1931;
       function rand() {
         seed = (seed * 1664525 + 1013904223) % 4294967296;
         return seed / 4294967296;
       }
 
-      var particles = [];
-      for (var i = 0; i < count; i++) {
-        var depth = 0.35 + rand() * 0.65;
-        var kindRoll = rand();
-        /* 0: warm gold dust, 1: ivory/paper mote, 2: tilted paper fiber, 3: restrained cool titanium spark */
-        var kind = kindRoll < 0.46 ? 0 : (kindRoll < 0.72 ? 1 : (kindRoll < 0.87 ? 2 : 3));
-        particles.push({
+      /* Architectural topographic / water-ink harmonic contour ribbons */
+      var contourSpecs = darkroom
+        ? [
+            { yFrac: 0.042, amp: 11, freq1: 2.3, freq2: 5.1, speed1: 0.22, speed2: 0.34, phase: 0.2, tone: 0, width: 1.05, alpha: 0.26, wash: true },
+            { yFrac: 0.084, amp: 14, freq1: 1.9, freq2: 4.4, speed1: 0.18, speed2: 0.29, phase: 1.5, tone: 1, width: 0.92, alpha: 0.21, wash: false },
+            { yFrac: 0.128, amp: 15, freq1: 2.6, freq2: 5.6, speed1: 0.25, speed2: 0.38, phase: 2.7, tone: 0, width: 1.12, alpha: 0.23, wash: true },
+            { yFrac: 0.172, amp: 12, freq1: 2.1, freq2: 4.9, speed1: 0.19, speed2: 0.31, phase: 4.0, tone: 1, width: 0.85, alpha: 0.17, wash: false },
+            { yFrac: 0.915, amp: 11, freq1: 2.4, freq2: 5.2, speed1: 0.20, speed2: 0.30, phase: 0.9, tone: 0, width: 0.95, alpha: 0.19, wash: false },
+            { yFrac: 0.958, amp: 10, freq1: 2.0, freq2: 4.5, speed1: 0.16, speed2: 0.26, phase: 2.4, tone: 1, width: 0.85, alpha: 0.16, wash: false }
+          ]
+        : [
+            { yFrac: 0.12, amp: 26, freq1: 2.1, freq2: 4.6, speed1: 0.20, speed2: 0.31, phase: 0.4, tone: 0, width: 1.15, alpha: 0.195, parallax: 0.08, wash: true },
+            { yFrac: 0.21, amp: 22, freq1: 2.5, freq2: 5.2, speed1: 0.17, speed2: 0.28, phase: 1.8, tone: 1, width: 0.95, alpha: 0.16, parallax: 0.11, wash: false },
+            { yFrac: 0.34, amp: 20, freq1: 1.8, freq2: 4.1, speed1: 0.15, speed2: 0.24, phase: 3.1, tone: 0, width: 0.9, alpha: 0.125, parallax: 0.14, wash: false },
+            { yFrac: 0.52, amp: 24, freq1: 2.2, freq2: 4.9, speed1: 0.19, speed2: 0.29, phase: 4.4, tone: 1, width: 0.88, alpha: 0.115, parallax: 0.16, wash: true },
+            { yFrac: 0.69, amp: 21, freq1: 2.4, freq2: 5.4, speed1: 0.16, speed2: 0.27, phase: 5.6, tone: 0, width: 0.98, alpha: 0.145, parallax: 0.12, wash: false },
+            { yFrac: 0.81, amp: 25, freq1: 1.9, freq2: 4.3, speed1: 0.21, speed2: 0.32, phase: 2.1, tone: 1, width: 0.98, alpha: 0.165, parallax: 0.09, wash: false },
+            { yFrac: 0.91, amp: 18, freq1: 2.6, freq2: 5.5, speed1: 0.18, speed2: 0.26, phase: 0.8, tone: 0, width: 1.1, alpha: 0.185, parallax: 0.06, wash: false }
+          ];
+
+      /* Curated fine gold-leaf motes & silk fibers */
+      var motes = [];
+      for (var i = 0; i < moteCount; i++) {
+        var depth = 0.38 + rand() * 0.62;
+        var roll = rand();
+        var kind = roll < 0.55 ? 0 : (roll < 0.80 ? 1 : 2); /* 0: gold mote, 1: celadon spark, 2: fine curved fiber */
+        motes.push({
           x: rand(),
-          y: rand(),
+          y: darkroom && i < Math.floor(moteCount * 0.55) ? rand() * 0.34 : rand(),
           depth: depth,
           kind: kind,
-          radius: kind === 2 ? (5.5 + rand() * 5.5) * depth : (1.15 + rand() * 2.45) * depth,
-          vx: (3.2 + rand() * 9.5) * depth * (rand() < 0.22 ? -0.6 : 1),
-          vy: -(6.5 + rand() * 14.5) * depth,
-          swayAmp: (4 + rand() * 11) * depth,
-          swayFreq: 0.22 + rand() * 0.42,
+          radius: kind === 2 ? (5.2 + rand() * 5.0) * depth : (1.05 + rand() * 1.95) * depth,
+          vx: (2.6 + rand() * 7.2) * depth * (rand() < 0.26 ? -0.65 : 1),
+          vy: -(4.8 + rand() * 10.5) * depth,
+          swayAmp: (4 + rand() * 10) * depth,
+          swayFreq: 0.20 + rand() * 0.36,
           phase: rand() * Math.PI * 2,
           rot: rand() * Math.PI * 2,
-          rotSpeed: (rand() - 0.5) * 0.28,
-          alphaBase: (0.28 + rand() * 0.52) * (0.55 + depth * 0.45),
-          pulseFreq: 0.55 + rand() * 0.9
+          rotSpeed: (rand() - 0.5) * 0.24,
+          alphaBase: (0.24 + rand() * 0.44) * (0.55 + depth * 0.45),
+          pulseFreq: 0.50 + rand() * 0.85
         });
       }
 
-      function paletteColors() {
-        var isDark = darkroom || root.getAttribute("data-theme") === "dark";
+      function targetPalette() {
+        if (darkroom) {
+          var mood = stageEl && stageEl.dataset ? stageEl.dataset.lampMood : "amber";
+          if (mood === "moonlight") {
+            return {
+              primary: [152, 202, 242],
+              secondary: [200, 224, 246],
+              glow: [164, 212, 248],
+              mote: [204, 232, 252],
+              alphaMul: 1.0,
+              candle: false
+            };
+          }
+          if (mood === "candle") {
+            return {
+              primary: [250, 168, 88],
+              secondary: [214, 134, 78],
+              glow: [255, 184, 106],
+              mote: [255, 206, 136],
+              alphaMul: 1.05,
+              candle: true
+            };
+          }
+          return {
+            primary: [240, 196, 118],
+            secondary: [116, 162, 200],
+            glow: [248, 206, 132],
+            mote: [246, 214, 144],
+            alphaMul: 1.0,
+            candle: false
+          };
+        }
+        var isDark = root.getAttribute("data-theme") === "dark";
         if (isDark) {
           return {
-            gold: "242, 206, 128",
-            ivory: "246, 236, 214",
-            fiber: "229, 194, 124",
-            titanium: "152, 194, 224",
-            alphaMul: darkroom ? 0.92 : 0.96
+            primary: [236, 196, 118],
+            secondary: [118, 166, 206],
+            glow: [238, 198, 124],
+            mote: [244, 212, 138],
+            alphaMul: 1.08,
+            isDark: true
           };
         }
         return {
-          gold: "162, 110, 26",
-          ivory: "126, 94, 48",
-          fiber: "142, 100, 34",
-          titanium: "84, 118, 146",
-          alphaMul: 0.84
+          primary: [184, 134, 52],
+          secondary: [86, 124, 152],
+          glow: [218, 174, 96],
+          mote: [166, 116, 34],
+          alphaMul: 0.94,
+          isDark: false
         };
       }
 
@@ -261,11 +347,156 @@
 
       function draw(nowSec, dt) {
         ctx.clearRect(0, 0, w, h);
-        var pal = paletteColors();
-        var ex = excludeRect;
+        var tgt = targetPalette();
+        var colorStep = dt > 0 ? Math.min(1, dt * 4.2) : 1;
+        lerpRgb(palCur.primary, tgt.primary, colorStep);
+        lerpRgb(palCur.secondary, tgt.secondary, colorStep);
+        lerpRgb(palCur.glow, tgt.glow, colorStep);
+        lerpRgb(palCur.mote, tgt.mote, colorStep);
 
-        for (var i = 0; i < particles.length; i++) {
-          var p = particles[i];
+        var rect = canvas.getBoundingClientRect();
+        var relX = pointer.active && rect.width > 0 ? (pointer.x - rect.left) / rect.width : 0.5;
+        var relY = pointer.active && rect.height > 0 ? (pointer.y - rect.top) / rect.height : 0.32;
+        var inBounds = pointer.active && relX >= -0.05 && relX <= 1.05 && relY >= -0.05 && relY <= 1.05;
+        var damp = dt > 0 ? Math.min(1, dt * 4.8) : 1;
+        if (inBounds) {
+          mx = lerp(mx, relX, damp);
+          my = lerp(my, relY, damp);
+          mStrength = lerp(mStrength, 1, Math.min(1, (dt || 0.016) * 4.5));
+        } else {
+          mStrength = lerp(mStrength, 0, Math.min(1, (dt || 0.016) * 2.4));
+        }
+
+        if (!darkroom) {
+          smoothScroll = lerp(smoothScroll, currentScrollY, dt > 0 ? Math.min(1, dt * 5.5) : 1);
+        }
+
+        var candleMod = tgt.candle ? (0.92 + 0.08 * Math.sin(nowSec * 3.7) * Math.cos(nowSec * 2.1)) : 1;
+        var mul = tgt.alphaMul * candleMod;
+        var pxMouse = mx * w;
+        var pyMouse = my * h;
+
+        /* 1. Breathing Warm-Gold × Celadon Silk Aurora Veils */
+        var a1x = w * (darkroom ? (0.24 + Math.sin(nowSec * 0.16) * 0.07) : (0.76 + Math.sin(nowSec * 0.14) * 0.08));
+        var a1y = h * (darkroom ? (0.12 + Math.cos(nowSec * 0.19) * 0.04) : (0.16 + Math.cos(nowSec * 0.17) * 0.06));
+        var a1r = Math.max(w, h) * (darkroom ? 0.44 : 0.48);
+        var g1 = ctx.createRadialGradient(a1x, a1y, 0, a1x, a1y, a1r);
+        var a1Peak = (darkroom ? 0.17 : (tgt.isDark ? 0.085 : 0.088)) * mul;
+        g1.addColorStop(0, rgba(palCur.primary, a1Peak));
+        g1.addColorStop(0.52, rgba(palCur.primary, a1Peak * 0.28));
+        g1.addColorStop(1, rgba(palCur.primary, 0));
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, w, h);
+
+        var a2x = w * (darkroom ? (0.78 + Math.cos(nowSec * 0.15) * 0.07) : (0.22 + Math.cos(nowSec * 0.13) * 0.09));
+        var a2y = h * (darkroom ? (0.14 + Math.sin(nowSec * 0.21) * 0.04) : (0.78 + Math.sin(nowSec * 0.16) * 0.07));
+        var a2r = Math.max(w, h) * (darkroom ? 0.42 : 0.50);
+        var g2 = ctx.createRadialGradient(a2x, a2y, 0, a2x, a2y, a2r);
+        var a2Peak = (darkroom ? 0.14 : (tgt.isDark ? 0.078 : 0.072)) * mul;
+        g2.addColorStop(0, rgba(palCur.secondary, a2Peak));
+        g2.addColorStop(0.54, rgba(palCur.secondary, a2Peak * 0.26));
+        g2.addColorStop(1, rgba(palCur.secondary, 0));
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, w, h);
+
+        /* 2. Soft Interactive Pointer Halo */
+        if (mStrength > 0.015) {
+          var mr = Math.min(w, h) * (darkroom ? 0.34 : 0.36);
+          var mg = ctx.createRadialGradient(pxMouse, pyMouse, 0, pxMouse, pyMouse, mr);
+          var mPeak = (darkroom ? 0.14 : (tgt.isDark ? 0.098 : 0.086)) * mStrength * mul;
+          mg.addColorStop(0, rgba(palCur.glow, mPeak));
+          mg.addColorStop(0.42, rgba(palCur.glow, mPeak * 0.34));
+          mg.addColorStop(1, rgba(palCur.glow, 0));
+          ctx.fillStyle = mg;
+          ctx.beginPath();
+          ctx.arc(pxMouse, pyMouse, mr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        /* 3. Flowing Water-Ink & Architectural Topographic Contour Ribbons */
+        var steps = 42;
+        var rippleR = Math.min(w, h) * 0.28;
+        var rippleR2 = rippleR * rippleR;
+        var scrollNorm = darkroom ? 0 : (smoothScroll * 0.0014);
+
+        for (var ci = 0; ci < contourSpecs.length; ci++) {
+          var c = contourSpecs[ci];
+          var baseY = h * c.yFrac;
+          if (!darkroom && c.parallax) {
+            baseY += Math.sin(scrollNorm * (1.2 + c.parallax * 6) + c.phase) * 18;
+          }
+          var toneRgb = c.tone === 0 ? palCur.primary : palCur.secondary;
+          var ptsX = new Array(steps + 1);
+          var ptsY = new Array(steps + 1);
+
+          for (var si = 0; si <= steps; si++) {
+            var u = si / steps;
+            var x = u * w;
+            var y = baseY +
+              Math.sin(u * Math.PI * c.freq1 + nowSec * c.speed1 + c.phase + scrollNorm) * c.amp +
+              Math.cos(u * Math.PI * c.freq2 - nowSec * c.speed2 + c.phase * 1.4) * (c.amp * 0.42);
+            if (mStrength > 0.015) {
+              var dx = x - pxMouse;
+              var dy = y - pyMouse;
+              var d2 = dx * dx + dy * dy;
+              if (d2 < rippleR2 * 2.2) {
+                var influence = Math.exp(-d2 / rippleR2) * mStrength;
+                var dir = dy >= 0 ? 1 : -1;
+                y += dir * influence * (darkroom ? 20 : 24) + Math.sin(u * 10 - nowSec * 1.8) * influence * 4;
+              }
+            }
+            ptsX[si] = x;
+            ptsY[si] = y;
+          }
+
+          /* Whisper-soft translucent water-ink ribbon veil beneath primary contours */
+          if (c.wash) {
+            var washDepth = darkroom ? 64 : 118;
+            var wg = ctx.createLinearGradient(0, baseY - c.amp, 0, baseY + washDepth);
+            var wPeak = (darkroom ? 0.072 : (tgt.isDark ? 0.056 : 0.046)) * mul;
+            wg.addColorStop(0, rgba(toneRgb, wPeak));
+            wg.addColorStop(0.55, rgba(toneRgb, wPeak * 0.32));
+            wg.addColorStop(1, rgba(toneRgb, 0));
+            ctx.beginPath();
+            ctx.moveTo(ptsX[0], ptsY[0]);
+            for (var wi = 1; wi < steps; wi++) {
+              var wmx = (ptsX[wi] + ptsX[wi + 1]) * 0.5;
+              var wmy = (ptsY[wi] + ptsY[wi + 1]) * 0.5;
+              ctx.quadraticCurveTo(ptsX[wi], ptsY[wi], wmx, wmy);
+            }
+            ctx.lineTo(ptsX[steps], ptsY[steps]);
+            ctx.lineTo(w, baseY + washDepth);
+            ctx.lineTo(0, baseY + washDepth);
+            ctx.closePath();
+            ctx.fillStyle = wg;
+            ctx.fill();
+          }
+
+          /* Precision horizontal-faded architectural hairline stroke */
+          var sg = ctx.createLinearGradient(0, 0, w, 0);
+          var lineAlpha = c.alpha * mul;
+          sg.addColorStop(0, rgba(toneRgb, 0));
+          sg.addColorStop(0.14, rgba(toneRgb, lineAlpha));
+          sg.addColorStop(0.5, rgba(toneRgb, lineAlpha * (darkroom ? 0.85 : 0.68)));
+          sg.addColorStop(0.86, rgba(toneRgb, lineAlpha));
+          sg.addColorStop(1, rgba(toneRgb, 0));
+          ctx.beginPath();
+          ctx.moveTo(ptsX[0], ptsY[0]);
+          for (var ki = 1; ki < steps; ki++) {
+            var kmx = (ptsX[ki] + ptsX[ki + 1]) * 0.5;
+            var kmy = (ptsY[ki] + ptsY[ki + 1]) * 0.5;
+            ctx.quadraticCurveTo(ptsX[ki], ptsY[ki], kmx, kmy);
+          }
+          ctx.lineTo(ptsX[steps], ptsY[steps]);
+          ctx.strokeStyle = sg;
+          ctx.lineWidth = c.width;
+          ctx.stroke();
+        }
+
+        /* 4. Curated Delicate Gold-Leaf Motes & Silk Filaments */
+        var ex = excludeRect;
+        for (var mi = 0; mi < motes.length; mi++) {
+          var p = motes[mi];
           if (dt > 0) {
             p.x += (p.vx * dt) / w;
             p.y += (p.vy * dt) / h;
@@ -274,61 +505,116 @@
             if (p.x > 1.04) p.x = -0.04;
             if (p.x < -0.04) p.x = 1.04;
           }
-
           var px = p.x * w + Math.sin(nowSec * p.swayFreq + p.phase) * p.swayAmp;
           var py = p.y * h + Math.cos(nowSec * p.swayFreq * 0.72 + p.phase) * (p.swayAmp * 0.45);
+          if (mStrength > 0.015) {
+            var mdx = px - pxMouse;
+            var mdy = py - pyMouse;
+            var md2 = mdx * mdx + mdy * mdy;
+            if (md2 < rippleR2) {
+              var mf = Math.exp(-md2 / (rippleR2 * 0.42)) * mStrength * 14 * p.depth;
+              var md = Math.sqrt(md2) || 1;
+              px += (mdx / md) * mf;
+              py += (mdy / md) * mf;
+            }
+          }
 
-          /* Soft fade inside active HTML reading-sheet rect so particles never cross/muddy crisp text */
           var maskAlpha = 1;
           if (ex && ex.width > 0 && ex.height > 0) {
             var pad = 22;
             if (px > ex.left - pad && px < ex.left + ex.width + pad && py > ex.top - pad && py < ex.top + ex.height + pad) {
-              maskAlpha = 0.04;
+              maskAlpha = 0.05;
             }
           }
-
-          var pulse = 0.68 + 0.32 * Math.sin(nowSec * p.pulseFreq + p.phase * 1.7);
-          var alpha = Math.min(0.88, p.alphaBase * pulse * pal.alphaMul * maskAlpha);
+          var pulse = 0.66 + 0.34 * Math.sin(nowSec * p.pulseFreq + p.phase * 1.7);
+          var alpha = Math.min(0.76, p.alphaBase * pulse * mul * maskAlpha * (darkroom ? 0.92 : 0.72));
           if (alpha < 0.02) continue;
 
-          var rgb = p.kind === 0 ? pal.gold : (p.kind === 1 ? pal.ivory : (p.kind === 2 ? pal.fiber : pal.titanium));
-
+          var moteRgb = p.kind === 1 ? palCur.secondary : palCur.mote;
           if (p.kind === 2) {
-            /* Delicate floating archival cotton/gold fiber */
             ctx.save();
             ctx.translate(px, py);
             ctx.rotate(p.rot);
-            ctx.strokeStyle = "rgba(" + rgb + "," + (alpha * 0.85).toFixed(3) + ")";
-            ctx.lineWidth = Math.max(0.85, 1.15 * p.depth);
+            ctx.strokeStyle = rgba(moteRgb, alpha * 0.8);
+            ctx.lineWidth = Math.max(0.8, 1.05 * p.depth);
             ctx.lineCap = "round";
             ctx.beginPath();
             ctx.moveTo(-p.radius * 0.5, 0);
-            ctx.quadraticCurveTo(0, p.radius * 0.16, p.radius * 0.5, 0);
+            ctx.quadraticCurveTo(0, p.radius * 0.18, p.radius * 0.5, 0);
             ctx.stroke();
             ctx.restore();
           } else {
-            /* Soft outer air glow on larger foreground motes + crisp luminous core */
-            if (p.radius > 1.75) {
-              var gR = p.radius * 3.1;
-              var grad = ctx.createRadialGradient(px, py, 0, px, py, gR);
-              grad.addColorStop(0, "rgba(" + rgb + "," + (alpha * 0.62).toFixed(3) + ")");
-              grad.addColorStop(0.45, "rgba(" + rgb + "," + (alpha * 0.18).toFixed(3) + ")");
-              grad.addColorStop(1, "rgba(" + rgb + ",0)");
+            if (p.radius > 1.65) {
+              var gr = p.radius * 3.0;
+              var grad = ctx.createRadialGradient(px, py, 0, px, py, gr);
+              grad.addColorStop(0, rgba(moteRgb, alpha * 0.55));
+              grad.addColorStop(0.45, rgba(moteRgb, alpha * 0.16));
+              grad.addColorStop(1, rgba(moteRgb, 0));
               ctx.fillStyle = grad;
               ctx.beginPath();
-              ctx.arc(px, py, gR, 0, Math.PI * 2);
+              ctx.arc(px, py, gr, 0, Math.PI * 2);
               ctx.fill();
             }
-            ctx.fillStyle = "rgba(" + rgb + "," + alpha.toFixed(3) + ")";
+            ctx.fillStyle = rgba(moteRgb, alpha);
             ctx.beginPath();
             ctx.arc(px, py, p.radius, 0, Math.PI * 2);
             ctx.fill();
           }
         }
+
+        /* 5. Darkroom Center Book & Pop-Up Protection Mask: keeps snow-ivory pages & 3D papercraft 100% crisp */
+        if (darkroom) {
+          var isBookOpen = !stageEl || stageEl.dataset.bookOpen === "true" || stageEl.dataset.scene === "book-open" || stageEl.id === "folio-stage-shell";
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-out";
+          var maskCx = w * 0.51;
+          var maskCy = h * (isBookOpen ? 0.59 : 0.56);
+          var maskRx = w * (isBookOpen ? 0.43 : 0.28);
+          var maskRy = h * (isBookOpen ? 0.35 : 0.25);
+          ctx.save();
+          ctx.translate(maskCx, maskCy);
+          ctx.scale(maskRx, maskRy);
+          var cut = ctx.createRadialGradient(0, 0, 0.34, 0, 0, 1);
+          cut.addColorStop(0, "rgba(0,0,0,0.96)");
+          cut.addColorStop(0.72, "rgba(0,0,0,0.74)");
+          cut.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = cut;
+          ctx.beginPath();
+          ctx.arc(0, 0, 1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          if (isBookOpen && (!stageEl || stageEl.id === "archive-stage")) {
+            /* Extra soft shield over the elevated right-page pop-up filigree frame */
+            ctx.save();
+            ctx.translate(w * 0.74, h * 0.36);
+            ctx.scale(w * 0.23, h * 0.27);
+            var popCut = ctx.createRadialGradient(0, 0, 0.45, 0, 0, 1);
+            popCut.addColorStop(0, "rgba(0,0,0,0.94)");
+            popCut.addColorStop(0.75, "rgba(0,0,0,0.62)");
+            popCut.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.fillStyle = popCut;
+            ctx.beginPath();
+            ctx.arc(0, 0, 1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+      }
+
+      function isHostVisible() {
+        if (darkroom && stageEl) {
+          if (stageEl.tagName === "DIALOG" && !stageEl.open) return false;
+          if (stageEl.hidden) return false;
+          var sc = stageEl.dataset ? stageEl.dataset.scene : "";
+          if (sc === "deep" || sc === "loading") return false;
+          return true;
+        }
+        return !root.classList.contains("archive-active");
       }
 
       function shouldAnimate() {
-        return desktopMQ.matches && !reducedMQ.matches && enabled() && !document.hidden;
+        return desktopMQ.matches && !reducedMQ.matches && enabled() && !document.hidden && isHostVisible();
       }
 
       function step(ts) {
@@ -338,7 +624,8 @@
         }
         var dt = lastTs ? Math.min(0.05, Math.max(0, (ts - lastTs) / 1000)) : 0.016;
         lastTs = ts;
-        draw(ts * 0.001, dt);
+        elapsed += dt;
+        draw(elapsed, dt);
         raf = requestAnimationFrame(step);
       }
 
@@ -351,8 +638,7 @@
           }
         } else {
           if (raf) { cancelAnimationFrame(raf); raf = 0; }
-          /* Mobile / reduced motion: render ONE subtle static frame, zero per-frame loop */
-          draw(4.2, 0);
+          if (isHostVisible()) draw(elapsed, 0);
         }
       }
 
@@ -369,9 +655,41 @@
       };
     }
 
-    /* V15: Keep the flat portfolio background serene and speckle-free for comfortable reading.
-       Darkroom stage particles remain available on demand via __jjhMountStageParticles. */
     var controllers = [];
+
+    /* Mount global webpage living backdrop on .ambient-field */
+    var field = document.querySelector(".ambient-field");
+    if (field) {
+      var pageCanvas = document.createElement("canvas");
+      pageCanvas.className = "ambient-backdrop-canvas";
+      pageCanvas.setAttribute("aria-hidden", "true");
+      field.appendChild(pageCanvas);
+      var pageCtrl = createLivingBackdrop(pageCanvas, { darkroom: false, count: 28 });
+      if (pageCtrl) controllers.push(pageCtrl);
+    }
+
+    /* Mount 3D book darkroom living backdrop on #archive-stage and #folio-stage-shell */
+    var archiveCanvas = document.getElementById("archive-ambient-canvas");
+    var archiveStage = document.getElementById("archive-stage");
+    if (archiveCanvas && archiveStage) {
+      var archiveCtrl = createLivingBackdrop(archiveCanvas, { darkroom: true, stageEl: archiveStage, count: 34 });
+      if (archiveCtrl) controllers.push(archiveCtrl);
+      new MutationObserver(function () { syncAll(); }).observe(archiveStage, {
+        attributes: true,
+        attributeFilter: ["open", "hidden", "data-scene", "data-lamp-mood", "data-book-open"]
+      });
+    }
+
+    var folioCanvas = document.getElementById("folio-ambient-canvas");
+    var folioStage = document.getElementById("folio-stage-shell");
+    if (folioCanvas && folioStage) {
+      var folioCtrl = createLivingBackdrop(folioCanvas, { darkroom: true, stageEl: folioStage, count: 30 });
+      if (folioCtrl) controllers.push(folioCtrl);
+      new MutationObserver(function () { syncAll(); }).observe(folioStage, {
+        attributes: true,
+        attributeFilter: ["hidden", "data-scene"]
+      });
+    }
 
     function syncAll() {
       controllers.forEach(function (c) { c.sync(); });
@@ -385,11 +703,11 @@
     reducedMQ.addEventListener("change", syncAll);
     document.addEventListener("jjh:motionchange", syncAll);
     document.addEventListener("visibilitychange", syncAll);
-    new MutationObserver(syncAll).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-motion"] });
+    new MutationObserver(syncAll).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-motion", "class"] });
 
     window.__jjhMountStageParticles = function (canvasEl) {
       if (!canvasEl) return null;
-      var ctrl = createParticleField(canvasEl, { darkroom: true, count: 66 });
+      var ctrl = createLivingBackdrop(canvasEl, { darkroom: true, count: 34 });
       if (ctrl) controllers.push(ctrl);
       return ctrl;
     };

@@ -70,28 +70,40 @@ body { text-rendering: optimizeLegibility; }
   position: absolute;
   display: block;
   border-radius: 50%;
-  opacity: .56;
+  opacity: .64;
+  will-change: transform;
 }
 .ambient-orb.orb-one {
   left: -24vw;
   top: -34vh;
   width: 82vw;
   height: 92vh;
-  background: radial-gradient(ellipse at 50% 50%, rgba(222, 186, 122, 0.095), rgba(222, 186, 122, 0.022) 46%, transparent 72%);
+  background: radial-gradient(ellipse at 50% 50%, rgba(222, 184, 114, 0.125), rgba(222, 184, 114, 0.032) 46%, transparent 72%);
+  animation: cinema-orb-drift-a 26s ease-in-out infinite alternate;
 }
 .ambient-orb.orb-two {
   right: -28vw;
   top: 6vh;
   width: 78vw;
   height: 96vh;
-  background: radial-gradient(ellipse at 50% 45%, rgba(126, 158, 182, 0.068), rgba(126, 158, 182, 0.015) 48%, transparent 72%);
+  background: radial-gradient(ellipse at 50% 45%, rgba(114, 152, 178, 0.095), rgba(114, 152, 178, 0.022) 48%, transparent 72%);
+  animation: cinema-orb-drift-b 32s ease-in-out infinite alternate;
 }
 .ambient-orb.orb-three {
   bottom: -58vh;
   left: 12vw;
   width: 86vw;
   height: 94vh;
-  background: radial-gradient(ellipse at 50% 50%, rgba(204, 174, 126, 0.055), transparent 68%);
+  background: radial-gradient(ellipse at 50% 50%, rgba(206, 172, 118, 0.078), transparent 68%);
+  animation: cinema-orb-drift-c 38s ease-in-out infinite alternate;
+}
+.ambient-backdrop-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 .ambient-contour {
   display: none;
@@ -114,26 +126,41 @@ body { text-rendering: optimizeLegibility; }
 }
 [data-theme="dark"] .ambient-field {
   background:
-    radial-gradient(ellipse 68% 52% at 86% -6%, rgba(226, 185, 111, 0.082), rgba(226, 185, 111, 0.02) 46%, transparent 74%),
-    radial-gradient(ellipse 68% 58% at 10% 90%, rgba(114, 154, 192, 0.072), rgba(114, 154, 192, 0.018) 48%, transparent 74%),
-    linear-gradient(180deg, rgba(255, 250, 240, 0.022) 0%, rgba(17, 18, 20, 0) 36%, rgba(7, 8, 10, 0.34) 100%);
+    radial-gradient(ellipse 68% 52% at 86% -6%, rgba(226, 185, 111, 0.098), rgba(226, 185, 111, 0.024) 46%, transparent 74%),
+    radial-gradient(ellipse 68% 58% at 10% 90%, rgba(114, 154, 192, 0.088), rgba(114, 154, 192, 0.022) 48%, transparent 74%),
+    linear-gradient(180deg, rgba(255, 250, 240, 0.024) 0%, rgba(17, 18, 20, 0) 36%, rgba(7, 8, 10, 0.34) 100%);
 }
 [data-theme="dark"] .ambient-orb.orb-one {
-  background: radial-gradient(ellipse at 50% 50%, rgba(226, 185, 111, 0.068), transparent 66%);
+  background: radial-gradient(ellipse at 50% 50%, rgba(232, 190, 116, 0.092), transparent 66%);
 }
 [data-theme="dark"] .ambient-orb.orb-two {
-  background: radial-gradient(ellipse at 50% 45%, rgba(118, 158, 194, 0.058), transparent 66%);
+  background: radial-gradient(ellipse at 50% 45%, rgba(118, 162, 202, 0.082), transparent 66%);
 }
 [data-theme="dark"] .ambient-orb.orb-three {
-  background: radial-gradient(ellipse at 50% 50%, rgba(186, 148, 86, 0.042), transparent 65%);
+  background: radial-gradient(ellipse at 50% 50%, rgba(196, 156, 90, 0.062), transparent 65%);
 }
 [data-theme="dark"] .ambient-field::before {
   opacity: .004;
   mix-blend-mode: soft-light;
 }
-@keyframes cinema-light-drift {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(3.5vw, 2vh, 0); }
+@keyframes cinema-orb-drift-a {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(4.2vw, 3.2vh, 0) scale(1.06); }
+  100% { transform: translate3d(-1.8vw, 5.4vh, 0) scale(0.97); }
+}
+@keyframes cinema-orb-drift-b {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-4.6vw, -2.8vh, 0) scale(1.07); }
+  100% { transform: translate3d(-1.6vw, 4.2vh, 0) scale(0.96); }
+}
+@keyframes cinema-orb-drift-c {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(3.4vw, -3.6vh, 0) scale(1.05); }
+  100% { transform: translate3d(-3.2vw, -1.2vh, 0) scale(0.98); }
+}
+html[data-motion="paused"] .ambient-orb,
+html.archive-active .ambient-orb {
+  animation-play-state: paused;
 }
 @media (max-width: 899px) {
   .ambient-orb.orb-one { left: -44vw; width: 140vw; }
