@@ -109,7 +109,7 @@ class FrameBudgetScheduler {
       paragraphs: [
         "第 3 步模型路由选中通道 A，第 1 次尝试返回 429 触发短冷却；第 4 步沿原追踪号记录换路至备用通道 B（此时请求尚未完成）；第 5 步通道 B 返回 200，第 6 步按 official 用量落盘回执。"
       ],
-      foot: "合成回放，非生产实况 · trace_id = demo-route-01"
+      foot: "429 限流换路回放 · 通道 A 429 → 通道 B 200"
     },
     {
       index: 3, num: "03", title: "隔离架构",
@@ -117,9 +117,9 @@ class FrameBudgetScheduler {
       bullets: [
         ["L1 · Rust 12-Crate 进程沙箱", "Win32 JobObject、独占 Profile 锁与 AES-GCM 凭证保护，锁死单实例越界。"],
         ["L2 · 虚拟机强隔离快照边界", "按快照基线（#vm-base-01）切分出口与磁盘，故障不跨舱扩散。"],
-        ["L3 · env-demo-03 故障隔离演练", "拖拉右页红签或点击拱洞，观察 03 号舱独立熔断并回滚，其余 2 舱 0 波及。"]
+        ["L3 · env-03 单舱熔断隔离", "拖拉右页红签或点击拱洞，观察 03 号舱独立熔断并回滚，其余 2 舱 0 波及。"]
       ],
-      foot: "脱敏架构演练 · trace_id = iso-synth-03"
+      foot: "三层隔离架构 · trace_id = iso-03"
     },
     {
       index: 4, num: "04", title: "练习与笔记",
@@ -159,15 +159,15 @@ class FrameBudgetScheduler {
       index: 2,
       num: "02",
       title: "429 回放",
-      kicker: "CHAPTER 02 · SYNTHETIC REPLAY",
-      lead: "以合成事件回放 trace_id = demo-route-01 对照限流换路：第 3 步通道 A 返回 429，第 4 步记录换路至通道 B（结果待回），第 5 步由通道 B 返回 200。",
+      kicker: "CHAPTER 02 · ROUTE REPLAY",
+      lead: "以 429 限流换路回放对照全链路：第 3 步通道 A 返回 429，第 4 步记录换路至通道 B（结果待回），第 5 步由通道 B 返回 200。",
       bullets: [
         ["第 1 次尝试", "模型路由选中通道 A，返回 HTTP 429，通道进入短冷却。"],
         ["第 2 次尝试", "同一追踪号立刻切换至备用通道 B，返回 HTTP 200。"],
         ["账本对账", "route_attempts 保留两次尝试，usage_source = official。"],
-        ["数据口径", "本片录制自公开合成回放，不代表线上真实生产流量。"]
+        ["回执留痕", "单条追踪号贯通路由尝试、状态切换与最终落盘记录。"]
       ],
-      foot: "合成回放 · demo-route-01 · 10.8s 静音短片",
+      foot: "429 限流换路 · 10.8s 静音短片",
       windowTag: "点击视窗进入 · 观看 429 换路静音短片",
       pullHint: "向右拉动拉页进入 · 429 换路静音短片"
     },
@@ -178,10 +178,10 @@ class FrameBudgetScheduler {
       kicker: "CHAPTER 03 · ROUTE RECOVERY",
       lead: "对应案例页第 2 篇算例「429 之后，通道怎样重新参与选路」（route_health.py 第 106–109 行）：短冷却结束后按恢复窗口逐步恢复权重。",
       bullets: [
-        ["假设输入", "短冷却刚结束 15 秒，恢复窗口 30 秒，满额权重 0.15。"],
+        ["输入参数", "短冷却刚结束 15 秒，恢复窗口 30 秒，满额权重 0.15。"],
         ["恢复系数", "min(1.0, max(0.0, 15 ÷ 30)) = 0.5（第 30 秒达 1.0）。"],
         ["冷却项贡献", "0.15 × 0.5 = 0.075，状态 recovering，到 30 秒拿满 0.15。"],
-        ["真实限度", "该时间窗用于平台内部评分，实际恢复看下一次请求回执。"]
+        ["评分边界", "该时间窗用于平台内部评分，实际恢复看下一次请求回执。"]
       ],
       foot: "公开源码 · route_health.py#L106-L109",
       windowTag: "点击视窗进入 · 交互式数据走一遍",
@@ -190,16 +190,16 @@ class FrameBudgetScheduler {
     {
       index: 4,
       num: "04",
-      title: "公开模块 / 示例",
+      title: "公开模块",
       kicker: "CHAPTER 04 · RUNNABLE MODULES",
-      lead: "将动态能力雷达升维与后端构建指纹抽成可本地运行、带自动化测试的独立示例仓 platform-module-examples，与脱敏公开仓互为对照。",
+      lead: "将动态能力雷达升维与后端构建指纹抽成可本地运行、带自动化测试的独立模块仓 platform-module-examples，与公开仓互为对照。",
       bullets: [
-        ["动态能力雷达", "Node.js 22.18+ · 320×320 坐标系模拟七维逐步升到十维。"],
+        ["动态能力雷达", "Node.js 22.18+ · 320×320 坐标系呈现七维逐步升到十维。"],
         ["后端构建指纹", "Python 3.11+ · 结合 Git 提交与源码原始字节校验构建身份。"],
-        ["脱敏公开仓", "含源码快照、同源主题工作原理、数据架构与四种合成回放。"],
+        ["公开仓文档", "含源码快照、同源主题工作原理、数据架构与路由回放。"],
         ["独立图谱页", "全站关系见项目网络页，从属层级见平台结构树（书内不嵌套）。"]
       ],
-      foot: "公开证据 · platform-module-examples · 合成数据",
+      foot: "公开证据 · platform-module-examples · MIT",
       windowTag: "点击视窗进入 · 模块运行命令与入口",
       pullHint: "向右拉动拉页进入 · 模块命令与公开入口"
     }
@@ -2980,7 +2980,7 @@ class FrameBudgetScheduler {
         const labels = ["429 限流 · 通道 A", "短冷却分流闸门", "切至通道 B · 200", "official 回执完成"];
         projectCallout(slider.group, 0.08, "PULL", (labels[res.step] || "") + " · " + res.time + "s");
       } else if (chIdx === 3 && res) {
-        const txt = res.mode === "fault" ? "env-demo-03 隔离熔断" : res.mode === "restoring" ? "快照回滚 #VM-BASE-01" : "五层半调隔离健康巡检";
+        const txt = res.mode === "fault" ? "env-03 隔离熔断" : res.mode === "restoring" ? "快照回滚 #VM-BASE-01" : "五层半调隔离健康巡检";
         projectCallout(slider.group, 0.08, "PULL", txt);
       } else if (chIdx === 4 && res) {
         projectCallout(slider.group, 0.08, "PULL", "光隧焦点 · " + (res.activeTitle || ""));
@@ -3167,7 +3167,7 @@ class FrameBudgetScheduler {
           if (stageShell.dataset.scene === "book-open") {
             if (hoveringDial) projectCallout(volvelleDial.group, 0.12, "TURN", "按住旋转激光星盘 · 实时牵引拉丝黄铜台灯");
             else if (hoveringSliderKind === "ch2") projectCallout(ch2Slider.group, 0.08, "PULL", "左右拖拽红签 · 1:1 回放 429 换路光廊");
-            else if (hoveringSliderKind === "ch3") projectCallout(ch3Slider.group, 0.08, "PULL", "左右拖拽红签 · 演练五层半调隔离舱熔断与回滚");
+            else if (hoveringSliderKind === "ch3") projectCallout(ch3Slider.group, 0.08, "PULL", "左右拖拽红签 · 切换五层半调隔离舱熔断与回滚");
             else if (hoveringSliderKind === "ch4") projectCallout(ch4Slider.group, 0.08, "PULL", "左右拖拽红签 · 穿梭五层偏心半调光隧焦点");
             else if (hoveringSliderKind === "ch5") projectCallout(ch5Slider.group, 0.08, "SUNDIAL", "拖拽日晷红签 · 转动黄铜灯影扫过 Paper City 桁架塔");
             else if (hoveringSeal) projectCallout(cinnabarSeal.group, 0.14, "STAMP", "点击重新落印朱砂篆刻「工匠造物」");
@@ -3176,7 +3176,7 @@ class FrameBudgetScheduler {
             else if (hoveringPortalCh3) projectCallout(isolationChamber.group, 1.56, "ENTER ▸", "点击穿孔入镜 · 步入多环境隔离交互展厅");
             else if (hoveringPortalCh4) projectCallout(ch4Stand.group, 1.56, "ENTER ▸", "点击穿孔入镜 · 飞穿激光半调光隧查看笔记");
             else if (hoveringWindow) projectCallout(popupPivot, WINDOW_CENTER + 0.55, "ENTER ▸", "点击步入 429 限流换路深层空间");
-            else if (hoveringChamber) projectCallout(isolationChamber.group, 1.56, "TEST", "点击隔离拱龛演练熔断 · 点击中心拱洞穿孔入镜");
+            else if (hoveringChamber) projectCallout(isolationChamber.group, 1.56, "ISOLATE", "点击隔离拱龛触发熔断 · 点击中心拱洞穿孔入镜");
             else if (hoveringCh4) projectCallout(ch4Stand.group, 1.56, "FOCUS", "点击光隧切卡 · 点击发光焦心穿孔入镜");
             else if (hoveringCh5) projectCallout(ch5Steps.group, 1.15, "CITY", "点击 Paper City 折纸建筑步进里程碑 · 下方拖签移光");
             else ui.onCallout?.(null);

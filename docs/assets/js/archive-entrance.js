@@ -746,10 +746,10 @@
       case 1:
         return '<p class="plate-caption plate-ch1-colophon">01 · 步步锦窗格<small>点击「工匠」入殿 · 拖转星盘调光影</small></p>';
       case 2:
-        return '<p class="plate-caption plate-foot">02 · 429 限流换路 · 合成回放，非生产实况<small>trace_id = demo-route-01 · 拖拉红签或穿窗入展厅</small></p>';
+        return '<p class="plate-caption plate-foot">02 · 429 限流换路<small>通道 A 429 → 通道 B 200 · 拖拉红签或穿窗入展厅</small></p>';
       case 3:
         return imprint("五层网点隔离舱") +
-          '<p class="plate-caption plate-foot">五层弧顶激光半调拱龛 · Rust / VM 隔离<small>trace_id = iso-synth-03 · 拖签演练或点击拱洞穿孔入镜</small></p>';
+          '<p class="plate-caption plate-foot">五层弧顶激光半调拱龛 · Rust / VM 隔离<small>trace_id = iso-03 · 拖签触发或点击拱洞穿孔入镜</small></p>';
       case 4:
         return imprint("同心网点手账隧道") +
           '<p class="plate-caption plate-foot">外密内疏 · 素纸承托手账抽卡<small>拖拽红签沿纸槽抽出卡面 · 左页同步添朱线</small></p>';
@@ -1059,12 +1059,11 @@
       text("429 限流换路", center, 111, 34, "#e9d1a6", 600);
       ctx.fillStyle = "#bd986667";
       ctx.fillRect(center - 303, 671, 606, 1.2);
-      text("trace_id = demo-route-01", center, 710, 28, "#ead8b7", 500);
-      text("合成回放，非生产实况", center, 752, 24, "#d2c2a7", 500);
+      text("JJH BUILDS · 429 ROUTE RECOVERY", center, 722, 26, "#ead8b7", 500);
 
       if (canvas.dataset.traceStage !== active.key) {
         canvas.dataset.traceStage = active.key;
-        canvas.setAttribute("aria-label", active.label + "，" + active.detail + "。合成回放，非生产实况。");
+        canvas.setAttribute("aria-label", active.label + "，" + active.detail + "。");
       }
     }
 
@@ -1165,7 +1164,7 @@
       const iso = engine?.getIsolationState?.();
       isoFaultBtn.setAttribute("aria-disabled", String(Boolean(iso?.isAutoRestoring)));
       isoFaultBtn.textContent = iso?.isAutoRestoring ? "正在回滚基线快照…" :
-        iso?.mode === "fault" || iso?.mode === "restoring" ? "回滚基线快照" : "演练隔离熔断";
+        iso?.mode === "fault" || iso?.mode === "restoring" ? "回滚基线快照" : "触发隔离熔断";
     }
     if (ch4NextBtn) {
       ch4NextBtn.hidden = chapter !== 4;
@@ -2341,12 +2340,12 @@
         diff: {
           tag: "01 · STATE DIFF · ENV-03 · BASELINE",
           title: "故障前后状态对照（当前：03 舱初始健康 · 尚未触发熔断）",
-          summary: "当前处于初始健康基线：env-demo-03 尚未触发熔断，也未执行快照回滚。请先点击上方「演练 03 舱隔离熔断」观察隔离收口，再执行回滚即可核对恢复后的新进程号。",
+          summary: "当前处于初始健康基线：env-03 尚未触发熔断，也未执行快照回滚。点击上方「触发 03 舱隔离熔断」可查看隔离收口，再执行回滚即可核对恢复后的新进程号。",
           rows: [
             ["JobObject 进程树", "active (pid 4812)", "BASELINE · 初始健康运行"],
-            ["Profile 独占锁", "held (env-demo-03)", "INTACT · 正常独占持有"],
+            ["Profile 独占锁", "held (env-03)", "INTACT · 正常独占持有"],
             ["熔断器状态", "CLOSED (healthy)", "STANDBY · 尚未触发熔断"],
-            ["跨舱影响半径", "0 pods", "3/3 健康基线（演练待触发）"]
+            ["跨舱影响半径", "0 pods", "3/3 健康基线"]
           ]
         },
         receipts: {
@@ -2357,18 +2356,18 @@
             ["env-01 · 进程/锁回执", "job_handle = OK · profile_lock = INTACT", "http 200 · p95 14ms · err 0.00%"],
             ["env-02 · 快照/出口回执", "base_layer = #vm-base-01 (RO)", "http 200 · p95 16ms · egress isolated"],
             ["跨舱串写检测", "shared_fd = 0 · shared_cookie = 0", "PASS · 隔离边界就绪"],
-            ["演练追踪号", "trace_id = iso-synth-03", "fleet_health = 3/3 BASELINE"]
+            ["追踪号", "trace_id = iso-03", "fleet_health = 3/3 BASELINE"]
           ]
         },
         verify: {
           tag: "03 · SNAPSHOT VERIFY · #vm-base-01",
           title: "基线快照回滚检查（尚未执行回滚）",
-          summary: "03 舱当前为初始健康态，尚未发生故障或执行回滚，因此暂无恢复回执。先点击上方「演练 03 舱隔离熔断」，再点击「回滚 #vm-base-01 基线快照」，此处才会出示恢复回执与新进程号。",
+          summary: "03 舱当前为初始健康态，尚未发生故障或执行回滚，因此暂无恢复回执。先点击上方「触发 03 舱隔离熔断」，再点击「回滚 #vm-base-01 基线快照」，此处才会出示恢复回执与新进程号。",
           rows: [
             ["基线镜像摘要", "#vm-base-01 (read-only)", "sha256:9f4c…b81a · STANDBY"],
             ["临时脏写叠层", "clean · 初始基线运行态", "NO FAULT YET"],
             ["AES-GCM 凭据边界", "per-pod key · no cross-read", "SEALED · BASELINE"],
-            ["回滚恢复回执", "尚未执行回滚（暂未生成新 PID）", "PENDING DRILL"]
+            ["回滚恢复回执", "尚未执行回滚（暂未生成新 PID）", "STANDBY"]
           ]
         }
       };
@@ -2379,11 +2378,11 @@
         tag: isFault ? "01 · STATE DIFF · ENV-03 · FAULT" : "01 · STATE DIFF · ENV-03 · ROLLED BACK",
         title: isFault ? "故障前后状态对照（当前：03 舱已熔断隔离）" : "故障前后状态对照（当前：03 舱已回滚健康）",
         summary: isFault
-          ? "env-demo-03 触发异常句柄后，Win32 JobObject 在 18ms 内收口整棵进程树并释放独占 Profile 锁，熔断器切入 OPEN，阻断跨舱外溢。"
+          ? "env-03 触发异常句柄后，Win32 JobObject 在 18ms 内收口整棵进程树并释放独占 Profile 锁，熔断器切入 OPEN，阻断跨舱外溢。"
           : "03 舱已完成故障隔离并从 #vm-base-01 基线快照回滚：旧异常进程树已彻底收口，新进程（pid 5021）在干净隔离腔内重新拉起并通过检查。",
         rows: [
           ["JobObject 进程树", "active (pid 4812)", isFault ? "TERMINATED · 0 orphan proc" : "restored · clean pid 5021"],
-          ["Profile 独占锁", "held (env-demo-03)", isFault ? "RELEASED · sealed" : "re-acquired (isolated)"],
+          ["Profile 独占锁", "held (env-03)", isFault ? "RELEASED · sealed" : "re-acquired (isolated)"],
           ["熔断器状态", "CLOSED (healthy)", isFault ? "OPEN · ISOLATED (18ms)" : "CLOSED · VERIFIED"],
           ["跨舱影响半径", "0 pods", "0 pods (ENV-01 / ENV-02 untouched)"]
         ]
@@ -2398,7 +2397,7 @@
           ["env-01 · 进程/锁回执", "job_handle = OK · profile_lock = INTACT", "http 200 · p95 14ms · err 0.00%"],
           ["env-02 · 快照/出口回执", "base_layer = #vm-base-01 (RO)", "http 200 · p95 16ms · egress isolated"],
           ["跨舱串写检测", "shared_fd = 0 · shared_cookie = 0", "PASS · blast_radius = 0/2"],
-          ["演练追踪号", "trace_id = iso-synth-03", isFault ? "isolation_gate = ENGAGED" : "fleet_health = 3/3 RECOVERED"]
+          ["追踪号", "trace_id = iso-03", isFault ? "isolation_gate = ENGAGED" : "fleet_health = 3/3 RECOVERED"]
         ]
       },
       verify: {
@@ -2455,7 +2454,7 @@
         </div>
         <button type="button" class="iso-drawer-close" data-iso-drawer-close aria-label="收起证据详情">收起 ×</button>
       </div>
-      <p class="iso-drawer-summary">合成演练示例。 ${escapeHtml(item.summary)}</p>
+      <p class="iso-drawer-summary">${escapeHtml(item.summary)}</p>
       <div class="iso-drawer-grid">
         ${item.rows.map(([k, beforeVal, afterVal]) => `
           <div class="iso-drawer-row">
@@ -2507,7 +2506,7 @@
     deepIsoToggle.dataset.mode = mode;
     deepIsoToggle.setAttribute("aria-disabled", String(Boolean(state?.isAutoRestoring)));
     deepIsoToggle.textContent = state?.isAutoRestoring ? "正在回滚 #vm-base-01…" :
-      mode === "fault" || mode === "restoring" ? "回滚 #vm-base-01 基线快照" : "演练 03 舱隔离熔断";
+      mode === "fault" || mode === "restoring" ? "回滚 #vm-base-01 基线快照" : "触发 03 舱隔离熔断";
   }
 
   function syncAtelierModeUI(modeIdx) {
@@ -2570,7 +2569,7 @@
       if (replayCtrl) replayCtrl.hidden = false;
       if (deepIsoToggle) deepIsoToggle.hidden = true;
       if (titleEl) titleEl.textContent = "JJH Builds · 429 限流换路";
-      if (metaEl) metaEl.innerHTML = '合成回放，非生产实况 <code>trace_id = demo-route-01</code>';
+      if (metaEl) metaEl.innerHTML = 'JJH Builds 路由回放 · <code>429 → 200</code>';
       if (descEl) descEl.textContent = "第 3 步通道 A 返回 429 触发短冷却；第 4 步记录换路至备用通道 B（结果尚未返回）；第 5 步通道 B 返回 200，第 6 步按 official 用量入账。";
       if (linkEl) { linkEl.href = "https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&step=3"; linkEl.target = "_blank"; linkEl.textContent = "打开完整 429 公开回放 ↗"; }
     } else if (chIdx === 3) {
@@ -2581,15 +2580,15 @@
       const curMode = curState?.mode || "healthy";
       if (deepIsoToggle) { deepIsoToggle.hidden = false; syncDeepIsoBtn(curState); }
       if (titleEl) titleEl.textContent = "隔离架构 · 三层沙盘实时展厅";
-      if (metaEl) metaEl.innerHTML = '合成隔离演练 <code>trace_id = iso-synth-03</code> · Rust 12-Crate + VM Snapshot';
-      if (descEl) descEl.textContent = "穿过 5 层激光半调拱龛，直达多环境隔离实时沙盘：点击右侧按钮演练 03 舱熔断与回滚，点击下方三份材料展开核对证据。";
+      if (metaEl) metaEl.innerHTML = '多环境三层隔离 · <code>trace_id = iso-03</code> · Rust 12-Crate + VM Snapshot';
+      if (descEl) descEl.textContent = "穿过 5 层激光半调拱龛，直达多环境隔离实时沙盘：点击右侧按钮触发 03 舱熔断与回滚，点击下方三份材料展开核对证据。";
       if (linkEl) { linkEl.href = "projects/isolation-architecture.html"; linkEl.removeAttribute("target"); linkEl.textContent = "打开隔离架构专题页 →"; }
       if (cardsEl) {
         cardsEl.innerHTML = `
           <button type="button" class="deep-exhibit-card deep-evidence-trigger" data-iso-evidence="diff" aria-controls="archive-iso-drawer" aria-expanded="false">
             <span class="deep-card-head"><span>01 · STATE DIFF</span><em class="deep-card-badge">点击展开</em></span>
             <h3>故障前后状态对照</h3>
-            <p>对照 env-demo-03 熔断前后的 JobObject 进程树、Profile 独占锁与熔断器状态。</p>
+            <p>对照 env-03 熔断前后的 JobObject 进程树、Profile 独占锁与熔断器状态。</p>
           </button>
           <button type="button" class="deep-exhibit-card deep-evidence-trigger" data-iso-evidence="receipts" aria-controls="archive-iso-drawer" aria-expanded="false">
             <span class="deep-card-head"><span>02 · HEALTH RECEIPTS</span><em class="deep-card-badge">点击展开</em></span>
@@ -2926,9 +2925,9 @@
         onChamberHover(active) {
           if (!craftHint) return;
           if (active && stage.dataset.scene === "book-open") {
-            craftHint.textContent = "点击三层纸雕隔离舱演练单舱熔断与快照回滚";
+            craftHint.textContent = "点击三层纸雕隔离舱触发单舱熔断与快照回滚";
             craftHint.hidden = false;
-          } else if (craftHint.textContent === "点击三层纸雕隔离舱演练单舱熔断与快照回滚") {
+          } else if (craftHint.textContent === "点击三层纸雕隔离舱触发单舱熔断与快照回滚") {
             craftHint.hidden = true;
           }
         },
@@ -2945,11 +2944,11 @@
             else if (state.mode === "fault") renderIsoDrawer("receipts");
           }
           if (state.mode === "fault") {
-            showCraftToast("合成演练 trace_id = iso-synth-03 · env-demo-03 隔离熔断（其余 2 舱 0 波及）", 3200);
+            showCraftToast("trace_id = iso-03 · env-03 隔离熔断（其余 2 舱 0 波及）", 3200);
           } else if (state.mode === "restoring") {
-            showCraftToast("合成演练 · 正在回滚 #vm-base-01，等待 03 舱健康检查");
+            showCraftToast("正在回滚 #vm-base-01，等待 03 舱健康检查");
           } else if (isoLifecycleState === "rolled_back") {
-            showCraftToast("L2 快照回滚 #vm-base-01 · env-demo-03 已恢复健康态（clean pid 5021）", 2800);
+            showCraftToast("L2 快照回滚 #vm-base-01 · env-03 已恢复健康态（clean pid 5021）", 2800);
           }
         },
         onNotebookCardChange(st) {

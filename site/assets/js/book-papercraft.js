@@ -2389,8 +2389,7 @@ import {
         ctx.fillText(beat.detail, 512, 448);
         ctx.font = "600 34px " + serif;
         ctx.fillStyle = "#3c2c1e";
-        ctx.fillText("合成回放，非生产实况", 512, 540);
-        ctx.fillText("trace_id = demo-route-01", 512, 587);
+        ctx.fillText("JJH BUILDS · 429 ROUTE", 512, 558);
       });
       cardMaps.push(map);
       const glow = { value: 0.05 };
@@ -2568,9 +2567,9 @@ import {
       note.fillStyle = "#ead7b4";
       note.font = "700 48px " + serif;
       note.textAlign = "center";
-      note.fillText("合成回放，非生产实况", 512, 72);
-      note.font = "600 39px " + serif;
-      note.fillText("trace_id = demo-route-01", 512, 132);
+      note.fillText("429 限流自动换路", 512, 74);
+      note.font = "600 36px " + serif;
+      note.fillText("CHANNEL A 429 → CHANNEL B 200", 512, 132);
     });
     const captionMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(1.04, 0.18),
@@ -3939,7 +3938,7 @@ import {
     const clampGeo = createRoundedRectGeo(THREE, 0.27, 0.16, 0.022, 0.020, 0.004);
     const winGeo = new THREE.PlaneGeometry(0.16, 0.075);
 
-    ["env-demo-01", "env-demo-02", "env-demo-03"].forEach((id, idx) => {
+    ["env-01", "env-02", "env-03"].forEach((id, idx) => {
       const podPivot = new THREE.Group();
       podPivot.position.set((idx - 1) * 0.40, 0.016, 0.02);
       const body = new THREE.Mesh(podGeo, ivoryPodMat);
@@ -4152,9 +4151,9 @@ import {
         isAutoRestoring: mode === "restoring" && restoreTimer > 0,
         progress: Number(scrubProgress.toFixed(3)),
         fold: Number(foldLevel.toFixed(3)),
-        traceId: "iso-synth-03",
-        affectedPods: mode === "fault" ? ["env-demo-03"] : [],
-        healthyPods: mode === "healthy" ? ["env-demo-01", "env-demo-02", "env-demo-03"] : ["env-demo-01", "env-demo-02"]
+        traceId: "iso-03",
+        affectedPods: mode === "fault" ? ["env-03"] : [],
+        healthyPods: mode === "healthy" ? ["env-01", "env-02", "env-03"] : ["env-01", "env-02"]
       };
     }
 

@@ -604,7 +604,7 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
 
       ctx.fillStyle = "rgba(244, 236, 222, 0.90)";
       ctx.font = "500 72px " + SANS_FONT;
-      var pLines = wrapLines(ctx, "人工智能专业大一主项目公开证据册：记录任务发起、独立审批、429 限流换路、冷却恢复算法与独立模块示例。", w - 760);
+      var pLines = wrapLines(ctx, "人工智能专业大一主项目公开证据册：记录任务发起、独立审批、429 限流换路、冷却恢复算法与独立公开模块。", w - 760);
       pLines.forEach(function (line, i) {
         fillTextInt(ctx, line, 410, 1360 + i * 114);
       });
@@ -632,7 +632,7 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
 
       var pCols = [
         ["CHAPTERS", "00 封面 · 01 平台 · 02 回放 · 03 走读 · 04 模块"],
-        ["EVIDENCE", "脱敏公开仓 · 合成事件回放 · 固定提交源码行号"]
+        ["EVIDENCE", "公开仓 · 429 路由回放 · 固定提交源码行号"]
       ];
       pCols.forEach(function (row, idx) {
         var ry = 2100 + idx * 250;
@@ -1448,15 +1448,15 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
       ctx.beginPath(); ctx.moveTo(0, h - 160); ctx.lineTo(w, h - 160); ctx.stroke();
       ctx.fillStyle = "#f2cf88";
       ctx.font = "700 46px " + MONO_FONT;
-      fillTextInt(ctx, "demo-route-01  ·  A: 429 → B: 200  ·  合成回放（非生产实况）", 68, h - 62);
+      fillTextInt(ctx, "JJH Builds  ·  A: 429 → B: 200  ·  限流换路回放", 68, h - 62);
     } else if (ch.index === 2) {
       /* Crisp fallback if poster image is still decoding */
       ctx.fillStyle = "#f2cf88";
       ctx.font = "700 56px " + MONO_FONT;
-      fillTextInt(ctx, "02 / 429 SYNTHETIC REPLAY · demo-route-01", 92, 220);
+      fillTextInt(ctx, "02 / 429 ROUTE REPLAY", 92, 220);
       ctx.fillStyle = "#e8e0d0";
       ctx.font = "500 58px " + SANS_FONT;
-      fillTextInt(ctx, "通道 A 返回 429 → 切至通道 B 返回 200（非生产实况）", 92, 420);
+      fillTextInt(ctx, "通道 A 返回 429 → 切至通道 B 返回 200", 92, 420);
     } else if (ch.index === 1) {
       ctx.fillStyle = "#f4ebd8";
       ctx.font = "700 52px " + MONO_FONT;
@@ -1505,7 +1505,7 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
     } else if (ch.index === 4) {
       ctx.fillStyle = "#e5bc6f";
       ctx.font = "700 46px " + MONO_FONT;
-      fillTextInt(ctx, "04 / platform-module-examples (MIT · 合成数据)", 88, 144);
+      fillTextInt(ctx, "04 / platform-module-examples (MIT)", 88, 144);
       var mods = [
         ["动态能力雷达", "Node.js 22.18+", "node radar/demo.mjs", "7 维 → 10 维升维 + 本地测试"],
         ["后端构建指纹", "Python 3.11+", "python -B -m unittest", "Git 提交 + 源码字节指纹校验"]

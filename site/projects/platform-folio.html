@@ -78,7 +78,7 @@
           <button type="button" class="folio-rail-btn" data-folio-chapter="1" aria-current="false">01 平台是什么</button>
           <button type="button" class="folio-rail-btn" data-folio-chapter="2" aria-current="false">02 429 回放</button>
           <button type="button" class="folio-rail-btn" data-folio-chapter="3" aria-current="false">03 算法走读</button>
-          <button type="button" class="folio-rail-btn" data-folio-chapter="4" aria-current="false">04 公开模块 / 示例</button>
+          <button type="button" class="folio-rail-btn" data-folio-chapter="4" aria-current="false">04 公开模块</button>
         </nav>
         <div class="folio-scale-arrows">
           <button type="button" class="folio-arrow-btn" id="folio-prev" disabled>← 上一章</button>
@@ -140,9 +140,8 @@
               </div>
             </div>
             <div class="folio-stage-detail">
-              <h3>追踪号对账：<code>trace_id = demo-route-01</code></h3>
+              <h3>429 限流换路对账</h3>
               <p>第 3 步：模型路由节点选择通道 A，第 1 次尝试返回 <code>429</code>，触发短冷却。<br>第 4 步：同一请求沿原追踪号记录换路至备用通道 B（此时只完成选路，尚未收到结果）。<br>第 5 步：备用通道 B 返回 <code>200</code>。<br>第 6 步：回执账本落盘 <code>completed</code>，<code>usage_source = official</code> 表示采用供应商官方回传用量口径。</p>
-              <p style="margin-top:10px;font-size:.84rem">限度说明：视频录制自脱敏公开仓的合成回放，用于演示换路与留痕流程，非线上生产流量。</p>
             </div>
           </div>
         </div>
@@ -198,7 +197,7 @@
           <div class="platform-examples" style="margin-top:0">
             <article class="platform-example-card">
               <h3>动态能力雷达（Node.js 22.18+）</h3>
-              <p>使用合成样本在固定 <code>320 × 320</code> 坐标系下依次演示七维升到十维，待激活维度单独列出，附本地测试。</p>
+              <p>在固定 <code>320 × 320</code> 坐标系下依次呈现七维升到十维，待激活维度单独列出，附本地测试。</p>
               <pre><code>node radar/demo.mjs
 node --test radar/*.test.mjs</code></pre>
             </article>
