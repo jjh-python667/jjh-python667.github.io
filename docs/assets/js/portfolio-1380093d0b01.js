@@ -3063,19 +3063,16 @@ if (!("CSSViewTransitionRule" in window)) {
           if (stageEl.tagName === "DIALOG" && !stageEl.open) return false;
           if (stageEl.hidden) return false;
           var sc = stageEl.dataset ? stageEl.dataset.scene : "";
+          if (stageEl.id === "archive-stage") return sc === "book-open";
           if (sc === "deep" || sc === "loading") return false;
           return true;
         }
-        return !root.classList.contains("archive-active");
+        return !root.classList.contains("archive-active") && !root.dataset.archiveLoading;
       }
 
       function isStageHeavyOrLowPerf() {
         if (!darkroom || !stageEl || !stageEl.dataset) return false;
         if (stageEl.dataset.perfTier === "low") return true;
-        if (stageEl.id === "archive-stage") {
-          var sc = stageEl.dataset.scene || "";
-          if (sc && sc !== "book-open") return true;
-        }
         return false;
       }
 
@@ -3100,8 +3097,12 @@ if (!("CSSViewTransitionRule" in window)) {
         raf = requestAnimationFrame(step);
       }
 
-      function sync() {
-        resize();
+      function sync(forceResize) {
+        if (!isHostVisible()) {
+          if (raf) { cancelAnimationFrame(raf); raf = 0; }
+          return;
+        }
+        if (forceResize || w <= 1 || h <= 1) resize();
         if (shouldAnimate()) {
           if (!raf) {
             lastTs = 0;
@@ -3110,7 +3111,7 @@ if (!("CSSViewTransitionRule" in window)) {
           }
         } else {
           if (raf) { cancelAnimationFrame(raf); raf = 0; }
-          if (isHostVisible()) draw(elapsed, 0);
+          draw(elapsed, 0);
         }
       }
 
@@ -3146,7 +3147,7 @@ if (!("CSSViewTransitionRule" in window)) {
     if (archiveCanvas && archiveStage) {
       var archiveCtrl = createLivingBackdrop(archiveCanvas, { darkroom: true, stageEl: archiveStage, count: 34 });
       if (archiveCtrl) controllers.push(archiveCtrl);
-      new MutationObserver(function () { syncAll(); }).observe(archiveStage, {
+      new MutationObserver(scheduleSync).observe(archiveStage, {
         attributes: true,
         attributeFilter: ["open", "hidden", "data-scene", "data-lamp-mood", "data-book-open", "data-perf-tier"]
       });
@@ -3157,25 +3158,33 @@ if (!("CSSViewTransitionRule" in window)) {
     if (folioCanvas && folioStage) {
       var folioCtrl = createLivingBackdrop(folioCanvas, { darkroom: true, stageEl: folioStage, count: 30 });
       if (folioCtrl) controllers.push(folioCtrl);
-      new MutationObserver(function () { syncAll(); }).observe(folioStage, {
+      new MutationObserver(scheduleSync).observe(folioStage, {
         attributes: true,
         attributeFilter: ["hidden", "data-scene", "data-perf-tier"]
       });
     }
 
-    function syncAll() {
-      controllers.forEach(function (c) { c.sync(); });
+    var syncScheduled = 0;
+    function syncAll(forceResize) {
+      controllers.forEach(function (c) { c.sync(Boolean(forceResize)); });
+    }
+    function scheduleSync() {
+      if (syncScheduled) return;
+      syncScheduled = requestAnimationFrame(function () {
+        syncScheduled = 0;
+        syncAll(false);
+      });
     }
     var resizeTimer = 0;
     window.addEventListener("resize", function () {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(syncAll, 90);
+      resizeTimer = setTimeout(function () { syncAll(true); }, 90);
     }, { passive: true });
-    desktopMQ.addEventListener("change", syncAll);
-    reducedMQ.addEventListener("change", syncAll);
-    document.addEventListener("jjh:motionchange", syncAll);
-    document.addEventListener("visibilitychange", syncAll);
-    new MutationObserver(syncAll).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-motion", "class"] });
+    desktopMQ.addEventListener("change", function () { syncAll(true); });
+    reducedMQ.addEventListener("change", scheduleSync);
+    document.addEventListener("jjh:motionchange", scheduleSync);
+    document.addEventListener("visibilitychange", scheduleSync);
+    new MutationObserver(scheduleSync).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-motion", "data-archive-loading", "class"] });
 
     window.__jjhMountStageParticles = function (canvasEl) {
       if (!canvasEl) return null;

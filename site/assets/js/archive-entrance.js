@@ -550,9 +550,9 @@
   }
 
   function createMovingInkPainter(chapter, side, earlier = false) {
-    // Keep extra spreads at crisp print density (2.5x = 2050x2650 matching paper maps 1:1);
-    // opening and first turn retain 3x supersampling for close camera readability.
-    const density = chapter >= 3 || (chapter === 2 && side === "right") ? 2.5 : 3;
+    // Keep print textures crisp while avoiding 31MB 3x canvas stalls during cold opening & strip uploads.
+    const tier = root.dataset.archivePerfTier || "high";
+    const density = tier === "high" ? 2 : 1.5;
     const canvas = document.createElement("canvas");
     canvas.width = sheetWidth * density;
     canvas.height = sheetHeight * density;

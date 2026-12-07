@@ -2439,19 +2439,16 @@ if (!("CSSViewTransitionRule" in window)) {
           if (stageEl.tagName === "DIALOG" && !stageEl.open) return false;
           if (stageEl.hidden) return false;
           var sc = stageEl.dataset ? stageEl.dataset.scene : "";
+          if (stageEl.id === "archive-stage") return sc === "book-open";
           if (sc === "deep" || sc === "loading") return false;
           return true;
         }
-        return !root.classList.contains("archive-active");
+        return !root.classList.contains("archive-active") && !root.dataset.archiveLoading;
       }
 
       function isStageHeavyOrLowPerf() {
         if (!darkroom || !stageEl || !stageEl.dataset) return false;
         if (stageEl.dataset.perfTier === "low") return true;
-        if (stageEl.id === "archive-stage") {
-          var sc = stageEl.dataset.scene || "";
-          if (sc && sc !== "book-open") return true;
-        }
         return false;
       }
 
@@ -2476,8 +2473,12 @@ if (!("CSSViewTransitionRule" in window)) {
         raf = requestAnimationFrame(step);
       }
 
-      function sync() {
-        resize();
+      function sync(forceResize) {
+        if (!isHostVisible()) {
+          if (raf) { cancelAnimationFrame(raf); raf = 0; }
+          return;
+        }
+        if (forceResize || w <= 1 || h <= 1) resize();
         if (shouldAnimate()) {
           if (!raf) {
             lastTs = 0;
@@ -2486,7 +2487,7 @@ if (!("CSSViewTransitionRule" in window)) {
           }
         } else {
           if (raf) { cancelAnimationFrame(raf); raf = 0; }
-          if (isHostVisible()) draw(elapsed, 0);
+          draw(elapsed, 0);
         }
       }
 
@@ -2522,7 +2523,7 @@ if (!("CSSViewTransitionRule" in window)) {
     if (archiveCanvas && archiveStage) {
       var archiveCtrl = createLivingBackdrop(archiveCanvas, { darkroom: true, stageEl: archiveStage, count: 34 });
       if (archiveCtrl) controllers.push(archiveCtrl);
-      new MutationObserver(function () { syncAll(); }).observe(archiveStage, {
+      new MutationObserver(scheduleSync).observe(archiveStage, {
         attributes: true,
         attributeFilter: ["open", "hidden", "data-scene", "data-lamp-mood", "data-book-open", "data-perf-tier"]
       });
@@ -2533,25 +2534,33 @@ if (!("CSSViewTransitionRule" in window)) {
     if (folioCanvas && folioStage) {
       var folioCtrl = createLivingBackdrop(folioCanvas, { darkroom: true, stageEl: folioStage, count: 30 });
       if (folioCtrl) controllers.push(folioCtrl);
-      new MutationObserver(function () { syncAll(); }).observe(folioStage, {
+      new MutationObserver(scheduleSync).observe(folioStage, {
         attributes: true,
         attributeFilter: ["hidden", "data-scene", "data-perf-tier"]
       });
     }
 
-    function syncAll() {
-      controllers.forEach(function (c) { c.sync(); });
+    var syncScheduled = 0;
+    function syncAll(forceResize) {
+      controllers.forEach(function (c) { c.sync(Boolean(forceResize)); });
+    }
+    function scheduleSync() {
+      if (syncScheduled) return;
+      syncScheduled = requestAnimationFrame(function () {
+        syncScheduled = 0;
+        syncAll(false);
+      });
     }
     var resizeTimer = 0;
     window.addEventListener("resize", function () {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(syncAll, 90);
+      resizeTimer = setTimeout(function () { syncAll(true); }, 90);
     }, { passive: true });
-    desktopMQ.addEventListener("change", syncAll);
-    reducedMQ.addEventListener("change", syncAll);
-    document.addEventListener("jjh:motionchange", syncAll);
-    document.addEventListener("visibilitychange", syncAll);
-    new MutationObserver(syncAll).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-motion", "class"] });
+    desktopMQ.addEventListener("change", function () { syncAll(true); });
+    reducedMQ.addEventListener("change", scheduleSync);
+    document.addEventListener("jjh:motionchange", scheduleSync);
+    document.addEventListener("visibilitychange", scheduleSync);
+    new MutationObserver(scheduleSync).observe(root, { attributes: true, attributeFilter: ["data-theme", "data-motion", "data-archive-loading", "class"] });
 
     window.__jjhMountStageParticles = function (canvasEl) {
       if (!canvasEl) return null;
@@ -2569,642 +2578,444 @@ if (!("CSSViewTransitionRule" in window)) {
 ;
 (function () {
   "use strict";
-  var svgHost = document.getElementById("tree-svg-host");
-  if (!svgHost) return;
+  var stageShell = document.getElementById("folio-stage-shell");
+  var flatSection = document.getElementById("folio-flat");
+  var webglHost = document.getElementById("folio-webgl-host");
+  if (!stageShell || !flatSection || !webglHost) return;
 
-  var statusEl = document.getElementById("tree-status");
-  var guideSubEl = document.getElementById("tree-guide-sub");
-  var hintEl = document.getElementById("tree-stage-hint");
-  var btnPlatform = document.getElementById("tree-tab-platform");
-  var btnPortfolio = document.getElementById("tree-tab-portfolio");
-  var btnToggleAll = document.getElementById("tree-toggle-all");
-  var btnReplay = document.getElementById("tree-replay");
+  var companionEl = document.getElementById("folio-print-companion");
+  var companionNote = document.getElementById("folio-companion-note");
+  var btnBook = document.getElementById("folio-mode-book");
+  var btnFlat = document.getElementById("folio-mode-flat");
+  var statusText = document.getElementById("folio-status-text");
+  var flatBanner = document.getElementById("folio-flat-banner");
 
-  var inspPath = document.getElementById("tree-insp-path");
-  var inspBadge = document.getElementById("tree-insp-badge");
-  var inspTitle = document.getElementById("tree-insp-title");
-  var inspTerm = document.getElementById("tree-insp-term");
-  var inspSummary = document.getElementById("tree-insp-summary");
-  var inspChildrenWrap = document.getElementById("tree-insp-children-wrap");
-  var inspChildrenList = document.getElementById("tree-insp-children");
-  var inspOpen = document.getElementById("tree-insp-open");
+  const theatre = document.getElementById("folio-theatre-toggle");
+  function theatreMode(active) {
+    document.body.classList.toggle("folio-theatre", active);
+    theatre.textContent = active ? "退出剧场" : "进入剧场";
+    theatre.setAttribute("aria-pressed", String(active));
+  }
+  theatre.addEventListener("click", () => theatreMode(!document.body.classList.contains("folio-theatre")));
+  var coverDock = document.getElementById("folio-cover-dock");
+  var openCoverBtn = document.getElementById("folio-open-cover");
+  var pullDock = document.getElementById("folio-pull-dock");
+  var pullTrack = document.getElementById("folio-pull-track");
+  var pullThumb = document.getElementById("folio-pull-thumb");
+  var pullLabel = document.getElementById("folio-pull-label");
+
+  var scaleBar = document.getElementById("folio-scale-bar");
+  var railBtns = Array.prototype.slice.call(document.querySelectorAll("[data-folio-chapter]"));
+  var prevBtn = document.getElementById("folio-prev");
+  var nextBtn = document.getElementById("folio-next");
+
+  var deepScene = document.getElementById("folio-deep-scene");
+  var deepTitle = document.getElementById("folio-deep-title");
+  var deepCloseBtn = document.getElementById("folio-deep-close");
+  var deepPanels = Array.prototype.slice.call(document.querySelectorAll("[data-deep-chapter]"));
 
   var reducedMQ = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var desktopMQ = window.matchMedia("(min-width: 860px)");
   var gsap = window.gsap;
-  var NS = "http://www.w3.org/2000/svg";
+
+  function hasWebGL() {
+    try {
+      var c = document.createElement("canvas");
+      const gl = c.getContext("webgl2") || c.getContext("webgl");
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      return Boolean(gl);
+    } catch (e) {
+      return false;
+    }
+  }
+  var webglAvailable;
 
   function isReduced() {
     return reducedMQ.matches || document.documentElement.dataset.motion === "paused";
   }
-
-  function resolveHref(href) {
-    if (!href) return "../index.html";
-    if (/^https?:\/\//i.test(href)) return href;
-    return "../" + href.replace(/^\/+/, "");
+  function canUseBookMode() {
+    return desktopMQ.matches && !isReduced() && (webglAvailable ??= hasWebGL());
   }
 
-  var treeData = null;
-  var activeTreeKey = "platform";
-  var expandedSet = new Set(["jjh-builds-root", "model-routing", "portfolio-root", "grp-flagship", "grp-online", "grp-local", "grp-practice"]);
-  var selectedId = "jjh-builds-root";
-  var hoveredId = null;
+  let CHAPTERS = [];
+  const library = new URL("platform-book-engine.js", document.currentScript.src);
+  /* ---------- Three.js Book Engine State ---------- */
+  var mode = "flat";
+  var currentChapter = 0;
+  var queuedChapter = null;
+  var inDeepScene = false;
+  var isTransitioning = false;
+  var threeReady = false;
+  var engine = null;
+  var lastInteractionAt = 0;
 
-  var nodeMap = {};
-  var parentMap = {};
-  var edgeEls = {};
-  var nodeEls = {};
-  var pathDotRaf = 0;
-  var pulseLayer = null;
-  var pulseDots = [];
-  var grownOnce = false;
-
-  function indexTree(root) {
-    nodeMap = {};
-    parentMap = {};
-    function walk(node, parentId) {
-      nodeMap[node.id] = node;
-      if (parentId) parentMap[node.id] = parentId;
-      if (Array.isArray(node.children)) {
-        node.children.forEach(function (c) { walk(c, node.id); });
-      }
-    }
-    walk(root, null);
+  function markInteracted() {
+    lastInteractionAt = performance.now();
   }
 
-  function ancestorIds(id) {
-    var chain = [];
-    var cur = id;
-    while (cur && nodeMap[cur]) {
-      chain.unshift(cur);
-      cur = parentMap[cur];
-    }
-    return chain;
-  }
-
-  function activeFocusId() {
-    return hoveredId || selectedId;
-  }
-
-  function stopPulseLoop() {
-    if (pathDotRaf) {
-      cancelAnimationFrame(pathDotRaf);
-      pathDotRaf = 0;
-    }
-    if (pulseLayer) pulseLayer.innerHTML = "";
-    pulseDots = [];
-  }
-
-  function startPulseAlongLitPath(chain) {
-    stopPulseLoop();
-    if (isReduced() || !pulseLayer || chain.length < 2) return;
-
-    var segments = [];
-    for (var i = 0; i < chain.length - 1; i++) {
-      var key = chain[i] + "->" + chain[i + 1];
-      var pathEl = edgeEls[key];
-      if (pathEl && typeof pathEl.getTotalLength === "function") {
-        segments.push({ el: pathEl, len: pathEl.getTotalLength() });
-      }
-    }
-    if (!segments.length) return;
-
-    /* At most 2 slow luminous light dots gliding strictly along the active lit root-to-node path */
-    var dotCount = segments.length >= 2 ? 2 : 1;
-    for (var d = 0; d < dotCount; d++) {
-      var c = document.createElementNS(NS, "circle");
-      c.setAttribute("class", "tree-pulse-dot");
-      c.setAttribute("r", "3.4");
-      c.setAttribute("fill", d === 0 ? "#fff3df" : "#b8f0ff");
-      pulseLayer.appendChild(c);
-      pulseDots.push({ el: c, phase: d * 0.5 });
-    }
-
-    var totalLen = segments.reduce(function (acc, s) { return acc + s.len; }, 0) || 1;
-    var startT = performance.now();
-    var speedPxPerSec = 95; /* calm, deliberate architectural pulse */
-
-    function tick(now) {
-      if (isReduced() || !pulseDots.length || document.hidden) { stopPulseLoop(); return; }
-      var elapsed = (now - startT) * 0.001;
-      var baseT = (elapsed * speedPxPerSec) / totalLen;
-      for (var j = 0; j < pulseDots.length; j++) {
-        var prog = (baseT + pulseDots[j].phase) % 1;
-        var dist = prog * totalLen;
-        var rem = dist;
-        var pt = null;
-        for (var k = 0; k < segments.length; k++) {
-          if (rem <= segments[k].len || k === segments.length - 1) {
-            pt = segments[k].el.getPointAtLength(Math.min(segments[k].len, Math.max(0, rem)));
-            break;
-          }
-          rem -= segments[k].len;
-        }
-        if (pt) {
-          pulseDots[j].el.setAttribute("cx", pt.x.toFixed(1));
-          pulseDots[j].el.setAttribute("cy", pt.y.toFixed(1));
-        }
-      }
-      pathDotRaf = requestAnimationFrame(tick);
-    }
-    pathDotRaf = requestAnimationFrame(tick);
-  }
-
-  function updateInspector(id) {
-    var node = nodeMap[id];
-    if (!node) return;
-    var chain = ancestorIds(id);
-    if (inspPath) {
-      inspPath.textContent = chain.map(function (cid) { return nodeMap[cid].label; }).join(" › ");
-    }
-    if (inspBadge) inspBadge.textContent = node.badge || "节点";
-    if (inspTitle) inspTitle.textContent = node.label;
-    if (inspTerm) inspTerm.textContent = node.term || node.summary;
-    if (inspSummary) {
-      inspSummary.textContent = node.sourceRef
-        ? node.summary + "（固定源码锚点：" + node.sourceRef + "）"
-        : node.summary;
-    }
-    if (inspOpen) {
-      inspOpen.href = resolveHref(node.href);
-      inspOpen.textContent = node.cta || "前往对应页面 →";
-      if (node.external) {
-        inspOpen.target = "_blank";
-        inspOpen.rel = "noopener noreferrer";
-      } else {
-        inspOpen.removeAttribute("target");
-        inspOpen.removeAttribute("rel");
-      }
-    }
-    if (inspChildrenWrap && inspChildrenList) {
-      var kids = Array.isArray(node.children) ? node.children : [];
-      inspChildrenWrap.hidden = kids.length === 0;
-      inspChildrenList.innerHTML = "";
-      kids.forEach(function (child) {
-        var li = document.createElement("li");
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "tree-insp-child-btn";
-        btn.textContent = child.label;
-        btn.addEventListener("click", function () {
-          if (!expandedSet.has(node.id)) {
-            expandedSet.add(node.id);
-            renderTree(false);
-          }
-          selectNode(child.id);
-        });
-        li.appendChild(btn);
-        inspChildrenList.appendChild(li);
-      });
-    }
-  }
-
-  function applyHighlight() {
-    var focusId = activeFocusId();
-    var chain = ancestorIds(focusId);
-    var chainSet = new Set(chain);
-    var litEdgeKeys = new Set();
-    for (var i = 0; i < chain.length - 1; i++) {
-      litEdgeKeys.add(chain[i] + "->" + chain[i + 1]);
-    }
-    var hasFocus = Boolean(focusId && focusId !== treeData.trees[activeTreeKey].root.id);
-
-    Object.keys(nodeEls).forEach(function (nid) {
-      var g = nodeEls[nid];
-      var inPath = chainSet.has(nid);
-      var isCur = nid === focusId;
-      g.classList.toggle("is-current", isCur);
-      g.classList.toggle("is-ancestor", hasFocus && inPath && !isCur);
-      g.classList.toggle("is-dim", hasFocus && !inPath);
+  function syncUI() {
+    railBtns.forEach(function (btn) {
+      var idx = Number(btn.getAttribute("data-folio-chapter"));
+      btn.setAttribute("aria-current", idx === currentChapter ? "step" : "false");
     });
+    if (prevBtn) prevBtn.disabled = currentChapter <= 0 || inDeepScene || isTransitioning;
+    if (nextBtn) nextBtn.disabled = currentChapter >= CHAPTERS.length - 1 || inDeepScene || isTransitioning;
+    if (coverDock) coverDock.hidden = currentChapter !== 0 || inDeepScene || isTransitioning;
+    if (pullDock) pullDock.hidden = currentChapter === 0 || inDeepScene || isTransitioning;
+    if (scaleBar) scaleBar.style.opacity = inDeepScene ? "0" : "1";
+    if (scaleBar) scaleBar.style.pointerEvents = inDeepScene ? "none" : "auto";
 
-    Object.keys(edgeEls).forEach(function (ek) {
-      var p = edgeEls[ek];
-      var lit = litEdgeKeys.has(ek);
-      p.classList.toggle("is-lit", lit);
-      p.classList.toggle("is-dim", hasFocus && !lit);
-    });
-
-    if (hasFocus) startPulseAlongLitPath(chain);
-    else stopPulseLoop();
+    var ch = CHAPTERS[currentChapter];
+    if (pullLabel && ch && ch.pullHint) pullLabel.textContent = ch.pullHint;
+    if (statusText && ch) {
+      statusText.innerHTML = "<strong>" + ch.num + " " + ch.title + "</strong>" +
+        (inDeepScene
+          ? " · 深层场景（按 Esc 沿原路退回对开）"
+          : currentChapter === 0
+            ? " · 点击封面沿书脊翻开，或从底部刻度选章"
+            : " · 点击右页立体视窗或向右拖动拉页进入场景");
+    }
   }
 
-  function selectNode(id, toggleExpand) {
-    var node = nodeMap[id];
-    if (!node) return;
-    var hasKids = Array.isArray(node.children) && node.children.length > 0;
-    if (toggleExpand && hasKids && id !== treeData.trees[activeTreeKey].root.id) {
-      if (expandedSet.has(id)) expandedSet.delete(id);
-      else expandedSet.add(id);
-      selectedId = id;
-      syncToggleAllLabel();
-      renderTree(false);
-      updateInspector(id);
-      applyHighlight();
+  /* ---------- Chapter Navigation & Camera Push-In Orchestration ---------- */
+  function pauseDeepVideo() {
+    var vid = deepScene.querySelector("video[data-folio-video]");
+    if (vid) { try { vid.pause(); } catch (e) {} }
+  }
+
+  function drainQueuedChapter() {
+    if (queuedChapter !== null) {
+      var next = queuedChapter;
+      queuedChapter = null;
+      if (next !== currentChapter) {
+        goToChapter(next);
+        return;
+      }
+    }
+    syncUI();
+  }
+
+  function goToChapter(targetIdx) {
+    markInteracted();
+    if (!engine || targetIdx < 0 || targetIdx >= CHAPTERS.length) return;
+    if (inDeepScene) {
+      exitDeepScene(function () { goToChapter(targetIdx); });
       return;
     }
-    selectedId = id;
-    updateInspector(id);
-    applyHighlight();
-  }
-
-  /* Deterministic non-overlapping architectural top-down layout */
-  function computeLayout(root) {
-    var nodes = [];
-    var edges = [];
-    var W = 1040;
-    var H = 626;
-    var isPlatform = activeTreeKey === "platform";
-
-    var rootLines = Array.isArray(root.lines) ? root.lines : [root.label];
-    var rootW = isPlatform ? 226 : 254;
-    var rootH = rootLines.length > 1 ? 74 : 62;
-    var rootPos = { node: root, x: W / 2, y: 98, w: rootW, h: rootH, depth: 0 };
-    nodes.push(rootPos);
-
-    var l1 = Array.isArray(root.children) ? root.children : [];
-    var l1Expanded = expandedSet.has(root.id);
-    if (l1Expanded && l1.length) {
-      var marginX = isPlatform ? 74 : 132;
-      var spanX = W - marginX * 2;
-      var l1Y = isPlatform ? 246 : 242;
-      var l1W = isPlatform ? 124 : 182;
-      var l1H = isPlatform ? 64 : 60;
-
-      /* Collect L2 items cleanly across the lower gallery band */
-      var l2Items = [];
-      l1.forEach(function (c, idx) {
-        var cx = l1.length === 1 ? W / 2 : marginX + (spanX * idx) / (l1.length - 1);
-        /* Give the central branch node (模型通道选路) slightly extra width for its label */
-        var cw = (isPlatform && c.id === "model-routing") ? 148 : l1W;
-        var pos = { node: c, x: cx, y: l1Y, w: cw, h: l1H, depth: 1 };
-        nodes.push(pos);
-        edges.push({ from: rootPos, to: pos, isRootEdge: true, isAlgoEdge: false });
-
-        if (Array.isArray(c.children) && c.children.length && expandedSet.has(c.id)) {
-          c.children.forEach(function (gc) {
-            l2Items.push({ parent: pos, node: gc });
-          });
-        }
-      });
-
-      if (l2Items.length) {
-        var l2Count = l2Items.length;
-        var l2Margin = l2Count <= 5 ? 96 : 62;
-        var l2Span = W - l2Margin * 2;
-        var l2W = l2Count <= 5 ? 176 : Math.max(82, Math.floor(l2Span / l2Count) - 8);
-        var l2H = l2Count <= 5 ? 74 : 66;
-        /* In portfolio tree with >6 leaf items, stagger alternating rows cleanly so ZERO labels collide! */
-        var stagger = l2Count > 6;
-        l2Items.forEach(function (entry, j) {
-          var gx = l2Count === 1 ? W / 2 : l2Margin + (l2Span * j) / (l2Count - 1);
-          var gy = stagger ? (j % 2 === 0 ? 416 : 514) : 454;
-          var gPos = { node: entry.node, x: gx, y: gy, w: stagger ? Math.min(132, l2W + 34) : l2W, h: l2H, depth: 2 };
-          nodes.push(gPos);
-          edges.push({ from: entry.parent, to: gPos, isRootEdge: false, isAlgoEdge: true });
-        });
-      }
+    if (isTransitioning) {
+      queuedChapter = targetIdx === currentChapter ? null : targetIdx;
+      if (queuedChapter !== null) engine.hastenChapterTurn?.();
+      return;
     }
-    return { width: W, height: H, nodes: nodes, edges: edges };
-  }
+    if (targetIdx === currentChapter) return;
+    var prevIdx = currentChapter;
+    currentChapter = targetIdx;
+    stageShell.dataset.scene = targetIdx ? "book-open" : "rest";
+    resetPullThumb();
 
-  function renderTree(playGrowth) {
-    if (!treeData) return;
-    var tree = treeData.trees[activeTreeKey];
-    if (!tree) return;
-    stopPulseLoop();
-    indexTree(tree.root);
-    if (!nodeMap[selectedId]) selectedId = tree.root.id;
-
-    var layout = computeLayout(tree.root);
-    var svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("class", "tree-svg");
-    svg.setAttribute("viewBox", "0 0 " + layout.width + " " + layout.height);
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", tree.name + "：" + tree.subtitle);
-
-    var defs = document.createElementNS(NS, "defs");
-    defs.innerHTML =
-      '<filter id="tree-hub-glow" x="-40%" y="-40%" width="180%" height="180%">' +
-      '<feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
-      '</filter>' +
-      '<filter id="tree-node-glow" x="-35%" y="-35%" width="170%" height="170%">' +
-      '<feGaussianBlur stdDeviation="4.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
-      '</filter>' +
-      '<filter id="tree-edge-glow" x="-25%" y="-25%" width="150%" height="150%">' +
-      '<feGaussianBlur stdDeviation="2.8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>' +
-      '</filter>';
-    svg.appendChild(defs);
-
-    /* Background click resets focus to root */
-    var bg = document.createElementNS(NS, "rect");
-    bg.setAttribute("x", "0"); bg.setAttribute("y", "0");
-    bg.setAttribute("width", String(layout.width));
-    bg.setAttribute("height", String(layout.height));
-    bg.setAttribute("fill", "transparent");
-    bg.addEventListener("click", function () {
-      hoveredId = null;
-      selectNode(tree.root.id, false);
-    });
-    svg.appendChild(bg);
-
-    var edgeGroup = document.createElementNS(NS, "g");
-    var pulseGroup = document.createElementNS(NS, "g");
-    var nodeGroup = document.createElementNS(NS, "g");
-    svg.appendChild(edgeGroup);
-    svg.appendChild(pulseGroup);
-    svg.appendChild(nodeGroup);
-    pulseLayer = pulseGroup;
-
-    edgeEls = {};
-    nodeEls = {};
-
-    /* Draw smooth cubic Bezier hierarchy branches from parent bottom to child top */
-    layout.edges.forEach(function (e) {
-      var x1 = e.from.x;
-      var y1 = e.from.y + e.from.h / 2;
-      var x2 = e.to.x;
-      var y2 = e.to.y - e.to.h / 2;
-      var midY = y1 + (y2 - y1) * 0.52;
-      var d = "M " + x1.toFixed(1) + " " + y1.toFixed(1) +
-        " C " + x1.toFixed(1) + " " + midY.toFixed(1) +
-        ", " + x2.toFixed(1) + " " + midY.toFixed(1) +
-        ", " + x2.toFixed(1) + " " + y2.toFixed(1);
-      var path = document.createElementNS(NS, "path");
-      path.setAttribute("d", d);
-      path.setAttribute("class", "tree-edge" + (e.isRootEdge ? " is-root-edge" : "") + (e.isAlgoEdge ? " is-algo-edge" : ""));
-      path.setAttribute("data-depth", String(e.to.depth));
-      edgeGroup.appendChild(path);
-      edgeEls[e.from.node.id + "->" + e.to.node.id] = path;
-    });
-
-    /* Draw architectural hierarchy nodes */
-    layout.nodes.forEach(function (item) {
-      var n = item.node;
-      var hasKids = Array.isArray(n.children) && n.children.length > 0;
-      var isExpanded = expandedSet.has(n.id);
-
-      var g = document.createElementNS(NS, "g");
-      g.setAttribute("class", "tree-node kind-" + (n.kind || "subsystem"));
-      g.setAttribute("tabindex", "0");
-      g.setAttribute("role", "button");
-      g.setAttribute("data-depth", String(item.depth));
-      g.setAttribute("aria-label", n.label + "（" + (n.badge || "节点") + "）");
-      g.setAttribute("transform", "translate(" + item.x.toFixed(1) + "," + item.y.toFixed(1) + ")");
-
-      var rect = document.createElementNS(NS, "rect");
-      rect.setAttribute("class", "tree-node-card");
-      rect.setAttribute("x", String((-item.w / 2).toFixed(1)));
-      rect.setAttribute("y", String((-item.h / 2).toFixed(1)));
-      rect.setAttribute("width", String(item.w));
-      rect.setAttribute("height", String(item.h));
-      rect.setAttribute("rx", item.depth === 0 ? "14" : "10");
-      g.appendChild(rect);
-
-      /* Top micro-badge */
-      var badge = document.createElementNS(NS, "text");
-      badge.setAttribute("class", "tree-node-badge");
-      badge.setAttribute("x", "0");
-      badge.setAttribute("y", String(-item.h / 2 + 17));
-      badge.setAttribute("text-anchor", "middle");
-      badge.setAttribute("font-size", item.depth === 0 ? "11" : "10");
-      badge.textContent = n.badge || "";
-      g.appendChild(badge);
-
-      /* Multi-line readable Chinese node title */
-      var lines = Array.isArray(n.lines) && n.lines.length ? n.lines : [n.label];
-      var fz = item.depth === 0 ? 15.5 : (item.depth === 1 ? 12.2 : 11.4);
-      var title = document.createElementNS(NS, "text");
-      title.setAttribute("class", "tree-node-title");
-      title.setAttribute("x", "0");
-      title.setAttribute("y", String(lines.length === 1 ? 10 : 3));
-      title.setAttribute("text-anchor", "middle");
-      title.setAttribute("font-size", String(fz));
-      lines.forEach(function (line, li) {
-        var ts = document.createElementNS(NS, "tspan");
-        ts.setAttribute("x", "0");
-        ts.setAttribute("dy", li === 0 ? "0" : String(Math.round(fz * 1.32)));
-        ts.textContent = line;
-        title.appendChild(ts);
-      });
-      g.appendChild(title);
-
-      /* Expand / collapse handle on branch nodes with children (except root) */
-      if (hasKids && item.depth > 0) {
-        var chip = document.createElementNS(NS, "circle");
-        chip.setAttribute("class", "tree-toggle-chip");
-        chip.setAttribute("cx", "0");
-        chip.setAttribute("cy", String(item.h / 2));
-        chip.setAttribute("r", "9.5");
-        g.appendChild(chip);
-        var glyph = document.createElementNS(NS, "text");
-        glyph.setAttribute("class", "tree-toggle-glyph");
-        glyph.setAttribute("x", "0");
-        glyph.setAttribute("y", String(item.h / 2 + 4));
-        glyph.setAttribute("text-anchor", "middle");
-        glyph.setAttribute("font-size", "12");
-        glyph.textContent = isExpanded ? "−" : "+";
-        g.appendChild(glyph);
-      }
-
-      g.addEventListener("mouseenter", function () {
-        hoveredId = n.id;
-        updateInspector(n.id);
-        applyHighlight();
-      });
-      g.addEventListener("mouseleave", function () {
-        hoveredId = null;
-        updateInspector(selectedId);
-        applyHighlight();
-      });
-      g.addEventListener("focus", function () {
-        hoveredId = n.id;
-        updateInspector(n.id);
-        applyHighlight();
-      });
-      g.addEventListener("blur", function () {
-        hoveredId = null;
-        updateInspector(selectedId);
-        applyHighlight();
-      });
-      g.addEventListener("click", function (ev) {
-        ev.stopPropagation();
-        if (hasKids && item.depth > 0) {
-          selectNode(n.id, true);
-        } else {
-          selectNode(n.id, false);
-        }
-      });
-      g.addEventListener("keydown", function (ev) {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          selectNode(n.id, hasKids && item.depth > 0);
-        }
-      });
-
-      nodeGroup.appendChild(g);
-      nodeEls[n.id] = g;
-    });
-
-    svgHost.innerHTML = "";
-    svgHost.appendChild(svg);
-
-    if (guideSubEl) guideSubEl.textContent = tree.subtitle;
-    if (statusEl) {
-      statusEl.textContent = isReduced()
-        ? "当前为静态层级视图（已按减少动态关闭生长与光点；名称、从属与链接完整可读）"
-        : "当前视图：" + tree.name + "（悬停点亮从根到节点的路径，点击节点展开/收起或查看技术说明）";
-    }
-    if (hintEl) {
-      hintEl.textContent = isReduced()
-        ? "点击或按 Tab/Enter 聚焦任意节点 · 下方为同一套完整文字层级列表"
-        : "悬停点亮根到当前路径与光点 · 点击分支节点展开/收起子级 · 点空白回到根节点";
-    }
-
-    if (playGrowth && !isReduced() && gsap) {
-      playRootDownGrowth(svg);
+    if (prevIdx === 0 && targetIdx > 0) {
+      engine.openCoverToChapter(targetIdx, drainQueuedChapter);
+    } else if (prevIdx > 0 && targetIdx === 0) {
+      engine.closeBookToCover(drainQueuedChapter);
     } else {
-      grownOnce = true;
-      applyHighlight();
+      engine.turnSpreadPage(prevIdx, targetIdx, drainQueuedChapter);
     }
-
-    window.__jjhTreeState = {
-      get activeTree() { return activeTreeKey; },
-      get selectedId() { return selectedId; },
-      get nodeCount() { return Object.keys(nodeEls).length; },
-      get edgeCount() { return Object.keys(edgeEls).length; },
-      get reduced() { return isReduced(); },
-      get grownOnce() { return grownOnce; },
-      select: function (id) { selectNode(id, false); },
-      toggle: function (id) { selectNode(id, true); }
-    };
   }
 
-  function playRootDownGrowth(svg) {
-    var rootNodes = Array.prototype.slice.call(svg.querySelectorAll('.tree-node[data-depth="0"]'));
-    var l1Edges = Array.prototype.slice.call(svg.querySelectorAll('.tree-edge[data-depth="1"]'));
-    var l1Nodes = Array.prototype.slice.call(svg.querySelectorAll('.tree-node[data-depth="1"]'));
-    var l2Edges = Array.prototype.slice.call(svg.querySelectorAll('.tree-edge[data-depth="2"]'));
-    var l2Nodes = Array.prototype.slice.call(svg.querySelectorAll('.tree-node[data-depth="2"]'));
-    var allNodes = Array.prototype.slice.call(svg.querySelectorAll(".tree-node"));
+  function enterDeepScene() {
+    markInteracted();
+    if (!engine || isTransitioning || inDeepScene || currentChapter === 0) return;
+    var ch = CHAPTERS[currentChapter];
+    deepTitle.textContent = ch.num + " · " + ch.title;
+    deepPanels.forEach(function (panel) {
+      panel.hidden = Number(panel.getAttribute("data-deep-chapter")) !== currentChapter;
+    });
 
-    function prepEdges(list) {
-      list.forEach(function (p) {
-        var len = typeof p.getTotalLength === "function" ? p.getTotalLength() : 220;
-        p.style.strokeDasharray = String(len);
-        p.style.strokeDashoffset = String(len);
+    stageShell.dataset.scene = "deep";
+    engine.pushCameraIntoWindow(function () {
+      inDeepScene = true;
+      deepScene.hidden = false;
+      deepScene.classList.add("is-open");
+      if (gsap) {
+        gsap.fromTo(deepScene, { opacity: 0 }, { opacity: 1, duration: 0.22, ease: "power2.out" });
+      }
+      if (currentChapter === 2 && !isReduced()) {
+        var vid = deepScene.querySelector("video[data-folio-video]");
+        if (vid) {
+          vid.muted = true;
+          var p = vid.play();
+          if (p && typeof p.catch === "function") p.catch(function () {});
+        }
+      }
+      syncUI();
+      if (deepCloseBtn) deepCloseBtn.focus();
+    });
+  }
+
+  function exitDeepScene(afterExit) {
+    markInteracted();
+    if (!inDeepScene || isTransitioning) return;
+    pauseDeepVideo();
+    inDeepScene = false;
+    stageShell.dataset.scene = "book-open";
+    resetPullThumb();
+    if (gsap) {
+      gsap.to(deepScene, {
+        opacity: 0,
+        duration: 0.18,
+        ease: "power2.in",
+        onComplete: function () {
+          deepScene.classList.remove("is-open");
+          deepScene.hidden = true;
+          if (engine) engine.pullCameraOutOfWindow(afterExit);
+          else if (afterExit) afterExit();
+        }
       });
+    } else {
+      deepScene.classList.remove("is-open");
+      deepScene.hidden = true;
+      if (engine) engine.pullCameraOutOfWindow(afterExit);
+      else if (afterExit) afterExit();
     }
-    prepEdges(l1Edges);
-    prepEdges(l2Edges);
+  }
 
-    gsap.set(allNodes, { opacity: 0 });
-    var tl = gsap.timeline({
-      onComplete: function () {
-        Array.prototype.forEach.call(svg.querySelectorAll(".tree-edge"), function (p) {
-          p.style.strokeDasharray = "";
-          p.style.strokeDashoffset = "";
-        });
-        Array.prototype.forEach.call(allNodes, function (n) {
-          n.style.opacity = "";
-        });
-        grownOnce = true;
-        applyHighlight();
+  /* ---------- Draggable Horizontal Pull-Tab ("拉页签") ---------- */
+  var dragging = false;
+  var dragStartX = 0;
+  var dragMoved = false;
+
+  function maxPullOffset() {
+    if (!pullTrack || !pullThumb) return 220;
+    return Math.max(80, pullTrack.clientWidth - pullThumb.offsetWidth - 8);
+  }
+  function resetPullThumb() {
+    dragging = false;
+    if (pullThumb) pullThumb.style.transform = "translateX(0px)";
+    if (engine) engine.setPullPreview(0);
+  }
+  if (pullThumb && pullTrack) {
+    pullThumb.addEventListener("pointerdown", function (ev) {
+      if (isTransitioning || inDeepScene || currentChapter === 0) return;
+      markInteracted();
+      dragging = true;
+      dragMoved = false;
+      dragStartX = ev.clientX;
+      pullThumb.setPointerCapture(ev.pointerId);
+    });
+    pullThumb.addEventListener("pointermove", function (ev) {
+      if (!dragging) return;
+      markInteracted();
+      var dx = Math.max(0, Math.min(maxPullOffset(), ev.clientX - dragStartX));
+      if (dx > 6) dragMoved = true;
+      pullThumb.style.transform = "translateX(" + dx.toFixed(1) + "px)";
+      var ratio = dx / maxPullOffset();
+      if (engine) engine.setPullPreview(ratio);
+      if (ratio >= 0.58) {
+        dragging = false;
+        resetPullThumb();
+        enterDeepScene();
       }
     });
-
-    if (rootNodes.length) tl.to(rootNodes, { opacity: 1, duration: 0.24, ease: "power2.out" });
-    if (l1Edges.length) tl.to(l1Edges, { strokeDashoffset: 0, duration: 0.36, stagger: 0.032, ease: "power2.out" }, "-=0.06");
-    if (l1Nodes.length) tl.to(l1Nodes, { opacity: 1, duration: 0.24, stagger: 0.03, ease: "power2.out" }, "-=0.28");
-    if (l2Edges.length) tl.to(l2Edges, { strokeDashoffset: 0, duration: 0.36, stagger: 0.036, ease: "power2.out" }, "-=0.14");
-    if (l2Nodes.length) tl.to(l2Nodes, { opacity: 1, duration: 0.24, stagger: 0.032, ease: "power2.out" }, "-=0.26");
-  }
-
-  function hasExpandedBranches() {
-    if (!treeData || !treeData.trees[activeTreeKey]) return false;
-    var root = treeData.trees[activeTreeKey].root;
-    var kids = Array.isArray(root.children) ? root.children : [];
-    return kids.some(function (c) {
-      return Array.isArray(c.children) && c.children.length > 0 && expandedSet.has(c.id);
+    pullThumb.addEventListener("pointerup", function () {
+      if (!dragging) return;
+      var wasClick = !dragMoved;
+      resetPullThumb();
+      if (wasClick) enterDeepScene();
+    });
+    pullThumb.addEventListener("pointercancel", resetPullThumb);
+    pullThumb.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " " || ev.key === "ArrowRight") {
+        ev.preventDefault();
+        enterDeepScene();
+      }
     });
   }
 
-  function syncToggleAllLabel() {
-    if (!btnToggleAll) return;
-    btnToggleAll.textContent = hasExpandedBranches() ? "收起二级子级" : "展开全部子级";
-  }
-
-  function setTree(key) {
-    if (!treeData || !treeData.trees[key]) return;
-    activeTreeKey = key;
-    selectedId = treeData.trees[key].root.id;
-    hoveredId = null;
-    if (btnPlatform) btnPlatform.setAttribute("aria-pressed", String(key === "platform"));
-    if (btnPortfolio) btnPortfolio.setAttribute("aria-pressed", String(key === "portfolio"));
-    syncToggleAllLabel();
-    renderTree(true);
-    updateInspector(selectedId);
-  }
-
-  function toggleAllBranches() {
-    if (!treeData) return;
-    var root = treeData.trees[activeTreeKey].root;
-    var shouldExpand = !hasExpandedBranches();
-    expandedSet.add(root.id);
-    if (shouldExpand) {
-      (root.children || []).forEach(function (c) { expandedSet.add(c.id); });
-    } else {
-      (root.children || []).forEach(function (c) { expandedSet.delete(c.id); });
+  /* ---------- Mode Switching & Initialization ---------- */
+  function initThreeIfNeeded() {
+    if (threeReady && engine) {
+      engine.setRendering(true);
+      engine.resize();
+      syncUI();
+      return;
     }
-    syncToggleAllLabel();
-    renderTree(false);
-    updateInspector(selectedId);
-    applyHighlight();
+    if (statusText) statusText.textContent = "正在按需加载本地 Three.js（MIT）渲染三维书页…";
+    var replayImg = new Image();
+    replayImg.src = "../assets/img/screenshots/jjh-builds-replay.webp";
+
+    Promise.all([
+      import(library.href).then(async module => {
+        const THREE = await module.loadThree();
+        if (module.awaitFonts) await module.awaitFonts();
+        return { module, THREE };
+      }),
+      new Promise(function (res) {
+        if (replayImg.complete) return res();
+        replayImg.onload = res;
+        replayImg.onerror = res;
+        setTimeout(res, 1200);
+      })
+    ]).then(function (arr) {
+      if (mode !== "book") return;
+      if (engine) return;
+      const {module, THREE} = arr[0];
+      CHAPTERS = module.CHAPTERS;
+      stageShell.dataset.scene = "rest";
+      engine = module.createBook(THREE, replayImg, {
+        edition: "platform",
+        stageShell, webglHost, replayVideo: deepVideo, syncUI, goToChapter, enterDeepScene, markInteracted,
+        get isTransitioning() { return isTransitioning; },
+        set isTransitioning(v) { isTransitioning = v; },
+        get lastInteractionAt() { return lastInteractionAt; },
+        get currentChapter() { return currentChapter; },
+        get inDeepScene() { return inDeepScene; }
+      });
+      const incoming = Number(new URLSearchParams(location.hash.slice(1)).get("chapter"));
+      if (incoming >= 1 && incoming < CHAPTERS.length && Number.isInteger(incoming)) {
+        currentChapter = incoming;
+        stageShell.dataset.scene = "book-open";
+        engine.openCoverToChapter(incoming, syncUI, true);
+      }
+      threeReady = true;
+      window.__jjhFolioEngine = {
+        get chapter() { return currentChapter; },
+        get inDeep() { return inDeepScene; },
+        get hasThree() { return Boolean(window.THREE); }
+      };
+      syncUI();
+    }).catch(function () {
+      setMode("flat");
+    });
   }
 
-  if (btnPlatform) btnPlatform.addEventListener("click", function () { setTree("platform"); });
-  if (btnPortfolio) btnPortfolio.addEventListener("click", function () { setTree("portfolio"); });
-  if (btnToggleAll) btnToggleAll.addEventListener("click", toggleAllBranches);
-  if (btnReplay) btnReplay.addEventListener("click", function () { renderTree(true); });
+  function setMode(nextMode) {
+    var allowed = canUseBookMode();
+    if (nextMode === "book" && !allowed) nextMode = "flat";
+    mode = nextMode;
+    /* Platform case page never forces fullscreen theatre takeover automatically */
+    if (mode !== "book") theatreMode(false);
+    stageShell.hidden = mode !== "book";
+    if (companionEl) companionEl.hidden = mode !== "book";
+    flatSection.hidden = mode !== "flat";
 
-  /* Semantic hierarchy list focus triggers */
-  document.querySelectorAll("[data-tree-focus]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var targetTree = btn.getAttribute("data-tree-key") || "platform";
-      var id = btn.getAttribute("data-tree-focus");
-      if (targetTree !== activeTreeKey) setTree(targetTree);
-      if (id && parentMap[id]) expandedSet.add(parentMap[id]);
-      renderTree(false);
-      if (id) selectNode(id, false);
-      svgHost.scrollIntoView({ behavior: isReduced() ? "auto" : "smooth", block: "nearest" });
+    if (btnBook) {
+      btnBook.disabled = !allowed;
+      btnBook.setAttribute("aria-pressed", String(mode === "book"));
+      btnBook.title = allowed ? "切换到本页三维案例书视图" : "手机、减少动态或无 WebGL 时使用平面章节清单";
+    }
+    if (btnFlat) btnFlat.setAttribute("aria-pressed", String(mode === "flat"));
+
+    if (mode === "flat") {
+      engine?.setRendering(false);
+      pauseDeepVideo();
+      if (flatBanner) {
+        flatBanner.textContent = !allowed
+          ? "当前为 JJH Builds 平台案例页平面章节清单（手机窄屏、减少动态或无 WebGL 自动保持零三维负载）：以下 5 个章节支持键盘完整阅读。"
+          : "当前为 JJH Builds 平台案例页阅读视图（不是作品集开场）；如需在页内翻阅本案例的三维立体书页，可点击上方「三维书页」。";
+      }
+    } else {
+      initThreeIfNeeded();
+    }
+  }
+
+  /* Bind rail, cover button, deep scene controls & keyboard shortcuts */
+  if (openCoverBtn) openCoverBtn.addEventListener("click", function () { goToChapter(1); });
+  if (deepCloseBtn) deepCloseBtn.addEventListener("click", function () { exitDeepScene(); });
+  railBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () { goToChapter(Number(btn.getAttribute("data-folio-chapter"))); });
+  });
+  if (prevBtn) prevBtn.addEventListener("click", function () { goToChapter(currentChapter - 1); });
+  if (nextBtn) nextBtn.addEventListener("click", function () { goToChapter(currentChapter + 1); });
+
+  /* Deep scene 01 pipeline tabs */
+  var stageTabs = Array.prototype.slice.call(document.querySelectorAll("[data-folio-stage-tab]"));
+  var stagePanels = Array.prototype.slice.call(document.querySelectorAll("[data-folio-stage-panel]"));
+  stageTabs.forEach(function (tab, idx) {
+    tab.addEventListener("click", function () {
+      stageTabs.forEach(function (t, i) { t.setAttribute("aria-selected", String(i === idx)); });
+      stagePanels.forEach(function (p, i) { p.hidden = i !== idx; });
     });
   });
 
-  function onMotionChange() {
-    if (isReduced()) stopPulseLoop();
-    if (treeData) {
-      renderTree(false);
-      updateInspector(selectedId);
-    }
+  /* Deep scene 02 video explicit controls */
+  var deepVideo = deepScene.querySelector("video[data-folio-video]");
+  var deepPlayBtn = document.getElementById("folio-video-toggle");
+  var deepRestartBtn = document.getElementById("folio-video-restart");
+  if (deepVideo && deepPlayBtn) {
+    deepPlayBtn.addEventListener("click", function () {
+      if (isReduced()) return;
+      if (deepVideo.paused) {
+        deepVideo.muted = true;
+        deepVideo.play().catch(function () {});
+        deepPlayBtn.textContent = "暂停回放";
+      } else {
+        deepVideo.pause();
+        deepPlayBtn.textContent = "播放回放";
+      }
+    });
   }
-  reducedMQ.addEventListener("change", onMotionChange);
-  document.addEventListener("jjh:motionchange", onMotionChange);
-  document.addEventListener("visibilitychange", function () {
-    if (document.hidden) stopPulseLoop();
-    else if (treeData) applyHighlight();
+  if (deepVideo && deepRestartBtn) {
+    deepRestartBtn.addEventListener("click", function () {
+      if (isReduced()) return;
+      deepVideo.currentTime = 0;
+      deepVideo.muted = true;
+      deepVideo.play().catch(function () {});
+      if (deepPlayBtn) deepPlayBtn.textContent = "暂停回放";
+    });
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (mode !== "book" || document.body.classList.contains("cmdk-open")) return;
+    if (e.key === "Escape" && inDeepScene) {
+      e.preventDefault();
+      exitDeepScene();
+    } else if (!inDeepScene && !isTransitioning && e.key === "ArrowRight") {
+      if (document.activeElement && document.activeElement.closest("input, textarea, select")) return;
+      if (currentChapter < CHAPTERS.length - 1) goToChapter(currentChapter + 1);
+    } else if (!inDeepScene && !isTransitioning && e.key === "ArrowLeft") {
+      if (document.activeElement && document.activeElement.closest("input, textarea, select")) return;
+      if (currentChapter > 0) goToChapter(currentChapter - 1);
+    } else if (!inDeepScene && !isTransitioning && e.key === "Enter" && document.activeElement === document.body) {
+      if (currentChapter === 0) goToChapter(1);
+      else enterDeepScene();
+    }
   });
 
-  fetch("../data/platform-tree.json")
-    .then(function (r) {
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      return r.json();
-    })
-    .then(function (data) {
-      treeData = data;
-      setTree("platform");
-    })
-    .catch(function () {
-      if (statusEl) statusEl.textContent = "结构树数据加载失败，请直接阅读下方的文字层级列表。";
-    });
+  if (btnBook) btnBook.addEventListener("click", function () { setMode("book"); });
+  if (btnFlat) btnFlat.addEventListener("click", function () { setMode("flat"); });
+
+  function handleEnvChange() {
+    if (!canUseBookMode()) {
+      if (engine) {
+        engine.dispose(); engine = null; threeReady = false;
+        currentChapter = 0; queuedChapter = null; inDeepScene = false; isTransitioning = false;
+        deepScene.hidden = true;
+        deepScene.classList.remove("is-open");
+      }
+      setMode("flat");
+    } else if (btnBook) {
+      btnBook.disabled = false;
+    }
+  }
+  reducedMQ.addEventListener("change", handleEnvChange);
+  desktopMQ.addEventListener("change", handleEnvChange);
+  document.addEventListener("jjh:motionchange", handleEnvChange);
+  window.addEventListener("pagehide", function (event) {
+    if (!engine) return;
+    if (event.persisted) engine.setRendering(false);
+    else engine.dispose();
+  });
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted && mode === "book") engine?.setRendering(true);
+  });
+
+  if (companionNote) {
+    companionNote.textContent = "本页三维案例书由本地 vendor Three.js 0.149.0（MIT）按需渲染，不替代官网首页开场；书内不嵌套项目网络或结构树。";
+  }
+
+  /* Open directly as a readable platform case page — NEVER hijack with a forced portfolio opening popup */
+  theatreMode(false);
+  setMode("flat");
 })();
 
 ;

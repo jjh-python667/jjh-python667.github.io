@@ -15,7 +15,7 @@
       const homePath = canonical.pathname.replace(/\/index\.html$/, "/");
       const localHome = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
         (pagePath === "/" || pagePath === homePath);
-      const archiveHome = localHome || (location.origin === canonical.origin && pagePath === homePath);
+      const archiveHome = (localHome || location.protocol === "https:") && (pagePath === "/" || pagePath === homePath);
       if (archiveHome) root.dataset.archiveHome = "true";
       if (archiveHome &&
           matchMedia("(min-width:860px) and (prefers-reduced-motion:no-preference)").matches &&
@@ -50,8 +50,7 @@
         if (gl) {
           root.archiveContext = gl;
           root.dataset.archiveLoading = "true";
-          // Warm asset transfers in parallel with the desktop shell's first
-          // layout. The flat home has no requests for archive assets.
+          // Warm core book scripts first; keep only the two primary serif weights at low priority so fonts never starve JS startup.
           const archiveAssets = [
             ["js/platform-book-engine.js", "module"],
             ["js/book-core.js", "module"],
@@ -62,7 +61,7 @@
             ["js/book-audio.js", "module"],
             ["vendor/three-0.149.0.min.js", "script"],
             ["vendor/gsap/gsap.min.js", "script"],
-            ...["regular", "medium", "semibold", "bold"].map(weight =>
+            ...["regular", "semibold"].map(weight =>
               ["fonts/noto-serif-sc-" + weight + ".woff2", "font"])
           ];
           for (const [asset, kind] of archiveAssets) {
@@ -77,6 +76,7 @@
             if (kind === "font") {
               link.type = "font/woff2";
               link.crossOrigin = "anonymous";
+              link.fetchPriority = "low";
             }
             document.head.append(link);
           }
@@ -109,7 +109,7 @@
 
 
 
-  <link rel="preload" as="script" href="/assets/js/portfolio-f78fa4ef050b.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
+  <link rel="preload" as="script" href="/assets/js/portfolio-de76b72587e3.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
   <link rel="preload" as="style" href="/assets/css/site-8e8d1c843ff9.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://jjh-python667.github.io/#author","name":"工匠","alternateName":"jjh-python667","url":"https://jjh-python667.github.io/","sameAs":["https://github.com/jjh-python667"],"description":"人工智能专业大一学生 · 可追踪 AI 工作流、Rust 系统隔离与 Web 产品实践者","knowsAbout":["AI Agent Workflows","Python","Rust Systems Programming","Win32 Process Isolation","WebGL / Three.js","Cloudflare Workers"]},{"@type":"WebSite","@id":"https://jjh-python667.github.io/#website","url":"https://jjh-python667.github.io/","name":"工匠的 GitHub 工坊","description":"工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。","inLanguage":"zh-CN","author":{"@id":"https://jjh-python667.github.io/#author"}}]}</script>
   <style>
@@ -778,7 +778,7 @@
     else viewport.addEventListener("change", loadArchive, { once: true });
   }
 </script>
-<script src="/assets/js/portfolio-ac36aefba1d4.js" defer></script>
+<script src="/assets/js/portfolio-36ffffcaadee.js" defer></script>
 
 
 

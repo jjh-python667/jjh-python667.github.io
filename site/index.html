@@ -15,7 +15,7 @@
       const homePath = canonical.pathname.replace(/\/index\.html$/, "/");
       const localHome = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
         (pagePath === "/" || pagePath === homePath);
-      const archiveHome = localHome || (location.origin === canonical.origin && pagePath === homePath);
+      const archiveHome = (localHome || location.protocol === "https:") && (pagePath === "/" || pagePath === homePath);
       if (archiveHome) root.dataset.archiveHome = "true";
       if (archiveHome &&
           matchMedia("(min-width:860px) and (prefers-reduced-motion:no-preference)").matches &&
@@ -50,8 +50,7 @@
         if (gl) {
           root.archiveContext = gl;
           root.dataset.archiveLoading = "true";
-          // Warm asset transfers in parallel with the desktop shell's first
-          // layout. The flat home has no requests for archive assets.
+          // Warm core book scripts first; keep only the two primary serif weights at low priority so fonts never starve JS startup.
           const archiveAssets = [
             ["js/platform-book-engine.js", "module"],
             ["js/book-core.js", "module"],
@@ -62,7 +61,7 @@
             ["js/book-audio.js", "module"],
             ["vendor/three-0.149.0.min.js", "script"],
             ["vendor/gsap/gsap.min.js", "script"],
-            ...["regular", "medium", "semibold", "bold"].map(weight =>
+            ...["regular", "semibold"].map(weight =>
               ["fonts/noto-serif-sc-" + weight + ".woff2", "font"])
           ];
           for (const [asset, kind] of archiveAssets) {
@@ -77,6 +76,7 @@
             if (kind === "font") {
               link.type = "font/woff2";
               link.crossOrigin = "anonymous";
+              link.fetchPriority = "low";
             }
             document.head.append(link);
           }

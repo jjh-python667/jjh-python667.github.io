@@ -278,13 +278,20 @@ class FrameBudgetScheduler {
 
   export async function awaitFonts(edition) {
     if (!document.fonts) return;
-    const wait = edition === "portfolio"
-      ? Promise.all([400, 500, 600, 700].map(weight =>
-          document.fonts.load(weight + ' 32px "Noto Serif SC"', "工匠卷首自述")))
-      : document.fonts.ready;
+    if (edition === "portfolio") {
+      // Load secondary weights non-blocking in the background; only wait briefly for the two primary weights.
+      [500, 700].forEach(w => { document.fonts.load(w + ' 32px "Noto Serif SC"', "工匠卷首自述").catch(() => {}); });
+      const primary = Promise.all([400, 600].map(weight =>
+        document.fonts.load(weight + ' 32px "Noto Serif SC"', "工匠卷首自述")));
+      await Promise.race([
+        primary.catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, 1400))
+      ]);
+      return;
+    }
     await Promise.race([
-      wait.catch(() => {}),
-      new Promise(resolve => setTimeout(resolve, 4000))
+      document.fonts.ready.catch(() => {}),
+      new Promise(resolve => setTimeout(resolve, 1800))
     ]);
   }
 
@@ -2260,9 +2267,8 @@ class FrameBudgetScheduler {
       cinnabarSeal.group.position.set(PAGE_W * 0.78, COVER_T + BLOCK_T + 0.044, 1.38);
       cinnabarSeal.group.rotation.z = -0.025;
       bookGroup.add(cinnabarSeal.group);
-      // Pre-build all lightweight V3 mechanisms (< 4ms total with polygon-hole ExtrudeGeometry, 0 new PBR shaders!)
-      // so every chapter turn & lifecycle cycle has 100% deterministic geometry/texture counts and 0 mid-turn stalls.
-      for (const ch of [1, 2, 3, 4, 5]) ensureChapterMechanism(ch);
+      // Build only Chapter 1's opening mechanism synchronously; Chapters 2-5 build lazily on demand via ensureChapterMechanism().
+      ensureChapterMechanism(1);
       craftAudio = createCraftsmanAudio();
     }
     function hidePageMechanisms() {
@@ -5906,9 +5912,11 @@ class FrameBudgetScheduler {
         if (preheatChapters && budget.hasTime()) stepReadingAssets();
         return;
       }
-      // Stage 0: During live lamp-on hold, advance time-budgeted micro-steps without frame-count cooldown stalls
-      // so both 60fps and low-FPS devices finish Wave 1 and unlock the cover within ~1-2s wall-clock.
+      // Stage 0: During live lamp-on hold, advance time-budgeted steps with 0 empty cooldown frames,
+      // pacing GPU uploads/prelinks to at most 1 GL op per frame on high GPUs so lamp-on stays silky without 200ms stalls.
       if (liveHoldActive) {
+        let glOps = 0;
+        const maxGlOps = gpuTier === "high" ? 1 : 2;
         while (liveHoldActive && budget.hasTime()) {
           if (!studioEnvRT) {
             prepareStudioLighting();
@@ -5916,6 +5924,7 @@ class FrameBudgetScheduler {
             if (ui.createMovingInkPainter && !coverInkPainter && !coverInk.value) {
               coverInkPainter = ui.createMovingInkPainter(1, "left");
             }
+            if (++glOps >= maxGlOps) break;
             continue;
           }
           const w1Batches = getWave1Batches();
@@ -5923,21 +5932,23 @@ class FrameBudgetScheduler {
             const b = w1Batches[wave1LaunchIdx];
             wave1Prelinks.push(startParallelPrelink(b.roots, true, b.depth));
             wave1LaunchIdx++;
+            if (++glOps >= maxGlOps) break;
             continue;
           }
           if (coverInkPainter) {
-            if (coverInkPainter.step(16, budget.deadline)) {
+            if (coverInkPainter.step(14, budget.deadline)) {
               stagedInkCanvases.set("1:left", coverInkPainter.canvas);
               coverInkPainter = null;
             }
             continue;
           }
           if (!coverInk.value) {
-            if (!coverInkUploader) coverInkUploader = createInkUploader(coverInk, 1, "left", 8);
+            if (!coverInkUploader) coverInkUploader = createInkUploader(coverInk, 1, "left", 4);
             if (coverInkUploader.step()) coverInkUploader = null;
+            if (++glOps >= maxGlOps) break;
             continue;
           }
-          // Pre-upload all remaining Wave-1 textures in small strips while ANGLE compiles Wave 1 on background cores.
+          // Pre-upload remaining Wave-1 textures in compact strips while ANGLE compiles Wave 1 on background cores.
           if (!wave1TexList) {
             ensureBindingPrint();
             wave1TexList = [
@@ -5946,10 +5957,10 @@ class FrameBudgetScheduler {
               [headbandTex, 1],
               [pullTabTex, 1],
               [lamp.brushedTex, 1],
-              [rightTexes[1], 6],
-              [bindingPrint.value, 6],
-              [leftPaperSheetTex, 4],
-              [endpaperTex, 4],
+              [rightTexes[1], 4],
+              [bindingPrint.value, 4],
+              [leftPaperSheetTex, 3],
+              [endpaperTex, 3],
               ...(pageLattice?.textures || []).map(t => [t, 2])
             ].filter(([t]) => Boolean(t));
           }
@@ -5959,16 +5970,19 @@ class FrameBudgetScheduler {
               activeTexUploader = createTexStripUploader(tex, strips);
             }
             if (activeTexUploader.step()) activeTexUploader = null;
+            if (++glOps >= maxGlOps) break;
             continue;
           }
           if (!wave1Hydrated) {
             const holdElapsed = liveHoldStartedAt ? (performance.now() - liveHoldStartedAt) : 0;
-            if (holdElapsed < 1600 && !wave1Prelinks.every(p => p.isReady())) return;
+            if (holdElapsed < 1400 && !wave1Prelinks.every(p => p.isReady())) return;
             while (wave1HydrateIdx < wave1Prelinks.length && budget.hasTime()) {
               wave1Prelinks[wave1HydrateIdx].hydrate();
               wave1HydrateIdx++;
+              if (++glOps >= maxGlOps) break;
             }
             if (wave1HydrateIdx >= wave1Prelinks.length) wave1Hydrated = true;
+            if (glOps >= maxGlOps) break;
             continue;
           }
           exitLiveHold(false);
