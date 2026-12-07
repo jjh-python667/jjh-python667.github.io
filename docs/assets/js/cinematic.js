@@ -215,9 +215,12 @@
       var moteCount = (opts && opts.count) || (darkroom ? 34 : 28);
       var raf = 0;
       var lastTs = 0;
+      var lastPaintTs = 0;
       var elapsed = 4.2;
       var w = 1, h = 1, dpr = 1;
+      var cachedRect = { left: 0, top: 0, width: 1, height: 1 };
       var excludeRect = null;
+      var minFrameMs = darkroom ? 33 : 24;
 
       /* Smooth cursor & scroll springs */
       var mx = 0.5, my = 0.32, mStrength = 0;
@@ -339,10 +342,16 @@
         var host = canvas.parentElement;
         w = (host ? host.clientWidth : window.innerWidth) || window.innerWidth || 1280;
         h = (host ? host.clientHeight : window.innerHeight) || window.innerHeight || 800;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.round(w * dpr));
-        canvas.height = Math.max(1, Math.round(h * dpr));
+        dpr = Math.min(window.devicePixelRatio || 1, darkroom ? 1 : 1.5);
+        var nextW = Math.max(1, Math.round(w * dpr));
+        var nextH = Math.max(1, Math.round(h * dpr));
+        if (canvas.width !== nextW || canvas.height !== nextH) {
+          canvas.width = nextW;
+          canvas.height = nextH;
+        }
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var r = canvas.getBoundingClientRect();
+        cachedRect = r && r.width > 0 ? r : { left: 0, top: 0, width: w, height: h };
       }
 
       function draw(nowSec, dt) {
@@ -354,7 +363,7 @@
         lerpRgb(palCur.glow, tgt.glow, colorStep);
         lerpRgb(palCur.mote, tgt.mote, colorStep);
 
-        var rect = canvas.getBoundingClientRect();
+        var rect = cachedRect;
         var relX = pointer.active && rect.width > 0 ? (pointer.x - rect.left) / rect.width : 0.5;
         var relY = pointer.active && rect.height > 0 ? (pointer.y - rect.top) / rect.height : 0.32;
         var inBounds = pointer.active && relX >= -0.05 && relX <= 1.05 && relY >= -0.05 && relY <= 1.05;
@@ -613,8 +622,18 @@
         return !root.classList.contains("archive-active");
       }
 
+      function isStageHeavyOrLowPerf() {
+        if (!darkroom || !stageEl || !stageEl.dataset) return false;
+        if (stageEl.dataset.perfTier === "low") return true;
+        if (stageEl.id === "archive-stage") {
+          var sc = stageEl.dataset.scene || "";
+          if (sc && sc !== "book-open") return true;
+        }
+        return false;
+      }
+
       function shouldAnimate() {
-        return desktopMQ.matches && !reducedMQ.matches && enabled() && !document.hidden && isHostVisible();
+        return desktopMQ.matches && !reducedMQ.matches && enabled() && !document.hidden && isHostVisible() && !isStageHeavyOrLowPerf();
       }
 
       function step(ts) {
@@ -622,7 +641,12 @@
           raf = 0;
           return;
         }
-        var dt = lastTs ? Math.min(0.05, Math.max(0, (ts - lastTs) / 1000)) : 0.016;
+        if (lastPaintTs && ts - lastPaintTs < minFrameMs) {
+          raf = requestAnimationFrame(step);
+          return;
+        }
+        lastPaintTs = ts;
+        var dt = lastTs ? Math.min(0.08, Math.max(0, (ts - lastTs) / 1000)) : 0.032;
         lastTs = ts;
         elapsed += dt;
         draw(elapsed, dt);
@@ -634,6 +658,7 @@
         if (shouldAnimate()) {
           if (!raf) {
             lastTs = 0;
+            lastPaintTs = 0;
             raf = requestAnimationFrame(step);
           }
         } else {
@@ -676,7 +701,7 @@
       if (archiveCtrl) controllers.push(archiveCtrl);
       new MutationObserver(function () { syncAll(); }).observe(archiveStage, {
         attributes: true,
-        attributeFilter: ["open", "hidden", "data-scene", "data-lamp-mood", "data-book-open"]
+        attributeFilter: ["open", "hidden", "data-scene", "data-lamp-mood", "data-book-open", "data-perf-tier"]
       });
     }
 
@@ -687,7 +712,7 @@
       if (folioCtrl) controllers.push(folioCtrl);
       new MutationObserver(function () { syncAll(); }).observe(folioStage, {
         attributes: true,
-        attributeFilter: ["hidden", "data-scene"]
+        attributeFilter: ["hidden", "data-scene", "data-perf-tier"]
       });
     }
 

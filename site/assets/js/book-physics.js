@@ -234,12 +234,18 @@
       return 0.52 + 0.48 * (1 - Math.pow(1 - b, 2.6));
     }
 
-export function createAdaptiveResolution() {
-  const gaps = new Float32Array(5);
+export function createAdaptiveResolution(opts = {}) {
+  const minRatio = typeof opts.minRatio === "number" ? opts.minRatio : 0.85;
+  const floorRatio = typeof opts.floorRatio === "number" ? opts.floorRatio : 0.72;
+  const gaps = new Float32Array(6);
   let index = 0;
   let lastFrame = null;
-  let lastMotion = -Infinity;
   let lastResize = -Infinity;
+  let smoothSince = -Infinity;
+  let emaGap = 16.7;
+  let slowStreak = 0;
+  let fastStreak = 0;
+  let struggling = false;
   let ratio = 0;
   let native = 0;
 
@@ -247,38 +253,72 @@ export function createAdaptiveResolution() {
     gaps.fill(0);
     index = 0;
     lastFrame = null;
-    lastMotion = -Infinity;
     lastResize = -Infinity;
+    smoothSince = -Infinity;
+    emaGap = 16.7;
+    slowStreak = 0;
+    fastStreak = 0;
+    struggling = false;
     ratio = native;
   }
 
   return {
     reset,
+    getEmaGap() { return emaGap; },
+    isStruggling() {
+      return struggling;
+    },
     sample(now, moving, nativeRatio) {
       if (native !== nativeRatio) {
         native = nativeRatio;
         ratio = native;
         reset();
       }
-      const gap = lastFrame === null ? 0 : now - lastFrame;
+      const rawGap = lastFrame === null ? 0 : now - lastFrame;
       lastFrame = now;
+      if (rawGap <= 0 || rawGap > 6000) return ratio;
+      const gap = Math.min(rawGap, 110);
+      emaGap = emaGap * 0.8 + gap * 0.2;
       gaps[index] = gap;
       index = (index + 1) % gaps.length;
-      if (moving) {
-        lastMotion = now;
-        let slow = 0;
-        while (slow < gaps.length && gaps[(index + gaps.length - 1 - slow) % gaps.length] > 20) slow++;
-        if (slow >= 3 && now - lastResize >= 100 && ratio > 1.65) {
-          ratio = Math.max(1.65, Math.round((ratio - .18) * 100) / 100);
+
+      if (gap > 32) {
+        slowStreak++;
+        fastStreak = 0;
+        if (slowStreak >= 4 && emaGap > 36) struggling = true;
+      } else if (gap < 24) {
+        fastStreak++;
+        slowStreak = 0;
+        if (fastStreak >= 3 && emaGap < 28) struggling = false;
+      } else {
+        slowStreak = 0;
+      }
+
+      let slow = 0;
+      let severe = 0;
+      for (let i = 0; i < gaps.length; i++) {
+        const g = gaps[(index + gaps.length - 1 - i) % gaps.length];
+        if (g > 30) slow++;
+        if (g > 58) severe++;
+      }
+
+      const targetFloor = severe >= 3 || emaGap > 52 ? floorRatio : minRatio;
+      const floor = Math.min(native, targetFloor);
+      if ((severe >= 3 || (slow >= 4 && (moving || emaGap > 36))) && now - lastResize >= 280 && ratio > floor + 0.01) {
+        const step = severe >= 3 || emaGap > 60 ? 0.25 : 0.18;
+        ratio = Math.max(floor, Math.round((ratio - step) * 100) / 100);
+        lastResize = now;
+        smoothSince = -Infinity;
+        gaps.fill(0);
+      } else if (emaGap < 19 && gap < 22) {
+        if (smoothSince < 0) smoothSince = now;
+        if (ratio < native && now - smoothSince >= 700 && now - lastResize >= 500) {
+          ratio = Math.min(native, Math.round((ratio + 0.25) * 100) / 100);
           lastResize = now;
-          gaps.fill(0);
+          smoothSince = now;
         }
       } else {
-        gaps.fill(0);
-        if (now - lastMotion >= 180 && ratio < native) {
-          ratio = native;
-          lastResize = now;
-        }
+        smoothSince = -Infinity;
       }
       return ratio;
     },

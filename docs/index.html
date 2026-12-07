@@ -22,11 +22,31 @@
           (!location.hash || location.hash === "#main") &&
           localStorage.getItem("jjh-motion") !== "off") {
         const probe = document.createElement("canvas");
-        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-        probe.width = Math.floor(innerWidth * pixelRatio);
-        probe.height = Math.floor(innerHeight * pixelRatio);
         const options = { antialias: true, stencil: true, powerPreference: "high-performance" };
-        const gl = probe.getContext("webgl2", options) || probe.getContext("webgl", options);
+        let gl = probe.getContext("webgl2", options) || probe.getContext("webgl", options);
+        if (gl) {
+          let tier = "high";
+          try {
+            const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+            const raw = String((dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "") || gl.getParameter(gl.RENDERER) || "");
+            if (/swiftshader|llvmpipe|subzero|software|basic render|mesa offscreen/i.test(raw)) tier = "software";
+            else if (/intel\(r\)\s*(uhd|hd)\s*graphics|intel\s+(uhd|hd)\s+graphics|mali-|adreno|powervr/i.test(raw)) tier = "low";
+            else if ((navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 4) tier = "low";
+          } catch {}
+          root.dataset.archivePerfTier = tier;
+          if (tier === "software") {
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+            const fastProbe = document.createElement("canvas");
+            fastProbe.width = Math.max(1, Math.floor(innerWidth * 0.72));
+            fastProbe.height = Math.max(1, Math.floor(innerHeight * 0.72));
+            const fastOpts = { antialias: false, stencil: true, powerPreference: "high-performance" };
+            gl = fastProbe.getContext("webgl2", fastOpts) || fastProbe.getContext("webgl", fastOpts);
+          } else {
+            const pixelRatio = Math.min(window.devicePixelRatio || 1, tier === "low" ? 1.25 : 2);
+            probe.width = Math.max(1, Math.floor(innerWidth * pixelRatio));
+            probe.height = Math.max(1, Math.floor(innerHeight * pixelRatio));
+          }
+        }
         if (gl) {
           root.archiveContext = gl;
           root.dataset.archiveLoading = "true";
@@ -64,7 +84,7 @@
             root.archiveContext?.getExtension("WEBGL_lose_context")?.loseContext();
             delete root.archiveContext;
             delete root.dataset.archiveLoading;
-          }, 7500);
+          }, 18000);
         }
       }
     } catch {}
@@ -89,7 +109,7 @@
 
 
 
-  <link rel="preload" as="script" href="/assets/js/portfolio-9f0203f2cb50.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
+  <link rel="preload" as="script" href="/assets/js/portfolio-f78fa4ef050b.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
   <link rel="preload" as="style" href="/assets/css/site-8e8d1c843ff9.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://jjh-python667.github.io/#author","name":"工匠","alternateName":"jjh-python667","url":"https://jjh-python667.github.io/","sameAs":["https://github.com/jjh-python667"],"description":"人工智能专业大一学生 · 可追踪 AI 工作流、Rust 系统隔离与 Web 产品实践者","knowsAbout":["AI Agent Workflows","Python","Rust Systems Programming","Win32 Process Isolation","WebGL / Three.js","Cloudflare Workers"]},{"@type":"WebSite","@id":"https://jjh-python667.github.io/#website","url":"https://jjh-python667.github.io/","name":"工匠的 GitHub 工坊","description":"工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。","inLanguage":"zh-CN","author":{"@id":"https://jjh-python667.github.io/#author"}}]}</script>
   <style>
@@ -758,7 +778,7 @@
     else viewport.addEventListener("change", loadArchive, { once: true });
   }
 </script>
-<script src="/assets/js/portfolio-8f520724ab2c.js" defer></script>
+<script src="/assets/js/portfolio-ac36aefba1d4.js" defer></script>
 
 
 

@@ -76,8 +76,8 @@ import { createBookVideoTexture, createCraftsmanAudio, syncChapter2Media } from 
 class FrameBudgetScheduler {
   deadline = Infinity;
 
-  run(task, frameDeadline = Infinity) {
-    this.deadline = Math.min(performance.now() + 2.5, frameDeadline);
+  run(task, frameDeadline = Infinity, maxSliceMs = 2.5) {
+    this.deadline = Math.min(performance.now() + maxSliceMs, frameDeadline);
     try {
       if (this.hasTime()) task(this);
     } finally {
@@ -278,12 +278,14 @@ class FrameBudgetScheduler {
 
   export async function awaitFonts(edition) {
     if (!document.fonts) return;
-    if (edition === "portfolio") {
-      await Promise.all([400, 500, 600, 700].map(weight =>
-        document.fonts.load(weight + ' 32px "Noto Serif SC"', "工匠卷首自述")));
-      return;
-    }
-    await document.fonts.ready;
+    const wait = edition === "portfolio"
+      ? Promise.all([400, 500, 600, 700].map(weight =>
+          document.fonts.load(weight + ' 32px "Noto Serif SC"', "工匠卷首自述")))
+      : document.fonts.ready;
+    await Promise.race([
+      wait.catch(() => {}),
+      new Promise(resolve => setTimeout(resolve, 4000))
+    ]);
   }
 
   export function createBook(THREE, replayImg, ui) {
@@ -322,21 +324,41 @@ class FrameBudgetScheduler {
     camera.position.set(camState.px, camState.py, camState.pz);
     camera.lookAt(camState.tx, camState.ty, camState.tz);
 
+    const hintPerfTier = document.documentElement?.dataset?.archivePerfTier || "";
     var renderer = new THREE.WebGLRenderer({
       canvas: ui.context?.canvas, context: ui.context,
-      antialias: true, powerPreference: "high-performance"
+      antialias: hintPerfTier !== "software", powerPreference: "high-performance"
     });
+    const detectGpuTier = ctx => {
+      try {
+        const dbg = ctx.getExtension("WEBGL_debug_renderer_info");
+        const raw = String((dbg ? ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "") || ctx.getParameter(ctx.RENDERER) || "");
+        if (/swiftshader|llvmpipe|subzero|software|basic render|mesa offscreen/i.test(raw)) return "software";
+        if (/intel\(r\)\s*(uhd|hd)\s*graphics|intel\s+(uhd|hd)\s+graphics|mali-|adreno|powervr/i.test(raw)) return "low";
+      } catch {}
+      if ((navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 4) return "low";
+      return "high";
+    };
+    const gpuTier = detectGpuTier(renderer.getContext());
+    const shadowsAllowed = gpuTier !== "software";
+    if (gpuTier === "software" && stageShell?.dataset) stageShell.dataset.perfTier = "low";
     if (edition === "portfolio") renderer.debug.checkShaderErrors = false;
     function sizeDrawingBuffer(width, height, ratio) {
       renderer.setDrawingBufferSize(width, height, ratio);
       renderer.domElement.style.width = width + "px";
       renderer.domElement.style.height = height + "px";
     }
-    let nativeRatio = Math.min(window.devicePixelRatio || 1, 2);
-    const adaptiveResolution = edition === "portfolio" ? createAdaptiveResolution() : null;
+    const maxDpr = gpuTier === "software" ? 0.72 : gpuTier === "low" ? 1.25 : 2;
+    let nativeRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const adaptiveResolution = edition === "portfolio"
+      ? createAdaptiveResolution({
+          minRatio: gpuTier === "software" ? 0.6 : 0.85,
+          floorRatio: gpuTier === "software" ? 0.52 : 0.72
+        })
+      : null;
     const frameBudget = new FrameBudgetScheduler();
     sizeDrawingBuffer(w, h, nativeRatio);
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = shadowsAllowed;
     renderer.shadowMap.type = edition === "portfolio" ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
@@ -372,10 +394,11 @@ class FrameBudgetScheduler {
     keySpot.position.copy(defaultSpotPos);
     var defaultSpotTarget = edition === "portfolio" ? new THREE.Vector3(.38, .28, -.08) : new THREE.Vector3(.18,.22,.12);
     keySpot.target.position.copy(defaultSpotTarget);
-    keySpot.castShadow = true;
+    keySpot.castShadow = shadowsAllowed;
     keySpot.shadow.autoUpdate = edition !== "portfolio";
-    keySpot.shadow.mapSize.width = 2048;
-    keySpot.shadow.mapSize.height = 2048;
+    const keyShadowDim = gpuTier === "software" ? 512 : gpuTier === "low" ? 1024 : 2048;
+    keySpot.shadow.mapSize.width = keyShadowDim;
+    keySpot.shadow.mapSize.height = keyShadowDim;
     keySpot.shadow.camera.near = 0.35;
     keySpot.shadow.camera.far = 12;
     keySpot.shadow.bias = edition === "portfolio" ? -0.00010 : -0.00018;
@@ -399,7 +422,7 @@ class FrameBudgetScheduler {
       // A ray closer to the locked stack's normal keeps aligned pinholes from eclipsing each other.
       patternLight.position.set(1.64, 2.73, 2.98);
       patternLight.target.position.set(1.35, 0.5, 0.05);
-      patternLight.castShadow = true;
+      patternLight.castShadow = shadowsAllowed;
       patternLight.shadow.autoUpdate = false;
       const shadowCamera = patternLight.shadow.camera;
       shadowCamera.near = 0.4;
@@ -409,7 +432,8 @@ class FrameBudgetScheduler {
       shadowCamera.right = 2.36;
       shadowCamera.top = 2.36;
       shadowCamera.bottom = -2.36;
-      patternLight.shadow.mapSize.set(2048, 2048);
+      const patShadowDim = gpuTier === "software" ? 1024 : gpuTier === "low" ? 1536 : 2048;
+      patternLight.shadow.mapSize.set(patShadowDim, patShadowDim);
       patternLight.shadow.bias = -0.00004;
       patternLight.shadow.normalBias = 0.0008;
       patternLight.shadow.radius = 8;
@@ -4794,8 +4818,13 @@ class FrameBudgetScheduler {
     let lastLampSlide = -1;
     let patternWasVisible = false;
     let keyWasVisible = false;
+    let lastSoftShadowAt = -Infinity;
 
-    function updateArchiveShadows(ribbonShadowDirty = false) {
+    function updateArchiveShadows(ribbonShadowDirty = false, nowMs = performance.now(), lowPerf = false) {
+      if (!shadowsAllowed) {
+        renderer.shadowMap.needsUpdate = false;
+        return;
+      }
       const coverLift = coverFlyleaf?.visible ? Math.sin(coverPivot.rotation.z) : 0;
       paperShadowSpread.value = 2.35 * Math.max(coverLift, currentTurnBend / .62);
       const roomVisible = evidenceStage.group.visible;
@@ -4835,11 +4864,15 @@ class FrameBudgetScheduler {
         Math.abs(ch5SundialBlend - lastCh5SundialBlend) > .002;
       const lampMoved = Math.abs(archiveSlide - lastLampSlide) * .05 > .0015 ||
         Math.hypot(lampAimX - lastLampAimX, lampAimZ - lastLampAimZ) > .0025 || dialMoved;
-      const needKey = keyVisible && (moved || ribbonShadowDirty || lampMoved || !keyWasVisible || !keySpot.shadow.map);
-      const needPattern = patternVisible && (moved || ribbonShadowDirty || lampMoved || !patternWasVisible || !patternLight.shadow.map);
+      const softOnly = lowPerf && !moved && keyWasVisible && Boolean(keySpot.shadow.map) &&
+        (!patternVisible || (patternWasVisible && Boolean(patternLight.shadow.map)));
+      const softThrottle = softOnly && (nowMs - lastSoftShadowAt) < 85;
+      const needKey = keyVisible && (moved || !keyWasVisible || !keySpot.shadow.map || (!softThrottle && (ribbonShadowDirty || lampMoved)));
+      const needPattern = patternVisible && (moved || !patternWasVisible || !patternLight.shadow.map || (!softThrottle && (ribbonShadowDirty || lampMoved)));
       const needRoom = roomVisible && (moved || roomMoved || !evidenceStage.shadow.map);
       patternWasVisible = patternVisible;
       keyWasVisible = keyVisible;
+      if (needKey || needPattern) lastSoftShadowAt = nowMs;
       if (needKey) {
         lastLampSlide = archiveSlide;
         lastLampAimX = lampAimX;
@@ -4936,16 +4969,27 @@ class FrameBudgetScheduler {
       previousFrame = now;
       resetClock = false;
 
-      // Resizing the native buffer flushes GPU work. Keep it stable throughout the opening.
-      if (adaptiveResolution && !warming && !entranceRig.active) {
+      // Keep fast openings buffer-stable (ignore one-time shader compile pauses during liveHoldActive),
+      // while still downscaling smoothly on sustained low-FPS devices.
+      let runtimeLowPerf = gpuTier === "software";
+      if (adaptiveResolution && !warming && !liveHoldActive) {
         const phase = stageShell.dataset.scene;
         const moving = phase === "entrance" || phase === "lamp-on" || phase === "cover-turn" ||
           phase === "pop-up" || turnPivot.visible || Boolean(journey) || orbitDragging ||
           Math.abs(targetOrbitYaw - orbitYaw) > .0004 || Math.abs(targetOrbitPitch - orbitPitch) > .0004;
         const resolution = adaptiveResolution.sample(now, moving, nativeRatio);
-        if (resolution !== renderer.getPixelRatio()) {
+        const allowOpeningResize = !entranceRig.active || resolution < renderer.getPixelRatio() - 0.01;
+        if (allowOpeningResize && resolution !== renderer.getPixelRatio()) {
           sizeDrawingBuffer(w, h, resolution);
           sizeEffects(resolution);
+        }
+        runtimeLowPerf = gpuTier === "software" || adaptiveResolution.isStruggling();
+        if (stageShell?.dataset) {
+          if (runtimeLowPerf) {
+            if (stageShell.dataset.perfTier !== "low") stageShell.dataset.perfTier = "low";
+          } else if (stageShell.dataset.perfTier === "low") {
+            delete stageShell.dataset.perfTier;
+          }
         }
       }
 
@@ -5204,11 +5248,16 @@ class FrameBudgetScheduler {
         if (leafWasVisible && !turnPivot.visible) warmResumeAt = now + 45;
         leafWasVisible = turnPivot.visible;
         if (!warming && !leafWasVisible && !inkHandoverPending && !journey && !cornerDrag.active && now >= warmResumeAt) {
-          frameBudget.run(stepBackgroundWarm, now + 13);
+          const urgentHold = liveHoldActive || !coverVboBound;
+          const holdElapsed = liveHoldStartedAt ? (now - liveHoldStartedAt) : 0;
+          const warmSlice = urgentHold
+            ? ((runtimeLowPerf || dt > 0.032 || holdElapsed > 800) ? 16 : 5)
+            : 2.5;
+          frameBudget.run(stepBackgroundWarm, now + Math.max(13, warmSlice + 4), warmSlice);
         }
         resumeRoomReveal();
         if (!liveHoldActive) {
-          updateArchiveShadows(ribbonShadowDirty || breezeShadowDirty || chamberShadowDirty || ch4ShadowDirty || ch5ShadowDirty || dialShadowDirty || sliderShadowDirty);
+          updateArchiveShadows(ribbonShadowDirty || breezeShadowDirty || chamberShadowDirty || ch4ShadowDirty || ch5ShadowDirty || dialShadowDirty || sliderShadowDirty, now, runtimeLowPerf);
           lastShadowRebuilt = Boolean(renderer.shadowMap.needsUpdate);
         }
       } else if (bookInView && (ui.isTransitioning || entranceRig.active || lightWalkActive || yawDelta > 0.0006 || liftDelta > 0.0005)) {
@@ -5272,6 +5321,7 @@ class FrameBudgetScheduler {
     }
     let warming = edition === "portfolio";
     let liveHoldActive = false;
+    let liveHoldStartedAt = 0;
     let liveHold = null;
     let resetClock = false;
     const wave1Prelinks = [];
@@ -5850,90 +5900,88 @@ class FrameBudgetScheduler {
       if (preheatChapters) loadChapterPlates();
       const roomNeeded = Boolean(roomRevealGate && !roomReady && !inkHandoverPending);
       const turnUrgent = Boolean(readingTurn);
-      if (bgWarmCooldown > 0 && !roomNeeded && !turnUrgent) {
+      const holdUrgent = liveHoldActive || (!coverVboBound && phase === "lamp-on");
+      if (bgWarmCooldown > 0 && !roomNeeded && !turnUrgent && !holdUrgent) {
         bgWarmCooldown--;
         if (preheatChapters && budget.hasTime()) stepReadingAssets();
         return;
       }
-      // Stage 0: During live lamp-on hold, build the 4ms CPU studio CubeUV map, stagger Wave 1 shader
-      // prelinks, incrementally paint & strip-upload coverInk + Wave-1 textures so EXIT_HOLD uploads 0MB.
+      // Stage 0: During live lamp-on hold, advance time-budgeted micro-steps without frame-count cooldown stalls
+      // so both 60fps and low-FPS devices finish Wave 1 and unlock the cover within ~1-2s wall-clock.
       if (liveHoldActive) {
-        if (!studioEnvRT) {
-          prepareStudioLighting();
-          if (studioEnvRT?.texture) renderer.initTexture(studioEnvRT.texture);
-          if (ui.createMovingInkPainter && !coverInkPainter && !coverInk.value) {
-            coverInkPainter = ui.createMovingInkPainter(1, "left");
+        while (liveHoldActive && budget.hasTime()) {
+          if (!studioEnvRT) {
+            prepareStudioLighting();
+            if (studioEnvRT?.texture) renderer.initTexture(studioEnvRT.texture);
+            if (ui.createMovingInkPainter && !coverInkPainter && !coverInk.value) {
+              coverInkPainter = ui.createMovingInkPainter(1, "left");
+            }
+            continue;
           }
-          bgWarmCooldown = 2;
-          return;
-        }
-        const w1Batches = getWave1Batches();
-        if (wave1LaunchIdx < w1Batches.length) {
-          const b = w1Batches[wave1LaunchIdx];
-          wave1Prelinks.push(startParallelPrelink(b.roots, true, b.depth));
-          wave1LaunchIdx++;
-          bgWarmCooldown = 2;
-          return;
-        }
-        if (coverInkPainter) {
-          if (coverInkPainter.step(10, budget.deadline)) {
-            stagedInkCanvases.set("1:left", coverInkPainter.canvas);
-            coverInkPainter = null;
+          const w1Batches = getWave1Batches();
+          if (wave1LaunchIdx < w1Batches.length) {
+            const b = w1Batches[wave1LaunchIdx];
+            wave1Prelinks.push(startParallelPrelink(b.roots, true, b.depth));
+            wave1LaunchIdx++;
+            continue;
           }
-          bgWarmCooldown = 1;
-          return;
-        }
-        if (!coverInk.value) {
-          if (!coverInkUploader) coverInkUploader = createInkUploader(coverInk, 1, "left", 8);
-          if (coverInkUploader.step()) coverInkUploader = null;
-          bgWarmCooldown = 1;
-          return;
-        }
-        // Pre-upload all remaining Wave-1 textures (rightTexes[1], bindingPrint, leftPaperSheetTex,
-        // endpaperTex, pageLattice masks) in small strips while ANGLE compiles Wave 1 on background cores.
-        if (!wave1TexList) {
-          ensureBindingPrint();
-          wave1TexList = [
-            [pageEdgeTex, 1],
-            [paperTooth, 1],
-            [headbandTex, 1],
-            [pullTabTex, 1],
-            [lamp.brushedTex, 1],
-            [rightTexes[1], 6],
-            [bindingPrint.value, 6],
-            [leftPaperSheetTex, 4],
-            [endpaperTex, 4],
-            ...(pageLattice?.textures || []).map(t => [t, 2])
-          ].filter(([t]) => Boolean(t));
-        }
-        if (wave1TexIdx < wave1TexList.length || activeTexUploader) {
-          if (!activeTexUploader) {
-            const [tex, strips] = wave1TexList[wave1TexIdx++];
-            activeTexUploader = createTexStripUploader(tex, strips);
+          if (coverInkPainter) {
+            if (coverInkPainter.step(16, budget.deadline)) {
+              stagedInkCanvases.set("1:left", coverInkPainter.canvas);
+              coverInkPainter = null;
+            }
+            continue;
           }
-          if (activeTexUploader.step()) activeTexUploader = null;
-          bgWarmCooldown = 1;
-          return;
-        }
-        if (!wave1Hydrated) {
-          if (!wave1Prelinks.every(p => p.isReady())) return;
-          const end = Math.min(wave1Prelinks.length, wave1HydrateIdx + 2);
-          for (; wave1HydrateIdx < end && budget.hasTime(); wave1HydrateIdx++) {
-            wave1Prelinks[wave1HydrateIdx].hydrate();
+          if (!coverInk.value) {
+            if (!coverInkUploader) coverInkUploader = createInkUploader(coverInk, 1, "left", 8);
+            if (coverInkUploader.step()) coverInkUploader = null;
+            continue;
           }
-          if (wave1HydrateIdx >= wave1Prelinks.length) wave1Hydrated = true;
-          bgWarmCooldown = 1;
-          return;
+          // Pre-upload all remaining Wave-1 textures in small strips while ANGLE compiles Wave 1 on background cores.
+          if (!wave1TexList) {
+            ensureBindingPrint();
+            wave1TexList = [
+              [pageEdgeTex, 1],
+              [paperTooth, 1],
+              [headbandTex, 1],
+              [pullTabTex, 1],
+              [lamp.brushedTex, 1],
+              [rightTexes[1], 6],
+              [bindingPrint.value, 6],
+              [leftPaperSheetTex, 4],
+              [endpaperTex, 4],
+              ...(pageLattice?.textures || []).map(t => [t, 2])
+            ].filter(([t]) => Boolean(t));
+          }
+          if (wave1TexIdx < wave1TexList.length || activeTexUploader) {
+            if (!activeTexUploader) {
+              const [tex, strips] = wave1TexList[wave1TexIdx++];
+              activeTexUploader = createTexStripUploader(tex, strips);
+            }
+            if (activeTexUploader.step()) activeTexUploader = null;
+            continue;
+          }
+          if (!wave1Hydrated) {
+            const holdElapsed = liveHoldStartedAt ? (performance.now() - liveHoldStartedAt) : 0;
+            if (holdElapsed < 1600 && !wave1Prelinks.every(p => p.isReady())) return;
+            while (wave1HydrateIdx < wave1Prelinks.length && budget.hasTime()) {
+              wave1Prelinks[wave1HydrateIdx].hydrate();
+              wave1HydrateIdx++;
+            }
+            if (wave1HydrateIdx >= wave1Prelinks.length) wave1Hydrated = true;
+            continue;
+          }
+          exitLiveHold(false);
+          bgWarmCooldown = 0;
+          break;
         }
-        exitLiveHold(false);
-        bgWarmCooldown = 2;
         return;
       }
       // Bind coverFlyleaf + leftBlock VBOs cleanly on their own calm lamp-on frame after shadow pass.
       if (!coverVboBound && phase === "lamp-on") {
         warmSurfaces([leftBlock, coverFlyleaf], false, true, { key: false, pattern: false });
         coverVboBound = true;
-        bgWarmCooldown = 3;
+        bgWarmCooldown = 1;
         return;
       }
       // Never compete with lamp-on transition into cover-turn, cover-turn itself, or pop-up rise.
@@ -5947,6 +5995,8 @@ class FrameBudgetScheduler {
         }
         return;
       }
+      // On software WebGL (no hardware GPU), skip speculative future-chapter / deep-room precompiles unless actively requested.
+      if (gpuTier === "software" && !roomNeeded && !turnUrgent) return;
 
       // Stage 1: Wave 2A (papercraft + signature) launched in 4 single-heavy-shader micro-batches during blank-page/printed.
       if (wave2ALaunchIdx < 4) {
@@ -6444,15 +6494,16 @@ class FrameBudgetScheduler {
         }
       }
       liveHoldActive = false;
-      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.enabled = shadowsAllowed;
       disposeLiveHold();
+      adaptiveResolution?.reset();
       if (forceSync) {
         warmSurfaces([leftBlock, coverFlyleaf], false, true, { key: false, pattern: false });
         coverVboBound = true;
       }
       shadowPoseValid = false;
-      keySpot.shadow.needsUpdate = true;
-      renderer.shadowMap.needsUpdate = true;
+      keySpot.shadow.needsUpdate = shadowsAllowed;
+      renderer.shadowMap.needsUpdate = shadowsAllowed;
     }
 
     async function warmOpening() {
@@ -6464,7 +6515,8 @@ class FrameBudgetScheduler {
       renderer.toneMappingExposure = entranceRig.exposure;
       lamp.update(0, keySpot.intensity, palette, 1, .04, 1);
       prepareLiveHold();
-      tick(performance.now());
+      liveHoldStartedAt = performance.now();
+      tick(liveHoldStartedAt);
       setRendering(false);
 
       // Let the compositor retain this frame while uploads and shader links run without another draw.
@@ -6489,7 +6541,7 @@ class FrameBudgetScheduler {
               wave1Prelinks.push(startParallelPrelink(b.roots, true, b.depth));
             }
           } else if (coverInkPainter && budget.hasTime()) {
-            if (coverInkPainter.step(14, budget.deadline)) {
+            if (coverInkPainter.step(16, budget.deadline)) {
               stagedInkCanvases.set("1:left", coverInkPainter.canvas);
               coverInkPainter = null;
             }
@@ -6497,8 +6549,9 @@ class FrameBudgetScheduler {
             stepBackgroundWarm(budget);
           }
         };
+        const warmSliceMs = gpuTier === "high" ? 6 : 12;
         while (!disposed && (wave1LaunchIdx < w1Batches.length || performance.now() - firstPaintAt < 300)) {
-          frameBudget.run(prepareHeldFrame);
+          frameBudget.run(prepareHeldFrame, Infinity, warmSliceMs);
           await waitForWarmFrame();
         }
       } finally {
@@ -6529,7 +6582,7 @@ class FrameBudgetScheduler {
       if (disposed || stageShell.hidden) return;
       const nw = webglHost.clientWidth || 960;
       const nh = webglHost.clientHeight || 640;
-      const deviceRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const deviceRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
       const deviceRatioChanged = nativeRatio !== deviceRatio;
       if (deviceRatioChanged) {
         nativeRatio = deviceRatio;
@@ -6675,7 +6728,14 @@ class FrameBudgetScheduler {
       },
       resize: resize,
       isCoverReady: () => !liveHoldActive && Boolean(coverInk.value) && coverVboBound,
-      ensureRealPBR: () => { if (liveHoldActive) exitLiveHold(true); },
+      ensureRealPBR: () => {
+        if (liveHoldActive) exitLiveHold(true);
+        if (!coverInk.value) uploadMovingInk(coverInk, 1, "left");
+        if (!coverVboBound) {
+          warmSurfaces([leftBlock, coverFlyleaf], false, true, { key: false, pattern: false });
+          coverVboBound = true;
+        }
+      },
       warmOpening,
       prepareChapterTurn,
       cancelChapterTurn,

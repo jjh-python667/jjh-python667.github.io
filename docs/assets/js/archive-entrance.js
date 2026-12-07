@@ -1335,6 +1335,23 @@
     const light = () => engine.setEntranceRig(rig);
     const camera = () => engine.setCameraPose(pose);
     let coverStarted = false;
+    let holdStartedAt = 0;
+    const HOLD_MAX_MS = 2200;
+    function holdCoverGate() {
+      if (!warmed || timeline.paused() || coverStarted || engine.isCoverReady?.()) return false;
+      const now = performance.now();
+      if (!holdStartedAt) holdStartedAt = now;
+      if (now - holdStartedAt >= HOLD_MAX_MS) {
+        engine.ensureRealPBR?.();
+        return false;
+      }
+      timeline.time(0.90, true);
+      return true;
+    }
+    if (window.gsap?.ticker?.lagSmoothing) {
+      const softwareMode = root.dataset.archivePerfTier === "software";
+      window.gsap.ticker.lagSmoothing(softwareMode ? 0 : 1200, softwareMode ? 0 : 200);
+    }
     const timeline = window.gsap.timeline({
       onUpdate: () => {
         if (warmed && !engine.isCoverReady?.()) {
@@ -1342,8 +1359,8 @@
           if (timeline.paused() && timeline.time() >= 0.5) {
             engine.ensureRealPBR?.();
           } else if (!timeline.paused() && !coverStarted && timeline.time() >= 0.90) {
-            // Keep lamp-on beam & dust live if background Wave 1 shaders need a tiny extra breath before camera/cover motion (0.92s).
-            timeline.time(0.90, true);
+            // Keep lamp-on beam & dust live briefly if Wave 1 shaders are still compiling, with a hard wall-clock ceiling so low-FPS devices never stall closed.
+            holdCoverGate();
           }
         }
       },
@@ -1356,7 +1373,7 @@
     timeline.call(() => setScene("lamp-on"), null, 0.35)
       .to(rig, { spotMultiplier: 1.06, beamBoost: .24, exposure: 1.06, ambientScale: 1, duration: 0.19, ease: "power2.out", onUpdate: light }, 0.35)
       .call(() => {
-        if (warmed && !timeline.paused() && !engine.isCoverReady?.()) timeline.time(0.90, true);
+        holdCoverGate();
       }, null, 0.91)
       .call(() => { coverStarted = true; setScene("cover-turn"); }, null, 1)
       .to(book, { cover: 1, duration: 0.72, ease: "none", onUpdate: () => engine.setIntroCoverProgress(book.cover) }, 1)
