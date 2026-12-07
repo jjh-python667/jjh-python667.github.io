@@ -1336,7 +1336,7 @@
     const camera = () => engine.setCameraPose(pose);
     let coverStarted = false;
     let holdStartedAt = 0;
-    const HOLD_MAX_MS = 2200;
+    const HOLD_MAX_MS = 2600;
     function holdCoverGate() {
       if (!warmed || timeline.paused() || coverStarted || engine.isCoverReady?.()) return false;
       const now = performance.now();

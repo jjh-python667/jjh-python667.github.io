@@ -244,6 +244,7 @@ export function createAdaptiveResolution(opts = {}) {
   let smoothSince = -Infinity;
   let emaGap = 16.7;
   let slowStreak = 0;
+  let severeStreak = 0;
   let fastStreak = 0;
   let struggling = false;
   let ratio = 0;
@@ -257,6 +258,7 @@ export function createAdaptiveResolution(opts = {}) {
     smoothSince = -Infinity;
     emaGap = 16.7;
     slowStreak = 0;
+    severeStreak = 0;
     fastStreak = 0;
     struggling = false;
     ratio = native;
@@ -278,41 +280,40 @@ export function createAdaptiveResolution(opts = {}) {
       lastFrame = now;
       if (rawGap <= 0 || rawGap > 6000) return ratio;
       const gap = Math.min(rawGap, 110);
-      emaGap = emaGap * 0.8 + gap * 0.2;
+      emaGap = emaGap * 0.84 + gap * 0.16;
       gaps[index] = gap;
       index = (index + 1) % gaps.length;
 
-      if (gap > 32) {
+      if (gap > 36) {
         slowStreak++;
         fastStreak = 0;
-        if (slowStreak >= 4 && emaGap > 36) struggling = true;
+        if (gap > 60) severeStreak++;
+        else severeStreak = Math.max(0, severeStreak - 1);
+        if (slowStreak >= 6 && emaGap > 40) struggling = true;
       } else if (gap < 24) {
         fastStreak++;
         slowStreak = 0;
-        if (fastStreak >= 3 && emaGap < 28) struggling = false;
+        severeStreak = 0;
+        if (fastStreak >= 5 && emaGap < 26) struggling = false;
       } else {
         slowStreak = 0;
+        severeStreak = 0;
       }
 
-      let slow = 0;
-      let severe = 0;
-      for (let i = 0; i < gaps.length; i++) {
-        const g = gaps[(index + gaps.length - 1 - i) % gaps.length];
-        if (g > 30) slow++;
-        if (g > 58) severe++;
-      }
-
-      const targetFloor = severe >= 3 || emaGap > 52 ? floorRatio : minRatio;
+      const targetFloor = severeStreak >= 6 || emaGap > 56 ? floorRatio : minRatio;
       const floor = Math.min(native, targetFloor);
-      if ((severe >= 3 || (slow >= 4 && (moving || emaGap > 36))) && now - lastResize >= 280 && ratio > floor + 0.01) {
-        const step = severe >= 3 || emaGap > 60 ? 0.25 : 0.18;
+      // Only resize WebGL swapchain on genuinely sustained low FPS to avoid D3D11 SwapChain reallocation hitches.
+      if ((severeStreak >= 6 || (slowStreak >= 10 && emaGap > 42)) && now - lastResize >= 1200 && ratio > floor + 0.01) {
+        const step = severeStreak >= 6 || emaGap > 62 ? 0.25 : 0.2;
         ratio = Math.max(floor, Math.round((ratio - step) * 100) / 100);
         lastResize = now;
         smoothSince = -Infinity;
+        slowStreak = 0;
+        severeStreak = 0;
         gaps.fill(0);
-      } else if (emaGap < 19 && gap < 22) {
+      } else if (emaGap < 18 && gap < 22 && !moving) {
         if (smoothSince < 0) smoothSince = now;
-        if (ratio < native && now - smoothSince >= 700 && now - lastResize >= 500) {
+        if (ratio < native && now - smoothSince >= 4000 && now - lastResize >= 6000) {
           ratio = Math.min(native, Math.round((ratio + 0.25) * 100) / 100);
           lastResize = now;
           smoothSince = now;

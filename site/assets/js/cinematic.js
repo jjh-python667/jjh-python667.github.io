@@ -220,7 +220,7 @@
       var w = 1, h = 1, dpr = 1;
       var cachedRect = { left: 0, top: 0, width: 1, height: 1 };
       var excludeRect = null;
-      var minFrameMs = darkroom ? 33 : 24;
+      var minFrameMs = darkroom ? 42 : 24;
 
       /* Smooth cursor & scroll springs */
       var mx = 0.5, my = 0.32, mStrength = 0;

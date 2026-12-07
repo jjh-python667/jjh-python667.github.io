@@ -1912,13 +1912,24 @@ class FrameBudgetScheduler {
       leafStiffness[col] = free * free;
       leafStiffnessSlope[col] = 6 * free * distance * distance;
     }
-    // Pre-allocated scratch buffers for zero-GC V9 inextensible elastica integration
+    // Pre-allocated scratch buffers & column LUTs for zero-GC fast V9 inextensible elastica integration
     const elasticaX = new Float32Array((leafSegsZ + 1) * stride);
     const elasticaY = new Float32Array((leafSegsZ + 1) * stride);
     const elasticaCrownAngle = new Float32Array(leafSegsX + 1);
+    const elasticaUPrev = new Float32Array(leafSegsX + 1);
+    const elasticaFree = new Float32Array(leafSegsX + 1);
+    const elasticaUOuter = new Float32Array(leafSegsX + 1);
+    const elasticaSWave = new Float32Array(leafSegsX + 1);
+    const elasticaSinU = new Float32Array(leafSegsX + 1);
     if (edition === "portfolio") {
       for (let col = 0; col <= leafSegsX; col++) {
         elasticaCrownAngle[col] = Math.atan2(leafCrownSlope[col], PAGE_W);
+        const uPrev = col > 0 ? (col - 0.5) / leafSegsX : 0;
+        elasticaUPrev[col] = uPrev;
+        elasticaFree[col] = THREE.MathUtils.smoothstep(uPrev, 0.0, 0.26);
+        elasticaUOuter[col] = uPrev * uPrev;
+        elasticaSWave[col] = Math.sin(uPrev * Math.PI * 0.96) - 0.34 * Math.sin(uPrev * Math.PI * 1.92);
+        elasticaSinU[col] = Math.sin(uPrev * Math.PI);
       }
     }
 
@@ -1983,33 +1994,49 @@ class FrameBudgetScheduler {
         elasticaX[rowOff] = wx * cosR + wy * sinR;
         elasticaY[rowOff] = -wx * sinR + wy * cosR;
 
+        const spineBlend = THREE.MathUtils.smoothstep(rowG, 0.0, 1.0);
+        const peelEnv = rightPeel * (0.72 + 0.45 * bendScale);
+        const peelOuterK = 0.52 * cornerCup * peelEnv;
+        const peelPrevK = 0.16 * peelEnv;
+        const dragWaveK = dirSign * 0.56 * aeroDrag;
+        const dragOuterK = dirSign * 0.16 * (0.42 + 0.58 * zNorm * leadSign) * aeroDrag;
+        const cushionEnv = leftCushion * (0.72 + 0.45 * bendScale);
+        const cushionOuterK = 0.44 * (0.65 + 0.55 * (0.5 - zNorm * leadSign)) * cushionEnv;
+        const cushionPrevK = 0.15 * cushionEnv;
+        const exhaleCenter = 0.28 + 0.72 * settleProg;
+        const exhaleK = 0.18 * (1 - settleProg) * settleProg * 4.0 * cushionEnv;
+        const hasExhale = exhaleK > 1e-6;
+        const flutterK = dirSign * flutterTerm * 1.15;
+
         for (let col = 1; col <= leafSegsX; col++) {
-          const u = col / leafSegsX;
-          const uPrev = (col - 0.5) / leafSegsX;
-          const free = THREE.MathUtils.smoothstep(uPrev, 0.0, 0.26);
-          const uOuter = uPrev * uPrev;
+          const uPrev = elasticaUPrev[col];
+          const free = elasticaFree[col];
+          const uOuter = elasticaUOuter[col];
           const crownAng = elasticaCrownAngle[col];
 
           // Base world tangent smoothly blends from right bound-page saddle (crownAng) to left saddle (PI - crownAng)
-          const spineBlend = THREE.MathUtils.smoothstep(rowG, 0.0, 1.0);
-          let theta = THREE.MathUtils.lerp(crownAng, Math.PI - crownAng, spineBlend);
+          let theta = crownAng + (Math.PI - 2 * crownAng) * spineBlend;
 
-          // 1) Right-side breakaway peel: outer corner curls gracefully UP (+theta) while inner paper still kisses stack
-          theta += free * (0.52 * uOuter * cornerCup + 0.16 * uPrev) * rightPeel * (0.72 + 0.45 * bendScale);
+          // 1) Right-side breakaway peel
+          theta += free * (peelOuterK * uOuter + peelPrevK * uPrev);
 
-          // 2) Mid-flight silk S-catenary aerodynamic drag: lyrical bow keeps apex gracefully framed & catches backlit crest
-          const sWave = Math.sin(uPrev * Math.PI * 0.96) - 0.34 * Math.sin(uPrev * Math.PI * 1.92);
-          theta -= dirSign * free * (0.56 * sWave * aeroDrag + 0.16 * uOuter * (0.42 + 0.58 * zNorm * leadSign) * aeroDrag);
+          // 2) Mid-flight silk S-catenary aerodynamic drag
+          theta -= free * (dragWaveK * elasticaSWave[col] + dragOuterK * uOuter);
 
-          // 3) Left-side air-cushion hover & spine-outward exhale settle: outer edge floats softly ABOVE left page
-          const exhalePulse = Math.exp(-Math.pow((uPrev - (0.28 + 0.72 * settleProg)) * 4.4, 2)) * (1 - settleProg) * settleProg * 4.0;
-          theta -= free * (0.44 * uOuter * (0.65 + 0.55 * (0.5 - zNorm * leadSign)) + 0.15 * uPrev + 0.18 * exhalePulse) * leftCushion * (0.72 + 0.45 * bendScale);
+          // 3) Left-side air-cushion hover & spine-outward exhale settle
+          let cushionTerm = cushionOuterK * uOuter + cushionPrevK * uPrev;
+          if (hasExhale) {
+            const dx = (uPrev - exhaleCenter) * 4.4;
+            cushionTerm += exhaleK * Math.exp(-dx * dx);
+          }
+          theta -= free * cushionTerm;
 
           // 4) Whisper-soft aerodynamic landing breath flutter along outer third
-          theta -= dirSign * free * uOuter * flutterTerm * 1.15 * Math.sin(uPrev * Math.PI);
+          theta -= free * uOuter * flutterK * elasticaSinU[col];
 
           // Clamp world angle cleanly so sheet never folds back into stack
-          theta = THREE.MathUtils.clamp(theta, -0.06, Math.PI + 0.06);
+          if (theta < -0.06) theta = -0.06;
+          else if (theta > Math.PI + 0.06) theta = Math.PI + 0.06;
 
           wx += ds * Math.cos(theta);
           wy += ds * Math.sin(theta);
@@ -2019,10 +2046,8 @@ class FrameBudgetScheduler {
           if (wy < floorY) wy = floorY;
 
           // Transform exact world-space (wx, wy) cleanly into turnPivot local coordinates
-          const lx = wx * cosR + wy * sinR;
-          const ly = -wx * sinR + wy * cosR;
-          elasticaX[rowOff + col] = lx;
-          elasticaY[rowOff + col] = ly;
+          elasticaX[rowOff + col] = wx * cosR + wy * sinR;
+          elasticaY[rowOff + col] = -wx * sinR + wy * cosR;
         }
       }
 
@@ -4870,9 +4895,10 @@ class FrameBudgetScheduler {
         Math.abs(ch5SundialBlend - lastCh5SundialBlend) > .002;
       const lampMoved = Math.abs(archiveSlide - lastLampSlide) * .05 > .0015 ||
         Math.hypot(lampAimX - lastLampAimX, lampAimZ - lastLampAimZ) > .0025 || dialMoved;
-      const softOnly = lowPerf && !moved && keyWasVisible && Boolean(keySpot.shadow.map) &&
+      const softOnly = !moved && keyWasVisible && Boolean(keySpot.shadow.map) &&
         (!patternVisible || (patternWasVisible && Boolean(patternLight.shadow.map)));
-      const softThrottle = softOnly && (nowMs - lastSoftShadowAt) < 85;
+      const softInterval = lowPerf ? 85 : 32;
+      const softThrottle = softOnly && (nowMs - lastSoftShadowAt) < softInterval;
       const needKey = keyVisible && (moved || !keyWasVisible || !keySpot.shadow.map || (!softThrottle && (ribbonShadowDirty || lampMoved)));
       const needPattern = patternVisible && (moved || !patternWasVisible || !patternLight.shadow.map || (!softThrottle && (ribbonShadowDirty || lampMoved)));
       const needRoom = roomVisible && (moved || roomMoved || !evidenceStage.shadow.map);
@@ -4975,17 +5001,18 @@ class FrameBudgetScheduler {
       previousFrame = now;
       resetClock = false;
 
-      // Keep fast openings buffer-stable (ignore one-time shader compile pauses during liveHoldActive),
-      // while still downscaling smoothly on sustained low-FPS devices.
+      // Keep fast openings & active motion completely free of D3D11 SwapChain resize flushes,
+      // while still downscaling cleanly on genuinely sustained low-FPS devices.
       let runtimeLowPerf = gpuTier === "software";
       if (adaptiveResolution && !warming && !liveHoldActive) {
         const phase = stageShell.dataset.scene;
+        const activeGesture = turnPivot.visible || Boolean(journey) || orbitDragging || cornerDrag.active || Boolean(activeMechanismDrag);
         const moving = phase === "entrance" || phase === "lamp-on" || phase === "cover-turn" ||
-          phase === "pop-up" || turnPivot.visible || Boolean(journey) || orbitDragging ||
+          phase === "pop-up" || activeGesture ||
           Math.abs(targetOrbitYaw - orbitYaw) > .0004 || Math.abs(targetOrbitPitch - orbitPitch) > .0004;
         const resolution = adaptiveResolution.sample(now, moving, nativeRatio);
-        const allowOpeningResize = !entranceRig.active || resolution < renderer.getPixelRatio() - 0.01;
-        if (allowOpeningResize && resolution !== renderer.getPixelRatio()) {
+        const canResizeBuffer = gpuTier !== "high" || (!entranceRig.active && !activeGesture);
+        if (canResizeBuffer && resolution !== renderer.getPixelRatio()) {
           sizeDrawingBuffer(w, h, resolution);
           sizeEffects(resolution);
         }
@@ -5253,11 +5280,14 @@ class FrameBudgetScheduler {
       if (edition === "portfolio") {
         if (leafWasVisible && !turnPivot.visible) warmResumeAt = now + 45;
         leafWasVisible = turnPivot.visible;
-        if (!warming && !leafWasVisible && !inkHandoverPending && !journey && !cornerDrag.active && now >= warmResumeAt) {
+        const urgentWarm = liveHoldActive || !coverVboBound || Boolean(readingTurn) || Boolean(roomRevealGate);
+        const userBusy = orbitDragging || cornerDrag.active || Boolean(activeMechanismDrag) ||
+          (stageShell.dataset.scene === "book-open" && !urgentWarm && (now - ui.lastInteractionAt) < 550);
+        if (!warming && !leafWasVisible && !inkHandoverPending && !journey && !userBusy && now >= warmResumeAt) {
           const urgentHold = liveHoldActive || !coverVboBound;
           const holdElapsed = liveHoldStartedAt ? (now - liveHoldStartedAt) : 0;
           const warmSlice = urgentHold
-            ? ((runtimeLowPerf || dt > 0.032 || holdElapsed > 800) ? 16 : 5)
+            ? ((runtimeLowPerf || dt > 0.032 || holdElapsed > 1200) ? 14 : 4.5)
             : 2.5;
           frameBudget.run(stepBackgroundWarm, now + Math.max(13, warmSlice + 4), warmSlice);
         }
@@ -5975,7 +6005,7 @@ class FrameBudgetScheduler {
           }
           if (!wave1Hydrated) {
             const holdElapsed = liveHoldStartedAt ? (performance.now() - liveHoldStartedAt) : 0;
-            if (holdElapsed < 1400 && !wave1Prelinks.every(p => p.isReady())) return;
+            if (holdElapsed < 2400 && !wave1Prelinks.every(p => p.isReady())) return;
             while (wave1HydrateIdx < wave1Prelinks.length && budget.hasTime()) {
               wave1Prelinks[wave1HydrateIdx].hydrate();
               wave1HydrateIdx++;
@@ -5998,8 +6028,46 @@ class FrameBudgetScheduler {
         bgWarmCooldown = 1;
         return;
       }
-      // Never compete with lamp-on transition into cover-turn, cover-turn itself, or pop-up rise.
-      if (phase === "lamp-on" || phase === "cover-turn" || phase === "pop-up") return;
+      // During cover-turn: kick off async Wave 2A background shader prelinks early (<1ms/frame) so ANGLE finishes
+      // compiling papercraft + signature shaders BEFORE printed/pop-up arrives (eliminates 400-500ms printed hitch).
+      if (phase === "lamp-on") return;
+      if (phase === "cover-turn") {
+        if (gpuTier !== "software" && wave2ALaunchIdx < 4) {
+          if (!papercraft.fitStock(false) || !budget.hasTime() || !papercraft.fitStock(true) || !budget.hasTime()) return;
+          const frontMesh = papercraft.frontFrame.children[0];
+          const batchesA = [
+            [{ mesh: frontMesh, mat: frontMesh.material[0] }],
+            [{ mesh: frontMesh, mat: frontMesh.material[1] }],
+            [papercraft.popupArt, papercraft.back, lockDust.cloud],
+            [craftsmanSig.group, ...(cinnabarSeal ? [cinnabarSeal.group] : []), ...(volvelleDial ? [volvelleDial.group] : [])]
+          ];
+          wave2APrelinks.push(startParallelPrelink(batchesA[wave2ALaunchIdx], true, wave2ALaunchIdx === 3));
+          wave2ALaunchIdx++;
+          bgWarmCooldown = 2;
+        }
+        return;
+      }
+      // During silky 170fps pop-up rise: finish room geometry + launch async Wave 2B (turn leaf + full 429 room) prelinks
+      // in background (<1ms/frame) so ANGLE compiles all Chapter 2 / 429 room shaders before book-open lands.
+      if (phase === "pop-up") {
+        if (gpuTier !== "software" && wave2BLaunchIdx < 5) {
+          if (wave2BLaunchIdx > 0 &&
+              (!evidenceStage.stepRoomGeometry(Math.max(0, budget.deadline - performance.now())) || !budget.hasTime())) return;
+          const wt = evidenceStage.warmTargets;
+          const batchesB = [
+            [turnPivot],
+            [turnDust.cloud, passage, inside],
+            [wt.facesMesh],
+            [wt.cardBoard],
+            [evidenceStage.group, ...wt.miscMeshes]
+          ];
+          wave2BPrelinks.push(startParallelPrelink(batchesB[wave2BLaunchIdx], true, wave2BLaunchIdx === 4));
+          wave2BHydrated = false;
+          wave2BLaunchIdx++;
+          bgWarmCooldown = 1;
+        }
+        return;
+      }
 
       // V9.5 Top-priority preemption: never starve an interactive page turn behind background 429-room Wave 2B prelinks!
       if (readingTurn && turnReady) {
@@ -6012,7 +6080,7 @@ class FrameBudgetScheduler {
       // On software WebGL (no hardware GPU), skip speculative future-chapter / deep-room precompiles unless actively requested.
       if (gpuTier === "software" && !roomNeeded && !turnUrgent) return;
 
-      // Stage 1: Wave 2A (papercraft + signature) launched in 4 single-heavy-shader micro-batches during blank-page/printed.
+      // Stage 1: Wave 2A (papercraft + signature) fallback launch if cover-turn was skipped.
       if (wave2ALaunchIdx < 4) {
         if (phase !== "blank-page" && phase !== "printed" && phase !== "signature" && phase !== "book-open") return;
         if (!papercraft.fitStock(false) || !budget.hasTime() || !papercraft.fitStock(true) || !budget.hasTime()) return;
@@ -6023,9 +6091,9 @@ class FrameBudgetScheduler {
           [papercraft.popupArt, papercraft.back, lockDust.cloud],
           [craftsmanSig.group, ...(cinnabarSeal ? [cinnabarSeal.group] : []), ...(volvelleDial ? [volvelleDial.group] : [])]
         ];
-        wave2APrelinks.push(startParallelPrelink(batchesA[wave2ALaunchIdx]));
+        wave2APrelinks.push(startParallelPrelink(batchesA[wave2ALaunchIdx], true, wave2ALaunchIdx === 3));
         wave2ALaunchIdx++;
-        bgWarmCooldown = 6;
+        bgWarmCooldown = 2;
         return;
       }
       if (!wave2AHydrated) {
@@ -6107,9 +6175,9 @@ class FrameBudgetScheduler {
           [turnDust.cloud, passage, inside],
           [wt.facesMesh],
           [wt.cardBoard],
-          [...wt.miscMeshes]
+          [evidenceStage.group, ...wt.miscMeshes]
         ];
-        wave2BPrelinks.push(startParallelPrelink(batchesB[wave2BLaunchIdx]));
+        wave2BPrelinks.push(startParallelPrelink(batchesB[wave2BLaunchIdx], true, wave2BLaunchIdx === 4));
         wave2BHydrated = false;
         wave2BLaunchIdx++;
         bgWarmCooldown = (roomNeeded || turnUrgent) ? 0 : 6;
@@ -6569,6 +6637,7 @@ class FrameBudgetScheduler {
           await waitForWarmFrame();
         }
       } finally {
+        liveHoldStartedAt = performance.now();
         warming = false;
       }
     }

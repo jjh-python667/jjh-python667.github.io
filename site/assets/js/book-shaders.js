@@ -315,7 +315,7 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
       const patTile = document.createElement("canvas");
       patTile.width = 256;
       patTile.height = 256;
-      const pctx = patTile.getContext("2d");
+      const pctx = patTile.getContext("2d", { willReadFrequently: true });
       for (let i = 0; i < 480; i++) {
         const x = rand() * 256;
         const y = rand() * 256;
@@ -357,7 +357,7 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
       const bumpTile = document.createElement("canvas");
       bumpTile.width = 256;
       bumpTile.height = 256;
-      const bctx = bumpTile.getContext("2d");
+      const bctx = bumpTile.getContext("2d", { willReadFrequently: true });
       bctx.fillStyle = "#787878";
       bctx.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 640; i++) {
@@ -458,10 +458,10 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
         fctx.lineTo(bw * 0.5 + Math.cos(ang) * r1, bh * 0.5 + Math.sin(ang) * r1);
         fctx.stroke();
       }
-      // Tint a warm burnished-gold copy of the filigree mask (leaving black pixels 100% transparent via lighter/multiply!)
+      // Tint a warm burnished-gold copy of the filigree mask in software memory to avoid a 280ms GPU->CPU Skia readback!
       const goldTint = document.createElement("canvas");
       goldTint.width = bw; goldTint.height = bh;
-      const gt = goldTint.getContext("2d");
+      const gt = goldTint.getContext("2d", { willReadFrequently: true });
       gt.fillStyle = "#cfa049";
       gt.fillRect(0, 0, bw, bh);
       gt.globalCompositeOperation = "multiply";
@@ -691,7 +691,7 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
       const tile = document.createElement("canvas");
       tile.width = 256;
       tile.height = 256;
-      const tctx = tile.getContext("2d");
+      const tctx = tile.getContext("2d", { willReadFrequently: true });
       tctx.fillStyle = "#f4e7d2";
       tctx.fillRect(0, 0, 256, 256);
       for (let i = 0; i < 360; i++) {
@@ -1193,8 +1193,8 @@ ${spread}
 \t\t\tfloat sn = sin( spin );
 \t\t\tvec2 tightReach = ${contactSpread ? "penumbra * .30" : "shadowRadius * .38 * texelSize"};
 \t\t\tvec2 wideReach = ${contactSpread ? "penumbra" : "shadowRadius * 3.4 * texelSize"};
-${lobe(contactSpread ? 10 : 8, "shadowTight", "tightReach")}
-${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
+${lobe(contactSpread ? 6 : 5, "shadowTight", "tightReach")}
+${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
 \t\t\tshadow = mix( shadowWide, shadowTight, ${contactSpread ? ".76" : ".78"} );
 \t\t}
 \t\treturn shadow;
@@ -1249,8 +1249,8 @@ ${lobe(contactSpread ? 7 : 6, "shadowWide", "wideReach")}
         float edgeFalloff = smoothstep(0.006, 0.18, outerGap);
         vec2 contactReach = radius * mix(0.11, 0.22, distanceFalloff) * texel;
         vec2 falloffReach = radius * mix(0.58, 2.32, edgeFalloff) * texel;
-        ${disk("contact", 10)}
-        ${disk("falloff", 16)}
+        ${disk("contact", 6)}
+        ${disk("falloff", 8)}
         // Keep a bright opening bounded by stock instead of averaging it into that stock.
         float pinhole = smoothstep(0.42, 0.88, contact) * smoothstep(1.6, 3.8, blockerCount);
         float softness = mix(0.18, 0.63, distanceFalloff) * (1.0 - 0.93 * pinhole);
