@@ -93,7 +93,6 @@
   let chapter = 0;
   let queuedChapter = null;
   let introTimeline = null;
-  let manualOpening = false;
   let isTransitioning = false;
   let preparingTurn = false;
   let turnRequest = 0;
@@ -150,7 +149,13 @@
     return null;
   }
 
-  const initialResume = readBookResumeState(false);
+  // Volume I doubles as the front door. Preserve deep links, history restores
+  // and explicit requests for the instant reading view.
+  const bookmark = readBookResumeState(false);
+  const fromCover = bookmark?.chapter === 1 && !bookmark.room &&
+    performance.getEntriesByType("navigation")[0]?.type !== "back_forward" &&
+    new URLSearchParams(location.search).get("instant") !== "1";
+  const initialResume = fromCover ? null : bookmark;
   let pendingBookChapter = initialResume ? initialResume.chapter : null;
   let pendingBookCard = initialResume ? initialResume.card : null;
   let pendingBookRoom = initialResume ? initialResume.room : false;
@@ -220,7 +225,7 @@
   };
   let turnCrestTimer = 0;
   function triggerTurnCrest(chIdx) {
-    if (!turnCrestEl || stage.dataset.scene === "deep") return;
+    if (!turnCrestEl || stage.dataset.scene === "deep" || stage.dataset.story === "playing") return;
     const meta = CREST_META[Number(chIdx)];
     if (!meta) return;
     clearTimeout(turnCrestTimer);
@@ -236,7 +241,7 @@
   }
 
   function showCraftToast(message, durationMs = 2600) {
-    if (!craftHint) return;
+    if (!craftHint || stage.dataset.story === "playing") return;
     clearTimeout(hintToastTimer);
     craftHint.textContent = message;
     craftHint.hidden = false;
@@ -436,8 +441,6 @@
         setInkOpacity(visible, "1");
         visible.inert = false;
         visible.removeAttribute("aria-hidden");
-        visible.classList.remove("is-just-landed");
-        void visible.offsetWidth;
         visible.classList.add("is-just-landed");
       }
       slots.active = visible;
@@ -739,20 +742,15 @@
   }
 
   function renderPlate(index, earlier = growthExpanded) {
-    const caption = (title, top) => `<p class="plate-caption" style="top:${top}%">${escapeHtml(title)}</p>`;
-    const imprint = title => '<div class="plate-imprint"><p>' + title +
-      '</p><span aria-hidden="true">' + chapters[index].num + '</span></div>';
     switch (index) {
       case 1:
-        return '<p class="plate-caption plate-ch1-colophon">01 · 步步锦窗格<small>点击「工匠」入殿 · 拖转星盘调光影</small></p>';
+        return '<p class="plate-caption plate-ch1-colophon">01 · 鎏金花窗<small>转星盘看花开合 · 点击「工匠」入殿</small></p>';
       case 2:
-        return '<p class="plate-caption plate-foot">02 · 429 限流换路<small>通道 A 429 → 通道 B 200 · 拖拉红签或穿窗入展厅</small></p>';
+        return '<p class="plate-caption plate-foot">02 · 双轨机枢 · 429 换路<small>通道 A 429 → 通道 B 200 · 拖拉红签或穿窗入展厅</small></p>';
       case 3:
-        return imprint("五层网点隔离舱") +
-          '<p class="plate-caption plate-foot">五层弧顶激光半调拱龛 · Rust / VM 隔离<small>trace_id = iso-03 · 拖签触发或点击拱洞穿孔入镜</small></p>';
+        return '<p class="plate-caption plate-foot">03 · 青铜云阙 · Rust 隔离舱<small>拖动红签隔离第三舱，继续拖动可回滚快照</small></p>';
       case 4:
-        return imprint("同心网点手账隧道") +
-          '<p class="plate-caption plate-foot">外密内疏 · 素纸承托手账抽卡<small>拖拽红签沿纸槽抽出卡面 · 左页同步添朱线</small></p>';
+        return '<p class="plate-caption plate-foot">04 · 梅岭拾笺 · 练习与笔记<small>拖拽红签沿纸槽抽出卡面 · 左页同步添朱线</small></p>';
       case 5: {
         if (earlier || !SHADOW_MILESTONES.length) {
           const items = (earlier ? growth.older : growth.recent).map(({date,title}) => "<li><time>" + escapeHtml(date) +
@@ -1242,7 +1240,6 @@
     resetSkipButton();
     introTimeline?.kill();
     introTimeline = null;
-    manualOpening = false;
     chapter = ch;
     prepareSheetSlot(pageSlots, ch);
     prepareSheetSlot(plateSlots, ch, ch === 5 && growthExpanded);
@@ -1285,7 +1282,6 @@
 
   function finishIntro(focus = false, targetCh = 1) {
     introTimeline = null;
-    manualOpening = false;
     skipPending = false;
     pendingBookChapter = null;
     resetSkipButton();
@@ -1302,11 +1298,7 @@
   }
 
   function openFromIndex() {
-    manualOpening = true;
-    engine.prepareIntroClosed();
-    setScene("cover-turn");
-    engine.snapToRest();
-    engine.openCoverToChapter(1, () => finishIntro());
+    playEntrance();
   }
 
   function playEntrance(warmed = false) {
@@ -1376,11 +1368,11 @@
         holdCoverGate();
       }, null, 0.91)
       .call(() => { coverStarted = true; setScene("cover-turn"); }, null, 1)
-      .to(book, { cover: 1, duration: 0.72, ease: "none", onUpdate: () => engine.setIntroCoverProgress(book.cover) }, 1)
-      .to(pose, { ...engine.getOpenPose(), duration: 0.8, ease: "sine.inOut", onUpdate: camera }, 0.92)
-      .to(rig, { spotOffsetX: -.38, spotOffsetZ: .07, spotPosOffsetX: .06, spotPosOffsetZ: -.035, spotMultiplier: 1.12, duration: .68, ease: "sine.inOut", onUpdate: light }, 1.04)
-      .to(rig, { sliceX: -1.36, sliceY: 2.1, sliceZ: .52, slicePower: 1.85, beamBoost: .30, duration: .29, ease: "sine.out", onUpdate: light }, 1)
-      .to(rig, { sliceX: -.52, sliceY: 1.45, slicePower: .16, beamBoost: .13, duration: .43, ease: "sine.in", onUpdate: light }, 1.29)
+      .to(book, { cover: 1, duration: 1.32, ease: "none", onUpdate: () => engine.setIntroCoverProgress(book.cover) }, 1)
+      .to(pose, { ...engine.getOpenPose(), duration: 1.4, ease: "sine.inOut", onUpdate: camera }, 0.92)
+      .to(rig, { spotOffsetX: -.38, spotOffsetZ: .07, spotPosOffsetX: .06, spotPosOffsetZ: -.035, spotMultiplier: 1.12, duration: 1.28, ease: "sine.inOut", onUpdate: light }, 1.04)
+      .to(rig, { sliceX: -1.36, sliceY: 2.1, sliceZ: .52, slicePower: 1.85, beamBoost: .30, duration: .51, ease: "sine.out", onUpdate: light }, 1)
+      .to(rig, { sliceX: -.52, sliceY: 1.45, slicePower: .16, beamBoost: .13, duration: .81, ease: "sine.in", onUpdate: light }, 1.51)
       .call(() => setScene("blank-page"));
     engine.appendChapterReveal(timeline,1,{
       onPrint: () => setScene("printed"),
@@ -2242,6 +2234,52 @@
       ctx.restore();
     }
 
+    // A single transient rosette uses the same clock as the deep canvas.
+    // Starting a new action retires the previous bloom immediately.
+    let flowerAge = 0, flowerX = .5, flowerY = .425;
+    function bloomAt(nx, ny) {
+      flowerAge = 0;
+      flowerX = nx;
+      flowerY = ny;
+    }
+    function drawRosette(w,h,dt) {
+      flowerAge += dt;
+      if (flowerAge >= 1.75) return;
+      const r = Math.min(w,h) * .31;
+      ctx.save();
+      ctx.translate(w*flowerX,h*flowerY);
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = activeChapter === 3 ? "#7de4c0" : "#ffc76d";
+      ctx.fillStyle = "#ffe1a1";
+      const ringCount = stage.dataset.perfTier === "low" ? 1 : 2;
+      for (let ring=0; ring<ringCount; ring++) {
+        const t = Math.max(0, Math.min(1,(flowerAge-ring*.19)/1.55));
+        if (t <= 0 || t >= 1) continue;
+        const radius = r*(.12+(1-(1-t)**3)*(.83+ring*.28));
+        const fade = Math.sin(Math.PI*t)**1.4;
+        const n = activeChapter === 3 ? 12 : 18;
+        ctx.save();
+        ctx.rotate((ring? -1 : 1)*(.18+t*.58));
+        ctx.lineWidth = Math.max(1,r*.003);
+        ctx.beginPath();
+        for (let i=0; i<n; i++) {
+          ctx.rotate(2*Math.PI/n);
+          const tip = radius*(i%2 ? .91 : 1);
+          ctx.moveTo(0,-radius*.52);
+          ctx.bezierCurveTo(-radius*.18,-radius*.75,-radius*.05,-tip,0,-tip);
+          ctx.bezierCurveTo(radius*.05,-tip,radius*.18,-radius*.75,0,-radius*.52);
+          ctx.moveTo(0,-tip*1.05);
+          ctx.lineTo(0,-tip*(1.06+.09*t));
+        }
+        ctx.globalAlpha = fade*(ring ? .46 : .62);
+        ctx.stroke();
+        ctx.globalAlpha = fade*.045;
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
     let lastFrame = 0;
     function tick(now) {
       if (!activeChapter) return;
@@ -2259,11 +2297,13 @@
       if (activeChapter === 1) drawCh1(canvas.width, canvas.height, sec, dt);
       else if (activeChapter === 3) drawCh3(canvas.width, canvas.height, sec, dt);
       else if (activeChapter === 4) drawCh4(canvas.width, canvas.height, sec);
+      drawRosette(canvas.width,canvas.height,dt);
     }
 
     return {
       start(chIdx, mode = "healthy", cardIdx = 0, customWord = "") {
         activeChapter = chIdx;
+        flowerAge = 2;
         isoMode = mode;
         focusedCardIdx = Math.max(0, Math.min(2, Number(cardIdx) || 0));
         if (chIdx === 1) {
@@ -2282,19 +2322,28 @@
         cancelAnimationFrame(rafId);
         rafId = requestAnimationFrame(tick);
       },
+      openRosette() {
+        bloomAt(.5,activeChapter === 4 ? .54 : .425);
+      },
       setMode(mode, pulseRestore = false) {
         isoMode = mode;
-        if (pulseRestore) restorePulse = 1;
+        if (pulseRestore) {
+          restorePulse = 1;
+          bloomAt(.5,.43);
+        }
       },
       setFocusedCard(cardIdx) {
+        if (activeChapter === 4 && focusedCardIdx !== cardIdx) bloomAt(.5,.54);
         focusedCardIdx = Math.max(0, Math.min(2, Number(cardIdx) || 0));
       },
       setAtelierMode(modeIdx, customWord = "") {
+        bloomAt(.5,.425);
         applyAtelierWordTargets(modeIdx, true, customWord);
         spawnAtelierPulse(0.5, 0.425);
         return atelierMode;
       },
       triggerAtelierPulse(nx = 0.5, ny = 0.425) {
+        bloomAt(nx,ny);
         spawnAtelierPulse(nx, ny);
       },
       getAtelierMode() {
@@ -2695,6 +2744,7 @@
         // Trigger clean staggered plaque & exhibit card glide-in on next paint frame
         void deep.offsetWidth;
         deep.classList.add("is-deep-settled");
+        deepWorld.openRosette();
       }
       setScene("deep");
       syncUI();
@@ -2745,7 +2795,6 @@
     deepWorld.stop();
     introTimeline?.kill();
     introTimeline = null;
-    manualOpening = false;
     trace?.setPlaying(false);
     cancelRequestedTurn();
     if (keepRenderer && engine) {
@@ -2899,14 +2948,16 @@
         seekReplay: trace.seek,
         get replayFrame() { return trace.frame; },
         getReplayTime() { return trace.time; },
-        milestoneDates: SHADOW_MILESTONES.map(item => item.date),
+        milestones: SHADOW_MILESTONES.map(({id, title, date}) => ({
+          date, label: ({
+            "jjh-builds-book": "JJH Builds", "dealhunter-launch": "Deal Hunter",
+            "star-wars-regression": "游戏回归测试", "learning-agent-v040": "学习搭子"
+          })[id] || title.slice(0, 7)
+        })),
         syncUI,
         goToChapter,
         enterDeepScene,
         onSurfaceMatrices: handleSurfaceMatrices,
-        onChapterRevealPhase(name) {
-          if (manualOpening) setScene(name);
-        },
         onChapterLanded(chIdx) {
           triggerTurnCrest(chIdx);
         },
@@ -3103,7 +3154,7 @@
     if (scene === "deep" && activeIsoEvidence) renderIsoDrawer(null, true);
     else if (scene === "deep") exitDeepScene();
     else if (scene === "loading") shutStage(true, Boolean(engine));
-    else if (introTimeline || manualOpening) skipIntro(true);
+    else if (introTimeline) skipIntro(true);
     else if (scene === "book-open") shutStage(true,true);
   }
 
@@ -3373,7 +3424,7 @@
       handleEscape(event);
     } else if (typing) {
       return;
-    } else if (event.key === "Tab" && (stage.dataset.scene === "loading" || introTimeline || manualOpening)) {
+    } else if (event.key === "Tab" && (stage.dataset.scene === "loading" || introTimeline)) {
       event.preventDefault();
       skipIntro(true);
     } else if (stage.dataset.scene === "deep" && chapter === 1 && event.target === worldCanvas &&
@@ -3435,6 +3486,15 @@
 
   window.__jjhOpeningBook = {
     get available() { return Boolean(permitted()); },
+    get preparing() { return preparingTurn; },
+    storyTurn(n) {
+      if (growthExpanded) {
+        growthExpanded=false;
+        olderGrowth.setAttribute("aria-pressed","false");
+        olderGrowth.textContent="展开更早记录";
+      }
+      if(n!==chapter || preparingTurn || isTransitioning) goToChapter(n);
+    },
     openChapter(ch) { return openBookAtChapter(ch); },
     selectNotebookCard(idx) {
       const st = engine?.selectNotebookCard?.(idx, false);
@@ -3460,7 +3520,7 @@
     get chapter() { return chapter; },
     get inDeep() { return stage.dataset.scene === "deep"; },
     get isTransitioning() { return isTransitioning; },
-    get intro() { return Boolean(introTimeline || manualOpening); },
+    get intro() { return Boolean(introTimeline); },
     get introBeat() { return stage.dataset.scene; },
     get introTime() { return introTimeline ? Number(introTimeline.time().toFixed(3)) : -1; },
     get introDuration() { return introTimeline ? Number(introTimeline.duration().toFixed(3)) : 0; },
@@ -3502,5 +3562,5 @@
     get orbit() { return engine?.getOrbitState() ?? { yaw: 0, pitch: 0 }; },
     get windowBounds() { return engine?.getWindowBounds?.() ?? null; }
   };
-  if (syncEligibility() && (pendingBookChapter !== null || ((!location.hash || location.hash === "#main") && window.scrollY < 120))) startTheater();
+  if (syncEligibility() && (pendingBookChapter !== null || fromCover || ((!location.hash || location.hash === "#main") && window.scrollY < 120))) startTheater();
 })();

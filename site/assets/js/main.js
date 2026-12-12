@@ -738,6 +738,72 @@
     var activeFilterLabel = "";
     var filterBreakpoint = window.matchMedia("(min-width: 641px)");
 
+    const switcher = document.querySelector(".view-switch");
+    const directory = new Map();
+    if (switcher) {
+      const summaries = {
+        "jjh-builds-platform": "追踪 AI 请求，回放限流后的自动换路",
+        dealhunter: "先看优惠门槛，再决定是否值得买",
+        newsdesk: "按主题整理资讯，集中阅读更新",
+        "isolation-architecture": "用 Rust 管理隔离环境与虚拟机快照",
+        "antou-office-agent": "在本地安排办公任务，记录执行过程",
+        "personal-learning-agent": "从讲解到答题，接着上次的进度学",
+        "star-wars-mini": "用 Pygame 练习游戏循环和碰撞检测",
+        "grokbot-workflow-notes": "整理 AI 工具的使用方法和工作流程",
+        "yujiang-deepseek": "记录 QQ 机器人接入 DeepSeek 的步骤"
+      };
+      grid.querySelectorAll(".featured-grid").forEach(group => {
+        const list = document.createElement("div");
+        list.className = "work-index";
+        group.querySelectorAll(".card[data-project]").forEach(card => {
+          const title = card.querySelector(".card-title-link");
+          const link = document.createElement("a");
+          link.href = title.href;
+          link.dataset.indexProject = card.dataset.project;
+          const name = document.createElement("strong");
+          name.textContent = title.firstChild.textContent.trim();
+          const summary = document.createElement("span");
+          summary.textContent = summaries[card.dataset.project] || card.dataset.tags;
+          link.append(name, summary);
+          list.append(link);
+          directory.set(card, link);
+        });
+        group.before(list);
+      });
+      function revealIndex() {
+        if (grid.dataset.view !== "list") return;
+        let order = 0;
+        for (const row of directory.values()) {
+          if (row.hidden) continue;
+          motionFeedback(row, [
+            { opacity:.42, transform:"translateX(-10px)" },
+            { opacity:1, transform:"translateX(0)" }
+          ], { duration:360, delay:Math.min(5,order++)*38 });
+        }
+      }
+      const setView = view => {
+        grid.dataset.view = view;
+        switcher.querySelectorAll("button").forEach(btn => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.view === view));
+        });
+      };
+      let preferred;
+      try { preferred = sessionStorage.getItem("jjh-work-view"); } catch {}
+      setView(preferred || (filterBreakpoint.matches ? "cards" : "list"));
+      switcher.hidden = false;
+      filterRoot.addEventListener("click", event => {
+        if (event.target.closest("[data-filter-tag]")) queueMicrotask(revealIndex);
+      });
+      switcher.addEventListener("click", e => {
+        const view = e.target.dataset.view;
+        if (!view) return;
+        setView(view);
+        if (view === "list") revealIndex();
+        else motionFeedback(grid, [{opacity:.55,translate:"0 8px"},{opacity:1,translate:"0 0"}],{duration:360});
+        try { sessionStorage.setItem("jjh-work-view", view); } catch {}
+      });
+    }
+
     function filterIsDesktop() {
       return filterBreakpoint.matches;
     }
@@ -785,10 +851,12 @@
         var matchesTag = activeFilterTag === "*" || tags.indexOf(activeFilterTag) >= 0;
         var cardHay = (card.textContent + " " + (card.getAttribute("data-tags") || "") + " " +
           Array.from(card.querySelectorAll("img[alt]")).map(function (im) { return im.alt; }).join(" ")).toLocaleLowerCase();
-        var matchesText = !query || cardHay.includes(query);
+        var row = directory.get(card);
+        var matchesText = !query || cardHay.includes(query) || row?.textContent.toLocaleLowerCase().includes(query);
         var show = matchesTag && matchesText;
         card.classList.toggle("is-filtered-out", !show);
         card.inert = !show;
+        if (row) row.hidden = !show;
         if (show) visible += 1;
       });
       /* Hide empty group wrappers cleanly & keep .works-group-nav counts/states in sync */
@@ -888,6 +956,64 @@
       }
     });
   }
+
+  // Follow the reader on the two long case studies without changing URL history.
+  const contents = document.querySelector(".platform-toc ul");
+  if (contents) {
+    const entries = Array.from(contents.querySelectorAll('a[href^="#"]'), link => ({
+      link, section: document.getElementById(link.hash.slice(1))
+    })).filter(entry => entry.section);
+    const header = document.querySelector(".site-header");
+    let activeLink, queued = false;
+    function syncContents() {
+      queued = false;
+      const rail = getComputedStyle(contents.parentElement).display === "flex";
+      const threshold = (header?.offsetHeight || 0) + (rail ? contents.parentElement.offsetHeight : 0) + 72;
+      let current = null;
+      for (const entry of entries) {
+        if (entry.section.getBoundingClientRect().top <= threshold) current = entry.link;
+      }
+      if (current === activeLink) return;
+      activeLink?.removeAttribute("aria-current");
+      activeLink = current;
+      if (!current) return;
+      current.setAttribute("aria-current", "location");
+      if (rail && !contents.contains(document.activeElement)) {
+        const box = current.getBoundingClientRect(), bounds = contents.getBoundingClientRect();
+        if (box.left < bounds.left || box.right > bounds.right) {
+          contents.scrollLeft += box.left - bounds.left - (bounds.width - box.width) / 2;
+        }
+      }
+    }
+    function scheduleContents() {
+      if (!queued) requestAnimationFrame(syncContents);
+      queued = true;
+    }
+    window.addEventListener("scroll", scheduleContents, { passive: true });
+    window.addEventListener("resize", scheduleContents);
+    window.addEventListener("load", scheduleContents);
+    scheduleContents();
+  }
+
+  // An expanding point of light marks a press without moving the hit target.
+  document.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || document.documentElement.dataset.motion !== "running") return;
+    const control = event.target.closest(".btn, .view-switch button, .filter-chip, .archive-chapter-rail button, .archive-book-tools button, .platform-toc a, .work-index a, .replay-ctrl-btn");
+    if (!control || control.matches(":disabled")) return;
+    const spark = document.createElement("i");
+    spark.className = "press-foil";
+    spark.setAttribute("aria-hidden","true");
+    spark.style.left = event.clientX + "px";
+    spark.style.top = event.clientY + "px";
+    (control.closest("dialog[open]") || document.body).append(spark);
+    const burst = motionFeedback(spark, [
+      { opacity:.94, transform:"translate(-50%,-50%) scale(.16) rotate(-24deg)" },
+      { opacity:.56, offset:.4, transform:"translate(-50%,-50%) scale(.72) rotate(0deg)" },
+      { opacity:0, transform:"translate(-50%,-50%) scale(1.12) rotate(24deg)" }
+    ], {duration:520, easing:"cubic-bezier(.18,.68,.28,1)"});
+    if (burst) burst.finished.then(() => spark.remove(), () => spark.remove());
+    else spark.remove();
+  }, {passive:true});
 
   /* ---------- command palette ---------- */
   var backdrop = document.querySelector("[data-cmdk-backdrop]");
@@ -1537,7 +1663,9 @@
 
     function getHeaderOffset() {
       var hdr = document.querySelector(".site-header");
-      return (hdr ? Math.ceil(hdr.getBoundingClientRect().height) : 64) + 14;
+      const toc = target.closest(".platform-story") && document.querySelector(".platform-toc");
+      const extra = toc && getComputedStyle(toc).display === "flex" ? toc.offsetHeight : 0;
+      return (hdr ? Math.ceil(hdr.getBoundingClientRect().height) : 64) + extra + 14;
     }
     function computeExactY() {
       var maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -1632,7 +1760,8 @@
     if (ch === 4 && opts && Number.isInteger(opts.card) && BOOK_CH4_CARD_SLUGS[opts.card]) {
       var cardEl = document.querySelector('[data-project="' + BOOK_CH4_CARD_SLUGS[opts.card] + '"]');
       if (cardEl && !cardEl.classList.contains("is-filtered-out")) {
-        return { target: cardEl, hash: "#works-practice", highlight: true };
+        const row = document.querySelector('[data-index-project="' + cardEl.dataset.project + '"]');
+        return { target: row?.getClientRects().length ? row : cardEl, hash: "#works-practice", highlight: true };
       }
     }
     if (ch === 5 && opts) {
@@ -1693,6 +1822,331 @@
     if (state?.chapter) jumpToChapterFallback(state.chapter, null, true, state);
   });
 
+  // Each beat changes the mechanism the visitor can also operate by hand.
+  // Wait for the actual landing state, including slow chapter preparation.
+  const chaptersInFlight = [
+    ["花窗初醒", [
+      "一朵牡丹在纸上醒来，金蝶落在花枝上。",
+      "星盘轻转，花瓣合拢，金线沿着窗棂生长。",
+      "花开了。金蝶循着两股丝线，飞进齿轮之间。"
+    ]],
+    ["双轨问路", [
+      "红线在 429 处停住了。第一条通道正忙。",
+      "齿轮拨向另一条路，追踪号仍然相同。",
+      "第二条通道送回 200，请求抵达终点。",
+      "两次尝试写进一张回执。若故障再大些呢？"
+    ]],
+    ["云阙守关", [
+      "三座舱各守一扇门。金蝶停在第三扇门前。",
+      "第三舱熔断，红灯亮起。另两舱依然运转。",
+      "快照让第三舱复原。我把这次试验记在纸上。"
+    ]],
+    ["梅下拾笺", [
+      "第一笺记下游戏失焦后，怎样让时间停下来。",
+      "第二笺追问，任务中断后，怎样从原处继续？",
+      "第三笺写下组件的边界。一路的尝试都有了落款。"
+    ]],
+    ["灯火归卷", [
+      "循着塔影回看，第一盏灯照亮了换路回执。",
+      "再往前，第二座楼里，情报门户刚刚上线。",
+      "第三盏灯，照见那次为游戏补上的暂停。",
+      "塔尖亮起，早期的学习搭子也成了书中一页。"
+    ]]
+  ];
+  function installStory(dialog, control, player) {
+    if (!control) return;
+    const toggle = control.querySelector("[data-story-toggle]");
+    const leave = control.querySelector("[data-story-exit]");
+    const caption = control.querySelector("output");
+    const meter = control.querySelector("i");
+    let mode = "idle", volume = 1, beat = 0, timer = 0, due = 0, remaining = 0, pending;
+    function update(modeNext) {
+      mode = modeNext;
+      dialog.dataset.story = mode;
+      toggle.textContent = { idle:"连看五卷", playing:"暂停连看", paused:"继续连看", done:"再看一遍" }[mode];
+      leave.hidden = mode==="idle";
+      toggle.setAttribute("aria-pressed", String(mode==="playing"));
+    }
+    function stop() {
+      if(mode==="idle") return;
+      clearTimeout(timer);
+      stopFeedback(caption);
+      stopFeedback(meter);
+      update("idle");
+      player.release?.();
+      if (caption) caption.textContent="";
+    }
+    function plan(action,ms) {
+      pending=action;
+      due=performance.now()+ms;
+      timer=setTimeout(()=>{
+        if(!dialog.open || isMotionDisabled() || !player.available()) return stop();
+        if(mode==="playing") action();
+      },ms);
+    }
+    function pause() {
+      clearTimeout(timer);
+      remaining=Math.max(0,due-performance.now());
+      feedbackAnimations.get(meter)?.pause();
+      update("paused");
+    }
+    function display() {
+      if(!player.ready(volume)) return plan(display,65);
+      const [title,lines]=chaptersInFlight[volume-1];
+      const text=lines[beat];
+      const duration=volume===1 && beat===0 ? 3800 : 3100;
+      player.show(volume,beat,text);
+      if(caption) {
+        caption.textContent=title+"　"+text;
+        motionFeedback(caption,[{opacity:.28,transform:"translateY(4px)"},{opacity:1,transform:"none"}],{duration:420});
+      }
+      if(meter) motionFeedback(meter,[{transform:"scaleX(0)"},{transform:"scaleX(1)"}],{duration,easing:"linear"});
+      plan(()=>{
+        if(++beat<lines.length) return display();
+        if(volume===5) return update("done");
+        beat=0;
+        volume++;
+        player.turn(volume);
+        plan(display,120);
+      },duration);
+    }
+    toggle.addEventListener("click",()=>{
+      if(mode==="playing") return pause();
+      if(mode==="paused") {
+        update("playing");
+        feedbackAnimations.get(meter)?.play();
+        return plan(pending,remaining);
+      }
+      if(isMotionDisabled() || !player.available()) return;
+      update("playing");
+      volume=1;beat=0;
+      player.turn(1);
+      plan(display,50);
+    });
+    leave.addEventListener("click",()=>{stop();toggle.focus({preventScroll:true});});
+    function onInteract(event) {
+      if(mode!=="idle" && !control.contains(event.target) && !event.target.closest("#archive-sound-toggle,#archive-lamp-mood")) stop();
+    }
+    dialog.addEventListener("pointerdown",onInteract,true);
+    dialog.addEventListener("click",onInteract,true);
+    dialog.addEventListener("wheel",onInteract,{passive:true,capture:true});
+    dialog.addEventListener("keydown",e=>{
+      if(["ArrowLeft","ArrowRight","Escape"].includes(e.key)) stop();
+    },true);
+    dialog.addEventListener("close",stop);
+    document.addEventListener("visibilitychange",()=>{if(document.hidden && mode==="playing") pause();});
+    document.addEventListener("jjh:motionchange",e=>{if(e.detail.reduced) stop();});
+    reducedMediaQuery.addEventListener("change",e=>{if(e.matches) stop();});
+    addEventListener("popstate",stop);
+    update("idle");
+  }
+  const stageBook=document.querySelector("#archive-stage");
+  if(stageBook) {
+    const book=()=>window.__jjhOpeningBook;
+    installStory(stageBook,stageBook.querySelector(".archive-story"),{
+      available:()=>book()?.introBeat==="book-open",
+      ready:n=>book()?.chapter===n && !book().isTransitioning && !book().preparing,
+      turn:n=>book().storyTurn(n),
+      show(n,i) {
+        const b=book();
+        if(n===1) b.setVolvelleAngle([0,-2.48,2.25][i]);
+        else if(n===2) b.setSliderProgress(2,[0,.32,.61,.9][i]);
+        else if(n===3) {
+          if(i===2) b.toggleIsolationFault();
+          else b.setSliderProgress(3,i===0?0:.66);
+        } else b.setSliderProgress(n,i/(chaptersInFlight[n-1][1].length-1));
+      }
+    });
+  }
+
+  // A single-leaf edition for narrow screens, using plates from the WebGL scenes.
+  const pocket = document.getElementById("pocket-book");
+  const pocketLaunch = document.getElementById("pocket-launch");
+  const smallScreen = matchMedia("(max-width:859px)");
+  if (pocket?.showModal && pocketLaunch) {
+    const volumes = [
+      ["卷一", "鎏金花窗", "转星盘", "浏览精选作品", "#works", [
+        ["pocket-1.jpg", "星盘归中，牡丹围着「工匠」二字展开。轻转星盘，看看花瓣怎样随光开合。"],
+        ["pocket-1-1.jpg", "向左转，金光落在左下角的花蕊，细小的花瓣向窗外飘去。"],
+        ["pocket-1-2.jpg", "向右转，光线扫过另一侧的花瓣。两层镂空花窗之间，能看见纸页的投影。"]
+      ]],
+      ["卷二", "双轨机枢", "推拉签", "读 JJH Builds 案例", "projects/jjh-builds-platform.html", [
+        ["pocket-2.jpg", "通道 A 返回 429，红色轨道亮起。推一下拉签，看这次请求如何换路。"],
+        ["pocket-2-1.jpg", "通道 A 进入冷却。保留原来的追踪号，改由通道 B 发起第二次尝试。"],
+        ["pocket-2-2.jpg", "通道 B 返回 200。两次尝试共用一个追踪号，可以逐步复查。"],
+        ["pocket-2-3.jpg", "回执标记为 completed，按官方用量入账。再推一次，从限流开始回放。"]
+      ]],
+      ["卷三", "青铜云阙", "试熔断", "查看隔离架构", "projects/isolation-architecture.html", [
+        ["pocket-3.jpg", "三座舱各自运行。试着让第三舱发生故障，观察另外两舱的指示灯。"],
+        ["pocket-3-1.jpg", "第三舱的灯转红，舱体向后倾斜。它已被隔离，前两舱仍然正常运行。"],
+        ["pocket-3-2.jpg", "第三舱已回滚到基线快照，重新亮起绿灯。前两舱无需重启。"]
+      ]],
+      ["卷四", "梅岭拾笺", "抽手笺", "读这篇手记", "#works-practice", [
+        ["pocket-4.jpg", "游戏窗口失去焦点后，主循环还在运行。我加了自动暂停，用 30 项测试检查改动。"],
+        ["pocket-4-1.jpg", "任务中断后怎样接着做？这页记录了连续会话、异步队列和角色分工。"],
+        ["pocket-4-2.jpg", "哪些内容留在本机？整理雨酱项目时，我把独立的校验与读取组件拆了出来。"]
+      ]],
+      ["卷五", "灯影楼阁", "移塔影", "查看这条记录", "#growth", [
+        ["pocket-5.jpg", "JJH Builds 把一次请求的换路过程做成了可以复查的回放。"],
+        ["pocket-5-1.jpg", "Deal Hunter 公开门户上线，完成 44 项测试。"],
+        ["pocket-5-2.jpg", "游戏原型加入失焦暂停，补齐主循环回归测试。"],
+        ["pocket-5-3.jpg", "学习搭子开放多用户工作区，邀请同学登录试用。"]
+      ]]
+    ];
+    const page = pocket.querySelector(".pocket-page");
+    const cover = pocket.querySelector(".pocket-cover");
+    const next = pocket.querySelector("[data-next]");
+    const back = pocket.querySelector("[data-back]");
+    const link = page.querySelector("a");
+    const act = page.querySelector(".pocket-act");
+    const plate = page.querySelector("img");
+    const glint = page.querySelector(".pocket-glint");
+    const notes = page.querySelector("p");
+    const milestones = [...document.querySelectorAll("#growth [data-shadow-order]")]
+      .sort((a,b) => Number(a.dataset.shadowOrder) - Number(b.dataset.shadowOrder));
+    const positions = volumes.map(() => 0);
+    let current = 0, leaf, startTouch, turnId = 0;
+
+    function showPlate(interactive) {
+      const [num, title, action, label, url, steps] = volumes[current];
+      const step = positions[current];
+      const [file, text] = steps[step];
+      const milestone = current === 4 ? milestones[step] : null;
+      page.dataset.volume = current + 1;
+      page.dataset.beat = step;
+      const figure = plate.parentElement;
+      figure.dataset.record = milestone?.dataset.shadowTitle || "";
+      figure.dataset.date = milestone?.querySelector("time")?.dateTime || "";
+      page.querySelector("small").textContent = num + "　·　工匠造物录　" + (step+1) + " / " + steps.length;
+      page.querySelector("h2").textContent = title;
+      act.textContent = current === 2 ? ["试熔断", "回滚", "复位"][step] : action;
+      plate.src = "assets/img/" + file;
+      plate.alt = title + "，第 " + (step + 1) + " 幅";
+      notes.textContent = text;
+      link.href = milestone ? "#" + milestone.id : current === 3 ?
+        "projects/" + BOOK_CH4_CARD_SLUGS[step] + ".html" : url;
+      link.textContent = label + " →";
+      if (interactive && !reduceMotion) {
+        motionFeedback(notes, [{opacity:.35,transform:"translateY(4px)"},{opacity:1,transform:"none"}], {duration:310});
+        motionFeedback(glint, [{transform:"translateX(-105%)"},{transform:"translateX(105%)"}],
+          {duration:620,easing:"cubic-bezier(.4,0,.2,1)"});
+      }
+      // Preload only the following state, and only after the user opens a volume.
+      if (!navigator.connection?.saveData) {
+        const upcoming = new Image();
+        upcoming.src = "assets/img/" + steps[(step+1) % steps.length][0];
+      }
+    }
+    act.addEventListener("click", () => {
+      positions[current] = (positions[current] + 1) % volumes[current][5].length;
+      showPlate(true);
+    });
+    function resetLeaf() {
+      ++turnId;
+      stopFeedback(glint);
+      stopFeedback(notes);
+      stopFeedback(page);
+      stopFeedback(cover);
+      cover.hidden = true;
+      if (leaf) {
+        stopFeedback(leaf);
+        leaf.remove();
+        leaf = null;
+      }
+    }
+    function turnTo(index, opening = false) {
+      if (index < 0 || index >= volumes.length) return;
+      resetLeaf();
+      const id = turnId;
+      const reverse = index < current;
+      if (!opening && !reduceMotion) {
+        leaf = page.cloneNode(true);
+        leaf.inert = true;
+        leaf.removeAttribute("aria-live");
+        leaf.setAttribute("aria-hidden", "true");
+        leaf.classList.add("pocket-leaf");
+        page.after(leaf);
+      }
+      current = index;
+      if (opening) positions.fill(0);
+      showPlate(false);
+      back.disabled = index === 0;
+      next.disabled = index === volumes.length-1;
+      pocket.querySelector(".pocket-toolbar span").textContent = "0" + (index + 1) + " / 05";
+      if (reduceMotion) return;
+      if (reverse && leaf) leaf.style.zIndex = "-1";
+      const target = opening ? cover : reverse ? page : leaf;
+      if (opening) cover.hidden = false;
+      const flat = { transform:"rotateY(0deg)", opacity:1 };
+      const lifted = { transform:"rotateY(-100deg)", opacity:0 };
+      const motion = motionFeedback(target, opening ? [flat, {...flat,offset:.27,easing:"cubic-bezier(.48,0,.4,1)"},
+        { transform:"rotateY(-72deg)", opacity:1, offset:.82 }, lifted] :
+        reverse ? [lifted,flat] : [flat,lifted],
+        {duration:opening ? 1500 : 520, easing:opening ? "linear" : "cubic-bezier(.42,0,.16,1)"});
+      const done = () => {
+        if (id !== turnId) return;
+        if (target === cover) cover.hidden = true;
+        if (leaf) { leaf.remove(); leaf = null; }
+      };
+      if (motion) motion.finished.then(done,done);
+      else done();
+      if (!reverse || opening) motionFeedback(page, [
+        {opacity:.55, transform:"rotateY(6deg)"},flat
+      ], {duration:opening ? 760 : 460, delay:opening ? 610 : 0});
+    }
+    installStory(pocket,pocket.querySelector(".pocket-story"),{
+      available:()=>pocket.open,
+      ready:n=>current===n-1 && !leaf && cover.hidden,
+      turn(n) {
+        positions[n-1]=0;
+        if(current!==n-1) turnTo(n-1);
+      },
+      show(n,i,text) {
+        positions[n-1]=i;
+        showPlate(true);
+        notes.textContent=text;
+      },
+      release:()=>showPlate(false)
+    });
+    pocketLaunch.hidden = false;
+    pocketLaunch.addEventListener("click", () => { pocket.showModal(); turnTo(0,true); });
+    pocket.querySelector("[data-exit]").addEventListener("click", () => pocket.close());
+    pocket.querySelector("[data-reopen]").addEventListener("click", () => turnTo(0,true));
+    pocket.addEventListener("close",resetLeaf);
+    pocket.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        turnTo(current + (e.key === "ArrowRight" ? 1 : -1));
+      }
+    });
+    smallScreen.addEventListener("change", () => { if (pocket.open) pocket.close(); });
+    back.addEventListener("click", () => turnTo(current-1));
+    next.addEventListener("click", () => turnTo(current+1));
+    link.addEventListener("click", e => {
+      pocket.close();
+      const options = current === 4 ? {milestone:milestones[positions[4]]?.dataset.growthMilestone} : null;
+      if (link.hash && !e.metaKey && !e.ctrlKey && jumpToChapterFallback(current+1, link.hash, false, options, true)) e.preventDefault();
+    });
+    const binding = pocket.querySelector(".pocket-binding");
+    binding.addEventListener("touchcancel", () => { startTouch = null; });
+    binding.addEventListener("touchstart", e => {
+      startTouch = e.touches.length === 1 ? e.touches[0] : null;
+    }, {passive:true});
+    binding.addEventListener("touchmove", e => {
+      if (!startTouch || e.touches.length !== 1 || !e.cancelable) return;
+      const dx = e.touches[0].clientX - startTouch.clientX;
+      const dy = e.touches[0].clientY - startTouch.clientY;
+      if (Math.abs(dx) > Math.max(8, Math.abs(dy)*1.4)) e.preventDefault();
+    }, {passive:false});
+    binding.addEventListener("touchend", e => {
+      if (!startTouch) return;
+      const dx = e.changedTouches[0].clientX - startTouch.clientX;
+      const dy = e.changedTouches[0].clientY - startTouch.clientY;
+      startTouch = null;
+      if (Math.abs(dx) > Math.max(45, Math.abs(dy)*1.4)) turnTo(current + (dx < 0 ? 1 : -1));
+    }, {passive:true});
+  }
+
   // On initial load (pasted/shared ?book=N[&card=M|&date=YYYY-MM-DD] link on narrow/mobile or reduced-motion), land directly on the exact item/section!
   if (document.documentElement.dataset.archiveHome === "true") {
     try {
@@ -1709,7 +2163,9 @@
       if (Number.isInteger(initialBookCh) && initialBookCh >= 1 && initialBookCh <= 5) {
         var showFallback = function () { jumpToChapterFallback(initialBookCh, null, true, initOpts); };
         if (!canRun3DBook) {
-          requestAnimationFrame(showFallback);
+          if (initialBookCh === 1 && smallScreen.matches && !reduceMotion && pocket?.showModal && !location.hash) {
+            requestAnimationFrame(() => pocketLaunch.click());
+          } else requestAnimationFrame(showFallback);
         } else {
           var checkArchive = function () { if (!window.__jjhOpeningBook?.available) showFallback(); };
           if (document.readyState === "complete") checkArchive();

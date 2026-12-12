@@ -620,6 +620,490 @@ import {
     }
   }
 
+  // One indexed relief for both the cloisonné flowers and the scrolling stems.
+  // Local roots keep each petal attached during the fold and reverse turn.
+  function createFloralRelief(THREE) {
+    const positions = [], roots = [], details = [], indices = [];
+    function strip(steps, across, sample) {
+      for (let i = 0; i <= steps; i++) {
+        for (let j = 0; j <= across; j++) {
+          const k = positions.length / 3, prev = k - across - 1;
+          sample(i / steps, j / across * 2 - 1);
+          if (i && j) indices.push(prev-1, prev, k, prev-1, k, k-1);
+        }
+      }
+    }
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const x = sx * 1.016, y = sy > 0 ? 2.047 : .193;
+      const start = sy > 0 ? .43 : .34;
+      function petal(cx, cy, z, angle, radius, width, lift, delay, kind) {
+        const dx = Math.cos(angle), dy = Math.sin(angle);
+        strip(kind >= 7 ? 6 : 10, kind >= 7 ? 4 : 6, (t, v) => {
+          const arc = Math.sin(Math.PI * t);
+          const a = radius * (t + .1 * arc * v);
+          const b = width * v * Math.pow(arc, kind === 1 ? .75 : .43) * (.65 + .6*t);
+          positions.push(cx + a*dx - b*dy, cy + a*dy + b*dx,
+            z + lift * (.7*t + arc*(.6 + .32*v*v)) + .006*v*arc);
+          roots.push(cx, cy, z);
+          details.push(delay, t, v, kind);
+        });
+      }
+      // Mirrored tendrils meet at the midpoint of each rail.
+      for (const vertical of [false, true]) {
+        const length = vertical ? Math.abs(y - FRAME_HEIGHT/2) : Math.abs(x);
+        const point = t => {
+          const a = length*t, b = .071*Math.sin(t*Math.PI*4);
+          return vertical ? [x+sx*b, y-sy*a] : [x-sx*a, y+sy*b];
+        };
+        if (vertical ? sy > 0 : sx > 0) {
+          const [mx,my] = point(1);
+          for (let j=0; j<8; j++) {
+            petal(mx,my,.046,j*Math.PI/4,.087,.033,.038,.74,j%2 ? 2 : 4);
+          }
+        }
+        strip(70, 2, (t,v) => {
+          const [u,w] = point(t);
+          positions.push(u+(vertical ? v*.009 : 0), w+(vertical ? 0 : v*.009), .033+.005*(1-v*v));
+          roots.push(u,w,.03);
+          details.push(.32+.41*t,t,v,0);
+        });
+        for (let i=0; i<6; i++) {
+          const t=.19+i*.126, [u,w]=point(t);
+          const side = i%2 ? -1 : 1;
+          const angle = vertical ? Math.atan2(-sy, sx*side) : Math.atan2(sy*side, -sx);
+          petal(u,w,.036,angle,.124,.034,.024,.4+.38*t,1);
+        }
+      }
+      // Secondary sprays grow from a common root. A sample on the centreline
+      // is shared by the ribbon, its leaf joint and the calyx of each bud.
+      for (const vertical of [false,true]) {
+        const route = vertical ? .845 : .945;
+        const offset = (sy > 0 ? 0 : .62) + (sx > 0 ? .34 : 0) + (vertical ? .52 : 0);
+        function sprig(t) {
+          const u = route*(.055 + .81*t) + .069*Math.sin(7.7*t);
+          const w = .272*Math.sin(t*6.8)*Math.sin(t*2.8+.35) + .054*Math.sin(15*t);
+          return [x-sx*(vertical ? -w : u), y-sy*(vertical ? u : -w), .098+.054*Math.sin(t*10.)];
+        }
+        strip(56,2,(t,v)=>{
+          const [px,py,pz]=sprig(t), [qx,qy]=sprig(t+.001);
+          const r=(.008-.004*t)*v / Math.max(1e-7,Math.hypot(qx-px,qy-py));
+          positions.push(px-(qy-py)*r,py+(qx-px)*r,pz+.003*(1-v*v));
+          roots.push(px,py,pz);
+          details.push(offset+2.5*t,t,v,7);
+        });
+        for (const t of [.19,.33,.54,.69,.83,.97]) {
+          const [px,py,pz]=sprig(t), [qx,qy]=sprig(t+.01);
+          const tangent = Math.atan2(qy-py,qx-px);
+          for (const side of [-1,1]) {
+            petal(px,py,pz,tangent+side*.96,side<0?.108:.082,.024,.034,offset+2.5*t+.04,8);
+          }
+        }
+        for (const t of [.275,.735,1]) {
+          const [px,py,pz]=sprig(t), size = t===1 ? .068 : .081;
+          for(let j=0;j<5;j++){
+            petal(px,py,pz+.006,j*2*Math.PI/5+sx*sy*t,size,.028,.037,offset+2.5*t+.12,9);
+          }
+          for(let j=0;j<5;j++){
+            petal(px,py,pz+.028,(j+.5)*2*Math.PI/5+sx*sy*t,size*.6,.017,.034,offset+2.5*t+.32,10);
+          }
+          strip(10,2,(a,v)=>{
+            const r=.012*(1+v);
+            positions.push(px+r*Math.cos(a*6.283),py+r*Math.sin(a*6.283),pz+.074-r*.58);
+            roots.push(px,py,pz+.05);
+            details.push(offset+2.5*t+.42,a,v,11);
+          });
+        }
+      }
+      // Curls branching off the peony, with tiny gilded anthers on the inner ring.
+      for (const vertical of [false, true]) {
+        strip(44, 2, (t,v) => {
+          const angle = t * 6.8 - 1.45, r = .103*(1-.82*t) + v*.006;
+          const u = .288 + r*Math.cos(angle), w = .054+r*Math.sin(angle);
+          const px = x - sx*(vertical ? w : u), py = y - sy*(vertical ? u : w);
+          positions.push(px, py, .052+.006*(1-v*v));
+          roots.push(px,py,.048);
+          details.push(start+.16+.21*t,t,v,0);
+        });
+      }
+      for (let j=0; j<14; j++) {
+        const a = j*Math.PI/7;
+        petal(x,y,.158,a,.054+.007*Math.cos(j*3),.007,.035,start+.26,5);
+      }
+      // Each falling petal has a curved blade. Its seed is also its release time.
+      if (sy > 0) for (let j = 0; j < 7; j++) {
+        petal(x,y,.15,j*2.4,.079,.029,.018,(j+(sx>0?.46:0))/7,6);
+      }
+      for (let ring=0; ring<3; ring++) {
+        const count = [10,8,6][ring];
+        for (let j=0; j<count; j++) {
+          const angle = j*Math.PI*2/count + ring*.38;
+          petal(x,y,.042+ring*.036,angle,[.185,.135,.082][ring],
+            [.064,.056,.044][ring],.056,start+ring*.107+.048*Math.sin(angle),ring+2);
+        }
+      }
+      strip(12, 6, (t,v) => {
+        const angle=t*Math.PI*2, r=.041*(v+1)/2;
+        positions.push(x+r*Math.cos(angle), y+r*Math.sin(angle), .204-r*r*22);
+        roots.push(x,y,.11);
+        details.push(start+.31,t,v,5);
+      });
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+    geometry.setAttribute("rootPoint",new THREE.Float32BufferAttribute(roots,3));
+    geometry.setAttribute("detail",new THREE.Float32BufferAttribute(details,4));
+    geometry.setIndex(indices);
+    const season = { value: 0 }, progress = { value: 0 }, lightTime = { value: 0 }, dial = { value: 0 };
+    const cursor = { value: new THREE.Vector3(0, 0, 0) };
+    const material = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide, uniforms: { progress, lightTime, cursor, dial, season },
+      vertexShader: `
+        attribute vec3 rootPoint;
+        attribute vec4 detail;
+        uniform float lightTime;
+        uniform float dial, season;
+        uniform vec3 cursor;
+        mat2 spin(float a) { float c=cos(a), s=sin(a); return mat2(c,s,-s,c); }
+        uniform float progress;
+        varying vec4 motif;
+        varying float gleam;
+        void main() {
+          float p = smoothstep(detail.x, detail.x + .19, progress);
+          vec4 ndc = projectionMatrix * modelViewMatrix * vec4(rootPoint,1.);
+          vec2 d = (ndc.xy/max(.1,ndc.w)-cursor.xy)*vec2(1.56,1.);
+          float touch = cursor.z*(1.-smoothstep(.025,.37,length(d)));
+          float wind = sin(lightTime*2.4+rootPoint.x*3.+rootPoint.y*2.7);
+          if (detail.w > 6.5) {
+            float delay = detail.x;
+            float rest=1.-smoothstep(.0,.18,abs(fract(season/14.-.80)-.5));
+            float age = min(season,6.-3.78*rest*smoothstep(6.,10.,season))-delay;
+            float grow = smoothstep(0.,detail.w<7.5?.16:.57,age)*smoothstep(.80,.995,progress);
+            float wave = sin(season*1.14-delay*1.9+dial*.86);
+            float pulse = .5+.5*wave;
+            float bud = step(8.5,detail.w)*(1.-step(10.5,detail.w));
+            float hinge = bud*(1.26*(1.-grow)+.78*pulse-.21*touch);
+            vec3 shoot = position-rootPoint;
+            shoot.z += length(shoot.xy)*sin(hinge);
+            shoot.xy = spin((.075*wind+.16*touch+.24*(1.-grow))*step(7.5,detail.w))*shoot.xy*cos(hinge);
+            vec3 pos=rootPoint+shoot*grow*(1.+.14*bud*(touch+wave));
+            // Every point at a joint follows the same subtle breeze, including the seed head.
+            float breeze=sin(rootPoint.x*3.7+rootPoint.y*3.1+season*1.55);
+            pos.z += .021*breeze;
+            pos.x += .012*breeze;
+            pos.y += .011*sin(2.5*rootPoint.x+season*1.76);
+            gleam = (1.-smoothstep(.08,.5,abs(age-.26))) + .74*pow(pulse,6.) + touch;
+            motif=vec4(grow,detail.yzw);
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
+            return;
+          }
+          float unfurl = sin(3.14159*p);
+          vec3 delta = position - rootPoint;
+          float blade = step(.5,detail.w)*(1.-step(4.5,detail.w));
+          float tip = blade*detail.y;
+          // The needle sweeps each rail in order. Petals hinge from their own
+          // receptacle so outer blades fold first and the stamens stay put.
+          vec2 ray = vec2(sin(dial),cos(dial));
+          vec2 local = rootPoint.xy-vec2(0.,1.12);
+          float focus = smoothstep(.8,.999,dot(ray,local/max(.001,length(local))));
+          float turning = smoothstep(.02,.26,abs(dial));
+          float fold = smoothstep(.1,2.4,-dial) * (.91-.11*detail.w);
+          float flower = step(1.5,detail.w)*blade;
+          float breath = .5+.5*sin(season*1.14-2.7*local.x-2.25*local.y-.64*detail.w);
+          float tilt = flower*(.36*breath*breath+fold-.18*smoothstep(.05,2.,dial)-.08*focus*turning);
+          float radius = length(delta.xy);
+          delta.xy *= cos(tilt);
+          delta.z += radius*sin(tilt);
+          delta.xy = spin(flower*(.19*dial*(detail.w-2.45)))*delta.xy;
+          float swell = sin(lightTime*2.1+delta.x*12.+delta.y*17.+rootPoint.y*4.);
+          delta.xy = spin(blade*(.43*unfurl+.046*wind+.125*touch))*delta.xy;
+          delta.xy *= 1.+tip*(.082*unfurl+.028*swell+.13*touch);
+          vec3 pos = rootPoint + delta*p;
+          pos.z += length(delta.xy)*(.82*unfurl + p*blade*(.068*swell+.28*touch));
+          if (detail.w > 5.5) {
+            // Flutter outwards before settling. Stay outside the central aperture.
+            float seed = detail.x, side = sign(rootPoint.x);
+            float age = fract(lightTime*.155+seed);
+            float life = smoothstep(0.,.14,age)*(1.-smoothstep(.74,.99,age));
+            float phase = seed*53.+age*10.+dial*.68;
+            vec3 folded = delta;
+            folded.yz = spin(phase)*folded.yz;
+            folded.xy = spin(phase*.65+sin(phase))*folded.xy;
+            pos = rootPoint + folded*life*smoothstep(.87,1.,progress);
+            pos.x += side*(.15+.17*sin(phase*.8)+.1*age)*life;
+            pos.y += .19*sin(3.14159*age)-1.91*age*age;
+            pos.z += .18*life+.05*cos(phase);
+          }
+          motif = detail;
+          float sweep = mod(lightTime, 5.4)*1.52 - 2.;
+          float beam = 1. - smoothstep(.0,.24,abs(sweep-position.x-.27*position.y));
+          float flash = 1. - smoothstep(.0,.085,abs(progress-.72-position.x*.12-position.y*.02));
+          gleam = flash + (.83*beam+.53*touch+.07*(1.+wind)+.95*focus*turning)*smoothstep(.93,1.,progress);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos,1.);
+        }`,
+      fragmentShader: `
+        varying vec4 motif;
+        varying float gleam;
+        uniform float progress;
+        void main() {
+          float t=motif.y, v=motif.z, kind=motif.w;
+          if (kind < 5.5 && progress <= motif.x+.004) discard;
+          vec3 gold = mix(vec3(.39,.135,.021), vec3(1.,.73,.26), 1.-abs(v));
+          vec3 enamel = kind < 1.5 ? vec3(.012,.19,.146) :
+            kind < 2.5 ? vec3(.38,.022,.009) :
+            kind < 3.5 ? vec3(.78,.069,.018) : vec3(.98,.23,.045);
+          float edge = smoothstep(.72,.94,abs(v)) + smoothstep(.89,.99,t);
+          float vein = .38*(1.-smoothstep(.0,.09,abs(v)));
+          vec3 color = mix(enamel*(.42+.64*t+.18*v),gold,min(1.,edge+vein));
+          if (kind<.5 || (kind>4.5 && kind<5.5)) color=gold;
+          if (kind>6.5) {
+            if (motif.x<.015) discard;
+            vec3 pigment = kind<8.5 ? vec3(.009,.23,.17) :
+              (kind<9.5 ? vec3(.62,.032,.039) : vec3(1.,.38,.17));
+            color=mix(pigment*(.52+.59*t+.16*v),gold,clamp(edge+.64*vein,0.,1.));
+            if(kind<7.5 || kind>10.5) color=gold;
+          } else if (kind>5.5) color=mix(vec3(.56,.027,.012),vec3(1.,.46,.17),t*t);
+          float ridge = pow(max(0.,1.-abs(v+.36-.26*t)),8.);
+          color += vec3(.48,.23,.055)*ridge*(.22+gleam);
+          if (kind>1.5 && kind<4.5) color *= .9+.1*cos(18.*v+4.*t);
+          color += vec3(1.,.66,.21)*gleam*(.26+.74*pow(1.-abs(v),5.));
+          gl_FragColor = vec4(color,1.);
+          #include <encodings_fragment>
+        }`
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = "Gilt peony relief";
+    return { mesh, progress, lightTime, cursor, dial, season };
+  }
+
+  // A hinged pair of forewings and hindwings share one material with the
+  // thorax, abdomen, antennae and tails. Wing roots lie along the body axis.
+  export function buildGildedButterfly(THREE) {
+    const coords=[], ink=[], indices=[];
+    function patch(n,m,kind,sample) {
+      for (let i=0;i<=n;i++) for (let j=0;j<=m;j++) {
+        const k=coords.length/3, a=i/n, b=j/m;
+        const [x,y,z]=sample(a,b);
+        coords.push(x,y,z);
+        ink.push(a,b,kind);
+        if(i && j) indices.push(k-m-2,k-m-1,k,k-m-2,k,k-1);
+      }
+    }
+    for (const sign of [-1,1]) {
+      patch(22,12,1,(u,v)=>{
+        const rib=Math.sin(Math.PI*u);
+        const edge=.194*u*(1-.16*v+.027*Math.sin(v*24)*u*u);
+        return [sign*(.005+edge),.021+.145*u-.104*u*u*v-v*(.024+.114*rib),.018*rib];
+      });
+      patch(20,14,2,(u,v)=>{
+        const fan=Math.sin(u*Math.PI);
+        const tail=Math.exp(-Math.pow((u-.66)*18,2))*.056;
+        return [sign*(.004+.139*u),-.014-.052*u-v*(.022+.094*fan+tail),.011*fan-.006];
+      });
+      patch(12,1,0,(u,v)=>[sign*(.003+.038*u*u+.004*v),.063+.064*u,.008]);
+    }
+    patch(18,8,0,(u,v)=>{
+      const r=(.009+.004*Math.cos(8*u))*Math.sin(Math.PI*u)**.45;
+      return [r*Math.sin(v*6.283),u*.17-.10,.015+r*Math.cos(v*6.283)];
+    });
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(coords,3));
+    geometry.setAttribute("pattern",new THREE.Float32BufferAttribute(ink,3));
+    geometry.setIndex(indices);
+    const wing={value:0};
+    const material=new THREE.ShaderMaterial({
+      side:THREE.DoubleSide,uniforms:{wing},
+      vertexShader:`
+        attribute vec3 pattern;
+        uniform float wing;
+        varying vec3 uvk;
+        varying float gloss;
+        void main(){
+          uvk=pattern;
+          vec3 p=position;
+          float a=wing*(1.-.17*pattern.y)+.15*pattern.x;
+          if(pattern.z>.5) {
+            p.z+=abs(p.x)*sin(a);
+            p.x*=cos(a);
+          }
+          gloss=.5+.5*cos(a*3.-pattern.x*3.+pattern.y);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        }`,
+      fragmentShader:`
+        varying vec3 uvk;
+        varying float gloss;
+        void main(){
+          float u=uvk.x,v=uvk.y;
+          vec3 gold=mix(vec3(.57,.20,.019),vec3(1.,.87,.36),gloss);
+          vec3 ink=vec3(.009,.028,.037);
+          float lines=abs(sin((v+.085*u*u)*18.85));
+          float rim=min(min(v,1.-v),min(u,1.-u));
+          vec3 silk=mix(vec3(.006,.079,.09),vec3(.015,.58,.47),gloss*u);
+          if(uvk.z>1.5) silk=mix(vec3(.31,.024,.006),vec3(1.,.34,.048),gloss);
+          vec3 c=mix(ink,silk,smoothstep(.055,.16,rim));
+          float speck=length(vec2((u-.8)*6.,(fract(v*6.)-.5)*1.8));
+          if(rim<.032 || lines<.105 || speck<.31 || u<.105)c=gold;
+          if(uvk.z<.5)c=mix(ink,gold,.46+.4*sin(u*51.));
+          gl_FragColor=vec4(c,1.);
+          #include <encodings_fragment>
+        }`
+    });
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.visible=false;
+    mesh.name="Gilded messenger";
+    const aim=new THREE.Vector3();
+    const roofs=[-.78,-.34,.12,.82];
+    let time=0, flap=0, size=0, last=0, roll=0;
+    function fly(dt,chapter,open,step) {
+      if(!open && size<.012) {mesh.visible=false;size=last=0;return;}
+      if(!open) chapter=last;
+      if(open && last!==chapter){last=chapter;time=0;size=0;}
+      time+=dt;
+      const phase=time*.34, leg=Math.floor(phase), f=phase-leg;
+      const t=THREE.MathUtils.smoothstep(f,.12,.89);
+      const arch=Math.sin(Math.PI*t);
+      const from=leg%4, to=(leg+1)%4;
+      const pulse=Math.sin(time*2.6);
+      if(chapter===1) {
+        const x0=from<2?1:-1, x1=to<2?1:-1;
+        const y0=from===0||from===3?1:0, y1=to===0||to===3?1:0;
+        const h=y0+(y1-y0)*t;
+        aim.set(1.49+.98*(x0+(x1-x0)*t)+.13*arch*x0,
+          .65+1.63*h+.10*arch,1.10-.83*h+.29*arch);
+      }else if(chapter===2) {
+        aim.set(step<1?2.48:.49,2.21+.065*pulse,.45+.095*arch);
+      }else if(chapter===3){
+        aim.set(1.49+(step>.47&&step<.78?.44:.49*Math.sin(time*.9)),1.68+.11*arch,1.15);
+      }else if(chapter===4){
+        aim.set(1.02+.82*step,1.74+.064*pulse,.92+.06*arch);
+      }else{
+        const i=Math.min(3,Math.floor(step*3.999));
+        aim.set(-1.475+roofs[i],(i===3?1.34:.93+i*.075)+.045*pulse,1.57);
+      }
+      aim.y+=.028*pulse;
+      if(!mesh.visible || !size) mesh.position.copy(aim);
+      const dx=aim.x-mesh.position.x;
+      const flying=Math.min(1,Math.abs(dx)*6+arch*.86);
+      size+=((open?1:0)-size)*(1-Math.exp(-dt*(open?4:22)));
+      mesh.position.lerp(aim,1-Math.exp(-dt*5.2));
+      flap+=dt*(8+18*flying);
+      wing.value=.43+.18*flying+(.29+.29*flying)*Math.sin(flap);
+      roll+=(-Math.atan(3.4*dx)-roll)*(1-Math.exp(-dt*6));
+      mesh.rotation.set(-.46+.12*pulse,.26*Math.cos(phase*3.14),roll+.14*pulse,"ZXY");
+      mesh.scale.setScalar(size*(chapter===5?.58:chapter===1?.97:.8));
+      mesh.visible=true;
+    }
+    return {mesh,fly};
+  }
+
+  // Two conjugate gear pairs and a dual-channel inlay. Each cog uses a
+  // common tooth pitch. All rails, teeth, spokes and hubs share one draw.
+  function buildRouteClock(THREE) {
+    const vertices = [], attributes = [], indices = [];
+    const tau = Math.PI*2;
+    function strip(count, sample) {
+      for (let i = 0; i <= count; i++) {
+        for (const edge of [-1,1]) {
+          const k = vertices.length / 3;
+          sample(i/count,edge,i);
+          if (i && edge === 1) indices.push(k-3,k-2,k,k-3,k,k-1);
+        }
+      }
+    }
+    function point(x,y,z,cx,cy,speed,kind) {
+      vertices.push(x,y,z);
+      attributes.push(cx,cy,speed,kind);
+    }
+    function wheel(x,y,teeth,spin,offset) {
+      const pitch = teeth*.00625;
+      function polar(a,r,z,kind) {
+        point(x+r*Math.cos(a+offset),y+r*Math.sin(a+offset),z,x,y,spin,kind);
+      }
+      strip(teeth*6,(u,e,i)=>{
+        const r = [0,.012,.012,.001,-.012,-.012][i%6];
+        polar(tau*u,e>0 ? pitch+r : pitch*.71,.067+e*.005,1);
+      });
+      for (let i=0; i<6; i++) {
+        strip(6,(u,e)=>polar(i*tau/6+.33*u+.17*e,pitch*(.13+.65*u),.064+.01*u,2));
+      }
+      strip(40,(u,e)=>polar(tau*u,e>0?pitch*.73:0,.051,3));
+      strip(40,(u,e)=>polar(tau*u,e>0?pitch*.35:0,.082,1));
+      strip(32,(u,e)=>polar(tau*u,e>0?pitch*.20:0,.089,4));
+      strip(teeth*3,(u,e)=>polar(tau*u,pitch*.79+e*.0035,.078,5));
+    }
+    for (const side of [-1,1]) {
+      for (const top of [-1,1]) {
+        const y = 1.12 + top*.925;
+        wheel(side*1.045,y,24,side*top,0);
+        wheel(side*.795,y,16,-1.5*side*top,Math.PI/16);
+      }
+      for (const lane of [-1,1]) {
+        for (const axis of [0,1]) {
+          strip(100,(u,e)=>{
+            const lead = (u-.5)*(axis?1.86:1.58);
+            const rail = lane*(.058+.027*Math.cos(tau*3*u))+.018*e;
+            const x = axis ? side*(1.045+rail) : lead;
+            const y = 1.12 + (axis ? lead : side*(.925+rail));
+            point(x,y,.043,u,e,0,lane<0?6:7);
+          });
+        }
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+    geometry.setAttribute("axis",new THREE.Float32BufferAttribute(attributes,4));
+    geometry.setIndex(indices);
+    const clock = {value: new THREE.Vector3()};
+    const material = new THREE.ShaderMaterial({
+      side:THREE.DoubleSide, uniforms:{clock},
+      vertexShader:`
+        attribute vec4 axis;
+        uniform vec3 clock;
+        varying vec3 surface;
+        varying float light;
+        void main() {
+          float turn = axis.z*(clock.x*.46+clock.y*.49+clock.z*1.1);
+          float c=cos(turn), s=sin(turn);
+          vec3 pos=position;
+          if (axis.w<5.5) {
+            vec2 delta = mat2(c,s,-s,c)*(position.xy-axis.xy);
+            pos.xy = axis.xy+delta*smoothstep(.32,.92,clock.z);
+            pos.z += .052*sin(clock.z*3.14159);
+          }
+          surface=axis.xyw;
+          light=.5+.5*sin(19.*pos.x-12.*pos.y+clock.x*1.35);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
+        }`,
+      fragmentShader:`
+        uniform vec3 clock;
+        varying vec3 surface;
+        varying float light;
+        void main() {
+          vec3 gold=mix(vec3(.34,.124,.018),vec3(1.,.72,.31),light);
+          vec3 jade=vec3(.018,.118,.121);
+          vec3 ink=vec3(.01,.032,.058);
+          float kind=surface.z;
+          vec3 color=kind<1.5?gold:kind<2.5?gold*.68:kind<3.5?ink:kind<4.5?jade:vec3(1.,.82,.4);
+          if (kind>5.5) {
+            float u=surface.x, v=abs(surface.y);
+            if (min(u,1.-u)>.5*smoothstep(.25,.79,clock.z)) discard;
+            bool first=kind<6.5;
+            float phase=clock.y;
+            vec3 signal=phase<2.35?vec3(1.,.068,.012):phase<5.2?vec3(1.,.43,.03):vec3(.04,.92,.64);
+            bool live=first?(phase<2.35):(phase>=2.35);
+            float sparks=pow(.5+.5*cos((u*3.-clock.x*1.27)*6.283185),6.);
+            color=mix(first?ink:jade,gold,smoothstep(.54,.83,v));
+            if (live) color+=signal*(.24+1.2*sparks)*(1.-v);
+          }
+          gl_FragColor=vec4(color,1.);
+          #include <encodings_fragment>
+        }`
+    });
+    const mesh = new THREE.Mesh(geometry,material);
+    mesh.name = "Routing escapement";
+    mesh.visible = false;
+    return {mesh,clock};
+  }
+
   export function windowStock(counterLayer = false) {
     const x = FRAME_WIDTH / 2, h = FRAME_HEIGHT;
     const half = WINDOW_WIDTH / 2, bottom = WINDOW_CENTER - half, top = WINDOW_CENTER + half;
@@ -672,6 +1156,13 @@ import {
         loadThree ??= import(new URL("../vendor/three-0.149.0.min.js", import.meta.url));
         await loadThree;
         const THREE = self.THREE;
+        if (data?.wall) {
+          const canvas = paintWall(THREE,data.wall,new OffscreenCanvas(1,1));
+          // WebGL ignores flipY on ImageBitmap. Flip once during transfer.
+          const bitmap = await createImageBitmap(canvas,{imageOrientation:"flipY",premultiplyAlpha:"none"});
+          self.postMessage({wall:data.wall.seed,bitmap},[bitmap]);
+          return;
+        }
         if (data?.bindingPrint) {
           const canvas = new OffscreenCanvas(2048, 2652);
           createBindingPrintTexture(THREE, 1, canvas);
@@ -690,7 +1181,7 @@ import {
             [bitmap, ...Object.values(attributes).map(attr => attr.array.buffer)]);
         }
       } catch (error) {
-        self.postMessage({rightChapter: chapter, error: error.message});
+        self.postMessage({rightChapter: chapter, wall:data?.wall?.seed, error:error.message});
       }
     };
   }
@@ -876,12 +1367,35 @@ import {
       layers.push(layer);
       layerMeta.push({ layer, frame, wireMesh, wireMat, solidifyUniform, flyGlowUniform });
     });
+    // Paint at most one future plate at a time, between turns. The same specs
+    // and painter run locally when workers or image transfer are unavailable.
+    const plates = new Map();
+    const queue = [...wallSpecs,...archSpecs];
+    let painting = false;
+    function warmWall() {
+      if (painting || !stockWorker || !queue.length) return;
+      const wall = queue.shift();
+      if (plates.has(wall.seed)) return;
+      painting = true;
+      try { stockWorker.postMessage({wall}); }
+      catch { painting = false; queue.length = 0; }
+    }
     function startStockWorker() {
       if (!portfolio || stockWorkerStarted || typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") return;
       stockWorkerStarted = true;
       try {
         stockWorker = new Worker(import.meta.url, { type: "module" });
         stockWorker.onmessage = ({data}) => {
+          if (data.wall) {
+            painting = false;
+            if (!data.bitmap) return;
+            if (plates.has(data.wall)) { data.bitmap.close(); return; }
+            const tex = configureTex(THREE,new THREE.Texture(data.bitmap),8,true);
+            tex.flipY = false;
+            tex.addEventListener("dispose", () => data.bitmap.close());
+            plates.set(data.wall,tex);
+            return;
+          }
           if (data.bindingPrint) {
             if (bindingTaken) data.bitmap.close();
             else bindingBitmap = data.bitmap;
@@ -971,6 +1485,7 @@ import {
       return true;
     }
     function pauseStockWorker() {
+      painting = false;
       stockWorker?.terminate();
       stockWorker = null;
       stockWorkerStarted = false;
@@ -984,6 +1499,8 @@ import {
       bindingBitmap = null;
     }
     function disposeStockWorker() {
+      for (const tex of plates.values()) tex?.dispose();
+      plates.clear();
       pauseStockWorker();
       rightPlates.clear();
     }
@@ -1030,13 +1547,25 @@ import {
       new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));
     entry.position.set(0,WINDOW_CENTER,.03);
     pivot.add(entry);
+    const relief = portfolio ? createFloralRelief(THREE) : null;
+    const routeClock = portfolio ? buildRouteClock(THREE) : null;
+    let windowChapter = 1;
+    if (relief) layers[0].add(relief.mesh,routeClock.mesh);
     let lastFoldRatio = 0;
     let lastWireRatio = 0;
     let flySpread = 0;
-    function setFold(ratio, wireRatio = 0, solidOnly = false) {
+    function setFold(ratio, wireRatio = 0, solidOnly = false, bloom = ratio, chapter = windowChapter) {
+      windowChapter = chapter;
       const r = Math.max(0, ratio);
       const shown = Math.min(1, r);
       const wireShown = portfolio ? THREE.MathUtils.clamp(wireRatio, 0, 1) : 0;
+      if (relief) {
+        relief.mesh.visible = chapter === 1 && bloom > .32;
+        if (!relief.mesh.visible) relief.season.value = 0;
+        routeClock.mesh.visible = chapter === 2 && bloom > .25;
+        routeClock.clock.value.z = bloom;
+        relief.progress.value = bloom;
+      }
       lastFoldRatio = r;
       lastWireRatio = wireShown;
       const count = layers.length;
@@ -1114,9 +1643,9 @@ import {
       }
       return [(cut[0]+cut[2])/2,(cut[1]+cut[3])/2,.028];
     });
-    return {pivot,gate,back,popupArt,frontFrame:layers[0],stockMaps,pinCenters,hitTargets:[entry],
+    return {pivot,gate,back,popupArt,relief,routeClock,frontFrame:layers[0],stockMaps,pinCenters,hitTargets:[entry],
       layerCount:portfolio ? layers.length : layers.length+1,setFold,setFlySpread,startStockWorker,fitStock,disposeStockWorker,
-      requestRightPage,takeRightPage,takeBindingPrint,pauseStockWorker};
+      requestRightPage,takeRightPage,takeBindingPrint,pauseStockWorker,plates,warmWall};
   }
 
   export function buildCraftsmanParticles(THREE, gsap) {
@@ -1845,26 +2374,49 @@ import {
   export function makePaperDust(THREE, origins, drift, pixelRatio) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position",new THREE.Float32BufferAttribute(origins.flat(),3));
+    // Reuse the first 180 paper motes for the silk thread carried over the spine.
+    const threads=new Float32Array(origins.length);
+    for(let i=0;i<Math.min(180,threads.length);i++) threads[i]=(i+1)/180;
+    geometry.setAttribute("thread",new THREE.BufferAttribute(threads,1));
     const uniforms = {
-      travel:{value:0}, amount:{value:0}, pixelRatio:{value:pixelRatio},
+      travel:{value:0}, amount:{value:0}, stitch:{value:0}, pixelRatio:{value:pixelRatio},
       drift:{value:new THREE.Vector3(...drift)}
     };
     const material = new THREE.ShaderMaterial({
       transparent:true,depthWrite:false,uniforms,
       vertexShader:`
-        uniform float travel, amount, pixelRatio;
+        attribute float thread;
+        uniform float travel, amount, pixelRatio, stitch;
         uniform vec3 drift;
         varying float opacity, tint;
         void main() {
           float seed = fract(sin(dot(position,vec3(13.84,41.73,91.91)))*43758.54);
           float life = clamp(travel*(.85+seed*.3) - seed*.15,0.,1.);
           vec3 p = position + drift * vec3(life, sin(3.14159*life), life) * (.35+.65*seed);
-          p += vec3(sin(seed*70.),.4,cos(seed*112.)) * life * .055;
+          float curl = life*6.28318 + seed*34.;
+          float wave = sin(life*3.14159);
+          p += vec3(sin(curl),cos(curl*.85),sin(curl+.88)) * wave * (.035+.12*seed);
+          p.y += wave*wave*seed*.135;
+          bool onSilk=stitch>0. && thread>0.;
+          if(onSilk){
+            float u=clamp((travel-.14)*1.94,0.,1.);
+            float theta=3.14159*smoothstep(0.,1.12,u+.125-.31*thread);
+            float arc=sin(theta);
+            vec2 curl=vec2(cos(23.*thread+u*6.),sin(23.*thread+u*6.));
+            p=vec3(2.24*cos(theta),.41+1.46*arc,1.27-.42*arc);
+            p.yz+=curl*(.024+.074*thread)*arc;
+          }
           vec4 eye = modelViewMatrix * vec4(p,1.);
           gl_Position = projectionMatrix * eye;
-          gl_PointSize = clamp((5.+5.*seed)/max(.2,-eye.z),.8,4.4)*pixelRatio;
+          gl_PointSize = (clamp((9.+11.*seed)/max(.2,-eye.z),1.,4.8)+step(.89,seed)*10.*wave)*pixelRatio;
           opacity = amount * smoothstep(.015,.28,life) * (1.-smoothstep(.6,1.,life));
           tint = seed;
+          if(onSilk){
+            float taper=1.-thread;
+            gl_PointSize=(2.+4.*taper+11.*step(.977,taper))*pixelRatio;
+            opacity=taper*(.75+.25*seed)*stitch;
+            tint=thread<.045?1.:-.5;
+          }
         }`,
       fragmentShader:`
         varying float opacity, tint;
@@ -1872,8 +2424,12 @@ import {
           vec2 p = gl_PointCoord-.5;
           float edge = length(vec2(p.x,p.y*(1.1+tint*.8)));
           vec3 color = mix(vec3(.54,.31,.12),vec3(.92,.84,.68),smoothstep(.3,.8,tint));
-          color = mix(color,vec3(.52,.58,.56),smoothstep(.92,1.,tint));
-          gl_FragColor = vec4(color,opacity*(1.-smoothstep(.03,.49,edge)));
+          float star = step(.89,tint);
+          float rays = max(0.,1.-min(abs(p.x),abs(p.y))*32.)*(1.-smoothstep(.0,.5,length(p)));
+          if(tint<0.) color=mix(vec3(1.,.49,.071),vec3(.33,.053,.004),smoothstep(.08,.39,edge));
+          color = mix(color,vec3(1.,.46,.066),star);
+          color += vec3(.64,.69,.52)*star*(1.-smoothstep(.0,.15,length(p)));
+          gl_FragColor = vec4(color,opacity*(1.-smoothstep(.03,.49-.27*star,edge)+star*rays));
           #include <encodings_fragment>
         }`
     });
@@ -1886,7 +2442,7 @@ import {
       cloud.visible = amount > .001;
     }
     sample(0,0);
-    return {cloud,sample,resize(ratio) { uniforms.pixelRatio.value = ratio; }};
+    return {cloud,sample,stitch:uniforms.stitch,resize(ratio) { uniforms.pixelRatio.value = ratio; }};
   }
 
   export function buildEvidenceStage(THREE, maxAniso, scene) {
@@ -2795,7 +3351,35 @@ import {
   // Generates curved-top snow-ivory cardstock (1280px+) combining 1,200–1,800+ organic halftone micro-perforations
   // with traditional Chinese fine-cut 양刻 filigree (Begonia/Haitang windows, Ruyi clouds, 24-petal lotus mandalas,
   // antique-gold key-fret borders), true through-hole cast shadows (customDepthMaterial), slim 3D edge bevel & wireframe!
-  function createHalftonePaperWall(THREE, spec) {
+  const wallSpecs = [
+    { w: 2.12, h: 1.44, archRise: 0.11, z: 0.00, tone: "#fcf9f2", edgeHex: 0xf7f1e5, pattern: "arch-lace", heritageMotif: "cloud-scroll", niches: true, stars: false, layerTag: "L0", seed: 301,
+      aperture: { type: "arch", cx: 0, bottom: 0.16, w: 1.24, h: 1.12 } },
+    { w: 2.04, h: 1.50, archRise: 0.12, z: -0.14, tone: "#f8f4ea", edgeHex: 0xf2eadc, pattern: "arch-lace", heritageMotif: "cloud-scroll", niches: true, stars: false, layerTag: "L1", seed: 302,
+      aperture: { type: "arch", cx: 0, bottom: 0.15, w: 1.16, h: 1.06 } },
+    { w: 1.96, h: 1.56, archRise: 0.13, z: -0.28, tone: "#f4eee2", edgeHex: 0xede4d3, pattern: "diag-band", heritageMotif: "cloud-scroll", niches: false, stars: true, layerTag: "L2", seed: 303,
+      aperture: { type: "triple-arch", bottom: 0.16, w: 0.34, h: 0.86, span: 0.40 } },
+    { w: 1.88, h: 1.62, archRise: 0.14, z: -0.42, tone: "#efe8da", edgeHex: 0xe7ddc9, pattern: "diag-band", heritageMotif: "none", niches: false, stars: false, layerTag: "L3", seed: 304,
+      aperture: { type: "roundrect", cx: 0, bottom: 0.18, w: 1.12, h: 0.84, cr: 0.11 } },
+    { w: 1.80, h: 1.68, archRise: 0.14, z: -0.56, tone: "#e9e1d0", edgeHex: 0xe0d5bf, pattern: "arch-lace", heritageMotif: "none", niches: false, stars: false, layerTag: "L4", seed: 305,
+      aperture: { type: "roundrect", cx: 0, bottom: 0.22, w: 0.96, h: 0.72, cr: 0.10 } }
+  ];
+  const archSpecs = [
+    { w: 2.12, h: 1.44, archRise: 0.10, z: 0.00, tone: "#fcf9f2", edgeHex: 0xf7f1e5, layerTag: "L0", seed: 401,
+      aperture: { type: "circle", cx: 0.00, cy: 0.72, r: 0.56 } },
+    { w: 2.04, h: 1.50, archRise: 0.11, z: -0.13, tone: "#f8f4ea", edgeHex: 0xf2eadc, layerTag: "L1", seed: 402,
+      aperture: { type: "circle", cx: -0.02, cy: 0.75, r: 0.48 } },
+    { w: 1.96, h: 1.56, archRise: 0.12, z: -0.26, tone: "#f4eee2", edgeHex: 0xede4d3, layerTag: "L2", seed: 403,
+      aperture: { type: "circle", cx: -0.04, cy: 0.78, r: 0.41 } },
+    { w: 1.88, h: 1.62, archRise: 0.13, z: -0.39, tone: "#efe8da", edgeHex: 0xe7ddc9, layerTag: "L3", seed: 404,
+      aperture: { type: "circle", cx: -0.05, cy: 0.81, r: 0.34 } },
+    { w: 1.80, h: 1.68, archRise: 0.14, z: -0.52, tone: "#e9e1d0", edgeHex: 0xe0d5bf, layerTag: "L4", seed: 405,
+      aperture: { type: "circle", cx: -0.06, cy: 0.84, r: 0.27 } }
+  ].map((spec,i) => ({
+    ...spec, pattern: "radial-vortex", heritageMotif: i < 4 ? "lotus-mandala" : "none",
+    stars: i < 3, niches: false
+  }));
+
+  function paintWall(THREE, spec, canvas) {
     const {
       w = 2.08,
       h = 1.48,
@@ -2814,7 +3398,6 @@ import {
     const totalH = h + archRise;
     const cw = 1280;
     const ch = Math.round(cw * (totalH / w));
-    const canvas = document.createElement("canvas");
     canvas.width = cw;
     canvas.height = ch;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -2963,6 +3546,117 @@ import {
       }
     };
 
+    // Give each paper register a different skyline. Ink sits below the die cuts.
+    ctx.save();
+    const level = seed % 100 - 1;
+    if (seed < 400) {
+      const base = ["#0e4146","#195a5f","#236d72","#3b8081","#609898"][level];
+      const panel = ctx.createLinearGradient(0,0,0,ch);
+      panel.addColorStop(0,base);
+      panel.addColorStop(.62,"#163039");
+      panel.addColorStop(1,"#102933");
+      ctx.fillStyle = panel;
+      ctx.fillRect(0,0,cw,ch);
+      ctx.lineJoin = "round";
+      // Circuit paths bend around the three isolated chambers.
+      for (const flip of [false,true]) {
+        ctx.save();
+        if (flip) {ctx.translate(cw,0);ctx.scale(-1,1);}
+        for (let j=0;j<6;j++) {
+          const x = 24+23*j, y = 214+28*j;
+          ctx.lineWidth = j%2 ? 3 : 5;
+          ctx.strokeStyle = j%2 ? "#508c8b" : "#c6a056";
+          ctx.beginPath();
+          ctx.moveTo(x, ch-74); ctx.lineTo(x,y);
+          ctx.lineTo(x+92,y-92);
+          ctx.lineTo(312+j*23,y-92);
+          ctx.lineTo(412+j*23,y-192);
+          ctx.stroke();
+          ctx.fillStyle="#ebbd66";
+          for (const [px,py] of [[x,ch-74],[412+j*23,y-192]]) {
+            ctx.beginPath();ctx.arc(px,py,7,0,2*Math.PI);ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+      ctx.lineWidth=4;
+      ctx.strokeStyle="#e3b558";
+      for (const inset of [.015,.069]) {
+        ctx.beginPath();
+        for (let i=0;i<=64;i++) {
+          const x=w*(i/64-.5);
+          ctx.lineTo(toX(x),toY(topYAt(x)-inset));
+        }
+        ctx.stroke();
+      }
+      for (let j=-2;j<=2;j++) {
+        ctx.save();
+        ctx.translate(cw*.5+j*31,30);
+        ctx.rotate(Math.PI*.25);
+        ctx.fillStyle=Math.abs(j)<=level/2?"#ffce78":"#55c3bf";
+        ctx.fillRect(-8,-8,16,16);
+        ctx.restore();
+      }
+    } else {
+      // Successive mountain ridges are drawn directly on the lifting leaves.
+      const ink=["#8f3431","#a44939","#bb694b","#d39766","#dfb57f"][level];
+      const wash=ctx.createLinearGradient(0,0,0,ch);
+      wash.addColorStop(0,"#f9dbaf");
+      wash.addColorStop(.39,"#fff1d5");
+      wash.addColorStop(1,"#db885f");
+      ctx.fillStyle=wash;
+      ctx.fillRect(0,0,cw,ch);
+      if (level === 0) {
+        ctx.fillStyle="#c23722";
+        ctx.beginPath();ctx.arc(925,103,64,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle="#522d27";
+        for (const [x,y,r] of [[686,78,29],[755,110,23],[808,67,14]]) {
+          ctx.beginPath();
+          ctx.moveTo(x-r,y-r*.55);
+          ctx.quadraticCurveTo(x-r*.25,y-r*.48,x,y);
+          ctx.quadraticCurveTo(x+r*.4,y-r*.58,x+r,y-r*.35);
+          ctx.quadraticCurveTo(x+r*.4,y-r*.28,x,y+r*.22);
+          ctx.closePath();ctx.fill();
+        }
+      }
+      for (let k=0;k<3;k++) {
+        ctx.beginPath();
+        for(let i=0;i<=cw;i+=4) {
+          const u=i/cw;
+          const ridge = 128+k*66+55*Math.sin(u*17+level+k*2)+29*Math.sin(u*32+k)+16*Math.sin(u*86)+6*Math.sin(u*305);
+          ctx.lineTo(i,ridge);
+        }
+        ctx.lineTo(cw,ch);ctx.lineTo(0,ch);ctx.closePath();
+        const fog=ctx.createLinearGradient(0,90+k*68,0,365+k*56);
+        fog.addColorStop(0,k===0?"#b56a45":ink);
+        fog.addColorStop(1,"rgba(238,181,121,0)");
+        ctx.fillStyle=fog;ctx.fill();
+      }
+      for (const flip of [false,true]) {
+        ctx.save();
+        if (flip) {ctx.translate(cw,0);ctx.scale(-1,1);}
+        ctx.translate(0,flip?60:0);
+        ctx.strokeStyle="#4b2521";
+        ctx.lineWidth=10;
+        ctx.beginPath();ctx.moveTo(0,730);ctx.bezierCurveTo(298,512,24,390,334,180);ctx.stroke();
+        for(let j=0;j<8;j++) {
+          const y=262+j*53, x=133+100*Math.cos(j*.6);
+          ctx.beginPath();ctx.moveTo(145,y+65);ctx.lineTo(x,y);ctx.lineTo(x+33,y-74);ctx.lineWidth=4;ctx.stroke();
+          for(let q=0;q<3;q++) {
+            ctx.save();ctx.translate(x+q*18-9,y-q*38);
+            ctx.rotate(j*1.13+q);
+            ctx.fillStyle=q===1?"#ba241f":"#da5840";
+            for(let i=0;i<5;i++){
+              ctx.rotate(Math.PI*.4);ctx.beginPath();ctx.ellipse(0,-12,10,14,0,0,Math.PI*2);ctx.fill();
+            }
+            ctx.fillStyle="#ffda82";ctx.beginPath();ctx.arc(0,0,6,0,Math.PI*2);ctx.fill();
+            ctx.restore();
+          }
+        }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
     // 2. Crisp architectural double-hairline antique-gold & ink engraving around aperture & fold margin
     ctx.strokeStyle = "rgba(164, 118, 46, 0.58)";
     ctx.lineWidth = 2.0;
@@ -2972,6 +3666,44 @@ import {
     ctx.lineWidth = 1.1;
     traceAperture(ctx, 0.032);
     ctx.stroke();
+
+    // Foil inlay is printed before the cuts, so the perforations remain open.
+    const lotus = aperture.type === "circle";
+    const jade = lotus ? "#a64129" : "#1f6762";
+    ctx.save();
+    ctx.strokeStyle = jade;
+    ctx.lineWidth = 8;
+    traceAperture(ctx,.024);
+    ctx.stroke();
+    ctx.strokeStyle = "#c58b35";
+    ctx.lineWidth = 4;
+    traceAperture(ctx,.042);
+    ctx.stroke();
+    if (lotus || aperture.type === "arch") {
+      const radius = lotus ? aperture.r : aperture.w/2;
+      const cy = lotus ? aperture.cy : aperture.bottom+aperture.h-radius;
+      const count = lotus ? 32 : 19;
+      ctx.translate(toX(aperture.cx || 0),toY(cy));
+      for (let i=0; i<count; i++) {
+        ctx.save();
+        ctx.rotate((i+.5)*Math.PI*(lotus?2:1)/count - Math.PI/2);
+        ctx.translate(0,-(radius+.048)*scaleX);
+        const height = i%2 ? 36 : 61;
+        ctx.beginPath();
+        ctx.moveTo(0,0);
+        ctx.bezierCurveTo(-31,-12,-12,-height*.78,0,-height);
+        ctx.bezierCurveTo(12,-height*.78,31,-12,0,0);
+        ctx.fillStyle = i%2 ? "#ce953e" : jade;
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#f2ce78";
+        ctx.beginPath();
+        ctx.arc(0,-height*.48,5,0,Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
 
     // Traditional continuous key-fret meander (万字回纹底饰带) finely engraved along bottom fold hem
     ctx.strokeStyle = "rgba(154, 110, 44, 0.42)";
@@ -3246,7 +3978,17 @@ import {
     }
     ctx.restore();
 
-    const tex = configureTex(THREE, new THREE.CanvasTexture(canvas), 8, true);
+    return canvas;
+  }
+
+  function createHalftonePaperWall(THREE, spec, plates) {
+    const {w,h,archRise,aperture,edgeHex,seed} = spec;
+    const totalH = h + archRise;
+    const topYAt = x => h + archRise * (1 - .88 * (2*x/w)**2);
+    const tex = plates?.get(seed) || configureTex(THREE,
+      new THREE.CanvasTexture(paintWall(THREE, spec, document.createElement("canvas"))), 8, true);
+    // Mark the plate consumed, even when we used the synchronous fallback.
+    plates?.set(seed,null);
 
     // 5. Curved-top paper card geometry with exact [0..1] UV normalization
     const outerShape = new THREE.Shape();
@@ -3271,6 +4013,7 @@ import {
 
     const solidifyUniform = { value: 1 };
     const flyGlowUniform = { value: 0 };
+    const foilPhase = { value: new THREE.Vector4(0,0,0,0) };
     const cardMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
       map: tex,
       alphaTest: 0.45,
@@ -3287,12 +4030,13 @@ import {
       cardMat.onBeforeCompile = (shader, renderer) => {
         priorCompile.call(cardMat, shader, renderer);
         shader.uniforms.uWallSolidify = solidifyUniform;
+        shader.uniforms.uFoilPhase = foilPhase;
         shader.uniforms.uWallFlyGlow = flyGlowUniform;
         shader.vertexShader = "varying vec2 vWallUv;\n" + shader.vertexShader.replace(
           "#include <begin_vertex>", "#include <begin_vertex>\nvWallUv = uv;"
         );
         shader.fragmentShader =
-          "varying vec2 vWallUv;\nuniform float uWallSolidify;\nuniform float uWallFlyGlow;\n" +
+          "uniform vec4 uFoilPhase;\nvarying vec2 vWallUv;\nuniform float uWallSolidify;\nuniform float uWallFlyGlow;\n" +
           "float wallSolidHash(vec2 p){p=fract(p*vec2(127.1,311.7));p+=dot(p,p+34.23);return fract(p.x*p.y);}\n" +
           "float wallSolidNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(wallSolidHash(i),wallSolidHash(i+vec2(1.,0.)),f.x),mix(wallSolidHash(i+vec2(0.,1.)),wallSolidHash(i+vec2(1.,1.)),f.x),f.y);}\n" +
           shader.fragmentShader.replace(
@@ -3305,6 +4049,30 @@ import {
             "  float wFront = 1.0 - smoothstep(0.0, 0.095, wCut - wWave);\n" +
             "  outgoingLight = mix(outgoingLight, outgoingLight * 0.50 + vec3(0.58, 0.38, 0.16), wFront * 0.78);\n" +
             "}\n" +
+            // The moving caustic follows saturated ink, leaving ivory and holes alone.
+            `float enamel = 1. - smoothstep(.12,.55,diffuseColor.b);
+             float pigment = smoothstep(.06,.35,max(diffuseColor.r,diffuseColor.g)-diffuseColor.b);
+             outgoingLight = mix(outgoingLight, diffuseColor.rgb*.79, pigment*enamel*.61);
+             float phase = uFoilPhase.x;
+             float wave = vWallUv.x + .27*vWallUv.y - phase;
+             float shine = 1. - smoothstep(.0,.14,abs(wave));
+             float crown = 1.-smoothstep(.001,.006,abs(vWallUv.y-.978+.060*pow(abs(vWallUv.x-.5)*2.,2.)));
+             float gilt = smoothstep(.03,.44,diffuseColor.r-diffuseColor.b);
+             if (uFoilPhase.w >= 0.) {
+               float x = vWallUv.x;
+               float contact = smoothstep(.58,.76,x);
+               float fault = contact * uFoilPhase.w;
+               vec3 status = mix(vec3(.04,.85,.70),vec3(1.,.085,.025),fault);
+               float scan = abs(vWallUv.y - uFoilPhase.z);
+               float bar = (1.-smoothstep(.001,.032,scan))*(1.-gilt);
+               outgoingLight = mix(outgoingLight, diffuseColor.rgb, .59);
+               outgoingLight += status*(bar*.54 + (1.-gilt)*(.045+.17*fault));
+               outgoingLight += vec3(1.,.64,.21)*(gilt*(.15+shine*.88)+crown*.51);
+             } else {
+               outgoingLight = mix(outgoingLight,diffuseColor.rgb,.58);
+               outgoingLight += vec3(1.,.43,.14)*(crown*.47+gilt*shine*(.33+.25*uFoilPhase.y));
+             }
+             ` +
             "if (uWallFlyGlow > 0.005) {\n" +
             "  float radialCenter = 1.0 - smoothstep(0.18, 0.58, length((vWallUv - vec2(0.5, 0.48)) * vec2(1.0, 0.92)));\n" +
             "  outgoingLight += vec3(0.32, 0.23, 0.11) * radialCenter * uWallFlyGlow;\n" +
@@ -3430,7 +4198,7 @@ import {
     wireMesh.visible = false;
     group.add(wireMesh);
 
-    return { group, cardMesh, rimMesh, wireMesh, wireMat, cardMat, tex, solidifyUniform, flyGlowUniform };
+    return { group, cardMesh, rimMesh, wireMesh, wireMat, cardMat, tex, solidifyUniform, flyGlowUniform, foilPhase };
   }
 
   // V4 Upgraded Mechanism: Ultra-Sleek Paper Machines Recessed Pull-Tab Slider (`PULL ▸`)
@@ -3808,7 +4576,7 @@ import {
   // V4 Masterpiece Chapter 3: 5-Layer Curved-Top Laser-Cut Halftone Arch Vault Isolation Chamber
   // Surpasses ILLUMINE + FX Foundry: 1,400+ real shadow-casting micro-perforations per wall, arched micro-niches,
   // triple-arch inner gallery, backlit luminous sandbox core + 3-stage Ghost Wireframe emergence + clickable portal!
-  export function buildIsolationChamber(THREE, tooth) {
+  export function buildIsolationChamber(THREE, tooth, plates) {
     const pivot = new THREE.Group();
     pivot.name = "isolation-chamber-pivot";
     pivot.visible = false;
@@ -3844,25 +4612,14 @@ import {
     }));
 
     // 5 Progressive Curved-Top National-Treasure Heritage Cloud-Scroll × Laser-Cut Halftone Arch Walls
-    const wallSpecs = [
-      { w: 2.12, h: 1.44, archRise: 0.11, z: 0.00, tone: "#fcf9f2", edgeHex: 0xf7f1e5, pattern: "arch-lace", heritageMotif: "cloud-scroll", niches: true, stars: false, layerTag: "L0", seed: 301,
-        aperture: { type: "arch", cx: 0, bottom: 0.16, w: 1.24, h: 1.12 } },
-      { w: 2.04, h: 1.50, archRise: 0.12, z: -0.14, tone: "#f8f4ea", edgeHex: 0xf2eadc, pattern: "arch-lace", heritageMotif: "cloud-scroll", niches: true, stars: false, layerTag: "L1", seed: 302,
-        aperture: { type: "arch", cx: 0, bottom: 0.15, w: 1.16, h: 1.06 } },
-      { w: 1.96, h: 1.56, archRise: 0.13, z: -0.28, tone: "#f4eee2", edgeHex: 0xede4d3, pattern: "diag-band", heritageMotif: "cloud-scroll", niches: false, stars: true, layerTag: "L2", seed: 303,
-        aperture: { type: "triple-arch", bottom: 0.16, w: 0.34, h: 0.86, span: 0.40 } },
-      { w: 1.88, h: 1.62, archRise: 0.14, z: -0.42, tone: "#efe8da", edgeHex: 0xe7ddc9, pattern: "diag-band", heritageMotif: "none", niches: false, stars: false, layerTag: "L3", seed: 304,
-        aperture: { type: "roundrect", cx: 0, bottom: 0.18, w: 1.12, h: 0.84, cr: 0.11 } },
-      { w: 1.80, h: 1.68, archRise: 0.14, z: -0.56, tone: "#e9e1d0", edgeHex: 0xe0d5bf, pattern: "arch-lace", heritageMotif: "none", niches: false, stars: false, layerTag: "L4", seed: 305,
-        aperture: { type: "roundrect", cx: 0, bottom: 0.22, w: 0.96, h: 0.72, cr: 0.10 } }
-    ];
+
 
     const walls = [];
     const hitTargets = [];
     const portalHitTargets = [];
 
     wallSpecs.forEach((sp, idx) => {
-      const layer = createHalftonePaperWall(THREE, sp);
+      const layer = createHalftonePaperWall(THREE, sp, plates);
       layer.group.position.set(0, 0.008, sp.z);
       pivot.add(layer.group);
       walls.push({ ...layer, baseZ: sp.z, idx });
@@ -4161,6 +4918,10 @@ import {
       if (!pivot.visible && !(mode === "restoring" && restoreTimer > 0)) return false;
       let dirty = false;
       const blend = 1 - Math.exp(-Math.min(dt, 0.05) * 10);
+      for (const wall of walls) {
+        wall.foilPhase.value.set(((elapsed*.45 + wall.idx*.11 + scrubProgress*.58) % 2.5)-.38,portalGlow,
+          (elapsed*.39 + wall.idx*.115)%1.34-.17, mode==="fault"?1:mode==="restoring"?.45:0);
+      }
       const targetSpread = Math.sin(scrubProgress * Math.PI);
       if (Math.abs(layerSpread - targetSpread) > 0.0005) {
         layerSpread += (targetSpread - layerSpread) * blend;
@@ -4486,7 +5247,7 @@ import {
   // V4 Masterpiece Chapter 4: 5-Layer Eccentric Concentric Laser-Cut Halftone Tunnel ("Shape of Learning" evolved!)
   // Curved-top snow-ivory cardstock with 1,500+ through-hole shadow pinholes, celestial backlit core + vermilion focal dot,
   // golden neural filament web, subtle floating folio cards + 3-stage Ghost Wireframe emergence + clickable portal!
-  export function buildChapter4NotebookStand(THREE) {
+  export function buildChapter4NotebookStand(THREE, plates) {
     const pivot = new THREE.Group();
     pivot.name = "chapter4-notebook-stand";
     pivot.visible = false;
@@ -4688,31 +5449,14 @@ import {
     pivot.add(slotGroup);
 
     // 5 Curved-Top Snow-Ivory Eccentric Concentric Laser-Cut Halftone Walls (exact Shape of Learning crescent cascade!)
-    const archSpecs = [
-      { w: 2.12, h: 1.44, archRise: 0.10, z: 0.00, tone: "#fcf9f2", edgeHex: 0xf7f1e5, layerTag: "L0", seed: 401,
-        aperture: { type: "circle", cx: 0.00, cy: 0.72, r: 0.56 } },
-      { w: 2.04, h: 1.50, archRise: 0.11, z: -0.13, tone: "#f8f4ea", edgeHex: 0xf2eadc, layerTag: "L1", seed: 402,
-        aperture: { type: "circle", cx: -0.02, cy: 0.75, r: 0.48 } },
-      { w: 1.96, h: 1.56, archRise: 0.12, z: -0.26, tone: "#f4eee2", edgeHex: 0xede4d3, layerTag: "L2", seed: 403,
-        aperture: { type: "circle", cx: -0.04, cy: 0.78, r: 0.41 } },
-      { w: 1.88, h: 1.62, archRise: 0.13, z: -0.39, tone: "#efe8da", edgeHex: 0xe7ddc9, layerTag: "L3", seed: 404,
-        aperture: { type: "circle", cx: -0.05, cy: 0.81, r: 0.34 } },
-      { w: 1.80, h: 1.68, archRise: 0.14, z: -0.52, tone: "#e9e1d0", edgeHex: 0xe0d5bf, layerTag: "L4", seed: 405,
-        aperture: { type: "circle", cx: -0.06, cy: 0.84, r: 0.27 } }
-    ];
+
 
     const tunnelLayers = [];
     const hitTargets = [];
     const portalHitTargets = [];
 
     archSpecs.forEach((sp, idx) => {
-      const wall = createHalftonePaperWall(THREE, {
-        ...sp,
-        pattern: "radial-vortex",
-        heritageMotif: idx < 4 ? "lotus-mandala" : "none",
-        stars: idx < 3,
-        niches: false
-      });
+      const wall = createHalftonePaperWall(THREE, sp, plates);
       wall.group.position.set(0, 0.008, sp.z);
       pivot.add(wall.group);
       tunnelLayers.push({ ...wall, baseZ: sp.z, baseX: sp.aperture.cx, baseCy: sp.aperture.cy, idx });
@@ -4974,8 +5718,12 @@ import {
       };
     }
 
+    let webAngle = 0;
     function update(dt, elapsed = 0) {
       if (!pivot.visible) return false;
+      for (const wall of tunnelLayers) {
+        wall.foilPhase.value.set(((elapsed*.51 - wall.idx*.09 + displayFocus*.27 + 2.3) % 2.3)-.38,portalGlow,0,-1);
+      }
       const targetFocus = scrubProgress * (cards.length - 1);
       const blend = 1 - Math.exp(-Math.min(dt, 0.05) * 11);
       const prev = displayFocus;
@@ -4987,7 +5735,8 @@ import {
       lanternRingMat.opacity = 0.52 + 0.36 * portalGlow + 0.18 * flySpread;
       lanternRing.scale.setScalar(1 + 0.03 * Math.sin(elapsed * 2.2) + 0.14 * portalGlow + 0.24 * flySpread);
       focalDot.scale.setScalar(1 + 0.12 * Math.sin(elapsed * 3.4) + 0.32 * portalGlow);
-      neuralWeb.rotation.z = elapsed * (0.08 + 0.18 * portalGlow + 0.45 * flySpread) + scrubProgress * 1.4;
+      webAngle += dt * (.12 + .29*portalGlow + .52*flySpread);
+      neuralWeb.rotation.z = webAngle + displayFocus*.7;
       if (Math.abs(displayFocus - prev) > 0.0005 || Math.abs(portalGlow - targetGlow) > 0.002) {
         layoutTunnelAndCards();
         return true;
@@ -5001,7 +5750,7 @@ import {
 
   // V5 National-Treasure Heritage Chapter 5: "营造纸城 · Paper City" —
   // Slender Open-Lattice Pagoda-Truss Skyscraper with tiered flying eaves & gilded spire finial + 3 carved Bubujin origami pavilions!
-  export function buildChapter5TimelineSteps(THREE, milestoneDates = []) {
+  export function buildChapter5TimelineSteps(THREE, milestones = []) {
     const pivot = new THREE.Group();
     pivot.name = "chapter5-timeline-steps";
     pivot.visible = false;
@@ -5014,9 +5763,11 @@ import {
       const ctx = c.getContext("2d", { willReadFrequently: true });
       ctx.clearRect(0, 0, c.width, c.height);
 
-      // Snow-ivory structural timber columns + horizontal floor stringers
-      ctx.fillStyle = "#fbf7ef";
-      ctx.strokeStyle = "#fbf7ef";
+      // Cinnabar timber with amber paper windows.
+      ctx.fillStyle = "rgba(247,152,57,.73)";
+      ctx.fillRect(48,0,c.width-96,c.height);
+      ctx.fillStyle = "#872c1a";
+      ctx.strokeStyle = "#993621";
       const margin = 24;
       ctx.fillRect(0, 0, margin, c.height);
       ctx.fillRect(c.width - margin, 0, margin, c.height);
@@ -5032,7 +5783,7 @@ import {
         const y1 = (i + 1) * bayH;
         const midY = (y0 + y1) * 0.5;
         const midX = c.width * 0.5;
-        ctx.strokeStyle = "#fbf7ef";
+        ctx.strokeStyle = "#5c231a";
         ctx.lineWidth = 15;
         ctx.beginPath();
         if (i % 2 === 0) {
@@ -5046,7 +5797,7 @@ import {
         }
         ctx.stroke();
         // Fine inner carved sub-mullions + antique-gold hairline architectural engraving
-        ctx.strokeStyle = "#fbf7ef";
+        ctx.strokeStyle = "#bf7e2e";
         ctx.lineWidth = 7;
         ctx.strokeRect(margin + 22, y0 + 22, c.width - (margin + 22) * 2, bayH - 44);
         ctx.strokeStyle = "rgba(156, 112, 46, 0.44)";
@@ -5067,16 +5818,16 @@ import {
     const roofCanvas = document.createElement("canvas");
     roofCanvas.width = 256; roofCanvas.height = 256;
     const rctx = roofCanvas.getContext("2d", { willReadFrequently: true });
-    rctx.fillStyle = "#fcf8f0";
+    rctx.fillStyle = "#164244";
     rctx.fillRect(0, 0, 256, 256);
     for (let x = 0; x < 256; x += 14) {
       rctx.fillStyle = "rgba(128, 98, 62, 0.14)";
       rctx.fillRect(x, 0, 2.5, 256);
-      rctx.fillStyle = "rgba(255, 253, 246, 0.72)";
+      rctx.fillStyle = "rgba(151, 189, 164, 0.37)";
       rctx.fillRect(x + 3, 0, 3, 256);
     }
-    rctx.strokeStyle = "rgba(164, 118, 48, 0.45)";
-    rctx.lineWidth = 4;
+    rctx.strokeStyle = "#e4a246";
+    rctx.lineWidth = 12;
     rctx.strokeRect(4, 4, 248, 248);
     const roofTex = configureTex(THREE, new THREE.CanvasTexture(roofCanvas), 4, true);
 
@@ -5126,6 +5877,12 @@ import {
     sctx.font = "600 17px ui-monospace, Consolas, monospace";
     sctx.textAlign = "left";
     sctx.fillText("营造纸城 · PAPER CITY HERITAGE SKYLINE", 36, 24);
+    // A winding canal links the four footprints on the sundial.
+    sctx.beginPath();
+    sctx.moveTo(22,78);sctx.bezierCurveTo(250,340,544,-100,794,133);sctx.quadraticCurveTo(940,235,993,166);
+    for(const [color,width] of [["#cd9a4c",42],["#346660",33],["#82aca0",12]]){
+      sctx.strokeStyle=color;sctx.lineWidth=width;sctx.stroke();
+    }
     const siteTex = configureTex(THREE, new THREE.CanvasTexture(siteCanvas), 4, true);
     const sitePlan = new THREE.Mesh(
       new THREE.PlaneGeometry(2.14, 0.78),
@@ -5136,6 +5893,31 @@ import {
     pivot.add(sitePlan);
 
     // Helper: Build a crisp 4-sided open-truss heritage building + tiered flying eaves / pagoda finial + Ghost Wireframe
+    // Hip roofs are four curved sheets. The pitch falls from the ridge,
+    // then turns up at each corner. A separate UV strip picks up the gold hem.
+    function curvedEaves(width,depth,peak,ridge) {
+      const pos=[],uv=[],idx=[];
+      for(let side=0;side<4;side++){
+        const angle=side*Math.PI/2, c=Math.cos(angle),s=Math.sin(angle);
+        for(let v=0;v<=7;v++) for(let u=0;u<=18;u++){
+          const f=v/7, edge=u/9-1;
+          const x=edge, z=1;
+          const X=x*c-z*s, Z=x*s+z*c;
+          const y=peak*((1-f)**2 + .34*(edge**4)*f*f);
+          const k=pos.length/3;
+          pos.push(X*(width*.5*f+(1-f)*ridge),y,Z*depth*.5*f);
+          uv.push(u/18,1-f);
+          if (u && v) idx.push(k-20,k-1,k,k-20,k,k-19);
+        }
+      }
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+      geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
     function buildOpenTrussTower(w, d, h, mat, depthMat, withPitchedRoof = false, withFinial = false) {
       const grp = new THREE.Group();
       const solid = new THREE.Group();
@@ -5156,43 +5938,24 @@ import {
         meshes.push(m);
       }
       if (withPitchedRoof) {
-        // Origami ribbed-tile A-frame gable roof (^) + slender ridge beam + subtle flared flying-eave skirt
-        const roofW = w * 1.18, roofD = d * 1.14, pitch = 0.102;
-        const slopeL = Math.hypot(roofW * 0.5, pitch);
-        const angle = Math.atan2(pitch, roofW * 0.5);
-        for (const side of [-1, 1]) {
-          const rf = new THREE.Mesh(new THREE.PlaneGeometry(slopeL, roofD), roofMat);
-          rf.position.set(side * roofW * 0.25, h + pitch * 0.5, 0);
-          rf.rotation.order = "ZXY";
-          rf.rotation.x = -Math.PI / 2;
-          rf.rotation.z = -side * angle;
-          rf.castShadow = rf.receiveShadow = true;
-          solid.add(rf);
-          meshes.push(rf);
-        }
-        // Subtle antique-gold roof ridge crest (正脊)
-        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.014, roofD * 1.04), brassMat);
-        ridge.position.set(0, h + pitch + 0.004, 0);
-        ridge.castShadow = true;
+        const roof = new THREE.Mesh(curvedEaves(w*1.52,d*1.52,.106,w*.28),roofMat);
+        roof.position.y = h;
+        roof.castShadow = roof.receiveShadow = true;
+        solid.add(roof);
+        meshes.push(roof);
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(w*.7,.014,.014),brassMat);
+        ridge.position.y=h+.107;
         solid.add(ridge);
         meshes.push(ridge);
       }
       if (withFinial) {
-        // Tiered upturned flying-eave cornice collars (三层飞檐斗拱出挑) + multi-ring gilded pagoda spire (鎏金相轮刹尖)!
-        for (const [frac, flare] of [[0.32, 1.34], [0.64, 1.28], [0.98, 1.42]]) {
-          const eave = new THREE.Mesh(new THREE.BoxGeometry(w * flare, 0.010, d * flare), roofMat);
-          eave.position.y = h * frac;
-          eave.castShadow = eave.receiveShadow = true;
+        for (const [frac, flare] of [[.23,2.24],[.47,2.05],[.71,1.86],[.97,1.69]]) {
+          const eave = new THREE.Mesh(curvedEaves(w*flare,d*flare,.122,0),roofMat);
+          eave.position.y=h*frac;
+          eave.castShadow=eave.receiveShadow=true;
           solid.add(eave);
           meshes.push(eave);
         }
-        // Steep tapered pagoda pyramid roof cap above the top flying eave
-        const capRoof = new THREE.Mesh(new THREE.ConeGeometry(w * 0.86, 0.10, 4), roofMat);
-        capRoof.position.y = h + 0.05;
-        capRoof.rotation.y = Math.PI / 4;
-        capRoof.castShadow = capRoof.receiveShadow = true;
-        solid.add(capRoof);
-        meshes.push(capRoof);
         // Gilded multi-ring Xianglun spire needle
         const needle = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.010, 0.19, 12), brassMat);
         needle.position.y = h + 0.16;
@@ -5232,7 +5995,7 @@ import {
       ctx.textBaseline = "middle";
       ctx.fillStyle = "#18100a";
       ctx.font = "700 28px " + BOOK_SERIF;
-      ctx.fillText(label, 128, 34);
+      ctx.fillText(label, 128, 34, 248);
       ctx.fillStyle = "#c84424";
       ctx.font = "700 22px ui-monospace, Consolas, monospace";
       ctx.fillText(date, 128, 70);
@@ -5243,12 +6006,13 @@ import {
       { date: "2026.09", label: "Python 启程", x: -0.78, z: -0.02, w: 0.24, d: 0.20, h: 0.21, spire: false },
       { date: "2026.11", label: "边缘产品线", x: -0.34, z: -0.08, w: 0.24, d: 0.20, h: 0.28, spire: false },
       { date: "2026.12", label: "隔离架构原型", x: 0.12, z: -0.04, w: 0.26, d: 0.21, h: 0.34, spire: false },
-      { date: "V4.0", label: "造物典藏书", x: 0.82, z: -0.06, w: 0.165, d: 0.165, h: 0.94, spire: true }
+      { date: "V4.0", label: "造物典藏书", x: 0.82, z: 0.01, w: 0.165, d: 0.165, h: 0.78, spire: true }
     ];
 
     const steps = [];
     const hitTargets = [];
     specs.forEach((sp, idx) => {
+      if (milestones[idx]) Object.assign(sp, milestones[idx]);
       const holder = new THREE.Group();
       holder.position.set(sp.x, 0, sp.z);
       const bld = buildOpenTrussTower(
@@ -5273,6 +6037,78 @@ import {
       hitTargets.push(...bld.meshes, cap);
     });
 
+    // A moving constellation marks the selected pavilion. Its head follows the
+    // sundial while the small stars approach from behind the roofline.
+    const trailGeometry = new THREE.BufferGeometry();
+    const trailCount = 84;
+    const seeds = Array.from({length:trailCount}, (_,i)=>[i/trailCount, (i*37%83)/83, i%3]).flat();
+    // Keep the lit windows in the same draw as the sundial's constellation.
+    specs.forEach((sp,i)=>{
+      const rows=sp.spire ? 4 : 1;
+      for(let row=0;row<rows;row++) for (const side of [-1,1]) {
+        seeds.push(sp.x+side*sp.w*.21,sp.h*(row+.41)/rows,sp.z+sp.d*.5+.008);
+      }
+    });
+    trailGeometry.setAttribute("position",new THREE.Float32BufferAttribute(seeds,3));
+    const lights=new Float32Array(seeds.length/3);
+    let slot=trailCount;
+    specs.forEach((sp,i)=>{
+      const count=sp.spire ? 8 : 2;
+      lights.fill(i+1,slot,slot+count);
+      slot+=count;
+    });
+    trailGeometry.setAttribute("lantern",new THREE.BufferAttribute(lights,1));
+    const illumination=new THREE.Vector4();
+    const beacon = new THREE.Vector3();
+    const orbit = new THREE.ShaderMaterial({
+      transparent:true, depthWrite:false,
+      uniforms:{ clock:{value:0}, strength:{value:0}, illumination:{value:illumination}, beacon:{value:beacon} },
+      vertexShader:`
+        attribute float lantern;
+        uniform vec4 illumination;
+        uniform vec3 beacon;
+        uniform float clock, strength;
+        varying float intensity, rare;
+        void main() {
+          if(lantern>.5) {
+            float glow=lantern<1.5 ? illumination.x : lantern<2.5 ? illumination.y : lantern<3.5 ? illumination.z : illumination.w;
+            rare=-1.;
+            intensity=strength*(.13+.86*glow)*(.96+.04*sin(clock*5.+position.y*17.));
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(position+vec3(0.,glow*.062,0.),1.);
+            gl_PointSize=(9.+glow*12.)*strength;
+            return;
+          }
+          float t = position.x, k = position.y;
+          float a = t*6.2831853 + clock*1.32;
+          float width = .19+.045*sin(a*3.+clock);
+          vec3 pos = beacon + vec3(width*cos(a),.058*sin(2.*a+clock)+.024*position.z,width*sin(a));
+          float head = pow(.5+.5*cos(t*12.56637-clock),4.);
+          rare = step(.88,k);
+          intensity = strength*(.23+.7*head+.2*k);
+          gl_Position = projectionMatrix*modelViewMatrix*vec4(pos,1.);
+          gl_PointSize = (2.+head*4.+rare*12.)*strength;
+        }`,
+      fragmentShader:`
+        varying float intensity, rare;
+        void main(){
+          vec2 p = abs(gl_PointCoord*2.-1.);
+          if(rare<0.){
+            float lamp=1.-smoothstep(.15,.29,length(p*vec2(1.25,.81)));
+            gl_FragColor=vec4(mix(vec3(1.,.34,.025),vec3(1.,.94,.51),lamp),
+              intensity*(lamp+.63*pow(max(0.,1.-length(p)),2.)));
+            return;
+          }
+          float rays = max(0.,1.-min(p.x,p.y)*10.) * max(0.,1.-length(p));
+          float core = 1.-smoothstep(.06,1.-rare*.67,length(p));
+          gl_FragColor = vec4(mix(vec3(.93,.34,.04),vec3(1.,.95,.67),core),intensity*(core+rays*rare));
+          #include <encodings_fragment>
+        }`
+    });
+    const constellation = new THREE.Points(trailGeometry,orbit);
+    constellation.frustumCulled = false;
+    constellation.renderOrder = 5;
+    pivot.add(constellation);
+    const destination = new THREE.Vector3();
     let activeStep = 0;
     let foldLevel = 0;
     let wireLevel = 0;
@@ -5321,8 +6157,8 @@ import {
       const s = steps[Math.min(steps.length - 1, activeStep)];
       return {
         activeIndex: activeStep,
-        milestoneDate: milestoneDates[activeStep] || s.date,
-        date: milestoneDates[activeStep] || s.date,
+        milestoneDate: s.date,
+        date: s.date,
         label: s.label,
         sundial: Number(sundialProgress.toFixed(3)),
         fold: Number(foldLevel.toFixed(3))
@@ -5335,12 +6171,21 @@ import {
       const blend = 1 - Math.exp(-Math.min(dt, 0.05) * 10);
       for (let i = 0; i < steps.length; i++) {
         const s = steps[i];
-        const target = i === activeStep ? 0.036 : 0;
+        const target = i === activeStep ? 0.062 : 0;
         const prev = s.liftY;
         s.liftY += (target - s.liftY) * blend;
         if (Math.abs(s.liftY - prev) > 0.0005) dirty = true;
         s.holder.position.y = s.liftY;
+        illumination.setComponent(i,s.liftY/.062);
       }
+      const chosen = specs[activeStep];
+      destination.set(chosen.x, chosen.h + steps[activeStep].liftY + (chosen.spire ? .22 : .14), chosen.z);
+      const power = THREE.MathUtils.smoothstep(foldLevel,.84,1);
+      if (orbit.uniforms.strength.value < .01) beacon.copy(destination);
+      beacon.lerp(destination,blend);
+      orbit.uniforms.clock.value += dt;
+      orbit.uniforms.strength.value = power;
+      constellation.visible = power > .01;
       return dirty;
     }
 

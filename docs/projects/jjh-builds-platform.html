@@ -21,7 +21,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="../assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
-  <link rel="stylesheet" href="/assets/css/site-82d8648b8aa9.css">
+  <link rel="stylesheet" href="/assets/css/site-7419bb9ce6ed.css">
 
 
 
@@ -109,15 +109,15 @@
     <header class="detail-hero">
       <p class="crumb"><a href="../index.html">首页</a> / <a href="../index.html#works">作品</a> / JJH Builds</p>
       <h1>JJH Builds 平台</h1>
-      <p class="detail-value">我给自己搭了一套可回查的本地 AI 工作平台：一次 AI 任务如果中途遇到限流、需要人工批准或暂停，事后仍能查清<strong>谁批过、换过哪条通道、按什么口径记账</strong>。</p>
+      <p class="detail-value">我搭建了一个本地 AI 工作平台。即使任务遇到限流、暂停或等待审批，也能查清<strong>谁批过、换过哪条通道、按什么口径记账</strong>。</p>
       <div class="card-actions">
         <a class="btn btn-primary platform-replay-cta" href="https://jjh-python667.github.io/jjh-builds-platform-public/" target="_blank" rel="noopener noreferrer">打开工作回放 ↗</a>
-        <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public" target="_blank" rel="noopener noreferrer">脱敏公开仓 ↗</a>
+        <a class="btn btn-secondary" href="https://github.com/jjh-python667/jjh-builds-platform-public" target="_blank" rel="noopener noreferrer">看公开源码 ↗</a>
       </div>
       <dl class="platform-brief platform-brief-hero" aria-label="痛点、做法与价值">
-        <div><dt>要解决的痛点</dt><dd>临时脚本和单次对话跑完就散：遇到 429 换过哪条通道、谁批准过敏感动作、token 用量按什么口径记账，事后很难复查。</dd></div>
-        <div><dt>我的做法</dt><dd>用本机控制面统一登记任务号与全局追踪号 <code>trace_id</code>，把独立审批、检查点续跑、路由尝试和官方用量回执（<code>usage_source = official</code>）拆进独立账本；公开版全部采用合成数据复现流程。</dd></div>
-        <div><dt>带来的价值</dt><dd>排障和复盘不必翻零散日志；动态能力雷达升维和版本指纹切换都有明确门槛，核心判断可以直接对照公开源码复算。</dd></div>
+        <div><dt>要解决的痛点</dt><dd>过去，换路原因、审批人和用量记录分散在不同日志里，很难还原一次任务。</dd></div>
+        <div><dt>我的做法</dt><dd>我给每次请求分配一个 <code>trace_id</code>，分别记录审批、续跑、换路和官方用量回执。公开演示使用合成数据。</dd></div>
+        <div><dt>带来的价值</dt><dd>沿着追踪号就能找到出错的步骤。对照公开源码，还能复算当时为什么选择另一条通道。</dd></div>
       </dl>
       <nav class="case-views-bar" aria-label="多视角探索 JJH Builds">
         <a class="case-view-card" href="platform-tree.html"><strong>平台结构树</strong><span>回答「谁从属于谁」：从根向下展开 7 个真实子级与 5 个判断模块</span></a>
@@ -415,7 +415,7 @@ python -B -m unittest discover -s fingerprint -v</code></pre>
     <p><a href="https://github.com/jjh-python667" rel="noopener noreferrer" target="_blank">@jjh-python667</a></p>
   </div>
 </footer>
-<script src="/assets/js/portfolio-7a06505ad9db.js" defer></script>
+<script src="/assets/js/portfolio-87e23aeff754.js" defer></script>
 
 
 

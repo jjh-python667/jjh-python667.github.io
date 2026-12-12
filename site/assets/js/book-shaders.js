@@ -458,6 +458,35 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
         fctx.lineTo(bw * 0.5 + Math.cos(ang) * r1, bh * 0.5 + Math.sin(ang) * r1);
         fctx.stroke();
       }
+      // Gilded landscape below the title, embossed with the existing foil mask.
+      fctx.save();
+      fctx.beginPath();
+      fctx.rect(116, 972, 792, 240);
+      fctx.clip();
+      fctx.fillStyle = "#fff";
+      fctx.beginPath();
+      fctx.arc(674, 1036, 35, 0, Math.PI * 2);
+      fctx.fill();
+      const ridges = [
+        [1080, 1012, 1054, 995, 1070, 1040, 1100, 1060, 1090, 1020, 1056],
+        [1040, 1090, 1056, 1100, 1086, 1121, 1100, 1128, 1074, 1096, 1040],
+        [1106, 1086, 1120, 1110, 1143, 1160, 1145, 1155, 1132, 1096, 1115]
+      ];
+      ridges.forEach((peaks, layer) => {
+        for (let line = 0; line < 8; line++) {
+          fctx.beginPath();
+          fctx.strokeStyle = "rgba(255,255,255," + (0.94 - line * 0.11) + ")";
+          fctx.lineWidth = line === 0 ? 4 : 1.6;
+          for (let x = 0; x < 800; x += 3) {
+            const i = Math.floor(x / 80);
+            const y = peaks[i] + (peaks[i + 1] - peaks[i]) * (x % 80) / 80;
+            const rough = 6 * Math.sin(x * .14 + layer) + 3 * Math.sin(x * .46);
+            fctx.lineTo(116 + x, y + rough + line * (6 + 2 * Math.cos(x * .04)));
+          }
+          fctx.stroke();
+        }
+      });
+      fctx.restore();
       // Tint a warm burnished-gold copy of the filigree mask in software memory to avoid a 280ms GPU->CPU Skia readback!
       const goldTint = document.createElement("canvas");
       goldTint.width = bw; goldTint.height = bh;

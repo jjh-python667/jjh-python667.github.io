@@ -121,12 +121,29 @@
 
   <main id="main">
     <section class="hero-shell platform-hero" aria-labelledby="hero-title">
+        <div class="river-flight" aria-hidden="true">
+          <div class="valley-mist"></div>
+          <svg class="crane" viewBox="0 0 126 90" fill="#293c37" focusable="false">
+            <g class="far-wing">
+              <path d="M56 45Q67 22 89 15L106 6 99 16 109 13 96 23 102 22 74 46Z"/>
+              <path fill="#dfddcc" d="M57 45Q65 24 90 15L83 29 75 38 72 46Z"/>
+            </g>
+            <path stroke="#293c37" stroke-width="1.6" d="M44 47L3 53M43 49L6 56"/>
+            <path d="M30 48Q44 36 72 43C88 49 89 35 106 36L124 39 107 41C94 41 90 53 69 52Q51 56 30 48Z"/>
+            <path fill="#fff7dd" d="M39 46Q51 34 75 43C91 46 92 33 106 36Q97 36 86 46Q62 59 39 46Z"/>
+            <path fill="#bb4029" d="M99 36Q105 32 109 37Z"/>
+            <g class="near-wing">
+              <path d="M70 45Q64 31 41 24L27 11 18 4 26 20 13 11 23 26 12 22 27 34 18 32 42 43 57 47Z"/>
+              <path fill="#fffaea" d="M71 46Q69 34 52 28L27 11 40 30 37 28 48 39 45 38 57 47Z"/>
+            </g>
+          </svg>
+        </div>
       <div class="wrap hero">
         <div class="hero-copy">
           <a class="hero-intro" href="https://github.com/jjh-python667" target="_blank" rel="noopener noreferrer"><img src="assets/img/optimized/avatar-64.webp" decoding="async" width="36" height="36" alt=""><span>工匠<small>@jjh-python667</small></span></a>
-          <p class="hero-kicker">人工智能专业大一 · 可追踪 AI 工作流 · 系统隔离 · 边缘 Web 产品</p>
+          <p class="hero-kicker">人工智能专业 · 大一</p>
           <h1 id="hero-title">工匠的<span>作品集</span></h1>
-          <p class="lead"><strong class="lead-hook">一次 AI 请求遇到限流，我让它自动换路，并留下每一步可查的记录。</strong><span class="lead-sub">我是人工智能专业大一学生，已独立搭建 JJH Builds 本地 AI 工作平台、12-Crate Rust 多环境隔离与 VM 快照原型，以及 Cloudflare Workers 边缘上线产品，全部附可复查源码、合成回放与测试证据。</span></p>
+          <p class="lead"><strong class="lead-hook">AI 请求被限流后，如何自动换路并追踪全程？</strong><span class="lead-sub">我做了 JJH Builds，让一次请求从失败到恢复都能回放。这里也收录了我的 Rust 隔离沙盘、边缘应用和学习笔记。</span></p>
           <ul class="hero-proof-strip" aria-label="核心代表能力与可核证据">
             <li><a href="projects/jjh-builds-platform.html"><strong>可追踪 AI 工作流</strong><span>trace_id · 429 换路</span></a></li>
             <li><a href="projects/isolation-architecture.html"><strong>Rust 12-Crate 隔离</strong><span>JobObject · VM 沙盘</span></a></li>
@@ -134,35 +151,35 @@
           </ul>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#works">浏览精选作品</a>
-            <a class="btn btn-secondary btn-hero-flagship" href="projects/jjh-builds-platform.html">主项目 · JJH Builds 案例</a>
+            <a class="btn btn-secondary btn-hero-flagship" href="projects/jjh-builds-platform.html">读 JJH Builds 案例</a>
             <a class="btn btn-secondary btn-hero-mobile-about" href="#about">实习与合作</a>
-            <button type="button" class="btn btn-ghost" id="archive-launch" hidden>打开三维典藏书</button>
+            <button type="button" class="btn btn-ghost" id="archive-launch" hidden>从封面开卷</button>
           </div>
+          <button class="mobile-papercraft-card" type="button" id="pocket-launch" aria-haspopup="dialog" hidden>
+            <span class="mobile-arch-stack" aria-hidden="true">
+              <span class="mobile-arch-layer l3"></span>
+              <span class="mobile-arch-layer l2"></span>
+              <span class="mobile-arch-layer l1"></span>
+              <span class="mobile-arch-dot"></span>
+            </span>
+            <span class="mobile-arch-copy">
+              <strong>翻开纸艺典藏书　→</strong>
+              <span>左右滑动翻卷，点朱印试机关。</span>
+            </span>
+          </button>
           <article class="mobile-featured-card" aria-label="手机首屏代表作速览">
             <div class="mobile-featured-head">
               <span class="status">代表作 · 旗舰平台</span>
               <span class="mobile-featured-proof">demo-route-01 可核查</span>
             </div>
             <h2>JJH Builds 本地 AI 工作平台</h2>
-            <p class="mobile-featured-outcome"><strong>这次合成回放的结果：</strong>第 3 步通道 A 返回 429 后，第 4 步沿原追踪号换路至通道 B，第 5 步收到 200 并在第 6 步按 official 用量入账；敏感动作经独立审批与检查点续跑。</p>
+            <p class="mobile-featured-outcome"><strong>合成回放</strong>　通道 A 返回 429 后，系统切换到通道 B，收到 200 再记账。全程沿用同一追踪号。</p>
             <div class="mobile-featured-actions">
-              <a class="btn btn-primary" href="projects/jjh-builds-platform.html">读案例（痛点/做法）</a>
+              <a class="btn btn-primary" href="projects/jjh-builds-platform.html">读项目案例</a>
               <a class="btn btn-secondary" href="https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&amp;step=3" target="_blank" rel="noopener noreferrer">看 429 换路回放 ↗</a>
             </div>
           </article>
           <p class="platform-latest" data-latest-delivery></p>
-          <aside class="mobile-papercraft-card" aria-label="工匠纸艺影院移动端微缩卡片">
-            <div class="mobile-arch-stack" aria-hidden="true">
-              <span class="mobile-arch-layer l3"></span>
-              <span class="mobile-arch-layer l2"></span>
-              <span class="mobile-arch-layer l1"></span>
-              <span class="mobile-arch-dot"></span>
-            </div>
-            <div class="mobile-arch-copy">
-              <strong>非遗纸艺典藏书 · 桌面版可体验</strong>
-              <span>宽屏（≥ 860px）含薄宣纸翻页、五层千孔非遗花窗与纸城日晷</span>
-            </div>
-          </aside>
         </div>
         <figure class="platform-preview">
           <div class="platform-device-frame" data-replay-video-frame data-replay-opt-in tabindex="0" role="group" aria-label="JJH Builds 限流换路静音预览框">
@@ -181,7 +198,7 @@
             </div>
           </div>
           <div class="device-base" aria-hidden="true"></div>
-          <figcaption>合成回放 · 第 3 步通道 A 返回 429，第 4 步记录换路至通道 B，第 5 步收到 200（非生产实况，点右上角按钮随时播放/暂停）</figcaption>
+          <figcaption>合成回放 · 通道 A 限流，通道 B 接手。两次尝试共用一个追踪号。</figcaption>
         </figure>
       </div>
     </section>
@@ -189,11 +206,12 @@
     <section class="section wrap" id="works" aria-labelledby="works-title">
       <div class="section-head">
         <h2 id="works-title">精选作品</h2>
-        <p>按真实关系分为旗舰平台、线上产品、本地系统与工具、练习与笔记四组</p>
+        <p>可按技术筛选，也可以直接搜索项目。</p>
+        <div class="view-switch" role="group" aria-label="作品展示方式" hidden><button type="button" data-view="list">目录</button><button type="button" data-view="cards">卡片</button></div>
       </div>
       <div class="works-toolbar">
         <div class="works-toolbar-top">
-          <div class="project-search-row"><label class="project-search"><span class="visually-hidden">找一个作品</span><input type="search" data-project-search placeholder="搜索作品名称、用途或技术（如 Rust、429、资讯台）" aria-label="搜索作品名称、用途或技术"></label><button class="btn btn-ghost" type="button" data-clear-search disabled>清空</button><span class="project-count" data-project-count role="status">9 个作品</span></div>
+          <div class="project-search-row"><label class="project-search"><span class="visually-hidden">找一个作品</span><input type="search" data-project-search placeholder="搜名称、用途或技术" aria-label="搜索作品名称、用途或技术"></label><button class="btn btn-ghost" type="button" data-clear-search disabled>清空</button><span class="project-count" data-project-count role="status">9 个作品</span></div>
           <nav class="works-group-nav" aria-label="按分组快速跳转">
             <a href="#works-flagship" data-group-jump="works-flagship"><span>01</span>旗舰平台<em class="works-group-count">1</em></a>
             <a href="#works-online" data-group-jump="works-online"><span>02</span>线上产品<em class="works-group-count">2</em></a>
@@ -219,7 +237,7 @@
               <div class="flagship-story">
                 <p class="platform-feature-eyebrow">主项目 · 本地 AI 工作平台</p>
                 <h3><a class="card-title-link" href="projects/jjh-builds-platform.html">JJH Builds 平台</a></h3>
-                <p class="platform-feature-summary">我把一次 AI 请求拆成可以回查的闭环：发起时登记全局追踪号 <code>trace_id</code>，遇 429 限流按健康评分自动换路并留痕，敏感动作经独立审批与检查点续跑，结束时按官方用量口径入账。</p>
+                <p class="platform-feature-summary">一次请求会跨越多个通道。我用 <code>trace_id</code> 串起每次尝试，让换路、审批和最终用量都能回查。</p>
                 <dl class="card-contrib card-contrib-flagship" aria-label="个人贡献、进展与证据">
                   <div><dt>亲自负责</dt><dd>任务协议、六项路由评分与 429 短冷却算法、审批检查点、脱敏回放 UI</dd></div>
                   <div><dt>做到哪步</dt><dd>本机闭环运行；4 种合成回放、原理文档与 2 项独立可测模块已公开</dd></div>
@@ -562,8 +580,38 @@
 <!-- @include footer -->
 <button type="button" class="archive-return-bookmark" id="archive-launch-float" hidden aria-label="重返三维纸艺典藏书">
   <span class="bookmark-seal" aria-hidden="true">工</span>
-  <span class="bookmark-copy"><strong>重返三维典藏书</strong><small>非遗纸艺 · 交互翻页</small></span>
+  <span class="bookmark-copy"><strong>从封面开卷</strong><small>非遗纸艺 · 交互翻页</small></span>
 </button>
+
+<dialog id="pocket-book" aria-label="纸艺典藏书">
+  <div class="pocket-toolbar">
+    <div class="pocket-story">
+      <button type="button" data-story-toggle>连看五卷</button><button type="button" data-story-exit hidden>退出</button>
+    </div>
+    <button type="button" data-reopen>重看开卷</button>
+    <button type="button" data-exit autofocus>合卷 ×</button>
+  </div>
+  <div class="pocket-binding">
+    <article class="pocket-page" aria-live="polite" aria-atomic="true">
+      <small></small>
+      <div class="pocket-heading">
+        <h2></h2>
+        <button type="button" class="pocket-act"></button>
+      </div>
+      <figure><img alt="">
+        <span class="pocket-air" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="pocket-glint" aria-hidden="true"></span></figure>
+      <p></p>
+      <a></a>
+    </article>
+    <div class="pocket-cover" hidden aria-hidden="true"><strong>工匠造物录</strong><span>五卷藏本</span></div>
+  </div>
+  <div class="pocket-toolbar">
+    <button type="button" data-back>← 上一卷</button>
+    <span aria-hidden="true"></span>
+    <button type="button" data-next>下一卷 →</button>
+  </div>
+</dialog>
 
 <dialog id="archive-stage" class="archive-stage" aria-label="工匠的作品集" data-scene="loading" hidden>
   <div class="archive-canvas" aria-hidden="true"></div>
@@ -607,17 +655,22 @@
   <div class="archive-turn-sheet" id="archive-turn-plate" aria-hidden="true" hidden></div>
 
   <div class="archive-intro-actions">
-    <button type="button" class="archive-direct-web" id="archive-direct-web">直接进入网页作品集</button>
-    <button type="button" class="archive-skip" autofocus>跳过动画 · 看三维书</button>
+    <button type="button" class="archive-direct-web" id="archive-direct-web">直接浏览作品</button>
+    <button type="button" class="archive-skip" autofocus>跳过动画 · 开卷</button>
   </div>
   <div class="archive-book-controls" hidden>
+    <div class="archive-story">
+      <button type="button" data-story-toggle>连看五卷</button>
+      <button type="button" data-story-exit hidden>退出</button>
+      <output aria-live="polite"></output><i aria-hidden="true"></i>
+    </div>
     <div class="archive-book-tools">
       <button type="button" id="archive-press-toggle" aria-expanded="false" aria-controls="archive-type-press">活字立台</button>
       <button type="button" id="archive-lamp-mood" aria-label="切换工坊台灯光影模式">灯影 · 暖琥珀</button>
       <button type="button" id="archive-loupe-toggle" aria-pressed="false" title="快捷键 Z · 2.5× 黄铜光学放大镜">放大镜</button>
       <button type="button" id="archive-sound-toggle" aria-pressed="false" title="快捷键 M · 0KB 物理拟音">声效 · 关</button>
       <button type="button" id="archive-xray-toggle" aria-pressed="false" title="快捷键 Shift+W">X-Ray</button>
-      <button type="button" id="archive-replay-opening">重播开场</button>
+      <button type="button" id="archive-replay-opening">重看开卷</button>
       <button type="button" id="archive-close-book">浏览作品集</button>
     </div>
     <div class="archive-loupe" id="archive-loupe" aria-hidden="true" hidden>

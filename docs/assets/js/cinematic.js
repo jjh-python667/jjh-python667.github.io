@@ -208,10 +208,12 @@
     }
 
     function createLivingBackdrop(canvas, opts) {
-      var ctx = canvas.getContext("2d");
-      if (!ctx) return null;
       var darkroom = Boolean(opts && opts.darkroom);
+      // Keep the soft overlay off the GPU queue used for the turning WebGL leaf.
+      var ctx = canvas.getContext("2d", { willReadFrequently: darkroom });
+      if (!ctx) return null;
       var stageEl = (opts && opts.stageEl) || null;
+      var shield, shieldOpen;
       var moteCount = (opts && opts.count) || (darkroom ? 34 : 28);
       var raf = 0;
       var lastTs = 0;
@@ -342,7 +344,7 @@
         var host = canvas.parentElement;
         w = (host ? host.clientWidth : window.innerWidth) || window.innerWidth || 1280;
         h = (host ? host.clientHeight : window.innerHeight) || window.innerHeight || 800;
-        dpr = Math.min(window.devicePixelRatio || 1, darkroom ? 1 : 1.5);
+        dpr = Math.min(window.devicePixelRatio || 1, darkroom ? Math.min(.72, 960 / w) : 1.5);
         var nextW = Math.max(1, Math.round(w * dpr));
         var nextH = Math.max(1, Math.round(h * dpr));
         if (canvas.width !== nextW || canvas.height !== nextH) {
@@ -395,7 +397,7 @@
         g1.addColorStop(0.52, rgba(palCur.primary, a1Peak * 0.28));
         g1.addColorStop(1, rgba(palCur.primary, 0));
         ctx.fillStyle = g1;
-        ctx.fillRect(0, 0, w, h);
+        ctx.fillRect(a1x-a1r,a1y-a1r,2*a1r,2*a1r);
 
         var a2x = w * (darkroom ? (0.78 + Math.cos(nowSec * 0.15) * 0.07) : (0.22 + Math.cos(nowSec * 0.13) * 0.09));
         var a2y = h * (darkroom ? (0.14 + Math.sin(nowSec * 0.21) * 0.04) : (0.78 + Math.sin(nowSec * 0.16) * 0.07));
@@ -406,7 +408,7 @@
         g2.addColorStop(0.54, rgba(palCur.secondary, a2Peak * 0.26));
         g2.addColorStop(1, rgba(palCur.secondary, 0));
         ctx.fillStyle = g2;
-        ctx.fillRect(0, 0, w, h);
+        ctx.fillRect(a2x-a2r,a2y-a2r,2*a2r,2*a2r);
 
         /* 2. Soft Interactive Pointer Halo */
         if (mStrength > 0.015) {
@@ -576,37 +578,29 @@
           var isBookOpen = !stageEl || stageEl.dataset.bookOpen === "true" || stageEl.dataset.scene === "book-open" || stageEl.id === "folio-stage-shell";
           ctx.save();
           ctx.globalCompositeOperation = "destination-out";
-          var maskCx = w * 0.51;
-          var maskCy = h * (isBookOpen ? 0.59 : 0.56);
-          var maskRx = w * (isBookOpen ? 0.43 : 0.28);
-          var maskRy = h * (isBookOpen ? 0.35 : 0.25);
-          ctx.save();
-          ctx.translate(maskCx, maskCy);
-          ctx.scale(maskRx, maskRy);
-          var cut = ctx.createRadialGradient(0, 0, 0.34, 0, 0, 1);
-          cut.addColorStop(0, "rgba(0,0,0,0.96)");
-          cut.addColorStop(0.72, "rgba(0,0,0,0.74)");
-          cut.addColorStop(1, "rgba(0,0,0,0)");
-          ctx.fillStyle = cut;
-          ctx.beginPath();
-          ctx.arc(0, 0, 1, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-          if (isBookOpen && (!stageEl || stageEl.id === "archive-stage")) {
-            /* Extra soft shield over the elevated right-page pop-up filigree frame */
-            ctx.save();
-            ctx.translate(w * 0.74, h * 0.36);
-            ctx.scale(w * 0.23, h * 0.27);
-            var popCut = ctx.createRadialGradient(0, 0, 0.45, 0, 0, 1);
-            popCut.addColorStop(0, "rgba(0,0,0,0.94)");
-            popCut.addColorStop(0.75, "rgba(0,0,0,0.62)");
-            popCut.addColorStop(1, "rgba(0,0,0,0)");
-            ctx.fillStyle = popCut;
-            ctx.beginPath();
-            ctx.arc(0, 0, 1, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
+          // The mask changes only with the layout. One cached alpha image
+          // replaces two elliptical gradient fills on every ambient frame.
+          if (!shield || shieldOpen !== isBookOpen) {
+            shieldOpen=isBookOpen;
+            shield=document.createElement("canvas");
+            shield.width=shield.height=256;
+            var ink=shield.getContext("2d",{willReadFrequently:true});
+            function cutout(cx,cy,rx,ry,start,peak,stop,falloff){
+              ink.save();
+              ink.translate(cx*256,cy*256);
+              ink.scale(rx*256,ry*256);
+              var cut=ink.createRadialGradient(0,0,start,0,0,1);
+              cut.addColorStop(0,rgba([0,0,0],peak));
+              cut.addColorStop(stop,rgba([0,0,0],falloff));
+              cut.addColorStop(1,"transparent");
+              ink.fillStyle=cut;
+              ink.fillRect(-1,-1,2,2);
+              ink.restore();
+            }
+            cutout(.51,isBookOpen?.59:.56,isBookOpen?.43:.28,isBookOpen?.35:.25,.34,.96,.72,.74);
+            if(isBookOpen && (!stageEl || stageEl.id==="archive-stage")) cutout(.74,.36,.23,.27,.45,.94,.75,.62);
           }
+          ctx.drawImage(shield,0,0,w,h);
           ctx.restore();
         }
       }
