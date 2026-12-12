@@ -90,62 +90,93 @@ export function register(T,volume,i,plate,clock) {
   return engrave(T,m,plate);
 }
 
-// Precision stepped brass & pine-ink optical vernier shutter ring for Vol 4 aperture.
+// Flowing spiral-scroll calligraphic brass & pine-ink aperture ring for Vol 4 (organic, non-rigid).
 export function lotus(T,index,radius) {
   const f=relief(T);
-  const blades=24;
-  for(let k=0;k<blades;k++){
-    const a=k*TAU/blades;
-    const cardinal=k%6===0;
-    const innerR=radius*.915, outerR=radius*1.045;
-    const bladeTint=cardinal ? 0x9e281b : (k%2 ? 0x2a2420 : 0xd5a858);
-    // Angled shutter vane & stepped vernier tick
-    f.strip(4,(t,e)=>{
-      const w=(e-.5)*(cardinal?.042:.030)*(1-.32*t);
-      const q=a+t*.085+w;
-      const r=outerR-(outerR-innerR)*t;
-      return [r*Math.cos(q),r*Math.sin(q),.009+.015*Math.sin(Math.PI*t)+t*.006,bladeTint];
+  const arcs=12;
+  for(let k=0;k<arcs;k++){
+    const a0=k*TAU/arcs;
+    const accent=k%4===0;
+    const tint=accent ? 0x9e281b : (k%2 ? 0x2b241f : 0xdcb260);
+    // Sweeping calligraphic comma-crescent arc hugging the circular aperture organically
+    f.strip(10,(t,e)=>{
+      const taper=Math.sin(Math.PI*t)**0.72;
+      const ang=a0 + t*(TAU/arcs)*.96;
+      const rMid=radius*(1.015 - .078*Math.sin(Math.PI*t) + .022*Math.cos(t*TAU));
+      const w=(e-.5)*(accent?.026:.019)*taper;
+      const r=rMid+w;
+      const z=.008 + .022*taper + (e-.5)*.004;
+      return [r*Math.cos(ang),r*Math.sin(ang),z,tint];
     });
-    // Fine raised brushed-brass vernier rib along vane spine
-    f.strip(4,(t,e)=>{
-      const q=a+t*.085+.004*e;
-      const r=outerR-(outerR-innerR)*t;
-      return [r*Math.cos(q),r*Math.sin(q),.026*Math.sin(Math.PI*t)+.014,0xefd088];
+    // Fine raised gilded calligraphy crest along the outer curve
+    f.strip(8,(t,e)=>{
+      const taper=Math.sin(Math.PI*t)**0.8;
+      const ang=a0 + t*(TAU/arcs)*.92;
+      const r=radius*(1.032 - .055*Math.sin(Math.PI*t)) + .004*e;
+      return [r*Math.cos(ang),r*Math.sin(ang),.014+.024*taper,0xf2d38a];
     });
   }
-  // Outer turned brass bezel + inner pine-ink collar
-  f.strip(144,(u,e)=>[(radius*1.04+.014*e)*Math.cos(TAU*u),(radius*1.04+.014*e)*Math.sin(TAU*u),.007,0xc89948]);
-  f.strip(144,(u,e)=>[(radius*.995+.010*e)*Math.cos(TAU*u),(radius*.995+.010*e)*Math.sin(TAU*u),.012,0x231e1b]);
-  return f.mesh("Vernier aperture ring "+index,{metalness:.46,roughness:.32});
+  // Eccentric slender golden orbital wire looping gently around the aperture
+  f.strip(128,(u,e)=>{
+    const ang=TAU*u;
+    const rx=radius*1.055 + .007*e, ry=radius*1.015 + .007*e;
+    const ox=.018*(index%2?1:-1), oy=.014;
+    return [ox+rx*Math.cos(ang),oy+ry*Math.sin(ang),.009+.006*Math.sin(ang*2),0xcfa04c];
+  });
+  return f.mesh("Flowing scroll aperture "+index,{metalness:.48,roughness:.30});
 }
 
-// Sculpted architectural brass & obsidian drafting caliper arches framing Vol 4 flanks.
+// Asymmetrical frame-breaking calligraphic gilded-bronze & ink ribbons for Vol 4 flanks (non-mirror, organic).
 export function blossomBough(T,side) {
   const f=relief(T);
-  const p=(x,y,z)=>new T.Vector3(side*x,y,z);
-  const outerArc=new T.CubicBezierCurve3(p(.97,.10,.010),p(.84,.48,.055),p(.92,.96,.048),p(.54,1.34,.020));
-  const innerArc=new T.CubicBezierCurve3(p(.87,.12,.008),p(.76,.50,.042),p(.83,.94,.038),p(.47,1.26,.016));
-  f.tube(outerArc,t=>.014-.005*t,0xc99a48,28,6);
-  f.tube(innerArc,t=>.009-.003*t,0x27211d,24,6);
-  // Precision horizontal vernier cross-ties, sighting diamonds & restrained cinnabar index pins
-  for(let j=0;j<9;j++){
-    const t=.10+j*.102;
-    const o=outerArc.getPoint(t), inn=innerArc.getPoint(t);
-    f.line(o.toArray(),inn.toArray(),.0045,j%3===0?0xead086:0x8e6b36);
-    const major=j===2 || j===6;
-    const r=major?.026:.015;
-    const col=major?0x9e281b:0xd8ae5c;
-    // Stepped square registration stud at arc vertex
-    for(let k=0;k<4;k++){
-      const a0=k*Math.PI/2+Math.PI/4, a1=(k+1)*Math.PI/2+Math.PI/4;
-      f.line([o.x+r*Math.cos(a0),o.y+r*Math.sin(a0),o.z+.006],
-             [o.x+r*Math.cos(a1),o.y+r*Math.sin(a1),o.z+.006],major?.0045:.003,col);
-    }
-    if(major){
-      f.line(o.toArray(),[o.x,o.y,o.z+.024],.005,0xeec97a);
-    }
+  const p=(x,y,z)=>new T.Vector3(x,y,z);
+  const ribbon=(curve,maxW,twist,tint,segs=34)=>{
+    const pts=curve.getSpacedPoints(segs);
+    const fr=curve.computeFrenetFrames(segs,false);
+    f.strip(segs,(t,e)=>{
+      const taper=Math.sin(Math.PI*t)**0.62 * (0.68 + 0.32*Math.sin(t*Math.PI*2.5));
+      const w=(e-.5)*maxW*taper;
+      const a=t*twist;
+      const nx=fr.normals[Math.round(t*segs)], bn=fr.binormals[Math.round(t*segs)];
+      const pt=pts[Math.round(t*segs)];
+      const dirX=nx.x*Math.cos(a)+bn.x*Math.sin(a);
+      const dirY=nx.y*Math.cos(a)+bn.y*Math.sin(a);
+      const dirZ=nx.z*Math.cos(a)+bn.z*Math.sin(a);
+      return [pt.x+dirX*w, pt.y+dirY*w, pt.z+dirZ*w, e?tint:0xf0cf82];
+    });
+  };
+  if (side < 0) {
+    // Left flank: low-to-mid calligraphic ribbon breaking cleanly past left paper margin + floating eccentric brass loop
+    const main=new T.CubicBezierCurve3(p(-.88,.08,.012),p(-1.16,.38,.095),p(-1.02,.88,.075),p(-.58,1.16,.028));
+    const inkStroke=new T.CubicBezierCurve3(p(-.95,.14,.008),p(-1.08,.52,.068),p(-.86,.82,.052),p(-.66,1.06,.022));
+    ribbon(main,.052,1.65,0xcf9f4c,38);
+    ribbon(inkStroke,.030,-1.1,0x27201b,30);
+    // Floating eccentric bronze orbital ring breaking left margin
+    const cx=-.98, cy=.62, cz=.086;
+    f.strip(48,(t,e)=>{
+      const a=TAU*t, rx=.135+.008*e, ry=.085+.008*e;
+      const tilt=.48;
+      const lx=rx*Math.cos(a), ly=ry*Math.sin(a);
+      return [cx+lx*Math.cos(tilt)-ly*Math.sin(tilt), cy+lx*Math.sin(tilt)+ly*Math.cos(tilt), cz+.014*Math.sin(a), 0xe6be6c];
+    });
+    f.line([cx-.018,cy,cz+.010],[cx+.018,cy,cz+.010],.014,0x9e281b);
+  } else {
+    // Right flank: asymmetrical mid-to-skyline sweeping crest ribbon breaking boldly above the upper-right mountain ridge!
+    const crest=new T.CubicBezierCurve3(p(.92,.36,.014),p(1.16,.76,.092),p(1.06,1.28,.082),p(.52,1.52,.032));
+    const counter=new T.CubicBezierCurve3(p(.84,.48,.010),p(1.04,.84,.062),p(.88,1.22,.054),p(.62,1.42,.024));
+    ribbon(crest,.056,-1.85,0xd8aa56,38);
+    ribbon(counter,.032,1.2,0x28211c,30);
+    // Elevated celestial crest ring + cinnabar focal bead
+    const cx=.96, cy=1.22, cz=.084;
+    f.strip(48,(t,e)=>{
+      const a=TAU*t, rx=.115+.007*e, ry=.074+.007*e;
+      const tilt=-.52;
+      const lx=rx*Math.cos(a), ly=ry*Math.sin(a);
+      return [cx+lx*Math.cos(tilt)-ly*Math.sin(tilt), cy+lx*Math.sin(tilt)+ly*Math.cos(tilt), cz+.012*Math.cos(a), 0xedd084];
+    });
+    f.line([cx-.014,cy,cz+.010],[cx+.014,cy,cz+.010],.012,0x9e281b);
   }
-  return f.mesh("Drafting caliper arch",{roughness:.36,metalness:.58});
+  return f.mesh("Calligraphic bronze ribbon",{roughness:.32,metalness:.62});
 }
 
 export function brackets(T,w,d,h,tower) {

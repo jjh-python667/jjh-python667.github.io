@@ -2504,25 +2504,27 @@ class FrameBudgetScheduler {
     }
 
     function appendChapterReveal(timeline, index, {settleDust = false, onPrint, onRise, waitForRoom = false} = {}) {
-      // Preserve the slower cinematic opening. Chapter turns use a single 620ms score.
+      // Preserve the slower cinematic opening; chapter turns use a lush 1.22s sequential layer-by-layer cascade
+      // (instantly fast-forwarded via timeScale(12) whenever a visitor rapid-clicks!).
       if(settleDust){
         const score={time:0};
         timeline.call(()=>{
           if (!ui.hasQueuedChapter?.()) ensureChapterMechanism(index);
           else if (timeline===activeTween) timeline.timeScale(12);
         });
-        timeline.to(score,{time:.62,duration:.62,ease:"none",
+        timeline.to(score,{time:1.22,duration:1.22,ease:"none",
           onUpdate:()=>{
             if(ui.hasQueuedChapter?.()) return;
             const t=score.time;
             const smooth=THREE.MathUtils.smoothstep;
-            const trace=Math.sin(Math.PI*smooth(t,0,.18));
-            const wire=smooth(t,.10,.30)*(1-smooth(t,.30,.53));
-            const solid=smooth(t,.22,.62);
-            turnLanding=1-smooth(t,0,.30);
-            turnDust?.sample(.63+.37*t/.62,.66*turnLanding);
-            if(index!==5) setRightPrint(index<3?smooth(t,0,.18):trace,index);
-            if(chapterHasWindow(index)) setPaperRise(solid,index,t*2.28,wire,false,smooth(t,.33,.62));
+            const trace=Math.sin(Math.PI*smooth(t,0,.24));
+            const wire=smooth(t,.06,.34)*(1-smooth(t,.36,.78));
+            const solid=smooth(t,.14,1.10);
+            const bloom=smooth(t,.36,1.22);
+            turnLanding=1-smooth(t,0,.36);
+            turnDust?.sample(.63+.37*Math.min(1,t/.82),.66*turnLanding);
+            if(index!==5) setRightPrint(index<3?smooth(t,0,.24):trace,index);
+            if(chapterHasWindow(index)) setPaperRise(solid,index,t*1.28,wire,false,bloom);
             else setOrigamiRise(solid,index,wire);
           },
           onComplete:()=>{
@@ -2535,7 +2537,7 @@ class FrameBudgetScheduler {
             syncPageMechanisms();
           }
         });
-        timeline.call(()=>{if(!ui.hasQueuedChapter?.())craftAudio?.playOrigamiSnap();},null,"-=.32");
+        timeline.call(()=>{if(!ui.hasQueuedChapter?.())craftAudio?.playOrigamiSnap();},null,"-=.72");
         return;
       }
       timeline.to({}, { duration:1 });

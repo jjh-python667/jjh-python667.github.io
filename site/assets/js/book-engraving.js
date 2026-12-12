@@ -3,7 +3,7 @@
 const N = 2048, TAU = Math.PI*2;
 export const CUT = .48;
 const plans = [
-  null, [160,7], [144,7], [51,36], [58,39], [10,16]
+  null, [160,7], [144,7], [51,36], [36,30], [10,16]
 ];
 export function cutPlate(volume) {
   const canvas = typeof OffscreenCanvas === "function" ? new OffscreenCanvas(N,N) : document.createElement("canvas");
@@ -36,15 +36,26 @@ export function cutPlate(volume) {
         count++;
       }
     } else if (volume === 4) {
-      // Architectural movable-type drafting grid & stepped slotted apertures (replaces organic dots).
-      const weight = .34 + .66 * v;
-      const major = (i % 4 === 0) || (j % 3 === 0);
-      rx = dx * (major ? .24 : .16) * (.75 + .35 * weight);
-      ry = dy * (major ? .26 : .18) * (.75 + .35 * weight);
+      // Parametric flowing topographic contour wave-slits (sinuous, organic, zero boxy grid!).
+      const waveY = Math.sin(u * 10.5 + v * 2.6) * 24 + Math.cos(u * 19.0 - v * 3.2) * 11;
+      const slope = (Math.cos(u * 10.5 + v * 2.6) * 10.5 * 24 - Math.sin(u * 19.0 - v * 3.2) * 19.0 * 11) / N;
+      const aWave = Math.atan2(slope, 1.0);
+      const density = .36 + .64 * Math.pow(v, 0.72);
+      const len = dx * (.26 + .16 * density) * (.82 + .18 * Math.sin(t));
+      const wid = dy * (.085 + .075 * density);
+      const cx = x + dx * .08 * Math.sin(t);
+      const cy = Math.max(dy * .6, Math.min(N - dy * .6, y + waveY));
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(aWave);
       c.beginPath();
-      c.rect(x - rx, y - ry, rx * 2, ry * 2);
+      c.moveTo(-len, 0);
+      c.quadraticCurveTo(0, -wid * 1.35, len, 0);
+      c.quadraticCurveTo(0, wid * 0.95, -len, 0);
+      c.closePath();
       c.fillStyle = "#000000";
       c.fill();
+      c.restore();
       count++;
       continue;
     } else {

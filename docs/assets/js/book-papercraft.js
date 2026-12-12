@@ -637,6 +637,7 @@ import {
     mesh.customDepthMaterial=depth;
     mesh.castShadow=true;
   }
+  // Vol 1: Asymmetrical frame-breaking orbital vortex astrolabes + 3D twisting calligraphic gilded ribbons (zero rigid boxes, zero flowers).
   function createFloralRelief(THREE, lamp) {
     const positions = [], roots = [], details = [], indices = [];
     function strip(steps, across, sample) {
@@ -648,121 +649,114 @@ import {
         }
       }
     }
-    function ring(cx, cy, z, rIn, rOut, lift, delay, kind, segs = 36) {
+    // 3D calligraphic ribbon with organic thick-thin brush taper & axial twist that draws progressively along t!
+    function fluidRibbon(ctrlPts, maxW, twist, delayStart, delaySpan, kind, segs = 68) {
+      const curve = new THREE.CubicBezierCurve3(...ctrlPts.map(p => new THREE.Vector3(...p)));
+      const pts = curve.getSpacedPoints(segs);
+      const fr = curve.computeFrenetFrames(segs, false);
+      strip(segs, 4, (t, v) => {
+        const idx = Math.min(segs, Math.round(t * segs));
+        const pt = pts[idx], n = fr.normals[idx], b = fr.binormals[idx];
+        const brush = Math.pow(Math.sin(Math.PI * t), 0.58) * (0.72 + 0.28 * Math.sin(t * Math.PI * 3.0 + .4));
+        const w = maxW * brush * v;
+        const a = t * twist + Math.sin(t * Math.PI * 2) * .35;
+        const dx = n.x * Math.cos(a) + b.x * Math.sin(a);
+        const dy = n.y * Math.cos(a) + b.y * Math.sin(a);
+        const dz = n.z * Math.cos(a) + b.z * Math.sin(a);
+        positions.push(pt.x + dx * w, pt.y + dy * w, pt.z + dz * w + .005 * (1 - v * v));
+        roots.push(pt.x, pt.y, pt.z);
+        details.push(delayStart + t * delaySpan, t, v, kind);
+      });
+    }
+    // Tilted eccentric elliptical orbital ring (rotates organically in shader with Volvelle dial!)
+    function orbitEllipse(cx, cy, cz, rx, ry, tilt, halfW, lift, delay, kind, segs = 56) {
+      const ct = Math.cos(tilt), st = Math.sin(tilt);
       strip(segs, 2, (t, v) => {
         const a = t * Math.PI * 2;
-        const r = rIn + (rOut - rIn) * (v + 1) * 0.5;
-        positions.push(cx + r * Math.cos(a), cy + r * Math.sin(a), z + lift * (1 - v * v));
-        roots.push(cx, cy, z);
+        const swell = 0.72 + 0.28 * Math.sin(a * 2.0 + .6);
+        const lx = (rx + halfW * swell * v) * Math.cos(a);
+        const ly = (ry + halfW * swell * v) * Math.sin(a);
+        const px = cx + lx * ct - ly * st;
+        const py = cy + lx * st + ly * ct;
+        const pz = cz + lift * Math.sin(a + tilt) + .006 * (1 - v * v);
+        positions.push(px, py, pz);
+        roots.push(cx, cy, cz);
         details.push(delay, t, v, kind);
       });
     }
-    function bar(x0, y0, x1, y1, z, halfW, lift, delay, kind, segs = 12) {
-      const dx = x1 - x0, dy = y1 - y0;
-      const len = Math.max(1e-6, Math.hypot(dx, dy));
-      const nx = -dy / len, ny = dx / len;
+    // Bronzeware cloud-scroll spiral (青铜云雷涡纹) uncoiling organically out from a vortex core
+    function spiralScroll(cx, cy, cz, r0, r1, turns, phase, maxW, delay, kind, segs = 52) {
       strip(segs, 2, (t, v) => {
-        const px = x0 + dx * t + nx * halfW * v;
-        const py = y0 + dy * t + ny * halfW * v;
-        positions.push(px, py, z + lift * (1 - v * v));
-        roots.push(x0 + dx * t, y0 + dy * t, z);
-        details.push(delay + t * .18, t, v, kind);
+        const a = phase + t * turns * Math.PI * 2;
+        const r = r0 + (r1 - r0) * Math.pow(t, 0.85);
+        const taper = Math.pow(Math.sin(Math.PI * Math.min(1, t * .96 + .04)), 0.65);
+        const w = maxW * taper * v;
+        const px = cx + (r + w) * Math.cos(a);
+        const py = cy + (r + w) * Math.sin(a);
+        const pz = cz + .032 * Math.sin(Math.PI * t) + .005 * (1 - v * v);
+        positions.push(px, py, pz);
+        roots.push(cx, cy, cz);
+        details.push(delay + t * .22, t, v, kind);
       });
     }
-    function diamondBlade(cx, cy, z, angle, r0, r1, halfW, lift, delay, kind) {
-      const dx = Math.cos(angle), dy = Math.sin(angle);
-      const nx = -dy, ny = dx;
-      strip(4, 2, (t, v) => {
-        const profile = t < 0.35 ? (t / 0.35) : ((1 - t) / 0.65);
-        const r = r0 + (r1 - r0) * t;
-        const w = halfW * profile * v;
-        positions.push(cx + dx * r + nx * w, cy + dy * r + ny * w,
-          z + lift * (1 - Math.abs(v) * 0.72) * (0.4 + 0.6 * profile));
-        roots.push(cx, cy, z);
+    function jewelDisc(cx, cy, cz, radius, lift, delay, kind, segs = 24) {
+      strip(segs, 2, (t, v) => {
+        const a = t * Math.PI * 2;
+        const r = radius * (v + 1) * 0.5;
+        positions.push(cx + r * Math.cos(a), cy + r * Math.sin(a), cz + lift * (1 - (r / Math.max(1e-4, radius)) ** 2));
+        roots.push(cx, cy, cz);
         details.push(delay, t, v, kind);
       });
     }
 
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-      const x = sx * 1.016, y = sy > 0 ? 2.047 : .193;
-      const start = sy > 0 ? .40 : .32;
+    // 1. Primary Dramatic Orbital Vortex — Lower-Left (breaks organically past the bottom-left corner!)
+    const lx = -1.03, ly = .25, lz = .062;
+    orbitEllipse(lx, ly, lz, .275, .175, .42, .016, .028, .22, 2, 60);
+    orbitEllipse(lx, ly, lz + .018, .215, .135, -.58, .012, .022, .28, 3, 52);
+    orbitEllipse(lx, ly, lz + .008, .148, .148, .0, .022, .008, .25, 1, 44);
+    spiralScroll(lx, ly, lz + .022, .042, .305, 1.35, .6, .018, .32, 0, 56);
+    spiralScroll(lx, ly, lz + .015, .055, .245, -1.15, 3.6, .013, .36, 1, 48);
+    jewelDisc(lx, ly, lz + .046, .042, .016, .42, 4, 24);
+    jewelDisc(lx, ly, lz + .062, .015, .009, .46, 5, 16);
 
-      // 1. Perimeter double-rail vernier caliper bars + stepped architectural ticks (replaces floral vines)
-      for (const vertical of [false, true]) {
-        const length = vertical ? Math.abs(y - FRAME_HEIGHT / 2) : Math.abs(x);
-        const xEnd = vertical ? x : 0;
-        const yEnd = vertical ? FRAME_HEIGHT / 2 : y;
-        const xStart = vertical ? x : x - sx * .175;
-        const yStart = vertical ? y - sy * .175 : y;
-        // Outer brushed antique-brass rule + inner recessed obsidian-walnut rule
-        const ox = vertical ? sx * .026 : 0, oy = vertical ? 0 : sy * .026;
-        const ix = vertical ? -sx * .026 : 0, iy = vertical ? 0 : -sy * .026;
-        bar(xStart + ox, yStart + oy, xEnd + ox, yEnd + oy, .036, .011, .009, .30, 0, 18);
-        bar(xStart + ix, yStart + iy, xEnd + ix, yEnd + iy, .032, .014, .006, .34, 1, 18);
+    // 2. Companion Asymmetrical Orbital Crest — Upper-Right (breaks boldly above upper-right skyline!)
+    const rx = 1.03, ry = 2.02, rz = .064;
+    orbitEllipse(rx, ry, rz, .248, .152, -.46, .015, .026, .30, 3, 56);
+    orbitEllipse(rx, ry, rz + .016, .185, .112, .64, .011, .020, .36, 2, 48);
+    orbitEllipse(rx, ry, rz + .006, .122, .122, 0, .019, .008, .33, 1, 40);
+    spiralScroll(rx, ry, rz + .020, .036, .265, 1.25, 2.2, .016, .40, 0, 52);
+    jewelDisc(rx, ry, rz + .044, .036, .014, .48, 4, 22);
+    jewelDisc(rx, ry, rz + .058, .013, .008, .52, 5, 16);
 
-        // Graduated vernier calibration cross-ticks along each rail
-        const ticks = vertical ? 7 : 6;
-        for (let i = 1; i < ticks; i++) {
-          const t = i / ticks;
-          const tx = xStart + (xEnd - xStart) * t;
-          const ty = yStart + (yEnd - yStart) * t;
-          const major = i % 2 === 0;
-          const span = major ? .044 : .028;
-          if (vertical) {
-            bar(tx - span, ty, tx + span, ty, .044, major ? .0055 : .0035, .005, .38 + t * .28, 5, 2);
-          } else {
-            bar(tx, ty - span, tx, ty + span, .044, major ? .0055 : .0035, .005, .38 + t * .28, 5, 2);
-          }
-        }
+    // 3. Secondary Delicate Accent Nodes (Upper-Left & Lower-Right — intentionally smaller & asymmetric for rhythm!)
+    orbitEllipse(-1.01, 2.03, .048, .125, .082, .72, .010, .016, .38, 2, 36);
+    spiralScroll(-1.01, 2.03, .056, .024, .155, 1.05, 1.2, .012, .42, 0, 36);
+    orbitEllipse(1.01, .21, .048, .132, .086, -.65, .010, .016, .42, 3, 36);
+    spiralScroll(1.01, .21, .056, .024, .162, -1.05, 4.1, .012, .46, 0, 36);
 
-        // Architectural key-fret L-gusset brackets anchoring inner aperture corners
-        const gx = x - sx * (vertical ? .058 : .235);
-        const gy = y - sy * (vertical ? .235 : .058);
-        const gx2 = x - sx * (vertical ? .135 : .325);
-        const gy2 = y - sy * (vertical ? .325 : .135);
-        bar(gx, gy, gx2, gy, .046, .007, .006, start + .16, 0, 4);
-        bar(gx2, gy, gx2, gy2, .046, .007, .006, start + .20, 0, 4);
+    // 4. Sweeping 3D Twisting Calligraphic Gilded & Ink Ribbons (飞白流金丝带 — organically weaving around & breaking the frame!)
+    // Ribbon A: Sweeps up from Lower-Left vortex, bows out past left margin, crests across Top-Left toward center
+    fluidRibbon([[-1.04, .28, .062], [-1.26, .94, .152], [-1.14, 1.78, .135], [-.24, 2.18, .072]], .042, 2.1, .16, .52, 0, 72);
+    fluidRibbon([[-.96, .34, .048], [-1.14, .98, .105], [-.98, 1.68, .092], [-.42, 2.06, .052]], .024, -1.4, .24, .46, 1, 56);
+    // Ribbon B: Sweeps down from Upper-Right crest, bows past right margin, glides along lower-right toward bottom-center
+    fluidRibbon([[1.05, 1.98, .064], [1.26, 1.32, .148], [1.14, .48, .126], [.26, .08, .068]], .040, -2.0, .24, .54, 0, 72);
+    fluidRibbon([[.96, 1.92, .048], [1.14, 1.28, .102], [.98, .56, .088], [.44, .18, .050]], .023, 1.3, .32, .46, 1, 56);
+    // Ribbon C: Top sweeping gold calligraphic arc bridging Top-Left to Upper-Right crest
+    fluidRibbon([[-.68, 2.12, .056], [-.10, 2.28, .118], [.52, 2.16, .106], [1.02, 2.03, .064]], .028, 1.5, .36, .42, 5, 52);
+    // Ribbon D: Bottom counter-sweep bridging Lower-Left vortex to Lower-Right anchor
+    fluidRibbon([[-1.01, .24, .058], [-.44, .06, .112], [.22, .14, .098], [.98, .21, .054]], .026, -1.5, .40, .42, 5, 52);
 
-        // Mid-rail diamond vernier sighting index pointing inward toward「工匠」
-        if (vertical ? sy > 0 : sx > 0) {
-          const mx = xEnd, my = yEnd;
-          for (let j = 0; j < 4; j++) {
-            diamondBlade(mx, my, .048, j * Math.PI / 2, .010, j % 2 === (vertical ? 0 : 1) ? .082 : .056, .022, .018, .66, 0);
-          }
-          ring(mx, my, .062, 0, .020, .008, .72, 4, 16);
-        }
-      }
-
-      // 2. Corner Precision Astrolabe Compass Medallion (replaces red peony)
-      // Outer graduated brass bezel + obsidian-walnut lacquer dial ring
-      ring(x, y, .042, .142, .168, .012, start, 0, 44);
-      ring(x, y, .038, .092, .144, .008, start + .04, 1, 44);
-      ring(x, y, .054, .086, .096, .009, start + .08, 5, 36);
-      // 24 outer azimuth degree ticks
-      for (let j = 0; j < 24; j++) {
-        const a = j * Math.PI / 12;
-        const major = j % 3 === 0;
-        const r0 = major ? .108 : .124;
-        const r1 = .162;
-        bar(x + r0 * Math.cos(a), y + r0 * Math.sin(a),
-            x + r1 * Math.cos(a), y + r1 * Math.sin(a),
-            .056, major ? .0052 : .0030, .006, start + .10, 5, 2);
-      }
-      // Counter-rotating inner astrolabe gimbal ring & 8-point brass compass rose (rotates with Volvelle dial!)
-      ring(x, y, .072, .056, .072, .010, start + .14, 2, 32);
-      for (let j = 0; j < 8; j++) {
-        const a = j * Math.PI / 4;
-        const cardinal = j % 2 === 0;
-        diamondBlade(x, y, .082, a, .014, cardinal ? .122 : .084, cardinal ? .020 : .013, .022, start + .18, cardinal ? 3 : 2);
-      }
-      // Center heirloom cinnabar lacquer jewel pivot + turned brass axle pin
-      ring(x, y, .098, .012, .034, .010, start + .24, 4, 20);
-      ring(x, y, .109, 0, .014, .008, start + .28, 5, 16);
-
-      // 3. Ultra-delicate floating gold-leaf calibration glints outside top corners (replaces falling red petals)
-      if (sy > 0) for (let j = 0; j < 5; j++) {
-        diamondBlade(x, y, .11, j * 2.4, 0, .026, .011, .006, (j + (sx > 0 ? .46 : 0)) / 5, 6);
-      }
+    // 5. Delicate Orbital Golden Stardust Motes drifting off the broken frame crests
+    for (let j = 0; j < 7; j++) {
+      const side = j % 2 === 0 ? 1 : -1;
+      const sx = side > 0 ? rx : -1.01;
+      const sy = side > 0 ? ry : 2.03;
+      strip(4, 2, (t, v) => {
+        const prof = Math.sin(Math.PI * t);
+        positions.push(sx + (t - .5) * .036, sy + v * .011 * prof, .115 + .004 * (1 - v * v));
+        roots.push(sx, sy, .11);
+        details.push((j + (side > 0 ? .35 : 0)) / 7, t, v, 6);
+      });
     }
 
     const geometry = new THREE.BufferGeometry();
@@ -787,42 +781,46 @@ import {
         varying vec4 motif;
         varying float gleam;
         void main() {
-          float p = smoothstep(detail.x, detail.x + .18, progress);
+          float p = smoothstep(detail.x, detail.x + .20, progress);
           vec4 ndc = projectionMatrix * modelViewMatrix * vec4(rootPoint, 1.);
           vec2 d = (ndc.xy / max(.1, ndc.w) - cursor.xy) * vec2(1.56, 1.);
-          float touch = cursor.z * (1. - smoothstep(.025, .36, length(d)));
+          float touch = cursor.z * (1. - smoothstep(.025, .38, length(d)));
           float kind = detail.w;
           vec3 delta = position - rootPoint;
           vec2 local = rootPoint.xy - vec2(0., 1.12);
           vec2 ray = vec2(sin(dial), cos(dial));
-          float focus = smoothstep(.78, .999, dot(ray, local / max(.001, length(local))));
+          float focus = smoothstep(.76, .999, dot(ray, local / max(.001, length(local))));
           float turning = smoothstep(.02, .24, abs(dial));
-          // Rotate inner astrolabe gimbals (kind 2 & 3) crisply with Volvelle dial and gentle horological pulse
-          float isGimbal = step(1.5, kind) * (1. - step(3.5, kind));
+          // Orbital rings (kind 2 & 3) counter-rotate gracefully with Volvelle dial & gentle celestial drift
+          float isOrbit = step(1.5, kind) * (1. - step(3.5, kind));
           float spinDir = kind < 2.5 ? -1.0 : 1.0;
-          float rotAngle = isGimbal * (dial * 1.15 * spinDir + sin(season * .85) * .08 * spinDir + touch * .32 * spinDir);
+          float rotAngle = isOrbit * (dial * 1.15 * spinDir + sin(season * .72) * .12 * spinDir + touch * .36 * spinDir);
           delta.xy = spin(rotAngle) * delta.xy;
+          // Calligraphic ribbons breathe subtly in 3D depth like silk in warm air
+          float ribbonWave = (kind < .5 || (kind > 4.5 && kind < 5.5))
+            ? sin(season * 1.15 + rootPoint.x * 2.4 + rootPoint.y * 2.1 + dial * .9) * .014
+            : 0.;
           float liftUnfurl = sin(3.14159 * p);
           vec3 pos = rootPoint + delta * p;
-          pos.z += .024 * liftUnfurl + isGimbal * (.012 * touch + .008 * focus * turning);
+          pos.z += .034 * liftUnfurl + ribbonWave + isOrbit * (.016 * touch + .012 * focus * turning);
           if (kind > 5.5) {
             float seed = detail.x, side = sign(rootPoint.x);
-            float age = fract(lightTime * .14 + seed);
+            float age = fract(lightTime * .13 + seed);
             float life = smoothstep(0., .16, age) * (1. - smoothstep(.70, .99, age));
-            float phase = seed * 47. + age * 8. + dial * .8;
+            float phase = seed * 47. + age * 7. + dial * .9;
             vec3 mote = delta;
             mote.xy = spin(phase) * mote.xy;
-            pos = rootPoint + mote * life * smoothstep(.88, 1., progress);
-            pos.x += side * (.12 + .14 * sin(phase * .7) + .08 * age) * life;
-            pos.y += .14 * sin(3.14159 * age) - .65 * age * age;
-            pos.z += .14 * life + .04 * cos(phase);
+            pos = rootPoint + mote * life * smoothstep(.86, 1., progress);
+            pos.x += side * (.14 + .16 * sin(phase * .7) + .09 * age) * life;
+            pos.y += .16 * sin(3.14159 * age) - .52 * age * age;
+            pos.z += .15 * life + .04 * cos(phase);
           }
           motif = detail;
           petalWorld = (modelMatrix * vec4(pos, 1.)).xyz;
           float sweep = mod(lightTime, 5.2) * 1.56 - 2.;
           float beam = 1. - smoothstep(.0, .24, abs(sweep - position.x - .26 * position.y));
           float flash = 1. - smoothstep(.0, .085, abs(progress - .72 - position.x * .12 - position.y * .02));
-          gleam = flash + (.82 * beam + .55 * touch + .90 * focus * turning) * smoothstep(.92, 1., progress);
+          gleam = flash + (.85 * beam + .58 * touch + .92 * focus * turning) * smoothstep(.90, 1., progress);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.);
         }`,
       fragmentShader: `
@@ -838,28 +836,28 @@ import {
           float v = motif.z, kind = motif.w;
           if (kind < 5.5 && progress <= motif.x + .004) discard;
           float ndl = max(0., dot(n, l));
-          float spec = pow(max(0., dot(normalize(l + eye), n)), 24.);
-          vec3 brass = mix(vec3(.34, .21, .07), vec3(.96, .78, .38), .35 + .65 * (1. - abs(v)));
-          vec3 brightGold = mix(vec3(.62, .42, .14), vec3(1.0, .88, .54), 1. - abs(v));
-          vec3 obsidian = vec3(.085, .068, .058);
-          vec3 bronze = vec3(.24, .18, .12);
+          float spec = pow(max(0., dot(normalize(l + eye), n)), 22.);
+          vec3 brass = mix(vec3(.32, .20, .06), vec3(.96, .79, .40), .32 + .68 * (1. - abs(v)));
+          vec3 brightGold = mix(vec3(.60, .42, .14), vec3(1.0, .89, .56), 1. - abs(v));
+          vec3 obsidian = vec3(.082, .065, .054);
+          vec3 bronze = vec3(.22, .17, .11);
           vec3 cinnabar = vec3(.58, .095, .055);
-          float bevel = smoothstep(.76, .95, abs(v));
+          float bevel = smoothstep(.74, .95, abs(v));
           vec3 color = brass;
-          if (kind > 0.5 && kind < 1.5) color = mix(obsidian, brass, bevel * .85);
-          else if (kind > 1.5 && kind < 2.5) color = mix(bronze, brass, .55 + .45 * bevel);
-          else if (kind > 2.5 && kind < 3.5) color = mix(brass, brightGold, .45 + .55 * (1. - abs(v)));
+          if (kind > 0.5 && kind < 1.5) color = mix(obsidian, brass, bevel * .88);
+          else if (kind > 1.5 && kind < 2.5) color = mix(bronze, brass, .52 + .48 * bevel);
+          else if (kind > 2.5 && kind < 3.5) color = mix(brass, brightGold, .46 + .54 * (1. - abs(v)));
           else if (kind > 3.5 && kind < 4.5) color = mix(cinnabar, brightGold, bevel * .65);
           else if (kind > 4.5) color = brightGold;
-          color *= (.68 + .42 * ndl);
-          color += lampTint * vec3(.42, .30, .12) * spec * (kind > 0.5 && kind < 1.5 ? .25 : .78);
-          color += vec3(1.0, .80, .38) * gleam * (.20 + .68 * pow(1. - abs(v), 4.));
+          color *= (.68 + .44 * ndl);
+          color += lampTint * vec3(.44, .32, .13) * spec * (kind > 0.5 && kind < 1.5 ? .28 : .82);
+          color += vec3(1.0, .82, .40) * gleam * (.22 + .70 * pow(1. - abs(v), 4.));
           gl_FragColor = vec4(color, 1.);
           #include <encodings_fragment>
         }`
     });
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = "Astrolabe brass relief";
+    mesh.name = "Fluid orbital brass relief";
     movingCaster(THREE, mesh);
     return { mesh, progress, lightTime, cursor, dial, season };
   }
@@ -1050,10 +1048,11 @@ import {
         for (const axis of [0,1]) {
           strip(100,(u,e)=>{
             const lead = (u-.5)*(axis?1.86:1.58);
-            const rail = lane*(.058+.027*Math.cos(tau*3*u))+.018*e;
+            // Organic double-S fluid routing conduits breathing gracefully along the clockwork frame
+            const rail = lane*(.054+.042*Math.sin(tau*2*u + lane*.55))+.018*e;
             const x = axis ? side*(1.045+rail) : lead;
             const y = 1.12 + (axis ? lead : side*(.925+rail));
-            point(x,y,.043+.012*Math.sin(u*tau*3)+.021*e,u,e,0,lane<0?6:7);
+            point(x,y,.045+.016*Math.sin(u*tau*2+lane)+.021*e,u,e,0,lane<0?6:7);
           });
         }
       }
@@ -1075,9 +1074,12 @@ import {
           float c=cos(turn), s=sin(turn);
           vec3 pos=position;
           if (axis.w<5.5) {
+            // Sequential corner-by-corner mechanical gear unfurl!
+            float cornerIdx = step(0., axis.x) * 2. + step(1.12, axis.y);
+            float gearBloom = smoothstep(.14 + cornerIdx * .13, .52 + cornerIdx * .13, clock.z);
             vec2 delta = mat2(c,s,-s,c)*(position.xy-axis.xy);
-            pos.xy = axis.xy+delta*smoothstep(.32,.92,clock.z);
-            pos.z += .052*sin(clock.z*3.14159);
+            pos.xy = axis.xy+delta*gearBloom;
+            pos.z += .062*sin(gearBloom*3.14159);
           }
           surface=axis.xyw;
           vec3 sight=normalize(-(modelViewMatrix*vec4(pos,1.)).xyz);
@@ -1663,17 +1665,20 @@ import {
         if (chapter===1 || chapter===2) prepareRegisters(chapter);
         for(const [volume,bank] of registers) for(let i=0;i<bank.length;i++){
           const item=bank[i];
-          const progress=THREE.MathUtils.smoothstep(shown,.12+i*.078,.56+i*.095);
+          // True back-to-front sequential unfurl for Vol 1 & Vol 2 inner engraved registers
+          const regOrder = (bank.length - 1) - i;
+          const progress=THREE.MathUtils.smoothstep(shown,.10+regOrder*.115,.44+regOrder*.115);
           item.visible=volume===chapter && progress>.01;
           if(!item.visible) continue;
           const offset=volume===1 ? .038*(4+i) : .08*i;
-          item.position.z=(registerDepth*Math.min(i,3)-offset)*(1+flySpread*1.48);
+          const accordionZ = shown < .995 ? Math.sin(Math.PI * progress) * .055 * (i + 1) : 0;
+          item.position.z=(registerDepth*Math.min(i,3)-offset-accordionZ)*(1+flySpread*1.48);
           item.scale.y=progress;
           item.castShadow=progress>.48;
         }
-        relief.mesh.visible = chapter === 1 && bloom > .32;
+        relief.mesh.visible = chapter === 1 && bloom > .22;
         if (!relief.mesh.visible) relief.season.value = 0;
-        routeClock.mesh.visible = chapter === 2 && bloom > .25;
+        routeClock.mesh.visible = chapter === 2 && bloom > .18;
         routeClock.clock.value.z = bloom;
         relief.progress.value = bloom;
       }
@@ -1685,24 +1690,23 @@ import {
       layers.forEach((layer, i) => {
         const meta = layerMeta[i];
         if (portfolio) {
-          // V11 Intricate Rear-to-Front 4-Layer Architectural Cascade (L3 -> L2 -> L1 -> L0):
-          // Blueprint drafting cage unfolds first, then each 步步锦 plate rises & condenses sequentially with accordion relief!
-          const order = i;
-          const delay = solidOnly ? i * .08 : order * .135;
-          const span = solidOnly ? .72 : .56;
+          // Dramatic Back-to-Front 4-Layer Theatrical Cascade (L3 -> L2 -> L1 -> L0)!
+          const order = (count - 1) - i;
+          const delay = solidOnly ? order * .07 : order * .145;
+          const span = solidOnly ? .66 : .46;
           const u = THREE.MathUtils.clamp((shown - delay) / span, 0, 1);
           const rise = u * u * u * (10 + u * (-15 + 6 * u));
           const wireDelay = order * .10;
           const wireU = THREE.MathUtils.clamp((wireShown - wireDelay) / (1 - wireDelay * .75), 0, 1);
           const wireLift = wireU * wireU * (3 - 2 * wireU);
           const lift = Math.max(rise, wireLift);
-          // Delicate cardstock kick & damped architectural lock-in rebound near upright
-          const tail = THREE.MathUtils.clamp((u - .58) / .42, 0, 1);
-          const kick = solidOnly ? 0 : Math.sin(Math.PI * tail) * (1 - tail * .35) * .28;
-          const lockBounce = solidOnly ? 0 : Math.sin(Math.PI * 2.2 * tail) * (1 - tail) * (1 - tail) * .055;
+          // Pronounced elastic cardstock unfold kick & damped architectural lock-in rebound
+          const tail = THREE.MathUtils.clamp((u - .56) / .44, 0, 1);
+          const kick = solidOnly ? 0 : Math.sin(Math.PI * tail) * (1 - tail * .35) * .32;
+          const lockBounce = solidOnly ? 0 : Math.sin(Math.PI * 2.2 * tail) * (1 - tail) * (1 - tail) * .068;
           const fold = lift;
-          // Mid-air accordion depth bloom: plates fan apart slightly as they lift, then seat crisply at ARCHIVE_REGISTER_DEPTH (.038)!
-          const accordion = solidOnly ? 0 : Math.sin(Math.PI * u) * .042 * i;
+          // Mid-air accordion depth bloom: plates fan visibly apart as each layer unfolds, then seat crisply!
+          const accordion = solidOnly ? 0 : Math.sin(Math.PI * u) * .064 * i;
           layer.rotation.x = (FOLDED_ANGLE - pivot.rotation.x) * (1 - fold) + kick + lockBounce;
           layer.position.set(0, kick * .09, (-registerDepth * i * fold - accordion) * flyZMult);
           const layerScale = flyScale + flySpread * .022 * i;
@@ -3059,10 +3063,10 @@ import {
         ctx.fillText("JJH BUILDS · 429 ROUTE", 512, 558);
       });
       cardMaps.push(map);
-      const glow = { value: 0.05 };
+      const glow = { value: idx === 0 ? 0.08 : 0.24 };
       const faceMat = new THREE.MeshStandardMaterial({
-        map, color: 0xe6d6be, roughness: 0.78, metalness: 0,
-        envMapIntensity: 0.16
+        map, color: 0xf4ead8, roughness: 0.74, metalness: 0,
+        envMapIntensity: 0.22
       });
       useDensePenumbra(THREE, faceMat, { room: true });
       clipArchitecture(faceMat, false, true, glow);
@@ -3080,10 +3084,10 @@ import {
       // slotted display cleat, and angled paper easel prop sharing roomFaceMat/roomCutMat (0 extra shaders).
       const pFaces = makeBatch(), pCuts = makeBatch();
       const sign = idx % 2 === 0 ? 1 : -1;
-      // Darkened rear backing plies so the foreground cream card pops cleanly off the gallery depth.
-      const darkBack = new THREE.Color(0x524031);
-      const darkPly = new THREE.Color(0x3f3024);
-      const brightRim = new THREE.Color(0xf6ead6);
+      // Layered warm walnut backing plies + luminous ivory cut-paper bevel mat-board trim ([faceHex, cutHex] arrays!).
+      const darkBack = [0x6c5440, 0x4e3b2a];
+      const darkPly = [0x4c3a2c, 0x38291e];
+      const brightRim = [0xf8efe0, 0xd8c39f];
       mountBoardInto(pFaces, pCuts, [0.714, 0.464, 0.014], [sign * 0.014, -0.008, -0.018],
         darkBack, 211 + idx * 7, [0, 0, sign * 0.014], 0.005, 0.008);
       mountBoardInto(pFaces, pCuts, [0.664, 0.474, 0.012], [-sign * 0.018, 0.006, -0.032],
@@ -3379,13 +3383,13 @@ import {
       const focus = index === 0 ? 0 : index - 1 + ease;
       if (focus === lastFocus) return;
       lastFocus = focus;
-      const activeCardColor = new THREE.Color(0xf4e8d4);
-      const recedingCardColor = new THREE.Color(0x524234);
+      const activeCardColor = new THREE.Color(0xfcf4e6);
+      const recedingCardColor = new THREE.Color(0xc8b89f);
       plates.forEach((plate, i) => {
         const offset = i - focus;
         const abs = Math.abs(offset);
         const c = cardCadence[i] || cardCadence[0];
-        // Active card seats square for crisp reading; flanking cards recede and darken so the eye locks onto the foreground card.
+        // Active card seats square for crisp reading; flanking cards gently recede in warm archival ivory without turning dark.
         const stagger = Math.min(1, abs * 1.15);
         const focusWeight = Math.max(0, 1 - abs * 1.18);
         plate.position.set(
@@ -3394,7 +3398,7 @@ import {
           -0.91 - abs * 0.39 + c.dz * stagger
         );
         plate.rotation.set(WINDOW_TILT * 0.68, -offset * 0.22 + c.yaw * stagger, c.roll * stagger);
-        plate.userData.cardGlow.value = 0.005 + focusWeight * 0.19;
+        plate.userData.cardGlow.value = 0.08 + focusWeight * 0.16;
         if (plate.userData.faceMat) {
           plate.userData.faceMat.color.copy(recedingCardColor).lerp(activeCardColor, focusWeight * focusWeight);
         }
@@ -3676,23 +3680,22 @@ import {
       ctx.fillStyle = panel;
       ctx.fillRect(0,0,cw,ch);
       ctx.lineJoin = "round";
-      // Circuit paths bend around the three isolated chambers.
+      // Flowing bronze cloud-scroll circuit traces curving gracefully around the three isolated chambers.
       for (const flip of [false,true]) {
         ctx.save();
         if (flip) {ctx.translate(cw,0);ctx.scale(-1,1);}
         for (let j=0;j<6;j++) {
-          const x = 24+23*j, y = 214+28*j;
+          const x = 24+23*j, y = 218+28*j;
           ctx.lineWidth = j%2 ? 3 : 5;
-          ctx.strokeStyle = j%2 ? "#4a7a78" : "#cfa554";
+          ctx.strokeStyle = j%2 ? "#4f8280" : "#d4aa58";
           ctx.beginPath();
-          ctx.moveTo(x, ch-74); ctx.lineTo(x,y);
-          ctx.lineTo(x+92,y-92);
-          ctx.lineTo(312+j*23,y-92);
-          ctx.lineTo(412+j*23,y-192);
+          ctx.moveTo(x, ch-74);
+          ctx.bezierCurveTo(x, y + 72, x + 28, y - 34, x + 98, y - 92);
+          ctx.bezierCurveTo(212 + j*18, y - 118, 298 + j*22, y - 74, 412 + j*23, y - 192);
           ctx.stroke();
-          ctx.fillStyle="#e8be6c";
+          ctx.fillStyle="#ebd080";
           for (const [px,py] of [[x,ch-74],[412+j*23,y-192]]) {
-            ctx.beginPath();ctx.arc(px,py,7,0,2*Math.PI);ctx.fill();
+            ctx.beginPath();ctx.arc(px,py,6.5,0,2*Math.PI);ctx.fill();
           }
         }
         ctx.restore();
@@ -3753,25 +3756,22 @@ import {
         ctx.lineWidth=k===0?2.8:1.6;
         ctx.stroke();
       }
-      // Precision architectural drafting vertical scales & margin registration marks on both flanks
+      // Sweeping Song ink-wash contour arcs & curvilinear gold elevation threads on both flanks (replaces rigid vertical rulers)
       for (const flip of [false,true]) {
         ctx.save();
         if (flip) {ctx.translate(cw,0);ctx.scale(-1,1);}
-        ctx.strokeStyle="rgba(46, 40, 35, 0.52)";
-        ctx.lineWidth=2.2;
-        ctx.beginPath();ctx.moveTo(46,160);ctx.lineTo(46,ch-90);ctx.stroke();
-        ctx.strokeStyle="rgba(186, 142, 64, 0.72)";
-        ctx.lineWidth=1.5;
-        ctx.beginPath();ctx.moveTo(62,160);ctx.lineTo(62,ch-90);ctx.stroke();
-        for(let t=0;t<=18;t++) {
-          const ty=180+t*((ch-290)/18);
-          const major=t%3===0;
-          ctx.strokeStyle=major?"rgba(158, 42, 28, 0.78)":"rgba(52, 44, 36, 0.45)";
-          ctx.lineWidth=major?2.4:1.2;
-          ctx.beginPath();
-          ctx.moveTo(46,ty);ctx.lineTo(46+(major?28:14),ty);
-          ctx.stroke();
-        }
+        ctx.strokeStyle="rgba(186, 142, 64, 0.54)";
+        ctx.lineWidth=2.0;
+        ctx.beginPath();
+        ctx.moveTo(28, ch - 84);
+        ctx.bezierCurveTo(96, ch * .68, 42, ch * .40, 148, 174);
+        ctx.stroke();
+        ctx.strokeStyle="rgba(46, 40, 35, 0.36)";
+        ctx.lineWidth=1.4;
+        ctx.beginPath();
+        ctx.moveTo(52, ch - 76);
+        ctx.bezierCurveTo(124, ch * .64, 68, ch * .44, 174, 210);
+        ctx.stroke();
         ctx.restore();
       }
     }
@@ -3799,28 +3799,25 @@ import {
     traceAperture(ctx,.042);
     ctx.stroke();
     if (lotus) {
-      // Precision architectural vernier compass scale around Vol 4 circular aperture (replaces floral petals)
+      // Flowing calligraphic orbital crescent arcs around Vol 4 circular aperture (organic, non-rigid)
       const radius = aperture.r;
       const cy = aperture.cy;
-      const count = 36;
+      const count = 18;
       ctx.translate(toX(aperture.cx || 0),toY(cy));
       for (let i=0; i<count; i++) {
         ctx.save();
         ctx.rotate((i/count)*Math.PI*2 - Math.PI/2);
-        const cardinal = i%9===0;
-        const major = i%3===0;
-        const r0 = (radius + .032) * scaleX;
-        const r1 = (radius + (cardinal ? .086 : major ? .068 : .052)) * scaleX;
-        ctx.strokeStyle = cardinal ? "#9e2c1d" : (major ? "#cfa04e" : "rgba(52,44,36,0.62)");
-        ctx.lineWidth = cardinal ? 4.2 : (major ? 2.6 : 1.5);
+        const accent = i%6===0;
+        const rArc = (radius + (i%2 ? .056 : .042)) * scaleX;
+        ctx.strokeStyle = accent ? "#9e2c1d" : (i%2 ? "#cfa04e" : "rgba(52,44,36,0.58)");
+        ctx.lineWidth = accent ? 4.4 : (i%2 ? 2.8 : 1.8);
         ctx.beginPath();
-        ctx.moveTo(0, -r0);
-        ctx.lineTo(0, -r1);
+        ctx.arc(0, 0, rArc, -0.11, 0.14);
         ctx.stroke();
-        if (major) {
-          ctx.fillStyle = cardinal ? "#a62e1e" : "#d8ad5c";
+        if (accent) {
+          ctx.fillStyle = "#a62e1e";
           ctx.beginPath();
-          ctx.arc(0, -r1 - 6, cardinal ? 4.5 : 3.0, 0, Math.PI*2);
+          ctx.arc(0, -rArc - 10, 4.5, 0, Math.PI*2);
           ctx.fill();
         }
         ctx.restore();
@@ -3833,10 +3830,13 @@ import {
       for (let i=0; i<count; i++) {
         ctx.save();
         ctx.rotate((i+.5)*Math.PI/count - Math.PI/2);
-        ctx.translate(0,-(radius+.048)*scaleX);
-        const height = i%2 ? 32 : 54;
+        ctx.translate(0,-(radius+.046)*scaleX);
+        const height = i%2 ? 32 : 52;
+        // Flowing bronze cloud-scroll crest wave (replaces stiff trapezoidal teeth)
         ctx.beginPath();
-        ctx.moveTo(-10,0); ctx.lineTo(-4,-height); ctx.lineTo(4,-height); ctx.lineTo(10,0);
+        ctx.moveTo(-14, 0);
+        ctx.bezierCurveTo(-18, -height*.52, -4, -height, 0, -height);
+        ctx.bezierCurveTo(4, -height, 18, -height*.52, 14, 0);
         ctx.closePath();
         ctx.fillStyle = i%2 ? "#cfa04e" : jade;
         ctx.fill();
@@ -3955,8 +3955,18 @@ import {
         const py = toY(y);
         const pr = rWorld * scaleX;
         if (pattern === "radial-vortex") {
-          // Architectural drafting coordinate slots for Vol 4 (zero polka dots)
-          ctx.fillRect(px - pr * 0.92, py - pr * 0.76, pr * 1.84, pr * 1.52);
+          // Flowing topographic wave-slit strokes for Vol 4 (sinuous fluid field, zero boxy grid!)
+          const flowAng = Math.atan2(Math.cos(x * 6.5 + seed * .5) * .32, 1.0);
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(flowAng);
+          ctx.beginPath();
+          ctx.moveTo(-pr * 1.65, 0);
+          ctx.quadraticCurveTo(0, -pr * 0.82, pr * 1.65, 0);
+          ctx.quadraticCurveTo(0, pr * 0.62, -pr * 1.65, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
         } else {
           ctx.beginPath();
           ctx.arc(px, py, pr, 0, Math.PI * 2);
@@ -4077,38 +4087,48 @@ import {
         }
       }
     } else if (heritageMotif === "lotus-mandala" && aperture.type === "circle") {
-      // Architectural radial vernier sighting slots & mortise-diamond framing cutouts (replaces floral lotus/begonia)
+      // Sweeping curved crescent orbital flow slits around Vol 4 circular aperture (organic, non-boxy!)
       const acx = aperture.cx || 0, acy = aperture.cy;
-      const slotRingR = aperture.r + 0.145;
-      const slotCount = 24;
+      const slotRingR = aperture.r + 0.148;
+      const slotCount = 16;
       for (let i = 0; i < slotCount; i++) {
-        const a = (i / slotCount) * Math.PI * 2;
+        const a = (i / slotCount) * Math.PI * 2 + .08;
         const wx = acx + Math.cos(a) * slotRingR;
         const wy = acy + Math.sin(a) * slotRingR;
-        if (Math.abs(wx) > w * 0.47 || wy < 0.085 || wy > topYAt(wx) - 0.055) continue;
+        if (Math.abs(wx) > w * 0.46 || wy < 0.095 || wy > topYAt(wx) - 0.06) continue;
         if ((layerTag === "L0" || layerTag === "L1") && Math.abs(wx) < 0.58 && wy < 0.82) continue;
         const px = toX(wx), py = toY(wy);
-        const sLen = (i % 3 === 0 ? 0.042 : 0.028) * scaleX;
-        const sWid = (i % 3 === 0 ? 0.011 : 0.008) * scaleX;
+        const arcLen = (i % 2 === 0 ? 0.056 : 0.040) * scaleX;
+        const arcW = 0.011 * scaleX;
         ctx.save();
         ctx.translate(px, py);
-        ctx.rotate(-a);
-        ctx.fillRect(-sLen * 0.5, -sWid * 0.5, sLen, sWid);
+        ctx.rotate(-a + Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(-arcLen, arcW * .4);
+        ctx.quadraticCurveTo(0, -arcW * 1.4, arcLen, arcW * .4);
+        ctx.quadraticCurveTo(0, -arcW * 0.15, -arcLen, arcW * .4);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
       }
-      // Corner architectural mortise-square & stepped diamond drafting apertures
-      const outerR = aperture.r + 0.22;
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2 + Math.PI / 12;
+      // Outer undulating topographic ribbon apertures framing the upper flanks
+      const outerR = aperture.r + 0.23;
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 + Math.PI / 10;
         const wx = acx + Math.cos(a) * outerR;
         const wy = acy + Math.sin(a) * outerR;
-        if (Math.abs(wx) > w * 0.44 || wy < 0.095 || wy > topYAt(wx) - 0.065) continue;
+        if (Math.abs(wx) > w * 0.43 || wy < 0.10 || wy > topYAt(wx) - 0.065) continue;
         if ((layerTag === "L0" || layerTag === "L1") && Math.abs(wx) < 0.58 && wy < 0.82) continue;
-        const px = toX(wx), py = toY(wy), R = 0.024 * scaleX;
+        const px = toX(wx), py = toY(wy), L = 0.044 * scaleX, W = 0.012 * scaleX;
         ctx.save();
         ctx.translate(px, py);
-        ctx.rotate(i % 2 === 0 ? Math.PI / 4 : 0);
-        ctx.fillRect(-R, -R, R * 2, R * 2);
+        ctx.rotate(-a + Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(-L, 0);
+        ctx.quadraticCurveTo(0, -W * 1.4, L, 0);
+        ctx.quadraticCurveTo(0, W * 0.8, -L, 0);
+        ctx.closePath();
+        ctx.fill();
         ctx.restore();
       }
     }
@@ -4973,24 +4993,24 @@ import {
       const isFullRest = foldLevel >= 0.995 && wireLevel <= 0.005;
       for (let i = 0; i < walls.length; i++) {
         const wObj = walls[i];
-        // V11 Slow Back-to-Front 5-Layer Cascade + Organic Paper-Fiber Condensation + Dead-Center Portal Tunnel Alignment!
-        const order = i;
-        const delay = order * 0.094;
-        const u = THREE.MathUtils.clamp((foldLevel - delay) / 0.52, 0, 1);
+        // Dramatic Back-to-Front 5-Layer Bronze Vault Cascade (L4 -> L3 -> L2 -> L1 -> L0)!
+        const order = (walls.length - 1) - i;
+        const delay = order * 0.105;
+        const u = THREE.MathUtils.clamp((foldLevel - delay) / 0.40, 0, 1);
         const rise = u * u * u * (10 + u * (-15 + 6 * u));
-        const tail = THREE.MathUtils.clamp((u - 0.64) / 0.36, 0, 1);
-        const bounce = isFullRest ? 0 : Math.sin(Math.PI * 2.0 * tail) * (1 - tail) * (1 - tail) * 0.055;
+        const tail = THREE.MathUtils.clamp((u - 0.60) / 0.40, 0, 1);
+        const bounce = isFullRest ? 0 : Math.sin(Math.PI * 2.0 * tail) * (1 - tail) * (1 - tail) * 0.068;
         const wireDelay = order * 0.095;
         const wireU = THREE.MathUtils.clamp((wireLevel - wireDelay) / (1 - wireDelay * 0.72), 0, 1);
         const wireLift = wireU * wireU * (3 - 2 * wireU);
         const lift = Math.max(rise, wireLift);
-        const accordion = isFullRest ? 0 : Math.sin(Math.PI * u) * 0.048 * i;
+        const accordion = isFullRest ? 0 : Math.sin(Math.PI * u) * 0.068 * i;
         wObj.group.rotation.x = FOLDED_ANGLE + lift * (openTilt - FOLDED_ANGLE) + bounce;
         const alignY = (0.62 - (wallArchCenters[i] || 0.62)) * flyEase * 0.92;
         wObj.group.position.set(0, 0.008 + alignY, (wObj.baseZ * lift - accordion) * spread);
-        const flyScale = 1 + flySpread * (0.16 + order * 0.055);
+        const flyScale = 1 + flySpread * (0.16 + i * 0.055);
         wObj.group.scale.setScalar(flyScale);
-        const solidify = isFullRest ? 1 : THREE.MathUtils.smoothstep(u, 0.04, 0.90);
+        const solidify = isFullRest ? 1 : THREE.MathUtils.smoothstep(u, 0.04, 0.88);
         wObj.solidifyUniform.value = solidify;
         wObj.flyGlowUniform.value = flySpread * (0.72 + 0.28 * (i / Math.max(1, walls.length - 1)));
         wObj.cardMesh.visible = solidify > 0.012;
@@ -5000,18 +5020,18 @@ import {
         wObj.wireMesh.visible = wireOp > 0.012;
         wObj.wireMat.opacity = Math.min(0.88, wireOp);
       }
-      const coreFade = THREE.MathUtils.smoothstep(foldLevel, 0.42, 0.86);
+      const coreFade = THREE.MathUtils.smoothstep(foldLevel, 0.48, 0.86);
       const podClear = Math.max(0, 1 - flySpread * 2.8);
       l1Group.visible = coreFade > 0.01 && podClear > 0.02;
-      backStage.visible = foldLevel > 0.22;
+      backStage.visible = foldLevel > 0.16;
       l1Group.rotation.x = FOLDED_ANGLE + coreFade * (openTilt - FOLDED_ANGLE);
       backStage.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
       l1Group.position.z = -0.35 * foldLevel * spread;
       l1Group.position.y = 0.018 - flySpread * 0.64;
       l1Group.scale.setScalar(0.35 + 0.65 * podClear);
-      // Sequential 1-2-3 sandbox pod unfolding right after the outer halftone arches stand!
+      // Sequential 1 -> 2 -> 3 hydraulic obsidian rack unfolding right after the 5 bronze arches stand!
       for (let pIdx = 0; pIdx < pods.length; pIdx++) {
-        const pu = THREE.MathUtils.smoothstep(foldLevel, 0.54 + pIdx * 0.09, 0.78 + pIdx * 0.09);
+        const pu = THREE.MathUtils.smoothstep(foldLevel, 0.58 + pIdx * 0.11, 0.78 + pIdx * 0.11);
         const pe = pu * pu * (3 - 2 * pu);
         pods[pIdx].pivot.scale.set(1, Math.max(0.01, pe), 1);
       }
@@ -5808,20 +5828,21 @@ import {
       const isFullRest = foldLevel >= 0.995 && wireLevel <= 0.005;
       for (let i = 0; i < tunnelLayers.length; i++) {
         const l = tunnelLayers[i];
-        const order = i;
+        // Dramatic Back-to-Front 6-Layer Song Ink Mountain Cascade (L5 distant ridge -> L0 foreground)!
+        const order = (tunnelLayers.length - 1) - i;
         l.iris.rotation.z = (i%2 ? -1:1)*(.11*displayFocus+.054*i+.26*flyEase);
-        const delay = order * 0.094;
-        const u = THREE.MathUtils.clamp((foldLevel - delay) / 0.52, 0, 1);
+        const delay = order * 0.096;
+        const u = THREE.MathUtils.clamp((foldLevel - delay) / 0.36, 0, 1);
         const rise = u * u * u * (10 + u * (-15 + 6 * u));
-        const tail = THREE.MathUtils.clamp((u - 0.64) / 0.36, 0, 1);
-        const bounce = isFullRest ? 0 : Math.sin(Math.PI * 2.0 * tail) * (1 - tail) * (1 - tail) * 0.055;
-        const wireDelay = order * 0.095;
+        const tail = THREE.MathUtils.clamp((u - 0.60) / 0.40, 0, 1);
+        const bounce = isFullRest ? 0 : Math.sin(Math.PI * 2.0 * tail) * (1 - tail) * (1 - tail) * 0.068;
+        const wireDelay = order * 0.085;
         const wireU = THREE.MathUtils.clamp((wireLevel - wireDelay) / (1 - wireDelay * 0.72), 0, 1);
         const wireLift = wireU * wireU * (3 - 2 * wireU);
         const lift = Math.max(rise, wireLift);
-        const accordion = isFullRest ? 0 : Math.sin(Math.PI * u) * 0.045 * i;
+        const accordion = isFullRest ? 0 : Math.sin(Math.PI * u) * 0.066 * i;
         l.group.rotation.x = FOLDED_ANGLE + lift * (openTilt - FOLDED_ANGLE) + bounce;
-        // Align all 5 eccentric lotus apertures dead-center onto pure vertical optical axis (0, 0.76) during fly-through!
+        // Align all 6 eccentric apertures dead-center onto pure vertical optical axis (0, 0.76) during fly-through!
         const restX = (displayFocus - 1) * -0.055 * i * lift;
         const centerX = -l.baseX * flyEase;
         const alignY = (0.76 - l.baseCy) * flyEase;
@@ -5830,9 +5851,9 @@ import {
           0.008 + alignY,
           (l.baseZ * lift - accordion) * spread
         );
-        const flyScale = 1 + flySpread * (0.16 + order * 0.055);
+        const flyScale = 1 + flySpread * (0.16 + i * 0.055);
         l.group.scale.setScalar(flyScale);
-        const solidify = isFullRest ? 1 : THREE.MathUtils.smoothstep(u, 0.04, 0.90);
+        const solidify = isFullRest ? 1 : THREE.MathUtils.smoothstep(u, 0.04, 0.88);
         l.solidifyUniform.value = solidify;
         l.flyGlowUniform.value = flySpread * (0.74 + 0.26 * (i / Math.max(1, tunnelLayers.length - 1)));
         l.cardMesh.visible = solidify > 0.012;
@@ -5842,12 +5863,12 @@ import {
         l.wireMesh.visible = wireOp > 0.012;
         l.wireMat.opacity = Math.min(0.88, wireOp);
       }
-      const slotReveal = THREE.MathUtils.smoothstep(foldLevel, 0.44, 0.76);
-      // Gracefully retract foreground card & brass slot during Act 1 hero alignment so the full 5-layer lotus mandala shines unobstructed!
+      const slotReveal = THREE.MathUtils.smoothstep(foldLevel, 0.60, 0.84);
+      // Gracefully retract foreground card & brass slot during Act 1 hero alignment so the full 6-layer mountain flow shines unobstructed!
       const cardClear = Math.max(0, 1 - flySpread * 4.2);
       slotGroup.visible = slotReveal > 0.01 && cardClear > 0.02;
       slotGroup.scale.y = Math.max(0.01, slotReveal * cardClear);
-      lanternGroup.visible = foldLevel > 0.22;
+      lanternGroup.visible = foldLevel > 0.16;
       lanternGroup.rotation.x = FOLDED_ANGLE + foldLevel * (openTilt - FOLDED_ANGLE);
       lanternGroup.position.set(
         THREE.MathUtils.lerp(-0.05, 0, flyEase),
@@ -5856,9 +5877,9 @@ import {
       );
       lanternBack.scale.setScalar(1 + flySpread * 1.35);
       focalDot.position.set(0.02 * (1 - flyEase), 0.08 * (1 - flyEase), 0.04);
-      webMat.opacity = (0.24 + scrubProgress * 0.44 + portalGlow * 0.38 + flySpread * 0.46) * THREE.MathUtils.smoothstep(foldLevel, 0.38, 0.92);
-      // Theatrical 2nd-beat card emergence: active sketchbook card slides forward out of the brass slot AFTER the 5 lotus rings stand!
-      const cardSlide = isFullRest ? 1 : THREE.MathUtils.smoothstep(foldLevel, 0.56, 0.98);
+      webMat.opacity = (0.24 + scrubProgress * 0.44 + portalGlow * 0.38 + flySpread * 0.46) * THREE.MathUtils.smoothstep(foldLevel, 0.42, 0.94);
+      // Theatrical 2nd-beat card emergence: active sketchbook card slides forward out of the brass slot AFTER the 6 mountain curtains stand!
+      const cardSlide = isFullRest ? 1 : THREE.MathUtils.smoothstep(foldLevel, 0.68, 1.0);
       const cardSlideEase = cardSlide * cardSlide * (3 - 2 * cardSlide);
       for (let i = 0; i < cards.length; i++) {
         const c = cards[i];
@@ -6084,12 +6105,32 @@ import {
     sctx.font = "600 17px ui-monospace, Consolas, monospace";
     sctx.textAlign = "left";
     sctx.fillText("营造纸城 · PAPER CITY HERITAGE SKYLINE", 36, 24);
-    // A winding canal links the four footprints on the sundial.
-    sctx.beginPath();
-    sctx.moveTo(22,78);sctx.bezierCurveTo(250,340,544,-100,794,133);sctx.quadraticCurveTo(940,235,993,166);
-    for(const [color,width] of [["#c69648",40],["#243b39",31],["#5a867b",10]]){
-      sctx.strokeStyle=color;sctx.lineWidth=width;sctx.stroke();
+    // Tapered calligraphic gold-and-ink river (游龙鎏金河道) linking the four observatory stations smoothly
+    const riverPts = [];
+    for (let s = 0; s <= 48; s++) {
+      const t = s / 48;
+      const rx = 24 + t * 968;
+      const ry = 166 + Math.sin(t * Math.PI * 2.5 - 0.5) * 76 + Math.cos(t * Math.PI * 5.0) * 14;
+      const hw = 6 + 15 * Math.pow(Math.sin(t * Math.PI), 0.6) * (0.72 + 0.28 * Math.sin(t * Math.PI * 4));
+      riverPts.push([rx, ry, hw]);
     }
+    const fillRiver = (scaleW, fill) => {
+      sctx.beginPath();
+      riverPts.forEach(([x, y, hw], i) => i === 0 ? sctx.moveTo(x, y - hw * scaleW) : sctx.lineTo(x, y - hw * scaleW));
+      for (let i = riverPts.length - 1; i >= 0; i--) sctx.lineTo(riverPts[i][0], riverPts[i][1] + riverPts[i][2] * scaleW);
+      sctx.closePath();
+      sctx.fillStyle = fill;
+      sctx.fill();
+    };
+    fillRiver(1.12, "#c69648");
+    fillRiver(0.84, "#243b39");
+    fillRiver(0.32, "#5a867b");
+    // Fine parallel gilded calligraphic tributary line tracing the outer flow
+    sctx.beginPath();
+    riverPts.forEach(([x, y, hw], i) => i === 0 ? sctx.moveTo(x, y - hw * 1.48 - 4) : sctx.lineTo(x, y - hw * 1.48 - 4));
+    sctx.strokeStyle = "rgba(204, 158, 76, 0.62)";
+    sctx.lineWidth = 2.2;
+    sctx.stroke();
     const siteTex = configureTex(THREE, new THREE.CanvasTexture(siteCanvas), 4, true);
     sctx.save();
     sctx.translate(880,162);
@@ -6388,14 +6429,15 @@ import {
       pivot.visible = foldLevel > 0.002 || wireLevel > 0.002;
       if (!pivot.visible) return;
       const isFullRest = foldLevel >= 0.995 && wireLevel <= 0.005;
-      // The four timeline pavilions precede the independent five-eave tower.
+      // Dramatic left-to-right musical wave across the 4 observatory stations, culminating in the grand 5-tier tower!
       for (let i = 0; i < steps.length; i++) {
         const s = steps[i];
-        const delay = i * .109;
-        const u = THREE.MathUtils.clamp((foldLevel - delay) / 0.56, 0, 1);
+        const delay = i < 4 ? i * 0.135 : 0.56;
+        const span = i < 4 ? 0.36 : 0.42;
+        const u = THREE.MathUtils.clamp((foldLevel - delay) / span, 0, 1);
         const rise = u * u * u * (10 + u * (-15 + 6 * u));
-        const tail = THREE.MathUtils.clamp((u - 0.66) / 0.34, 0, 1);
-        const bounce = isFullRest ? 0 : Math.sin(Math.PI * 2.0 * tail) * (1 - tail) * (1 - tail) * 0.048;
+        const tail = THREE.MathUtils.clamp((u - 0.62) / 0.38, 0, 1);
+        const bounce = isFullRest ? 0 : Math.sin(Math.PI * 2.0 * tail) * (1 - tail) * (1 - tail) * 0.064;
         const wireDelay = i * 0.09;
         const wireU = THREE.MathUtils.clamp((wireLevel - wireDelay) / (1 - wireDelay * 0.72), 0, 1);
         const wireLift = wireU * wireU * (3 - 2 * wireU);

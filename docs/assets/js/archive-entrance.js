@@ -758,13 +758,13 @@
   function renderPlate(index, earlier = growthExpanded) {
     switch (index) {
       case 1:
-        return '<p class="plate-caption plate-ch1-colophon">01 · 浑天规矩<small>转星盘合铜镜仪轨 · 点击「工匠」入殿</small></p>';
+        return '<p class="plate-caption plate-ch1-colophon">01 · 星轨流金<small>转星盘看涡旋仪轨流转 · 点击「工匠」入殿</small></p>';
       case 2:
         return '<p class="plate-caption plate-foot">02 · 双轨机枢 · 429 换路<small>通道 A 429 → 通道 B 200 · 拖拉红签或穿窗入展厅</small></p>';
       case 3:
         return '<p class="plate-caption plate-foot">03 · 青铜云阙 · Rust 隔离舱<small>拖动红签隔离第三舱，继续拖动可回滚快照</small></p>';
       case 4:
-        return '<p class="plate-caption plate-foot">04 · 墨山稿栅 · 练习与笔记<small>拖拽朱签沿纸槽抽出卡面 · 左页同步添朱线</small></p>';
+        return '<p class="plate-caption plate-foot">04 · 墨山流场 · 练习与笔记<small>拖拽朱签沿纸槽抽出卡面 · 左页同步添朱线</small></p>';
       case 5: {
         if (earlier || !SHADOW_MILESTONES.length) {
           const items = (earlier ? growth.older : growth.recent).map(({date,title}) => "<li><time>" + escapeHtml(date) +
