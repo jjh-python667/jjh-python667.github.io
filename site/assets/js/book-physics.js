@@ -237,6 +237,10 @@
 export function createAdaptiveResolution(opts = {}) {
   const minRatio = typeof opts.minRatio === "number" ? opts.minRatio : 0.85;
   const floorRatio = typeof opts.floorRatio === "number" ? opts.floorRatio : 0.72;
+  const slowMs = typeof opts.slowMs === "number" ? opts.slowMs : 36;
+  const severeMs = typeof opts.severeMs === "number" ? opts.severeMs : 60;
+  const minResizeGap = typeof opts.minResizeGap === "number" ? opts.minResizeGap : 1200;
+  const downStep = typeof opts.downStep === "number" ? opts.downStep : 0.2;
   const gaps = new Float32Array(6);
   let index = 0;
   let lastFrame = null;
@@ -284,27 +288,27 @@ export function createAdaptiveResolution(opts = {}) {
       gaps[index] = gap;
       index = (index + 1) % gaps.length;
 
-      if (gap > 36) {
+      if (gap > slowMs) {
         slowStreak++;
         fastStreak = 0;
-        if (gap > 60) severeStreak++;
+        if (gap > severeMs) severeStreak++;
         else severeStreak = Math.max(0, severeStreak - 1);
-        if (slowStreak >= 6 && emaGap > 40) struggling = true;
-      } else if (gap < 24) {
+        if (slowStreak >= 6 && emaGap > slowMs + 4) struggling = true;
+      } else if (gap < Math.min(24, slowMs * 0.75)) {
         fastStreak++;
         slowStreak = 0;
         severeStreak = 0;
-        if (fastStreak >= 5 && emaGap < 26) struggling = false;
+        if (fastStreak >= 5 && emaGap < Math.min(26, slowMs * 0.82)) struggling = false;
       } else {
         slowStreak = 0;
         severeStreak = 0;
       }
 
-      const targetFloor = severeStreak >= 6 || emaGap > 56 ? floorRatio : minRatio;
+      const targetFloor = severeStreak >= 6 || emaGap > severeMs - 4 ? floorRatio : minRatio;
       const floor = Math.min(native, targetFloor);
       // Only resize WebGL swapchain on genuinely sustained low FPS to avoid D3D11 SwapChain reallocation hitches.
-      if ((severeStreak >= 6 || (slowStreak >= 10 && emaGap > 42)) && now - lastResize >= 1200 && ratio > floor + 0.01) {
-        const step = severeStreak >= 6 || emaGap > 62 ? 0.25 : 0.2;
+      if ((severeStreak >= 6 || (slowStreak >= 8 && emaGap > slowMs + 4)) && now - lastResize >= minResizeGap && ratio > floor + 0.01) {
+        const step = severeStreak >= 6 || emaGap > severeMs + 2 ? Math.max(downStep, 0.22) : downStep;
         ratio = Math.max(floor, Math.round((ratio - step) * 100) / 100);
         lastResize = now;
         smoothSince = -Infinity;

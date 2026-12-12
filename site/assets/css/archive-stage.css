@@ -48,7 +48,7 @@ html.archive-active { overflow: hidden; }
   transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .archive-stage[open]:not([data-scene="deep"]):not([data-scene="loading"]) .archive-ambient-canvas {
-  opacity: 1;
+  opacity: .73;
 }
 .folio-stage-shell[data-scene="deep"] .folio-ambient-canvas {
   opacity: 0;
@@ -86,6 +86,10 @@ html.archive-active { overflow: hidden; }
 }
 .archive-stage { --book-serif: "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CN", "Songti SC", "STZhongsong", "Noto Serif CJK SC", "PingFang SC", "Microsoft YaHei", SimSun, serif; }
 .archive-depth-mask { position: absolute; pointer-events: none; }
+.archive-page-ink,
+.archive-turn-sheet {
+  mix-blend-mode: multiply;
+}
 .archive-page-ink {
   position: absolute;
   inset: 0;
@@ -370,6 +374,11 @@ html.archive-active { overflow: hidden; }
   text-shadow: 0 1px 5px #080604, 0 2px 12px #080604;
 }
 .archive-intro-actions[hidden] { display: none; }
+/* Shape the control labels during the signature, before their first visible frame. */
+.archive-stage[data-scene="signature"] .archive-book-controls[hidden] {
+  display: block;
+  visibility: hidden;
+}
 .archive-book-tools { gap: 12px; }
 .archive-stage .archive-direct-web {
   padding: 6px 14px;
@@ -2166,8 +2175,14 @@ html.archive-active { overflow: hidden; }
   border: 1px solid rgb(236 198 128 / 22%);
   border-radius: 999px;
   background: linear-gradient(180deg, rgb(22 17 13 / 74%), rgb(12 9 7 / 82%));
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(6px);
   box-shadow: 0 8px 26px rgb(0 0 0 / 48%), inset 0 1px 0 rgb(255 244 214 / 10%);
+}
+[data-perf-tier="low"] .archive-book-tools,
+[data-perf-tier="low"] .archive-craft-hint,
+[data-perf-tier="low"] .archive-callout {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .archive-book-tools button {
   transition: opacity 180ms ease, color 180ms ease;

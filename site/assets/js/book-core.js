@@ -72,6 +72,8 @@ import {
   detectPageCornerGrab,
   updateBookPointer
 } from "./book-interactions.js";
+import { DARKROOM } from "./book-optics.js";
+import { furniture } from "./book-reliefs.js";
 import { createBookVideoTexture, createCraftsmanAudio, syncChapter2Media } from "./book-audio.js";
 
 class FrameBudgetScheduler {
@@ -288,36 +290,61 @@ class FrameBudgetScheduler {
     camera.position.set(camState.px, camState.py, camState.pz);
     camera.lookAt(camState.tx, camState.ty, camState.tz);
 
-    const hintPerfTier = document.documentElement?.dataset?.archivePerfTier || "";
+    const queryTier = (() => {
+      try {
+        const t = new URLSearchParams(location.search).get("tier");
+        return t === "high" || t === "mid" || t === "low" || t === "software" ? t : "";
+      } catch { return ""; }
+    })();
+    const hintPerfTier = queryTier || document.documentElement?.dataset?.archivePerfTier || "";
     var renderer = new THREE.WebGLRenderer({
       canvas: ui.context?.canvas, context: ui.context,
       antialias: hintPerfTier !== "software", powerPreference: "high-performance"
     });
     const detectGpuTier = ctx => {
+      // The head probe defaults to high even for integrated GPUs. Refine that default here.
+      if (queryTier || hintPerfTier === "mid" || hintPerfTier === "low" || hintPerfTier === "software") {
+        return hintPerfTier;
+      }
       try {
         const dbg = ctx.getExtension("WEBGL_debug_renderer_info");
         const raw = String((dbg ? ctx.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "") || ctx.getParameter(ctx.RENDERER) || "");
         if (/swiftshader|llvmpipe|subzero|software|basic render|mesa offscreen/i.test(raw)) return "software";
         if (/intel\(r\)\s*(uhd|hd)\s*graphics|intel\s+(uhd|hd)\s+graphics|mali-|adreno|powervr/i.test(raw)) return "low";
+        // Integrated laptop GPUs (Iris Xe / AMD Vega-680M-780M / base Apple Retina / MX-GTX1650) run silky at mid-tier pixel & shadow budgets.
+        if (/iris(\(r\))?\s*(xe|plus|pro)?|intel\(r\)\s*arc\(tm\)\s*graphics|amd\s+radeon\(tm\)\s+graphics|radeon\s+vega|radeon\s+[67][68]0m|geforce\s+(mx|gtx\s*(9|105|165))|apple\s+m[1-4](?!\s*(pro|max|ultra))/i.test(raw)) return "mid";
+        if (/apple\s+gpu/i.test(raw) && (window.devicePixelRatio || 1) >= 2 && (navigator.hardwareConcurrency || 8) <= 10) return "mid";
       } catch {}
       if ((navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 4) return "low";
+      if ((navigator.hardwareConcurrency || 8) <= 6 && (window.devicePixelRatio || 1) >= 2) return "mid";
       return "high";
     };
     const gpuTier = detectGpuTier(renderer.getContext());
     const shadowsAllowed = gpuTier !== "software";
-    if (gpuTier === "software" && stageShell?.dataset) stageShell.dataset.perfTier = "low";
+    if (stageShell?.dataset && (gpuTier === "software" || gpuTier === "low")) stageShell.dataset.perfTier = "low";
     if (edition === "portfolio") renderer.debug.checkShaderErrors = false;
     function sizeDrawingBuffer(width, height, ratio) {
       renderer.setDrawingBufferSize(width, height, ratio);
       renderer.domElement.style.width = width + "px";
       renderer.domElement.style.height = height + "px";
     }
-    const maxDpr = gpuTier === "software" ? 0.72 : gpuTier === "low" ? 1.25 : 2;
-    let nativeRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const maxDpr = gpuTier === "software" ? 0.72 : gpuTier === "low" ? 1.15 : gpuTier === "mid" ? 1.5 : 2;
+    const pixelCap = gpuTier === "software" ? 0.8e6 : gpuTier === "low" ? 1.35e6 : gpuTier === "mid" ? 2.25e6 : Infinity;
+    function computeNativeRatio(viewW, viewH) {
+      const base = Math.min(window.devicePixelRatio || 1, maxDpr);
+      if (!Number.isFinite(pixelCap) || viewW <= 0 || viewH <= 0) return base;
+      const capRatio = Math.sqrt(pixelCap / (viewW * viewH));
+      return Math.max(0.75, Math.min(base, Math.round(capRatio * 100) / 100));
+    }
+    let nativeRatio = computeNativeRatio(w, h);
     const adaptiveResolution = edition === "portfolio"
       ? createAdaptiveResolution({
-          minRatio: gpuTier === "software" ? 0.6 : 0.85,
-          floorRatio: gpuTier === "software" ? 0.52 : 0.72
+          minRatio: gpuTier === "software" ? 0.6 : gpuTier === "low" ? 0.78 : 0.85,
+          floorRatio: gpuTier === "software" ? 0.52 : gpuTier === "low" ? 0.68 : 0.75,
+          slowMs: gpuTier === "high" ? 36 : gpuTier === "mid" ? 30 : 26,
+          severeMs: gpuTier === "high" ? 60 : gpuTier === "mid" ? 52 : 46,
+          minResizeGap: gpuTier === "high" ? 1200 : gpuTier === "mid" ? 1400 : 1000,
+          downStep: gpuTier === "high" ? 0.2 : 0.15
         })
       : null;
     const frameBudget = new FrameBudgetScheduler();
@@ -348,10 +375,10 @@ class FrameBudgetScheduler {
     if (edition === "platform") prepareStudioLighting();
 
     /* ---------- Precision Lighting Rig ---------- */
-    var hemi = new THREE.HemisphereLight(0xf7ecd8, 0x070606, edition === "portfolio" ? 0.24 : 0.22);
+    var hemi = new THREE.HemisphereLight(edition === "portfolio" ? DARKROOM.hemisphere : 0xf7ecd8, 0x070606, edition === "portfolio" ? DARKROOM.fill : 0.22);
     scene.add(hemi);
 
-    var keySpot = new THREE.SpotLight(0xffe0b2, edition === "portfolio" ? 4.45 : 3.9, 18, edition === "portfolio" ? 0.84 : Math.PI * 0.27, edition === "portfolio" ? 0.96 : 0.72, 1.32);
+    var keySpot = new THREE.SpotLight(edition === "portfolio" ? DARKROOM.key : 0xffe0b2, edition === "portfolio" ? DARKROOM.power : 3.9, 18, edition === "portfolio" ? DARKROOM.cone : Math.PI * 0.27, edition === "portfolio" ? DARKROOM.penumbra : 0.72, edition === "portfolio" ? DARKROOM.decay : 1.32);
     // V4: Hero brushed-brass conical lamp sweeps gracefully into the upper-left-front above the left page,
     // brightly illuminating the front face of all 5 snow-ivory halftone walls while casting crisp diagonal lace shadows!
     var defaultSpotPos = edition === "portfolio" ? new THREE.Vector3(-2.18, 2.38, 0.36) : new THREE.Vector3(-1.60,2.08,-1.16);
@@ -360,14 +387,14 @@ class FrameBudgetScheduler {
     keySpot.target.position.copy(defaultSpotTarget);
     keySpot.castShadow = shadowsAllowed;
     keySpot.shadow.autoUpdate = edition !== "portfolio";
-    const keyShadowDim = gpuTier === "software" ? 512 : gpuTier === "low" ? 1024 : 2048;
+    const keyShadowDim = gpuTier === "software" ? 512 : (gpuTier === "low" || gpuTier === "mid") ? 1024 : 2048;
     keySpot.shadow.mapSize.width = keyShadowDim;
     keySpot.shadow.mapSize.height = keyShadowDim;
     keySpot.shadow.camera.near = 0.35;
     keySpot.shadow.camera.far = 12;
     keySpot.shadow.bias = edition === "portfolio" ? -0.00010 : -0.00018;
     keySpot.shadow.normalBias = edition === "portfolio" ? 0.0009 : .008;
-    keySpot.shadow.radius = edition === "portfolio" ? 1.85 : 1.15;
+    keySpot.shadow.radius = edition === "portfolio" ? DARKROOM.penumbraRadius : 1.15;
     scene.add(keySpot);
     scene.add(keySpot.target);
     const windowSpot = edition === "portfolio" ? new THREE.SpotLight(0xffe7c6, 0, 6.5, 0.34, 0.04, 1.2) : null;
@@ -396,7 +423,7 @@ class FrameBudgetScheduler {
       shadowCamera.right = 2.36;
       shadowCamera.top = 2.36;
       shadowCamera.bottom = -2.36;
-      const patShadowDim = gpuTier === "software" ? 1024 : gpuTier === "low" ? 1536 : 2048;
+      const patShadowDim = gpuTier === "software" ? 1024 : gpuTier === "low" ? 1024 : gpuTier === "mid" ? 1536 : 2048;
       patternLight.shadow.mapSize.set(patShadowDim, patShadowDim);
       patternLight.shadow.bias = -0.00004;
       patternLight.shadow.normalBias = 0.0008;
@@ -523,7 +550,8 @@ class FrameBudgetScheduler {
       );
       deskBrassTrim.position.set(0, 0.030, 0.074);
       tableEdge.add(deskBrassTrim);
-      rimLight.color.setHex(0xd2b798);
+      rimLight.color.setHex(0xa6cee6);
+      rimLight.position.set(5.4, 1.84, -5.1);
       rimLight.intensity = 0.26;
     }
     const lamp = edition === "portfolio"
@@ -551,11 +579,12 @@ class FrameBudgetScheduler {
         return Number.isFinite(parsed) ? parsed : fallback;
       };
       palette = {
-        power: num("--key-power", 3.9) * (edition === "portfolio" ? 1.38 : 1),
+        power: num("--key-power", 3.9) * (edition === "portfolio" ? 1.08 : 1),
         haze: num("--haze", 0.14),
         rimPower: num("--rim-power", 0.45),
-        key: new THREE.Color(value("--scene-key") || "#ffda9e"),
-        rim: new THREE.Color(edition === "portfolio" ? "#b29f88" : value("--lamp-rim") || "#9bbad1"),
+        // 2850 K tungsten adapted to a warm-white camera balance.
+        key: new THREE.Color(edition === "portfolio" ? DARKROOM.key : value("--scene-key") || "#ffda9e"),
+        rim: new THREE.Color(edition === "portfolio" ? "#a6cee6" : value("--lamp-rim") || "#9bbad1"),
         paper: new THREE.Color(value("--archive-paper") || "#faf4e6"),
         cloth: new THREE.Color(value("--archive-cloth") || (edition === "portfolio" ? "#1b0a0a" : "#17171b")),
         dust: new THREE.Color(value("--dust") || "#ffe7bc"),
@@ -682,7 +711,7 @@ class FrameBudgetScheduler {
     });
     var goldFoilMat = new THREE.MeshStandardMaterial({
       color: 0xe2b968,
-      roughness: 0.21,
+      roughness: 0.185,
       metalness: 0.92,
       envMapIntensity: 1.62
     });
@@ -1178,6 +1207,8 @@ class FrameBudgetScheduler {
     frontCoverBoard.receiveShadow = true;
     frontCoverBoard.name = "front-cover";
     coverPivot.add(frontCoverBoard);
+    const coverFurniture = edition === "portfolio" ? furniture(THREE, BOARD_W, BOARD_H, COVER_T * .5 + .006) : null;
+    if (coverFurniture) coverPivot.add(coverFurniture);
 
     /* Flush inset 2048x2640 gold-foil printed cover face sitting right inside the bevel */
     var frontCoverFace = new THREE.Mesh(
@@ -1226,7 +1257,80 @@ class FrameBudgetScheduler {
       stationaryInkRight.value = chapterInkTextures.get(chapterInkKey(staticRightChapter, "right", earlier)) ?? null;
     }
 
+    // Compress the shoulder before ink is laid down. Sampling the existing tooth
+    // texture at paper scale keeps the flecks stationary through page deformation.
+    const stockResponse = `
+      // Preserve the white point while keeping shadow density in the toe.
+      float paperGain = mix(.478,.57,smoothstep(.17,.64,outgoingLight.g));
+      #ifdef USE_BUMPMAP
+        paperGain *= 1. + (texture2D(bumpMap, vUv * 1.75).r - .52) * .84;
+      #endif
+      outgoingLight *= paperGain / (1. + .086*max(outgoingLight.g,0.));
+    `;
+
+    // Page-local coordinates keep contact and spill registered during orbit and drag.
+    const reliefLight = {value: new THREE.Vector4()};
+    const lanternLight = {value: new THREE.Vector3()};
+    const sandboxInk = {value:new THREE.Vector2()};
+    const piercedVault = {value: null};
+    const cityLight={value:new THREE.Vector4()};
+    function shadePageFootprints(shader, right) {
+      shader.uniforms.reliefLight = reliefLight;
+      shader.uniforms.lanternLight = lanternLight;
+      shader.uniforms.sandboxInk=sandboxInk;
+      shader.uniforms.piercedVault=piercedVault;
+      shader.uniforms.cityLight=cityLight;
+      shader.vertexShader = "varying vec2 pageXZ;\n" + shader.vertexShader.replace(
+        "#include <begin_vertex>", "#include <begin_vertex>\npageXZ = position.xz;");
+      shader.fragmentShader = `varying vec2 pageXZ;
+        uniform vec4 reliefLight;
+        uniform vec3 lanternLight;
+        uniform vec4 cityLight;
+        uniform vec2 sandboxInk;
+        uniform sampler2D piercedVault;
+      ` + shader.fragmentShader.replace("#include <output_fragment>", `
+        ${stockResponse}
+        // A small amount of paper-to-paper bounce in the reading area
+        // lets the black ink remain legible where the cone falls away.
+        float reserve = 1.-smoothstep(.04,.32,outgoingLight.g);
+        float inner = (1.-smoothstep(1.0,1.34,abs(pageXZ.x)))
+                    * (1.-smoothstep(1.48,1.94,abs(pageXZ.y)));
+        outgoingLight += diffuseColor.rgb * vec3(.054,.045,.033) * reserve * inner;
+        float spineGap = ${(PAGE_W/2).toFixed(4)} + pageXZ.x * ${right ? "1." : "-1."};
+        outgoingLight *= mix(.41,1.,smoothstep(0.,.135,spineGap));
+        ${right ? `
+          if(sandboxInk.x>.001){
+            vec2 d=(pageXZ-vec2(.0,.94))*vec2(.84,3.9);
+            float base=max(0.,1.-dot(d,d));
+            vec2 aperture=vec2(.5+pageXZ.x*.436,.15-(pageXZ.y-.86)*.65);
+            float star=1.-smoothstep(.22,.79,texture2D(piercedVault,aperture,-.85).g);
+            float fuse=sandboxInk.y*smoothstep(.07,.36,d.x);
+            outgoingLight+=mix(vec3(.014,.17,.135),vec3(.77,.048,.009),fuse)
+              *sandboxInk.x*base*base*(.25+.86*star);
+          }
+          vec2 hinge = vec2(abs(pageXZ.x),pageXZ.y - reliefLight.y);
+          float heel = (reliefLight.z<1.1 && reliefLight.z>1.) ? .115*pow(min(1.,hinge.x/1.06),2.) : 0.;
+          float foot = length(vec2(max(0.,hinge.x-reliefLight.z),hinge.y + heel + .018));
+          outgoingLight *= 1.-.78*reliefLight.x*(1.-smoothstep(.0,.084,foot));
+          vec2 rose = (hinge-vec2(1.05,0.))*vec2(2.9,3.85);
+          float blush = max(0.,1.-dot(rose,rose));
+          outgoingLight += diffuseColor.rgb*vec3(.23,.024,.014)*blush*blush*reliefLight.w;
+        ` : `
+          if(lanternLight.z>.001){
+            vec4 axial=(vec4(pageXZ.x)-vec4(-.90,-.50,-.08,.35))*4.;
+            vec4 crossway=(vec4(pageXZ.y)-vec4(1.3,1.17,1.348,1.20))*3.5;
+            vec4 falloff=max(vec4(0.),1.-axial*axial-crossway*crossway);
+            outgoingLight+=vec3(.36,.10,.018)*dot(falloff*falloff,cityLight)*lanternLight.z;
+          }
+          vec2 lampGap = (pageXZ-lanternLight.xy)*vec2(2.26,2.02);
+          float lightPool = max(0.,1.-dot(lampGap,lampGap));
+          outgoingLight += diffuseColor.rgb*vec3(.43,.116,.027)*lightPool*lightPool*lanternLight.z;
+        `}
+        #include <output_fragment>`);
+    }
+
     function shadeStationaryInk(shader, ink, revealUniform, left, right, bottom, top, sweepDir = 1) {
+      shadePageFootprints(shader, sweepDir > 0);
       shader.uniforms.stationaryInk = ink;
       shader.uniforms.stationaryInkActive = stationaryInkActive;
       shader.uniforms.stationaryInkReveal = revealUniform;
@@ -1287,7 +1391,7 @@ class FrameBudgetScheduler {
                 vec3 posLight = max(outgoingLight, vec3(0.));
                 vec3 bgPercep = pow(posLight / (posLight + vec3(.58)), vec3(1. / 2.2));
                 float bgLum = max(bgPercep.r, max(bgPercep.g, bgPercep.b));
-                vec3 inkPercep = inkRgb * mix(.52, 1., smoothstep(.18, .72, bgLum));
+                vec3 inkPercep = inkRgb * mix(vec3(.12), bgPercep, .88);
                 vec3 giltPercep = vec3(.93, .69, .26) * mix(.72, 1.14, smoothstep(.20, .82, bgLum));
                 float strokeMask = clamp(max(inkCoverage, goldAmt * .92), 0., 1.);
                 vec3 strokeColor = mix(inkPercep, giltPercep, clamp(goldAmt * .94, 0., .94));
@@ -1424,7 +1528,7 @@ class FrameBudgetScheduler {
               vec3 posLight = max(outgoingLight, vec3(0.));
               vec3 bgPercep = pow(posLight / (posLight + vec3(.58)), vec3(1. / 2.2));
               float bgLum = max(bgPercep.r, max(bgPercep.g, bgPercep.b));
-              vec3 inkPercep = inkRgb * mix(.52, 1., smoothstep(.18, .72, bgLum));
+              vec3 inkPercep = inkRgb * mix(vec3(.12), bgPercep, .88);
               vec3 giltPercep = vec3(.93, .69, .26) * mix(.72, 1.14, smoothstep(.20, .82, bgLum));
               float strokeMask = clamp(max(inkCoverage, goldAmt * .92), 0., 1.);
               vec3 strokeColor = mix(inkPercep, giltPercep, clamp(goldAmt * .94, 0., .94));
@@ -1445,20 +1549,20 @@ class FrameBudgetScheduler {
             float incidence = dot(geometry.normal, directLight.direction);
             float backlit = smoothstep(-.22, .72, -incidence);
             float grazing = 1. - smoothstep(.02, .74, abs(incidence));
-            // V9 Razor-thin 75gsm handmade cotton rag subsurface translucency with fine warm amber fiber scatter.
-            vec3 sssHalf = normalize(directLight.direction + geometry.normal * .34);
-            float sssBack = pow(clamp(dot(geometry.viewDir, -sssHalf), 0., 1.), 2.2);
-            float scatter = (.64 * backlit + .36 * grazing + .74 * sssBack) * (${transmittance});
-            paperTransmission = min(directLight.color, vec3(3.3)) * vec3(1., .76, .40) * scatter;
+            // 90gsm stock scatters most at the crest, with weaker transmission through the sheet.
+            float sssBack = pow(clamp(dot(geometry.viewDir,-directLight.direction+geometry.normal*.35),0.,1.),2.8);
+            float scatter = (.42 * backlit + .15 * grazing + .52 * sssBack) * (${transmittance});
+            paperTransmission = min(directLight.color, vec3(2.4)) * vec3(1., .81, .54) * scatter;
           #endif`
         )
       );
       shader.fragmentShader = shader.fragmentShader.replace("#include <output_fragment>", `
+        ${stockResponse}
         float foldDistance = ${distance};
         float crest = exp(-foldDistance * foldDistance / .016);
         float shoulder = exp(-foldDistance * foldDistance / .095);
-        vec3 pearlCrest = vec3(1., .95, .82) * (.26 * crest + .62 * crest * crest);
-        vec3 transmitted = paperTransmission * (.88 * crest + .60 * shoulder);
+        vec3 pearlCrest = vec3(1., .95, .82) * (.056 * crest + .075 * crest * crest);
+        vec3 transmitted = paperTransmission * (.12 + .42 * crest + .38 * shoulder);
         outgoingLight += diffuseColor.rgb * (pearlCrest + transmitted) * leafLight.y;
         #include <output_fragment>`);
     }
@@ -1473,10 +1577,10 @@ class FrameBudgetScheduler {
       const frontPos = flyleafGeo.attributes.position.setUsage(THREE.DynamicDrawUsage);
       const faceNormals = flyleafGeo.attributes.normal.setUsage(THREE.DynamicDrawUsage);
       const flyMat = leftBlockTopMat.clone();
-      flyMat.roughness = 0.48;
+      flyMat.roughness = 0.68;
       flyMat.side = THREE.DoubleSide;
       flyMat.emissive = new THREE.Color(0xd8c4a4);
-      flyMat.emissiveIntensity = 0.05;
+      flyMat.emissiveIntensity = 0.012;
       const flyLight = { value: new THREE.Vector2(0, 0) };
       flyMat.onBeforeCompile = shader => {
         shader.uniforms.leafLight = flyLight;
@@ -1544,7 +1648,7 @@ class FrameBudgetScheduler {
       for (const geometry of [flyleafGeo, backGeo, edgeGeo]) geometry.boundingSphere = bendBounds;
       coverEdge = new THREE.Mesh(edgeGeo, useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
         color: 0xe6d2b6, roughness: 0.74, metalness: 0.02,
-        emissive: 0xa88862, emissiveIntensity: 0.04, side: THREE.DoubleSide
+        emissive: 0xa88862, emissiveIntensity: 0.01, side: THREE.DoubleSide
       })));
       coverEdge.castShadow = true;
       coverEdge.receiveShadow = true;
@@ -1764,7 +1868,7 @@ class FrameBudgetScheduler {
           );
           shader.fragmentShader = "varying vec2 paperRidge;\nvarying float leafGutter;\nuniform vec2 leafLight;\n" + shader.fragmentShader.replace(
             "#include <output_fragment>",
-            "float gutterAO = mix(.66, 1., smoothstep(0., .11, leafGutter));\n" +
+            "float gutterAO = mix(.44, 1., smoothstep(0., .075, leafGutter));\n" +
             "outgoingLight *= gutterAO;\n" +
             "#include <output_fragment>"
           );
@@ -2088,7 +2192,7 @@ class FrameBudgetScheduler {
         );
       };
     }
-    var papercraft = buildPapercraftSculpture(THREE, artMat, edition === "portfolio", paperTooth);
+    var papercraft = buildPapercraftSculpture(THREE, artMat, edition === "portfolio", paperTooth, keySpot, ()=>{shadowPoseValid=false;});
     var popupPivot = papercraft.pivot;
     const evidenceStage = edition === "portfolio" ? buildEvidenceStage(THREE, maxAniso, scene) : null;
     if (evidenceStage) {
@@ -2189,6 +2293,7 @@ class FrameBudgetScheduler {
 
     function ensureChapterMechanism(ci) {
       if (edition !== "portfolio") return;
+      if(ci===1||ci===2) papercraft.prepareRegisters(ci);
       if (ci === 1) {
         if (!volvelleDial) {
           volvelleDial = buildCraftVolvelleDial(THREE);
@@ -2204,7 +2309,7 @@ class FrameBudgetScheduler {
         }
       } else if (ci === 3) {
         if (!isolationChamber) {
-          isolationChamber = buildIsolationChamber(THREE, paperTooth, papercraft.plates);
+          isolationChamber = buildIsolationChamber(THREE, paperTooth, papercraft.takeWall);
           isolationChamber.group.position.set(PAGE_W * 0.505, COVER_T + BLOCK_T + 0.048, WINDOW_BASE_Z - 0.04);
           bookGroup.add(isolationChamber.group);
         }
@@ -2215,7 +2320,7 @@ class FrameBudgetScheduler {
         }
       } else if (ci === 4) {
         if (!ch4Stand) {
-          ch4Stand = buildChapter4NotebookStand(THREE, papercraft.plates);
+          ch4Stand = buildChapter4NotebookStand(THREE, papercraft.takeWall);
           ch4Stand.group.position.set(PAGE_W * 0.505, COVER_T + BLOCK_T + 0.048, WINDOW_BASE_Z - 0.04);
           bookGroup.add(ch4Stand.group);
         }
@@ -2226,7 +2331,7 @@ class FrameBudgetScheduler {
         }
       } else if (ci === 5) {
         if (!ch5Steps) {
-          ch5Steps = buildChapter5TimelineSteps(THREE, ui.milestones);
+          ch5Steps = buildChapter5TimelineSteps(THREE, ui.milestones,papercraft.dies.request(5));
           ch5Steps.group.position.set(-PAGE_W * 0.50, COVER_T + BLOCK_T + 0.048, 1.36);
           bookGroup.add(ch5Steps.group);
         }
@@ -2274,7 +2379,10 @@ class FrameBudgetScheduler {
     }
     function syncPageMechanisms() {
       if (edition !== "portfolio") return;
-      const openRead = !turnPivot.visible && !journey && !ui.inDeepScene && !entranceRig.active && leftBlock.visible;
+      // GSAP and the render loop can run in either order. Keep handles stowed
+      // through the whole fold, including the frame before the leaf lifts.
+      const openRead = !ui.isTransitioning && !cornerDrag.active && !cornerDrag.settling &&
+        !turnPivot.visible && !journey && !ui.inDeepScene && !entranceRig.active && leftBlock.visible;
       volvelleDial?.setVisible(openRead && ui.currentChapter === 1 && windowLift > 0.85);
       ch2Slider?.setVisible(openRead && ui.currentChapter === 2 && windowLift > 0.85);
       ch3Slider?.setVisible(openRead && ui.currentChapter === 3 && isolationLift > 0.85);
@@ -2356,6 +2464,14 @@ class FrameBudgetScheduler {
       setCh4Rise(0, 0);
       setCh5Rise(0, 0);
     }
+    function flattenTurnArtwork(index) {
+      // During the line-drawing phase the frame is visible before its lift
+      // becomes positive. Test the actual groups as well as the fold values.
+      if (popupPivot.visible || windowLift > 0) setPaperRise(0, index);
+      if (isolationChamber?.group.visible || ch4Stand?.group.visible || ch5Steps?.group.visible ||
+          isolationLift > 0 || ch4Lift > 0 || ch5Lift > 0) foldAllOrigami();
+      hidePageMechanisms();
+    }
     function sampleLockDust(progress) {
       const rise = THREE.MathUtils.smoothstep(progress,.22,.82);
       const fall = 1 - THREE.MathUtils.smoothstep(progress,.94,1.42);
@@ -2365,7 +2481,7 @@ class FrameBudgetScheduler {
     function setPaperRise(ratio, index, dustProgress = 0, wireRatio = 0, solidOnly = false, bloom = ratio) {
       const value = Math.max(0, Math.min(1,ratio));
       const wire = edition === "portfolio" ? Math.max(0, Math.min(1, wireRatio)) : 0;
-      windowLift = value;
+      windowLift = chapterHasWindow(index) ? value : 0;
       const show = (value > .001 || wire > .001) && chapterHasWindow(index);
       if (show) ensurePopupReady();
       popupPivot.visible = show;
@@ -2388,24 +2504,41 @@ class FrameBudgetScheduler {
     }
 
     function appendChapterReveal(timeline, index, {settleDust = false, onPrint, onRise, waitForRoom = false} = {}) {
-      // V3 Rapid-queue bypass (only on chapter turns, preserving opening introTimeline bit-for-bit!)
-      if (settleDust) {
-        timeline.call(() => {
-          if (ui.hasQueuedChapter?.() && timeline === activeTween) {
-            timeline.progress(1);
+      // Preserve the slower cinematic opening. Chapter turns use a single 620ms score.
+      if(settleDust){
+        const score={time:0};
+        timeline.call(()=>{
+          if (!ui.hasQueuedChapter?.()) ensureChapterMechanism(index);
+          else if (timeline===activeTween) timeline.timeScale(12);
+        });
+        timeline.to(score,{time:.62,duration:.62,ease:"none",
+          onUpdate:()=>{
+            if(ui.hasQueuedChapter?.()) return;
+            const t=score.time;
+            const smooth=THREE.MathUtils.smoothstep;
+            const trace=Math.sin(Math.PI*smooth(t,0,.18));
+            const wire=smooth(t,.10,.30)*(1-smooth(t,.30,.53));
+            const solid=smooth(t,.22,.62);
+            turnLanding=1-smooth(t,0,.30);
+            turnDust?.sample(.63+.37*t/.62,.66*turnLanding);
+            if(index!==5) setRightPrint(index<3?smooth(t,0,.18):trace,index);
+            if(chapterHasWindow(index)) setPaperRise(solid,index,t*2.28,wire,false,smooth(t,.33,.62));
+            else setOrigamiRise(solid,index,wire);
+          },
+          onComplete:()=>{
+            turnLanding=0;
+            turnDust?.sample(0,0);
+            if(ui.hasQueuedChapter?.()) return;
+            if(chapterHasWindow(index)) setPaperRise(1,index,0,0,true);
+            else setOrigamiRise(1,index,0);
+            if(index===1 && craftsmanSig?.getState()==="hidden"){craftsmanSig.play(false);stampSeal(true);}
+            syncPageMechanisms();
           }
-        }, [], "+=0.04");
+        });
+        timeline.call(()=>{if(!ui.hasQueuedChapter?.())craftAudio?.playOrigamiSnap();},null,"-=.32");
+        return;
       }
-      const rest = { value:0 };
-      timeline.to(rest, {
-        value:1, duration:1, ease:"none",
-        onUpdate: settleDust
-          ? () => {
-            turnLanding = 1 - THREE.MathUtils.smoothstep(rest.value,0,.46);
-            turnDust?.sample(.63+rest.value*.37,.83*(1-rest.value)**2);
-          }
-          : undefined
-      });
+      timeline.to({}, { duration:1 });
       if (chapterHasOrigami(index)) {
         // V11 Intricate 3-Stage Slow Choreography (~2.55s):
         // 1) Blueprint Crease Trace -> 2) Architectural Compass-Wireframe Ghost Rise (.78s) -> 3) Slow Back-to-Front Organic Paper-Fiber Condensation + Inner Core Reveal (1.96s)!
@@ -2450,7 +2583,7 @@ class FrameBudgetScheduler {
       timeline.to(print, {
         value:1, duration:.52, ease:"sine.inOut",
         onUpdate:() => setRightPrint(print.value,index)
-      }, settleDust ? "-=.92" : undefined);
+      });
       if (waitForRoom && !roomReady) {
         // The leaf and print lead-in warm the closed portal's room in background;
         // finish any remaining room textures cleanly right before rise without pausing GSAP.
@@ -2491,15 +2624,6 @@ class FrameBudgetScheduler {
           syncPageMechanisms();
         }
       }, "-=.28");
-      // V13 Seamless Overlap: on Chapter 1 turns, begin condensing 「工匠」 golden dust & bronze typography right as the 步步锦 arch finishes rising!
-      if (edition === "portfolio" && index === 1 && settleDust) {
-        timeline.call(() => {
-          if (craftsmanSig && !ui.hasQueuedChapter?.() && craftsmanSig.getState() === "hidden") {
-            craftsmanSig.play(false);
-            stampSeal(true);
-          }
-        }, null, "-=1.05");
-      }
     }
 
     function ensureChapter2VideoTexture() {
@@ -2800,7 +2924,9 @@ class FrameBudgetScheduler {
     }
 
     function poseCornerDragLeaf(progress, flutter = 0) {
-      const p = THREE.MathUtils.clamp(progress, 0, 1);
+      const foldEnd = (cornerDrag.hadWindow || cornerDrag.hadOrigami) ? .12 : 0;
+      const p = THREE.MathUtils.clamp((progress-foldEnd)/(1-foldEnd), 0, 1);
+      turnPivot.visible = p > 0;
       const lift = Math.sin(p * Math.PI);
       turnPivot.rotation.z = (cornerDrag.forward ? p : 1 - p) * Math.PI;
       turnPivot.position.x = .016 * Math.cos(turnPivot.rotation.z);
@@ -2828,10 +2954,10 @@ class FrameBudgetScheduler {
       turnShadowMesh.scale.x = 0.72 + 0.42 * lift;
       turnShadowMesh.material.opacity = lift * .26;
       if (cornerDrag.hadWindow) {
-        const foldRatio = 1 - THREE.MathUtils.smoothstep(p, 0, .14);
+        const foldRatio = 1 - THREE.MathUtils.smoothstep(progress, 0, foldEnd);
         setPaperRise(foldRatio, cornerDrag.fromIdx);
       } else if (cornerDrag.hadOrigami) {
-        const foldRatio = 1 - THREE.MathUtils.smoothstep(p, 0, .14);
+        const foldRatio = 1 - THREE.MathUtils.smoothstep(progress, 0, foldEnd);
         setOrigamiRise(foldRatio, cornerDrag.fromIdx);
       }
     }
@@ -3631,7 +3757,7 @@ class FrameBudgetScheduler {
       leafBackMat.map = useHtmlSurfaces ? leftPaperSheetTex : leftTexes[turnBackChapter];
       leafFrontMat.needsUpdate = leafBackMat.needsUpdate = true;
       turnPivot.rotation.z = forward ? 0 : Math.PI;
-      const fold = {value:1};
+      const fold = {value:Math.max(windowLift, isolationLift, ch4Lift, ch5Lift)};
       const leaf = {value:0};
       const finish = () => {
         if (stationaryInkTimeline === timeline && !inkHandoverPending) stationaryInkTimeline = null;
@@ -3656,16 +3782,14 @@ class FrameBudgetScheduler {
       const foldsOrigami = chapterHasOrigami(fromIdx);
       // V13 Silky Pop-Up Fold-Down: velvety 0.21s power3.inOut fold flat right before the leaf catches air (zero harsh 2-frame snap!).
       const foldDuration = edition === "portfolio" ? (foldsOrigami ? .21 : .22) : .18;
-      const leafStart = !(foldsWindow || foldsOrigami) ? 0 : edition === "portfolio"
-        ? .16
-        : foldDuration;
-      if (foldsWindow) {
+      const leafStart = fold.value > 0 && (foldsWindow || foldsOrigami) ? foldDuration : 0;
+      if (foldsWindow && fold.value>0) {
         timeline.to(fold,{
           value:0,duration:foldDuration,ease:edition === "portfolio" ? "power3.inOut" : "sine.inOut",
           onUpdate:() => setPaperRise(fold.value,fromIdx,0,0,true),
           onComplete:() => setPaperRise(0,toIdx,0,0,true)
         }, 0);
-      } else if (foldsOrigami) {
+      } else if (foldsOrigami && fold.value>0) {
         timeline.to(fold,{
           value:0,duration:foldDuration,ease:"power3.inOut",
           onUpdate:() => setOrigamiRise(fold.value, fromIdx),
@@ -3713,6 +3837,7 @@ class FrameBudgetScheduler {
         }
         if (stationaryInkTimeline === timeline) bindStationaryTurnInk(earlier);
         poseLeaf(0,0,0,1.08);
+        if (edition === "portfolio") flattenTurnArtwork(toIdx);
         turnPivot.visible = true;
       }, [], leafStart);
       timeline.to(leaf,{
@@ -3792,9 +3917,7 @@ class FrameBudgetScheduler {
     function hastenChapterTurn() {
       if (stationaryInkTimeline && stationaryInkTimeline === activeTween) {
         // Immediately flatten any standing or half-risen pop-up so rapid queued turns never clip!
-        if (windowLift > 0) setPaperRise(0, ui.currentChapter);
-        if (isolationLift > 0 || ch4Lift > 0 || ch5Lift > 0) foldAllOrigami();
-        hidePageMechanisms();
+        flattenTurnArtwork(ui.currentChapter);
         activeTween.timeScale(turnPivot.visible ? 2.6 : 6.0);
       } else if (edition === "platform" && activeTween && typeof activeTween.timeScale === "function") {
         activeTween.timeScale(turnPivot.visible ? 2.8 : 5.0);
@@ -4883,10 +5006,10 @@ class FrameBudgetScheduler {
         Math.hypot(lampAimX - lastLampAimX, lampAimZ - lastLampAimZ) > .0025 || dialMoved;
       const softOnly = !moved && keyWasVisible && Boolean(keySpot.shadow.map) &&
         (!patternVisible || (patternWasVisible && Boolean(patternLight.shadow.map)));
-      const softInterval = lowPerf ? 85 : 32;
+      const softInterval = lowPerf ? 85 : 42;
       const softThrottle = softOnly && (nowMs - lastSoftShadowAt) < softInterval;
-      const needKey = keyVisible && (moved || !keyWasVisible || !keySpot.shadow.map || (!softThrottle && (ribbonShadowDirty || lampMoved)));
-      const needPattern = patternVisible && (moved || !patternWasVisible || !patternLight.shadow.map || (!softThrottle && (ribbonShadowDirty || lampMoved)));
+      const needKey = keyVisible && (moved || !keyWasVisible || !keySpot.shadow.map || (!softThrottle && (ribbonShadowDirty || lampMoved || (popupPivot.visible && windowLift>.95))));
+      const needPattern = patternVisible && (moved || !patternWasVisible || !patternLight.shadow.map || (!softThrottle && (ribbonShadowDirty || lampMoved || (popupPivot.visible && windowLift>.95))));
       const needRoom = roomVisible && (moved || roomMoved || !evidenceStage.shadow.map);
       patternWasVisible = patternVisible;
       keyWasVisible = keyVisible;
@@ -4939,15 +5062,17 @@ class FrameBudgetScheduler {
       keySpot.position.copy(defaultSpotPos).addScaledVector(archiveAxis, archiveSlide * .05);
       keySpot.position.x += Math.sin(volvelleSmooth) * 0.22;
       keySpot.target.position.set(defaultSpotTarget.x + lampAimX + dialAimX, defaultSpotTarget.y, defaultSpotTarget.z + lampAimZ + dialAimZ);
+      if (edition==="portfolio") keySpot.shadow.radius = THREE.MathUtils.lerp(DARKROOM.penumbraRadius,DARKROOM.sunsetRadius,ch5SundialBlend);
       if (ch5SundialBlend > 0.001) {
         // V7 Ray-calibrated sundial sweep: keeps the studio brass lamp gracefully framed in the upper-left
         // while sweeping the pagoda spire shadow tick-by-tick across the 4 fixed spine-side dates (58% -> 88%)!
-        const sunPosX = -2.24;
-        const sunPosY = 2.40;
-        const sunPosZ = THREE.MathUtils.lerp(1.96, 0.84, sundialSmooth);
+        const sunPosX = DARKROOM.sunX;
+        const sunPosY = THREE.MathUtils.lerp(DARKROOM.high,DARKROOM.low,sundialSmooth);
+        // Project through the tower axis onto the four date baselines.
+        const sunPosZ = THREE.MathUtils.lerp(DARKROOM.north,DARKROOM.south,sundialSmooth);
         const sunTgtX = 0.56;
         const sunTgtY = 0.24;
-        const sunTgtZ = THREE.MathUtils.lerp(0.18, 1.06, sundialSmooth);
+        const sunTgtZ = THREE.MathUtils.lerp(.22,1.17,sundialSmooth);
         keySpot.position.x = THREE.MathUtils.lerp(keySpot.position.x, sunPosX, ch5SundialBlend);
         keySpot.position.y = THREE.MathUtils.lerp(keySpot.position.y, sunPosY, ch5SundialBlend);
         keySpot.position.z = THREE.MathUtils.lerp(keySpot.position.z, sunPosZ, ch5SundialBlend);
@@ -4972,14 +5097,36 @@ class FrameBudgetScheduler {
       return .028 + archiveSlide * .034 + pageLandGlow * .24;
     }
 
+    let lastIdleRenderAt = 0;
+    let idlePaced = false;
+    let bookOpenStartedAt = null;
     function tick(now) {
       if (disposed) return;
       rafId = requestAnimationFrame(tick);
       if (stageShell.hidden || document.hidden) {
         resetClock = true;
+        idlePaced = false;
         adaptiveResolution?.reset();
         return;
       }
+      if (stageShell.dataset.scene === "book-open") bookOpenStartedAt ??= now;
+      else bookOpenStartedAt = null;
+      // Energy & fan governor for integrated/low laptop GPUs when calmly reading at rest (~30 Hz idle, instant 0ms full-rate wake).
+      const calmRest = gpuTier !== "high" && edition === "portfolio" && !warming && !liveHoldActive &&
+          stageShell.dataset.scene === "book-open" && stageShell.dataset.story !== "playing" &&
+          !turnPivot.visible && !journey && !orbitDragging && !cornerDrag.active &&
+          !activeMechanismDrag && !ui.isTransitioning && !ui.inDeepScene &&
+          !readingTurn && turnReady && roomReady && popupReady &&
+          (now - ui.lastInteractionAt) > 1800 &&
+          Math.abs(targetOrbitYaw - orbitYaw) <= 0.0004 && Math.abs(targetOrbitPitch - orbitPitch) <= 0.0004 &&
+          pageLandGlow <= 0.002 && vortexStrength <= 0.002;
+      if (calmRest && (now - lastIdleRenderAt) < 31) {
+        idlePaced = true;
+        return;
+      }
+      const wasIdlePaced = idlePaced;
+      idlePaced = false;
+      lastIdleRenderAt = now;
 
       var dt = resetClock ? 0 : Math.min(0.15, Math.max(0, (now - previousFrame) / 1000));
       var physDt = Math.min(dt, 0.05);
@@ -4991,20 +5138,24 @@ class FrameBudgetScheduler {
       // while still downscaling cleanly on genuinely sustained low-FPS devices.
       let runtimeLowPerf = gpuTier === "software";
       if (adaptiveResolution && !warming && !liveHoldActive) {
-        const phase = stageShell.dataset.scene;
-        const activeGesture = turnPivot.visible || Boolean(journey) || orbitDragging || cornerDrag.active || Boolean(activeMechanismDrag);
-        const moving = phase === "entrance" || phase === "lamp-on" || phase === "cover-turn" ||
-          phase === "pop-up" || activeGesture ||
-          Math.abs(targetOrbitYaw - orbitYaw) > .0004 || Math.abs(targetOrbitPitch - orbitPitch) > .0004;
-        const resolution = adaptiveResolution.sample(now, moving, nativeRatio);
-        const canResizeBuffer = gpuTier !== "high" || (!entranceRig.active && !activeGesture);
-        if (canResizeBuffer && resolution !== renderer.getPixelRatio()) {
-          sizeDrawingBuffer(w, h, resolution);
-          sizeEffects(resolution);
+        if (wasIdlePaced || calmRest) {
+          adaptiveResolution.reset();
+        } else {
+          const phase = stageShell.dataset.scene;
+          const activeGesture = turnPivot.visible || Boolean(journey) || orbitDragging || cornerDrag.active || Boolean(activeMechanismDrag);
+          const moving = phase === "entrance" || phase === "lamp-on" || phase === "cover-turn" ||
+            phase === "pop-up" || activeGesture ||
+            Math.abs(targetOrbitYaw - orbitYaw) > .0004 || Math.abs(targetOrbitPitch - orbitPitch) > .0004;
+          const resolution = adaptiveResolution.sample(now, moving, nativeRatio);
+          const canResizeBuffer = !entranceRig.active && !activeGesture;
+          if (canResizeBuffer && resolution !== renderer.getPixelRatio()) {
+            sizeDrawingBuffer(w, h, resolution);
+            sizeEffects(resolution);
+          }
         }
         runtimeLowPerf = gpuTier === "software" || adaptiveResolution.isStruggling();
         if (stageShell?.dataset) {
-          if (runtimeLowPerf) {
+          if (runtimeLowPerf || gpuTier === "low") {
             if (stageShell.dataset.perfTier !== "low") stageShell.dataset.perfTier = "low";
           } else if (stageShell.dataset.perfTier === "low") {
             delete stageShell.dataset.perfTier;
@@ -5153,7 +5304,7 @@ class FrameBudgetScheduler {
         windowSpot.intensity = windowPower * 0.32;
         windowSpot.shadow.autoUpdate = false;
         windowSpot.color.set(0xffecd3).lerp(keySpot.color,.48);
-        patternLight.intensity = windowPower * 2.6 * candlePulse;
+        patternLight.intensity = windowPower * .88 * candlePulse;
         patternLight.color.copy(keySpot.color);
         // The side light rakes across the real stack during the lift, and sweeps with live lamp IK aim & Volvelle Sundial.
         patternLight.target.position.x = 1.35 - windowDrift * 1.75 + lampAimX * .65 + Math.sin(volvelleSmooth) * 1.45;
@@ -5192,11 +5343,11 @@ class FrameBudgetScheduler {
       } else {
         rimLight.color.lerp(palette.rim, blend);
       }
-      var targetRim = (palette.rimPower * (entranceRig.active ? (0.35 + ambScale * 0.85) : 0.72) + keySpot.intensity * 0.05) * (edition === "portfolio" ? .54 : 1);
+      var targetRim = (palette.rimPower * (entranceRig.active ? (0.35 + ambScale * 0.85) : 0.72) + keySpot.intensity * 0.05) * (edition === "portfolio" ? .46 : 1);
       rimLight.intensity += (targetRim - rimLight.intensity) * blend;
 
-      const fillScale = edition === "portfolio" ? 0.28 : 1;
-      hemi.intensity = (0.06 + keySpot.intensity * 0.052) * ambScale * fillScale;
+      const fillScale = edition === "portfolio" ? 0.19 : 1;
+      hemi.intensity = edition==="portfolio" ? .12*ambScale : (0.06 + keySpot.intensity * 0.052)*ambScale;
       keyFill.intensity = (0.035 + keySpot.intensity * 0.036) * ambScale * fillScale;
 
       scene.background.lerp(palette.surround, blend);
@@ -5272,6 +5423,17 @@ class FrameBudgetScheduler {
       const chamberShadowDirty = Boolean(isolationChamber?.update?.(dt, elapsed, ui.onIsolationChange));
       const ch4ShadowDirty = Boolean(ch4Stand?.update?.(dt, elapsed));
       const ch5ShadowDirty = Boolean(ch5Steps?.update?.(dt));
+      if (edition === "portfolio") {
+        const windowOpen = popupPivot.visible ? windowLift : 0;
+        const lift = Math.min(1, Math.max(windowOpen, isolationLift, ch4Lift));
+        reliefLight.value.set(lift, WINDOW_BASE_Z - (windowOpen ? 0 : .04), windowOpen ? 1.265 : (isolationLift>0?1.06:1.),
+          ui.currentChapter === 1 ? windowOpen : 0);
+        sandboxInk.value.set(isolationLift,isolationChamber?.spill.value || 0);
+        if(isolationChamber) piercedVault.value=papercraft.dies.request(3);
+        if(ch5Steps) cityLight.value.copy(ch5Steps.illumination);
+        const beacon = ch5Steps?.beacon;
+        if (beacon) lanternLight.value.set(beacon.x + .02, 1.36 + beacon.z, THREE.MathUtils.smoothstep(ch5Lift,.84,1));
+      }
       const dialShadowDirty = Boolean(volvelleDial?.update?.(dt));
       const sliderShadowDirty = Boolean(ch2Slider?.update?.(dt)) || Boolean(ch3Slider?.update?.(dt)) || Boolean(ch4Slider?.update?.(dt)) || Boolean(ch5Slider?.update?.(dt));
       cinnabarSeal?.update?.(dt);
@@ -5311,9 +5473,18 @@ class FrameBudgetScheduler {
           frameBudget.run(stepBackgroundWarm, now + Math.max(13, warmSlice + 4), warmSlice);
         }
         resumeRoomReveal();
-        if (stageShell.dataset.scene === "book-open" && !userBusy && !ui.isTransitioning && !readingTurn) {
-          papercraft.warmWall();
-          if (gpuTier === "high" && !runtimeLowPerf) warmMechanism(now);
+        if (stageShell.dataset.scene === "book-open" ||
+            (gpuTier === "high" && stageShell.dataset.scene === "signature")) {
+          papercraft.warmWall(readingTurn?.target);
+        }
+        if (stageShell.dataset.scene === "book-open" && gpuTier === "high" && !journey) {
+          // A direct jump has no preceding reading interval. Prelink while
+          // the outgoing sheet is still in flight, unless the target changed.
+          if (turnPivot.visible && !cornerDrag.active && !ui.hasQueuedChapter?.()) {
+            warmMechanism(now, ui.currentChapter);
+          } else if (!userBusy && !runtimeLowPerf && !ui.isTransitioning && !readingTurn) {
+            warmMechanism(now, ui.currentChapter + 1);
+          }
         }
         if (!liveHoldActive) {
           updateArchiveShadows(ribbonShadowDirty || breezeShadowDirty || chamberShadowDirty || ch4ShadowDirty || ch5ShadowDirty || dialShadowDirty || sliderShadowDirty, now, runtimeLowPerf);
@@ -5593,14 +5764,28 @@ class FrameBudgetScheduler {
     // uniform discovery and texture uploads to avoid blocking the first moving frame.
     const linkedChapters = new Set();
     let nextPrelink = null;
+    let pendingRoots = null;
     let nextWarmAt = 0;
+    let bookOpenSince = 0;
     const staticMaps = new Set();
-    function warmMechanism(now) {
+    function warmMechanism(now, target) {
+      if (stageShell.dataset.scene === "book-open") {
+        if (!bookOpenSince) bookOpenSince = now;
+        if (!turnPivot.visible && now - bookOpenSince < 1100) return;
+      } else {
+        bookOpenSince = 0;
+      }
       if (now < nextWarmAt || gpuTier === "software" || !turnReady ||
           !renderer.extensions.has("KHR_parallel_shader_compile")) return;
-      nextWarmAt = now + 42;
-      if (nextPrelink) {
-        if (!nextPrelink.isReady()) return;
+      nextWarmAt = now + (turnPivot.visible ? 18 : 42);
+      // Never allocate geometry, link materials and upload a 2K sheet on
+      // the same warm-up tick. Feed the driver while compilation is pending.
+      if (pendingRoots) {
+        nextPrelink=startParallelPrelink(pendingRoots,true,true);
+        pendingRoots=null;
+        return;
+      }
+      if (nextPrelink?.isReady()) {
         nextPrelink.hydrate();
         nextPrelink = null;
         return;
@@ -5611,23 +5796,27 @@ class FrameBudgetScheduler {
         if (map.image && !renderer.properties.get(map).__webglTexture) renderer.initTexture(map);
         return;
       }
-      const target = ui.currentChapter + 1;
-      if (target > 5 || linkedChapters.has(target)) return;
-      if (target === 3 || target === 4) {
-        for (let layer = 1; layer <= 5; layer++) {
-          if (!papercraft.plates.has(target*100 + layer)) return;
-        }
-      }
+      if (nextPrelink) return;
+      if (target < 2 || target > 5 || linkedChapters.has(target)) return;
+      // Give the newly revealed book and its controls time to composite before building chapter 2.
+      if (target === 2 && bookOpenStartedAt !== null && now - bookOpenStartedAt < 1100) return;
+      const die = papercraft.dies.request(target);
+      if (!die.userData.cuts) return;
+      if ((target === 3 || target === 4) && !papercraft.warmNextWall(target)) return;
       ensureChapterMechanism(target);
-      const roots = target === 2 ? [pullTab, ch2Slider.group, papercraft.routeClock.mesh]
+      const roots = target === 2 ? [pullTab, ch2Slider.group, papercraft.routeClock.mesh,...papercraft.registers.get(2)]
         : target === 3 ? [isolationChamber.group, ch3Slider.group]
         : target === 4 ? [ch4Stand.group, ch4Slider.group]
         : [ch5Steps.group, ch5Slider.group];
+      staticMaps.add(die);
       for (const group of roots) group.traverse(obj => {
-        const map = obj.material?.map;
-        if (map && !map.isVideoTexture) staticMaps.add(map);
+        const mat = obj.material;
+        if (!mat) return;
+        for (const map of [mat.map,mat.alphaMap,mat.bumpMap]) {
+          if (map && !map.isVideoTexture) staticMaps.add(map);
+        }
       });
-      nextPrelink = startParallelPrelink(roots);
+      pendingRoots = roots;
       linkedChapters.add(target);
     }
 
@@ -5635,7 +5824,9 @@ class FrameBudgetScheduler {
       const front = Math.min(from, target), back = Math.max(from, target);
       const earlier = ui.growthExpanded === true;
       cancelChapterTurn();
-      if (edition === "portfolio" && !turnReady) warmReadingTurn();
+      // Let the urgent work queue finish the first turn in slices. A synchronous
+      // upload here blocks subsequent chapter choices on a cold start.
+      if (edition === "portfolio" && !turnReady && stageShell.dataset.scene !== "book-open") warmReadingTurn();
       if (edition === "portfolio" && turnReady && !turnAssetsReady(front, back, earlier)) {
         // V9.5 Zero-stall first-turn micro-burst: finishes missing small plate captions (< 12ms) synchronously so leaf lifts on frame 1!
         const burstEnd = performance.now() + 12;
@@ -5646,7 +5837,7 @@ class FrameBudgetScheduler {
           if (!worked) break;
         }
       }
-      if (turnAssetsReady(front, back, earlier)) return null;
+      if (turnAssetsReady(front, back, earlier) && papercraft.wallsReady(target)) return null;
       return new Promise(resolve => { readingTurn = { front, back, target, earlier, resolve }; });
     }
 
@@ -5723,6 +5914,7 @@ class FrameBudgetScheduler {
       if (readingTurn) {
         const {front, back, earlier, resolve} = readingTurn;
         if (turnAssetsReady(front, back, earlier)) {
+          if (!papercraft.wallsReady(readingTurn.target)) return false;
           readingTurn = null;
           resolve(true);
           return true;
@@ -5829,21 +6021,28 @@ class FrameBudgetScheduler {
       const lampFoot = scene.getObjectByName("archive-lamp-foot");
       return [
         { roots: [desk], depth: true },
-        { roots: [frontCoverFace], depth: false },
+        { roots: [frontCoverFace, coverFurniture], depth: false },
         { roots: [endpaperFace, rightCutEdges], depth: false },
         { roots: [backBoard, coverGuards[0], ribbonMesh, companionRibbon, openBindingGroup, atelierDeskProps].filter(Boolean), depth: false },
         { roots: [rightPageTop], depth: false },
-        { roots: [leftPageTop], depth: false },
-        { roots: [coverFlyleaf, coverEdge], depth: false },
+        { roots: [leftPageTop, leftBlock, turnShadowMesh].filter(Boolean), depth: true },
+        { roots: [coverFlyleaf, coverEdge].filter(Boolean), depth: true },
         { roots: [lampFoot, lamp.reflector, tableEdge], depth: false }
       ];
     }
 
+    let depthPrelinkTarget = null;
     function startParallelPrelink(roots, includeShadowLights = true, includeDepth = false) {
       const gl = renderer.getContext();
       const parExt = gl.getExtension("KHR_parallel_shader_compile");
       if (!parExt) return { isReady: () => true, hydrate: () => {}, dispose: () => {} };
       const miniScene = new THREE.Scene();
+      let depthTarget = keySpot.shadow.map;
+      if (includeDepth && !depthTarget && shadowsAllowed) {
+        depthPrelinkTarget ??= new THREE.WebGLRenderTarget(16, 16, { depthBuffer: false, stencilBuffer: false });
+        depthTarget = depthPrelinkTarget;
+      }
+      const depthScene = includeDepth && depthTarget ? new THREE.Scene() : null;
       miniScene.environment = scene.environment;
       miniScene.fog = scene.fog;
       if (includeShadowLights) {
@@ -5852,6 +6051,7 @@ class FrameBudgetScheduler {
           const lc = o.clone();
           lc.castShadow = o.castShadow;
           miniScene.add(lc);
+          if (depthScene) depthScene.add(lc.clone());
         });
       }
       const seenSig = new Set();
@@ -5883,13 +6083,14 @@ class FrameBudgetScheduler {
           : new THREE.Mesh(obj.geometry, clone);
         dummy.receiveShadow = obj.receiveShadow;
         dummy.castShadow = obj.castShadow;
-        miniScene.add(dummy);
+        (depthScene && m.isMeshDepthMaterial ? depthScene : miniScene).add(dummy);
         addedCount++;
       };
       const addNode = obj => {
         if (!obj.material) return;
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) addMat(obj, m);
+        if (includeDepth && obj.customDepthMaterial) addMat(obj,obj.customDepthMaterial);
       };
       for (const root of roots) {
         if (!root) continue;
@@ -5902,7 +6103,7 @@ class FrameBudgetScheduler {
         depthGeo = new THREE.PlaneGeometry(0.1, 0.1);
         tempMats.push(depthMat);
         deferredDisposeMats.push(depthMat);
-        miniScene.add(new THREE.Mesh(depthGeo, depthMat));
+        (depthScene || miniScene).add(new THREE.Mesh(depthGeo, depthMat));
         addedCount++;
       }
       if (!addedCount) return { isReady: () => true, hydrate: () => {}, dispose: () => {} };
@@ -5915,6 +6116,17 @@ class FrameBudgetScheduler {
       prelinkMocking = true;
       try {
         renderer.compile(miniScene, camera);
+        if (depthScene) {
+          // Shadow draws use a linear target without scene fog. Compile with
+          // that same program key, without drawing into the lamp's depth map.
+          const previousTarget = renderer.getRenderTarget();
+          try {
+            renderer.setRenderTarget(depthTarget);
+            renderer.compile(depthScene, camera);
+          } finally {
+            renderer.setRenderTarget(previousTarget);
+          }
+        }
       } finally {
         prelinkMocking = false;
         gl.getProgramParameter = origGetParam;
@@ -5977,23 +6189,45 @@ class FrameBudgetScheduler {
         return;
       }
       const matStep = roomWarmStep - roomMapList.length;
-      if (matStep === 0) compileSingleMaterial(wt.facesMesh, wt.roomFaceMat);
-      else if (matStep === 1) compileSingleMaterial(wt.cardBoard, wt.cardFaceMat);
-      else if (matStep === 2) compileSingleMaterial(wt.cardBoard, wt.roomCutMat);
-      else if (matStep === 3) compileSingleMaterial(passage, passage.material);
-      else if (matStep === 4) compileSingleMaterial(inside, inside.material);
-      else if (matStep < 5 + wt.miscMeshes.length) {
-        const mesh = wt.miscMeshes[matStep - 5];
-        compileSingleMaterial(mesh, mesh.material);
-      } else {
-        warmSurfaces([popupPivot, passage, inside], true, true, { key: false, pattern: false });
-        roomReady = true;
-        roomMapList = null;
-        resumeRoomReveal();
+      const roomPrelinked = wave2BHydrated && renderer.extensions.has("KHR_parallel_shader_compile");
+      if (!roomPrelinked) {
+        if (matStep === 0) compileSingleMaterial(wt.facesMesh, wt.roomFaceMat);
+        else if (matStep === 1) compileSingleMaterial(wt.cardBoard, wt.cardFaceMat);
+        else if (matStep === 2) compileSingleMaterial(wt.cardBoard, wt.roomCutMat);
+        else if (matStep === 3) compileSingleMaterial(passage, passage.material);
+        else if (matStep === 4) compileSingleMaterial(inside, inside.material);
+        else if (matStep < 5 + wt.miscMeshes.length) {
+          const mesh = wt.miscMeshes[matStep - 5];
+          compileSingleMaterial(mesh, mesh.material);
+        } else {
+          warmSurfaces([popupPivot, passage, inside], true, true, { key: false, pattern: false });
+          roomReady = true;
+          roomMapList = null;
+          resumeRoomReveal();
+          return;
+        }
+        roomWarmStep++;
+        if (!urgent) bgWarmCooldown = 1;
         return;
       }
-      roomWarmStep++;
-      if (!urgent) bgWarmCooldown = 1;
+      warmSurfaces([popupPivot, passage, inside], true, true, { key: false, pattern: false });
+      roomReady = true;
+      roomMapList = null;
+      resumeRoomReveal();
+    }
+
+    function prelinkPopup(budget) {
+      if (!papercraft.fitStock(false) || !budget.hasTime() || !papercraft.fitStock(true) || !budget.hasTime()) return;
+      const frontMesh = papercraft.frontFrame.children[0];
+      const batchesA = [
+        [{ mesh: frontMesh, mat: frontMesh.material[0] }],
+        [{ mesh: frontMesh, mat: frontMesh.material[1] }],
+        [papercraft.popupArt, papercraft.back, papercraft.relief.mesh, ...papercraft.registers.get(1), messenger.mesh, lockDust.cloud],
+        [craftsmanSig.group, ...(cinnabarSeal ? [cinnabarSeal.group] : []), ...(volvelleDial ? [volvelleDial.group] : [])]
+      ];
+      wave2APrelinks.push(startParallelPrelink(batchesA[wave2ALaunchIdx], true, wave2ALaunchIdx >= 2));
+      wave2ALaunchIdx++;
+      bgWarmCooldown = 2;
     }
 
     function stepBackgroundWarm(budget) {
@@ -6011,11 +6245,10 @@ class FrameBudgetScheduler {
         if (preheatChapters && budget.hasTime()) stepReadingAssets();
         return;
       }
-      // Stage 0: During live lamp-on hold, advance time-budgeted steps with 0 empty cooldown frames,
-      // pacing GPU uploads/prelinks to at most 1 GL op per frame on high GPUs so lamp-on stays silky without 200ms stalls.
+      // Batch strips under the loading overlay, then pace uploads during the visible lamp animation.
       if (liveHoldActive) {
         let glOps = 0;
-        const maxGlOps = gpuTier === "high" ? 1 : 2;
+        const maxGlOps = warming ? 6 : gpuTier === "high" ? 1 : 2;
         while (liveHoldActive && budget.hasTime()) {
           if (!studioEnvRT) {
             prepareStudioLighting();
@@ -6035,14 +6268,15 @@ class FrameBudgetScheduler {
             continue;
           }
           if (coverInkPainter) {
-            if (coverInkPainter.step(14, budget.deadline)) {
+            if (coverInkPainter.step(6, budget.deadline)) {
               stagedInkCanvases.set("1:left", coverInkPainter.canvas);
               coverInkPainter = null;
             }
-            continue;
+            // Yield immediately after a painter step so phase-0 DOM mount never triggers a same-frame forced reflow.
+            break;
           }
           if (!coverInk.value) {
-            if (!coverInkUploader) coverInkUploader = createInkUploader(coverInk, 1, "left", 4);
+            if (!coverInkUploader) coverInkUploader = createInkUploader(coverInk, 1, "left", 10);
             if (coverInkUploader.step()) coverInkUploader = null;
             if (++glOps >= maxGlOps) break;
             continue;
@@ -6056,11 +6290,11 @@ class FrameBudgetScheduler {
               [headbandTex, 1],
               [pullTabTex, 1],
               [lamp.brushedTex, 1],
-              [rightTexes[1], 4],
-              [bindingPrint.value, 4],
-              [leftPaperSheetTex, 3],
-              [endpaperTex, 3],
-              ...(pageLattice?.textures || []).map(t => [t, 2])
+              [rightTexes[1], 10],
+              [bindingPrint.value, 10],
+              [leftPaperSheetTex, 8],
+              [endpaperTex, 8],
+              ...(pageLattice?.textures || []).map(t => [t, 4])
             ].filter(([t]) => Boolean(t));
           }
           if (wave1TexIdx < wave1TexList.length || activeTexUploader) {
@@ -6073,8 +6307,13 @@ class FrameBudgetScheduler {
             continue;
           }
           if (!wave1Hydrated) {
-            const holdElapsed = liveHoldStartedAt ? (performance.now() - liveHoldStartedAt) : 0;
-            if (holdElapsed < 2400 && !wave1Prelinks.every(p => p.isReady())) return;
+            // The entrance timeline owns the hold deadline. Querying uniforms
+            // before a parallel link completes blocks the live lamp frame.
+            if (!wave1Prelinks.every(p => p.isReady())) {
+              // Use idle link time for the next shaders without delaying the cover gate.
+              if (warming && gpuTier !== "software" && wave2ALaunchIdx < 4) prelinkPopup(budget);
+              return;
+            }
             while (wave1HydrateIdx < wave1Prelinks.length && budget.hasTime()) {
               wave1Prelinks[wave1HydrateIdx].hydrate();
               wave1HydrateIdx++;
@@ -6090,30 +6329,16 @@ class FrameBudgetScheduler {
         }
         return;
       }
-      // Bind coverFlyleaf + leftBlock VBOs cleanly on their own calm lamp-on frame after shadow pass.
+      // If loading reached its deadline, bind the cover buffers before releasing the lamp-on gate.
       if (!coverVboBound && phase === "lamp-on") {
         warmSurfaces([leftBlock, coverFlyleaf], false, true, { key: false, pattern: false });
         coverVboBound = true;
         bgWarmCooldown = 1;
         return;
       }
-      // During cover-turn: kick off async Wave 2A background shader prelinks early (<1ms/frame) so ANGLE finishes
-      // compiling papercraft + signature shaders BEFORE printed/pop-up arrives (eliminates 400-500ms printed hitch).
       if (phase === "lamp-on") return;
       if (phase === "cover-turn") {
-        if (gpuTier !== "software" && wave2ALaunchIdx < 4) {
-          if (!papercraft.fitStock(false) || !budget.hasTime() || !papercraft.fitStock(true) || !budget.hasTime()) return;
-          const frontMesh = papercraft.frontFrame.children[0];
-          const batchesA = [
-            [{ mesh: frontMesh, mat: frontMesh.material[0] }],
-            [{ mesh: frontMesh, mat: frontMesh.material[1] }],
-            [papercraft.popupArt, papercraft.back, papercraft.relief.mesh, messenger.mesh, lockDust.cloud],
-            [craftsmanSig.group, ...(cinnabarSeal ? [cinnabarSeal.group] : []), ...(volvelleDial ? [volvelleDial.group] : [])]
-          ];
-          wave2APrelinks.push(startParallelPrelink(batchesA[wave2ALaunchIdx], true, wave2ALaunchIdx === 3));
-          wave2ALaunchIdx++;
-          bgWarmCooldown = 2;
-        }
+        if (gpuTier !== "software" && wave2ALaunchIdx < 4) prelinkPopup(budget);
         return;
       }
       // During silky 170fps pop-up rise: finish room geometry + launch async Wave 2B (turn leaf + full 429 room) prelinks
@@ -6149,20 +6374,10 @@ class FrameBudgetScheduler {
       // On software WebGL (no hardware GPU), skip speculative future-chapter / deep-room precompiles unless actively requested.
       if (gpuTier === "software" && !roomNeeded && !turnUrgent) return;
 
-      // Stage 1: Wave 2A (papercraft + signature) fallback launch if cover-turn was skipped.
       if (wave2ALaunchIdx < 4) {
-        if (phase !== "blank-page" && phase !== "printed" && phase !== "signature" && phase !== "book-open") return;
-        if (!papercraft.fitStock(false) || !budget.hasTime() || !papercraft.fitStock(true) || !budget.hasTime()) return;
-        const frontMesh = papercraft.frontFrame.children[0];
-        const batchesA = [
-          [{ mesh: frontMesh, mat: frontMesh.material[0] }],
-          [{ mesh: frontMesh, mat: frontMesh.material[1] }],
-          [papercraft.popupArt, papercraft.back, papercraft.relief.mesh, messenger.mesh, lockDust.cloud],
-          [craftsmanSig.group, ...(cinnabarSeal ? [cinnabarSeal.group] : []), ...(volvelleDial ? [volvelleDial.group] : [])]
-        ];
-        wave2APrelinks.push(startParallelPrelink(batchesA[wave2ALaunchIdx], true, wave2ALaunchIdx === 3));
-        wave2ALaunchIdx++;
-        bgWarmCooldown = 2;
+        if (phase === "blank-page" || phase === "printed" || phase === "signature" || phase === "book-open") {
+          prelinkPopup(budget);
+        }
         return;
       }
       if (!wave2AHydrated) {
@@ -6337,24 +6552,27 @@ class FrameBudgetScheduler {
             rightPagesReady.add(2);
             bgWarmStep = 3; bgWarmCooldown = 1; return;
           }
-          if (bgWarmStep === 3) {
-            compileSingleMaterial(leafFrontMesh, leafFrontMat);
-            bgWarmStep = 4; bgWarmCooldown = 1; return;
+          const turnPrelinked = wave2BHydrated && renderer.extensions.has("KHR_parallel_shader_compile");
+          if (!turnPrelinked) {
+            if (bgWarmStep === 3) {
+              compileSingleMaterial(leafFrontMesh, leafFrontMat);
+              bgWarmStep = 4; bgWarmCooldown = 1; return;
+            }
+            if (bgWarmStep === 4) {
+              compileSingleMaterial(leafBackMesh, leafBackMat);
+              bgWarmStep = 5; bgWarmCooldown = 1; return;
+            }
+            if (bgWarmStep === 5) {
+              compileSingleMaterial(edgeMesh, edgeMesh.material);
+              bgWarmStep = 6; bgWarmCooldown = 1; return;
+            }
+            if (bgWarmStep === 6) {
+              compileSingleMaterial(turnDust.cloud, turnDust.cloud.material);
+              bgWarmStep = 7; bgWarmCooldown = 1; return;
+            }
           }
-          if (bgWarmStep === 4) {
-            compileSingleMaterial(leafBackMesh, leafBackMat);
-            bgWarmStep = 5; bgWarmCooldown = 1; return;
-          }
-          if (bgWarmStep === 5) {
-            compileSingleMaterial(edgeMesh, edgeMesh.material);
-            bgWarmStep = 6; bgWarmCooldown = 1; return;
-          }
-          if (bgWarmStep === 6) {
-            compileSingleMaterial(turnDust.cloud, turnDust.cloud.material);
-            bgWarmStep = 7; bgWarmCooldown = 1; return;
-          }
-          // Pre-bind 21k-tri curved leaf VBOs + keySpot depth state during calm signature so turn-forward frame 1 has zero spike.
-          warmSurfaces([turnPivot, turnDust.cloud], false, true, { key: true, pattern: false });
+          // Pre-bind curved leaf VBOs calmly without forcing a synchronous 2048px shadow-map rebuild on a resting frame.
+          warmSurfaces([turnPivot, turnDust.cloud], false, true, { key: false, pattern: false });
           turnReady = true;
           bgWarmStep = 0; bgWarmCooldown = 3;
           return;
@@ -6515,12 +6733,12 @@ class FrameBudgetScheduler {
               float envAmt = holdMat.z;
               vec3 F0 = mix(vec3(.04), albedo, metal);
               vec3 diffColor = albedo * (1. - metal);
-              // Fast PBR-matched SpotLight (angle=0.4, penumbra=0.62, decay=1.45) + studio PMREM lights.
+              // Closed-cover portrait uses a snoot; match the live lamp falloff and cool fill.
               vec3 toLight = holdLamp - holdPosition;
               float dist = length(toLight);
               vec3 L = toLight / max(.01, dist);
               float cone = smoothstep(.92106, .98847, dot(-L, holdAxis));
-              float atten = pow(clamp(1. - dist / 16., 0., 1.), 1.45);
+              float atten = pow(clamp(1. - dist / 18., 0., 1.), 2.);
               float ndl = max(0., dot(normal, L));
               vec3 H = normalize(L + viewDir);
               float ndh = max(0., dot(normal, H));
@@ -6550,9 +6768,9 @@ class FrameBudgetScheduler {
                 deskSpotMask = (1. - rightCast) * (1. - contactSh);
                 deskAmbMask = 1. - contactSh;
               }
-              vec3 hemiLit = mix(vec3(.004, .004, .005), vec3(.72, .63, .50), .5 + .5 * normal.y) * .072;
+              vec3 hemiLit = mix(vec3(.004, .004, .005), vec3(.72, .88, 1.), .5 + .5 * normal.y) * .051;
               vec3 fillLit = vec3(1.0, .86, .66) * max(0., dot(normal, normalize(vec3(2.4, 5.2, 4.4)))) * .050;
-              vec3 rimLit = holdRimColor * max(0., dot(normal, normalize(vec3(5.4, 3.6, -4.6)))) * .22;
+              vec3 rimLit = holdRimColor * max(0., dot(normal, normalize(vec3(5.4, 1.84, -5.1)))) * .22;
               vec3 envWarmDir = normalize(vec3(-4.5, 6.5, -2.5));
               vec3 envCoolDir = normalize(vec3(7.2, 4.2, -5.5));
               vec3 envFrontDir = normalize(vec3(1.5, 2.5, 9.0));
@@ -6657,6 +6875,15 @@ class FrameBudgetScheduler {
       renderer.shadowMap.needsUpdate = shadowsAllowed;
     }
 
+    function ensureRealPBR() {
+      if (liveHoldActive) exitLiveHold(true);
+      if (!coverInk.value) uploadMovingInk(coverInk, 1, "left");
+      if (!coverVboBound) {
+        warmSurfaces([leftBlock, coverFlyleaf], false, true, { key: false, pattern: false });
+        coverVboBound = true;
+      }
+    }
+
     async function warmOpening() {
       prepareIntroClosed();
       setCameraPose(getRestPose());
@@ -6682,7 +6909,20 @@ class FrameBudgetScheduler {
         if (ui.createMovingInkPainter && !coverInkPainter && !coverInk.value) {
           coverInkPainter = ui.createMovingInkPainter(1, "left");
         }
-        // Launch the first shader links and start their texture uploads during the held frame.
+        // Prime 2D Canvas CJK font rasterizer once during loading so lamp-on never eats cold DirectWrite shaping stalls.
+        try {
+          const fc = document.createElement("canvas");
+          fc.width = fc.height = 16;
+          const fctx = fc.getContext("2d", { willReadFrequently: true });
+          if (fctx) {
+            for (const wgt of ["400", "600", "700"]) {
+              fctx.font = `${wgt} 24px "Noto Serif SC", "Songti SC", serif`;
+              fctx.measureText("卷首自述工匠");
+              fctx.fillText("卷", 0, 12);
+            }
+          }
+        } catch {}
+        // Launch the first shader links and finish coverInkPainter cleanly across held frames before lamp-on begins.
         const w1Batches = getWave1Batches();
         const prepareHeldFrame = budget => {
           if (wave1LaunchIdx < w1Batches.length) {
@@ -6692,7 +6932,7 @@ class FrameBudgetScheduler {
               wave1Prelinks.push(startParallelPrelink(b.roots, true, b.depth));
             }
           } else if (coverInkPainter && budget.hasTime()) {
-            if (coverInkPainter.step(16, budget.deadline)) {
+            if (coverInkPainter.step(28, budget.deadline)) {
               stagedInkCanvases.set("1:left", coverInkPainter.canvas);
               coverInkPainter = null;
             }
@@ -6700,11 +6940,22 @@ class FrameBudgetScheduler {
             stepBackgroundWarm(budget);
           }
         };
-        const warmSliceMs = gpuTier === "high" ? 6 : 12;
-        while (!disposed && (wave1LaunchIdx < w1Batches.length || performance.now() - firstPaintAt < 300)) {
+        const warmSliceMs = gpuTier === "high" ? 10 : 12;
+        const maxWarmMs = 2400;
+        while (!disposed && performance.now() - firstPaintAt < maxWarmMs && (
+          !coverInk.value || !wave1Hydrated || liveHoldActive || performance.now() - firstPaintAt < 340
+        )) {
           frameBudget.run(prepareHeldFrame, Infinity, warmSliceMs);
           await waitForWarmFrame();
         }
+        if (disposed) return;
+        // Finish any timed-out uploads before the first full shadow pass, still under the loading overlay.
+        ensureRealPBR();
+        // The dial and butterfly first become visible when the reading controls appear.
+        warmSurfaces([volvelleDial.group, messenger.mesh], false, true, { key: false, pattern: false });
+        updateArchiveShadows();
+        renderer.render(scene, camera);
+        await waitForWarmFrame(true);
       } finally {
         liveHoldStartedAt = performance.now();
         warming = false;
@@ -6734,7 +6985,7 @@ class FrameBudgetScheduler {
       if (disposed || stageShell.hidden) return;
       const nw = webglHost.clientWidth || 960;
       const nh = webglHost.clientHeight || 640;
-      const deviceRatio = Math.min(window.devicePixelRatio || 1, maxDpr);
+      const deviceRatio = computeNativeRatio(nw, nh);
       const deviceRatioChanged = nativeRatio !== deviceRatio;
       if (deviceRatioChanged) {
         nativeRatio = deviceRatio;
@@ -6801,7 +7052,7 @@ class FrameBudgetScheduler {
       appendChapterReveal: appendChapterReveal,
       snapToRest: snapToRest,
       snapToOpen: snapToOpen,
-      getPapercraftLayerCount: function () { return papercraft.layerCount; },
+      getPapercraftLayerCount: function () { return ui.currentChapter>=3 ? (ui.currentChapter===4?6:5) : papercraft.layerCount; },
       triggerSignature: function (instant) {
         if (craftsmanSig && ui.currentChapter === 1) {
           craftsmanSig.play(Boolean(instant));
@@ -6829,14 +7080,23 @@ class FrameBudgetScheduler {
       setSliderProgress,
       getSliderProgress,
       getClipAuditState: () => ({
+        tier: gpuTier,
+        dpr: Number(renderer.getPixelRatio().toFixed(2)),
+        cuts: papercraft.dies.counts(),
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        lampHeight: keySpot.position.y,
         leafVisible: turnPivot.visible,
+        artworkVisible: Boolean(popupPivot.visible || isolationChamber?.group.visible ||
+          ch4Stand?.group.visible || ch5Steps?.group.visible),
+        tabVisible: Boolean(pullTab?.visible),
         leafSin: Number(Math.abs(Math.sin(turnPivot.rotation.z)).toFixed(3)),
         windowLift: Number(windowLift.toFixed(3)),
         isolationLift: Number(isolationLift.toFixed(3)),
         ch4Lift: Number(ch4Lift.toFixed(3)),
         ch5Lift: Number(ch5Lift.toFixed(3)),
         dialVisible: Boolean(volvelleDial?.group.visible),
-        sliderVisible: Boolean(ch2Slider?.group.visible || ch3Slider?.group.visible || ch4Slider?.group.visible)
+        sliderVisible: Boolean(ch2Slider?.group.visible || ch3Slider?.group.visible || ch4Slider?.group.visible || ch5Slider?.group.visible)
       }),
       toggleIsolationFault,
       setIsolationMode,
@@ -6880,14 +7140,7 @@ class FrameBudgetScheduler {
       },
       resize: resize,
       isCoverReady: () => !liveHoldActive && Boolean(coverInk.value) && coverVboBound,
-      ensureRealPBR: () => {
-        if (liveHoldActive) exitLiveHold(true);
-        if (!coverInk.value) uploadMovingInk(coverInk, 1, "left");
-        if (!coverVboBound) {
-          warmSurfaces([leftBlock, coverFlyleaf], false, true, { key: false, pattern: false });
-          coverVboBound = true;
-        }
-      },
+      ensureRealPBR,
       warmOpening,
       prepareChapterTurn,
       cancelChapterTurn,
@@ -6966,6 +7219,8 @@ class FrameBudgetScheduler {
         patternLight?.shadow.dispose();
         windowSpot?.shadow.dispose();
         evidenceStage?.dispose?.();
+        depthPrelinkTarget?.dispose();
+        depthPrelinkTarget = null;
         renderer.dispose();
         renderer.forceContextLoss();
         webglHost.innerHTML = "";

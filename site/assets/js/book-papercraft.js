@@ -1,3 +1,5 @@
+import { engrave, plateLibrary, retainStock } from "./book-engraving.js";
+import { register, lotus, blossomBough, brackets } from "./book-reliefs.js";
 import {
   ARCHIVE_REGISTER_DEPTH,
   FOLDED_ANGLE,
@@ -622,7 +624,20 @@ import {
 
   // One indexed relief for both the cloisonné flowers and the scrolling stems.
   // Local roots keep each petal attached during the fold and reverse turn.
-  function createFloralRelief(THREE) {
+  // Three's depth pass otherwise sees unbent petals and static escapement wheels.
+  function movingCaster(T,mesh) {
+    const source=mesh.material;
+    const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide});
+    depth.customProgramCacheKey=()=>mesh.name+"|animated-depth";
+    depth.onBeforeCompile=shader=>{
+      Object.assign(shader.uniforms,source.uniforms);
+      shader.vertexShader="varying vec2 vHighPrecisionZW;\n"+source.vertexShader.replace(
+        /gl_Position\s*=[^;]+;/g,"$& vHighPrecisionZW=gl_Position.zw;");
+    };
+    mesh.customDepthMaterial=depth;
+    mesh.castShadow=true;
+  }
+  function createFloralRelief(THREE, lamp) {
     const positions = [], roots = [], details = [], indices = [];
     function strip(steps, across, sample) {
       for (let i = 0; i <= steps; i++) {
@@ -756,7 +771,7 @@ import {
     const season = { value: 0 }, progress = { value: 0 }, lightTime = { value: 0 }, dial = { value: 0 };
     const cursor = { value: new THREE.Vector3(0, 0, 0) };
     const material = new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { progress, lightTime, cursor, dial, season },
+      side: THREE.DoubleSide, uniforms: { progress, lightTime, cursor, dial, season, lampPoint: {value:lamp.position}, lampTint:{value:lamp.color} },
       vertexShader: `
         attribute vec3 rootPoint;
         attribute vec4 detail;
@@ -765,6 +780,7 @@ import {
         uniform vec3 cursor;
         mat2 spin(float a) { float c=cos(a), s=sin(a); return mat2(c,s,-s,c); }
         uniform float progress;
+        varying vec3 petalWorld;
         varying vec4 motif;
         varying float gleam;
         void main() {
@@ -793,6 +809,7 @@ import {
             pos.y += .011*sin(2.5*rootPoint.x+season*1.76);
             gleam = (1.-smoothstep(.08,.5,abs(age-.26))) + .74*pow(pulse,6.) + touch;
             motif=vec4(grow,detail.yzw);
+            petalWorld=(modelMatrix*vec4(pos,1.)).xyz;
             gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
             return;
           }
@@ -834,6 +851,7 @@ import {
             pos.z += .18*life+.05*cos(phase);
           }
           motif = detail;
+          petalWorld=(modelMatrix*vec4(pos,1.)).xyz;
           float sweep = mod(lightTime, 5.4)*1.52 - 2.;
           float beam = 1. - smoothstep(.0,.24,abs(sweep-position.x-.27*position.y));
           float flash = 1. - smoothstep(.0,.085,abs(progress-.72-position.x*.12-position.y*.02));
@@ -841,10 +859,15 @@ import {
           gl_Position = projectionMatrix * modelViewMatrix * vec4(pos,1.);
         }`,
       fragmentShader: `
+        varying vec3 petalWorld;
         varying vec4 motif;
         varying float gleam;
         uniform float progress;
+        uniform vec3 lampPoint, lampTint;
         void main() {
+          vec3 n = normalize(cross(dFdx(petalWorld),dFdy(petalWorld)));
+          vec3 l = normalize(lampPoint-petalWorld);
+          vec3 eye = normalize(cameraPosition-petalWorld);
           float t=motif.y, v=motif.z, kind=motif.w;
           if (kind < 5.5 && progress <= motif.x+.004) discard;
           vec3 gold = mix(vec3(.39,.135,.021), vec3(1.,.73,.26), 1.-abs(v));
@@ -864,7 +887,12 @@ import {
           } else if (kind>5.5) color=mix(vec3(.56,.027,.012),vec3(1.,.46,.17),t*t);
           float ridge = pow(max(0.,1.-abs(v+.36-.26*t)),8.);
           color += vec3(.48,.23,.055)*ridge*(.22+gleam);
-          if (kind>1.5 && kind<4.5) color *= .9+.1*cos(18.*v+4.*t);
+          if (kind>1.5 && kind<4.5) {
+            float back = smoothstep(-.12,.76,-dot(n,l));
+            float thin = .44+.56*smoothstep(.16,.96,t);
+            color *= (.76+.24*max(0.,dot(n,l)))*(.93+.07*cos(18.*v+4.*t));
+            color += lampTint*vec3(.46,.25,.064)*back*thin*(.35+.65*pow(clamp(dot(eye,-l+n*.35),0.,1.),2.8));
+          }
           color += vec3(1.,.66,.21)*gleam*(.26+.74*pow(1.-abs(v),5.));
           gl_FragColor = vec4(color,1.);
           #include <encodings_fragment>
@@ -872,6 +900,7 @@ import {
     });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = "Gilt peony relief";
+    movingCaster(THREE,mesh);
     return { mesh, progress, lightTime, cursor, dial, season };
   }
 
@@ -925,7 +954,9 @@ import {
             p.z+=abs(p.x)*sin(a);
             p.x*=cos(a);
           }
-          gloss=.5+.5*cos(a*3.-pattern.x*3.+pattern.y);
+          vec3 eye=normalize(-(modelViewMatrix*vec4(p,1.)).xyz);
+          vec3 wingN=normalize(normalMatrix*vec3(-sign(p.x)*sin(a),0.,cos(a)));
+          gloss=.5+.5*cos(a*3.-pattern.x*3.+pattern.y+dot(eye,wingN)*2.);
           gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
         }`,
       fragmentShader:`
@@ -942,6 +973,10 @@ import {
           vec3 c=mix(ink,silk,smoothstep(.055,.16,rim));
           float speck=length(vec2((u-.8)*6.,(fract(v*6.)-.5)*1.8));
           if(rim<.032 || lines<.105 || speck<.31 || u<.105)c=gold;
+          float spec = smoothstep(.91,1.,gloss);
+          float vein = min(lines, rim*3.2);
+          c += spec*(vec3(.40,.31,.15)*(1.-smoothstep(.025,.105,vein))
+                  + vec3(.13,.028,.008)*(1.-smoothstep(.08,.235,vein)));
           if(uvk.z<.5)c=mix(ink,gold,.46+.4*sin(u*51.));
           gl_FragColor=vec4(c,1.);
           #include <encodings_fragment>
@@ -951,7 +986,7 @@ import {
     mesh.visible=false;
     mesh.name="Gilded messenger";
     const aim=new THREE.Vector3();
-    const roofs=[-.78,-.34,.12,.82];
+    const roofs=[-.92,-.52,-.10,.33];
     let time=0, flap=0, size=0, last=0, roll=0;
     function fly(dt,chapter,open,step) {
       if(!open && size<.012) {mesh.visible=false;size=last=0;return;}
@@ -977,7 +1012,9 @@ import {
         aim.set(1.02+.82*step,1.74+.064*pulse,.92+.06*arch);
       }else{
         const i=Math.min(3,Math.floor(step*3.999));
-        aim.set(-1.475+roofs[i],(i===3?1.34:.93+i*.075)+.045*pulse,1.57);
+        const finish=THREE.MathUtils.smoothstep(step,.88,1);
+        aim.set(-1.475+THREE.MathUtils.lerp(roofs[i],.82+.17*Math.cos(time*1.6),finish),
+          THREE.MathUtils.lerp(.88+i*.073,1.48,finish)+.045*pulse,1.48+.17*finish*Math.sin(time*1.6));
       }
       aim.y+=.028*pulse;
       if(!mesh.visible || !size) mesh.position.copy(aim);
@@ -1023,9 +1060,18 @@ import {
         polar(tau*u,e>0 ? pitch+r : pitch*.71,.067+e*.005,1);
       });
       for (let i=0; i<6; i++) {
-        strip(6,(u,e)=>polar(i*tau/6+.33*u+.17*e,pitch*(.13+.65*u),.064+.01*u,2));
+        strip(6,(u,e)=>polar(i*tau/6+.52*u+.145*e,pitch*(.13+.62*u),.064+.01*u,2));
       }
-      strip(40,(u,e)=>polar(tau*u,e>0?pitch*.73:0,.051,3));
+      // Keep the space between spokes open even in the shadow pass.
+      strip(80,(u,e)=>polar(tau*u,pitch*(e?.75:.69),.059+e*.011,3));
+      strip(teeth*6,(u,e,i)=>{
+        const r=[0,.012,.012,.001,-.012,-.012][i%6];
+        polar(tau*u,pitch+r-.001*(1-e),.049+e*.023,3);
+      });
+      strip(teeth*6,(u,e,i)=>{
+        const r=[0,.012,.012,.001,-.012,-.012][i%6];
+        polar(tau*u,pitch+r-e*.004,.072+e*.003,5);
+      });
       strip(40,(u,e)=>polar(tau*u,e>0?pitch*.35:0,.082,1));
       strip(32,(u,e)=>polar(tau*u,e>0?pitch*.20:0,.089,4));
       strip(teeth*3,(u,e)=>polar(tau*u,pitch*.79+e*.0035,.078,5));
@@ -1043,7 +1089,7 @@ import {
             const rail = lane*(.058+.027*Math.cos(tau*3*u))+.018*e;
             const x = axis ? side*(1.045+rail) : lead;
             const y = 1.12 + (axis ? lead : side*(.925+rail));
-            point(x,y,.043,u,e,0,lane<0?6:7);
+            point(x,y,.043+.012*Math.sin(u*tau*3)+.021*e,u,e,0,lane<0?6:7);
           });
         }
       }
@@ -1070,7 +1116,8 @@ import {
             pos.z += .052*sin(clock.z*3.14159);
           }
           surface=axis.xyw;
-          light=.5+.5*sin(19.*pos.x-12.*pos.y+clock.x*1.35);
+          vec3 sight=normalize(-(modelViewMatrix*vec4(pos,1.)).xyz);
+          light=.5+.5*sin(19.*pos.x-12.*pos.y+clock.x*1.35+7.*dot(sight,normalMatrix[2]));
           gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,1.);
         }`,
       fragmentShader:`
@@ -1078,9 +1125,9 @@ import {
         varying vec3 surface;
         varying float light;
         void main() {
-          vec3 gold=mix(vec3(.34,.124,.018),vec3(1.,.72,.31),light);
+          vec3 gold=mix(vec3(.19,.066,.012),vec3(.88,.55,.18),light) + vec3(.58,.49,.32)*smoothstep(.965,1.,light);
           vec3 jade=vec3(.018,.118,.121);
-          vec3 ink=vec3(.01,.032,.058);
+          vec3 ink=vec3(.012,.074,.165);
           float kind=surface.z;
           vec3 color=kind<1.5?gold:kind<2.5?gold*.68:kind<3.5?ink:kind<4.5?jade:vec3(1.,.82,.4);
           if (kind>5.5) {
@@ -1100,6 +1147,7 @@ import {
     });
     const mesh = new THREE.Mesh(geometry,material);
     mesh.name = "Routing escapement";
+    movingCaster(THREE,mesh);
     mesh.visible = false;
     return {mesh,clock};
   }
@@ -1128,7 +1176,9 @@ import {
   if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
     let rightPaper;
     let loadThree;
+    const cutFields = new Map();
     self.onmessage = async ({data}) => {
+      if (data?.field) { cutFields.set(data.field,data.pixels); return; }
       const chapter = data?.rightChapter;
       try {
         if (chapter) {
@@ -1143,9 +1193,10 @@ import {
             const canvas = new OffscreenCanvas(2048, 2652);
             if (!rightPaper) {
               rightPaper = new OffscreenCanvas(canvas.width, canvas.height);
-              paintPortfolioRight(rightPaper.getContext("2d"), {index: 1}, {});
+              paintPortfolioRight(rightPaper.getContext("2d", { willReadFrequently: true }), {index: 1}, {});
             }
-            paintPortfolioRight(canvas.getContext("2d"), {index: chapter}, images, rightPaper);
+            // These bitmaps are read back for strip uploads. Keep their raster work off the live WebGL queue.
+            paintPortfolioRight(canvas.getContext("2d", { willReadFrequently: true }), {index: chapter}, images, rightPaper);
             const bitmap = canvas.transferToImageBitmap();
             self.postMessage({rightChapter: chapter, bitmap}, [bitmap]);
           } finally {
@@ -1157,10 +1208,9 @@ import {
         await loadThree;
         const THREE = self.THREE;
         if (data?.wall) {
-          const canvas = paintWall(THREE,data.wall,new OffscreenCanvas(1,1));
-          // WebGL ignores flipY on ImageBitmap. Flip once during transfer.
-          const bitmap = await createImageBitmap(canvas,{imageOrientation:"flipY",premultiplyAlpha:"none"});
-          self.postMessage({wall:data.wall.seed,bitmap},[bitmap]);
+          const pixels = paintWall(THREE, data.wall, new OffscreenCanvas(1, 1),
+            cutFields.get(Math.floor(data.wall.seed / 100)), true);
+          self.postMessage({wall: data.wall.seed, pixels}, [pixels]);
           return;
         }
         if (data?.bindingPrint) {
@@ -1186,7 +1236,23 @@ import {
     };
   }
 
-  export function buildPapercraftSculpture(THREE, artMat, portfolio, tooth) {
+  // View-space light vectors already include camera motion. Reuse the actual cone
+  // and attenuation of the shadow-casting lamp without a second lighting pass.
+  function transmitStock(shader, thickness) {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <output_fragment>", `
+      #if NUM_SPOT_LIGHTS > 0
+        IncidentLight paperRay;
+        getSpotLightInfo(spotLights[0], geometry, paperRay);
+        float facing = dot(normal, paperRay.direction);
+        float scatter = smoothstep(-.08,.78,-facing)
+          * (.28+.72*pow(clamp(dot(geometry.viewDir,-paperRay.direction+normal*.35),0.,1.),2.8));
+        outgoingLight += min(paperRay.color, vec3(2.)) * diffuseColor.rgb
+          * vec3(1.,.75,.39) * scatter * (${thickness});
+      #endif
+      #include <output_fragment>`);
+  }
+
+  export function buildPapercraftSculpture(THREE, artMat, portfolio, tooth, lamp, invalidate) {
     const pivot = new THREE.Group();
     const layers = [];
     const {outline,cuts} = windowStock(false);
@@ -1208,7 +1274,7 @@ import {
         bumpMap: portfolio ? tooth : null,
         bumpScale: portfolio ? .0022 : 0,
         emissive: portfolio ? 0x6e4e26 : 0x000000,
-        emissiveIntensity: portfolio ? .032 : 0
+        emissiveIntensity: portfolio ? .012 : 0
       });
       if (portfolio) {
         // Raking lamp light catches the lamp-facing cut walls and front chamfer lip brightly,
@@ -1337,13 +1403,14 @@ import {
               "}\n" +
               // Progressive inter-layer cavity shadow, base hinge contact AO, warm grazing rim near top-left lamp & portal backlit rim bloom.
               "float heightGrad = smoothstep(0., " + FRAME_HEIGHT.toFixed(3) + ", stockLocalXY.y);\n" +
-              "float baseAO = mix(.78, 1., smoothstep(0., .15, stockLocalXY.y));\n" +
+              "float baseAO = mix(.41, 1., smoothstep(0., .115, stockLocalXY.y));\n" +
               "float cavity = mix(1., mix(.54, .88, heightGrad), stockLayerDepth);\n" +
-              "float warmRim = smoothstep(.14, 1., heightGrad) * smoothstep(.9, -1.1, stockLocalXY.x) * (1. - stockLayerDepth * .58);\n" +
+              "float warmRim = smoothstep(.14, 1., heightGrad) * (1. - smoothstep(-1.1, .9, stockLocalXY.x)) * (1. - stockLayerDepth * .58);\n" +
               "vec2 apD = abs(stockLocalXY - vec2(0., " + WINDOW_CENTER.toFixed(3) + ")) - " + (WINDOW_WIDTH * 0.5).toFixed(3) + ";\n" +
               "float apRim = 1.0 - smoothstep(0.0, 0.18, max(apD.x, apD.y));\n" +
               "outgoingLight = outgoingLight * cavity * baseAO + diffuseColor.rgb * vec3(.076, .050, .022) * warmRim + vec3(.34, .22, .085) * apRim * uStockFlyGlow;\n#include <output_fragment>"
             );
+          transmitStock(shader, ".32 * baseAO * cavity");
         };
         face.customProgramCacheKey = () => "papercraft-stock-face";
         useDensePenumbra(THREE, face, { lattice: true });
@@ -1370,13 +1437,61 @@ import {
     // Paint at most one future plate at a time, between turns. The same specs
     // and painter run locally when workers or image transfer are unavailable.
     const plates = new Map();
+    const dies = plateLibrary(THREE, invalidate);
+    const preparedWalls = new Map();
     const queue = [...wallSpecs,...archSpecs];
+    function assembleWall(spec) {
+      const volume = Math.floor(spec.seed / 100);
+      const wall = createHalftonePaperWall(THREE, spec, plates, dies.request(volume));
+      if (volume === 4) {
+        const idx = archSpecs.indexOf(spec);
+        const iris = lotus(THREE, idx, spec.aperture.r);
+        iris.material.onBeforeCompile = shader => transmitStock(shader, ".88");
+        iris.position.set(spec.aperture.cx, spec.aperture.cy, .014);
+        wall.cardMesh.add(iris);
+        wall.iris = iris;
+        if (idx < 2) {
+          const branch = blossomBough(THREE, idx === 0 ? -1 : 1);
+          branch.material.onBeforeCompile = shader => transmitStock(shader, ".64");
+          wall.cardMesh.add(branch);
+        }
+      }
+      return wall;
+    }
+    function warmNextWall(volume) {
+      // Consume at most one completed worker result per background slice.
+      // Direct navigation may take any layer already assembled here.
+      const specs = volume === 3 ? wallSpecs : archSpecs;
+      const ready = specs.find(spec => plates.get(spec.seed));
+      if (ready) preparedWalls.set(ready.seed, assembleWall(ready));
+      return !ready && specs.every(spec => plates.has(spec.seed));
+    }
+    function takeWall(spec) {
+      const wall = preparedWalls.get(spec.seed) || assembleWall(spec);
+      preparedWalls.delete(spec.seed);
+      return wall;
+    }
     let painting = false;
-    function warmWall() {
+    const sentFields = new Set();
+    // A rapid turn can change the priority without waiting for a stale chapter.
+    function wallsReady(target) {
+      if (!stockWorker || (target!==3 && target!==4)) return true;
+      return !queue.some(w=>Math.floor(w.seed/100)===target) && Math.floor(painting/100)!==target;
+    }
+    function warmWall(target) {
       if (painting || !stockWorker || !queue.length) return;
-      const wall = queue.shift();
+      const first=queue.findIndex(w=>Math.floor(w.seed/100)===target);
+      const index=Math.max(0,first);
+      const volume=Math.floor(queue[index].seed/100);
+      const die=dies.request(volume);
+      if (!die.userData.cuts) return;
+      if (!sentFields.has(volume)) {
+        stockWorker.postMessage({field:volume,pixels:die.image.data});
+        sentFields.add(volume);
+      }
+      const [wall]=queue.splice(index,1);
       if (plates.has(wall.seed)) return;
-      painting = true;
+      painting = wall.seed;
       try { stockWorker.postMessage({wall}); }
       catch { painting = false; queue.length = 0; }
     }
@@ -1388,11 +1503,9 @@ import {
         stockWorker.onmessage = ({data}) => {
           if (data.wall) {
             painting = false;
-            if (!data.bitmap) return;
-            if (plates.has(data.wall)) { data.bitmap.close(); return; }
-            const tex = configureTex(THREE,new THREE.Texture(data.bitmap),8,true);
-            tex.flipY = false;
-            tex.addEventListener("dispose", () => data.bitmap.close());
+            if (!data.pixels || plates.has(data.wall)) return;
+            const tex = configureTex(THREE,
+              new THREE.DataTexture(new Uint8Array(data.pixels), 2048, 2048), 8, true);
             plates.set(data.wall,tex);
             return;
           }
@@ -1485,6 +1598,11 @@ import {
       return true;
     }
     function pauseStockWorker() {
+      if (painting && !plates.has(painting)) {
+        const interrupted=[...wallSpecs,...archSpecs].find(w=>w.seed===painting);
+        if(interrupted) queue.unshift(interrupted);
+      }
+      sentFields.clear();
       painting = false;
       stockWorker?.terminate();
       stockWorker = null;
@@ -1499,6 +1617,9 @@ import {
       bindingBitmap = null;
     }
     function disposeStockWorker() {
+      dies.dispose();
+      for (const layer of preparedWalls.values()) layer.tex.dispose();
+      preparedWalls.clear();
       for (const tex of plates.values()) tex?.dispose();
       plates.clear();
       pauseStockWorker();
@@ -1547,8 +1668,21 @@ import {
       new THREE.MeshBasicMaterial({visible:false,side:THREE.DoubleSide}));
     entry.position.set(0,WINDOW_CENTER,.03);
     pivot.add(entry);
-    const relief = portfolio ? createFloralRelief(THREE) : null;
+    const relief = portfolio ? createFloralRelief(THREE, lamp) : null;
     const routeClock = portfolio ? buildRouteClock(THREE) : null;
+    const registers = new Map();
+    function prepareRegisters(volume) {
+      if(!portfolio || registers.has(volume)) return;
+      const plate=dies.request(volume);
+      const bank=Array.from({length:volume===1?3:5},(_,i)=>{
+        const m=register(THREE,volume,i,plate,routeClock.clock);
+        m.visible=false;
+        // Hang the inner rings from the matching folding register.
+        layers[Math.min(i,3)].add(m);
+        return m;
+      });
+      registers.set(volume,bank);
+    }
     let windowChapter = 1;
     if (relief) layers[0].add(relief.mesh,routeClock.mesh);
     let lastFoldRatio = 0;
@@ -1560,6 +1694,17 @@ import {
       const shown = Math.min(1, r);
       const wireShown = portfolio ? THREE.MathUtils.clamp(wireRatio, 0, 1) : 0;
       if (relief) {
+        if (chapter===1 || chapter===2) prepareRegisters(chapter);
+        for(const [volume,bank] of registers) for(let i=0;i<bank.length;i++){
+          const item=bank[i];
+          const progress=THREE.MathUtils.smoothstep(shown,.12+i*.078,.56+i*.095);
+          item.visible=volume===chapter && progress>.01;
+          if(!item.visible) continue;
+          const offset=volume===1 ? .038*(4+i) : .08*i;
+          item.position.z=(registerDepth*Math.min(i,3)-offset)*(1+flySpread*1.48);
+          item.scale.y=progress;
+          item.castShadow=progress>.48;
+        }
         relief.mesh.visible = chapter === 1 && bloom > .32;
         if (!relief.mesh.visible) relief.season.value = 0;
         routeClock.mesh.visible = chapter === 2 && bloom > .25;
@@ -1576,7 +1721,7 @@ import {
         if (portfolio) {
           // V11 Intricate Rear-to-Front 4-Layer Architectural Cascade (L3 -> L2 -> L1 -> L0):
           // Blueprint drafting cage unfolds first, then each 步步锦 plate rises & condenses sequentially with accordion relief!
-          const order = count - 1 - i;
+          const order = i;
           const delay = solidOnly ? i * .08 : order * .135;
           const span = solidOnly ? .72 : .56;
           const u = THREE.MathUtils.clamp((shown - delay) / span, 0, 1);
@@ -1604,7 +1749,7 @@ import {
               : THREE.MathUtils.smoothstep(u, .06, .92);
           meta.solidifyUniform.value = solidify;
           meta.flyGlowUniform.value = flySpread * (.82 + .18 * (1 - i / Math.max(1, count - 1)));
-          meta.frame.visible = solidOnly ? (shown > .005) : (solidify > .012);
+          meta.frame.visible = chapter !== 2 && (solidOnly ? shown > .005 : solidify > .012);
           meta.frame.castShadow = solidOnly ? (shown > .04) : (solidify > .22);
           if (meta.wireMesh && meta.wireMat) {
             const wireFade = 1 - THREE.MathUtils.smoothstep(solidify, .28, .92);
@@ -1643,9 +1788,9 @@ import {
       }
       return [(cut[0]+cut[2])/2,(cut[1]+cut[3])/2,.028];
     });
-    return {pivot,gate,back,popupArt,relief,routeClock,frontFrame:layers[0],stockMaps,pinCenters,hitTargets:[entry],
-      layerCount:portfolio ? layers.length : layers.length+1,setFold,setFlySpread,startStockWorker,fitStock,disposeStockWorker,
-      requestRightPage,takeRightPage,takeBindingPrint,pauseStockWorker,plates,warmWall};
+    return {pivot,gate,back,popupArt,relief,routeClock,dies,prepareRegisters,registers,frontFrame:layers[0],stockMaps,pinCenters,hitTargets:[entry],
+      get layerCount(){return portfolio ? (windowChapter===2?5:7) : layers.length+1;},setFold,setFlySpread,startStockWorker,fitStock,disposeStockWorker,
+      requestRightPage,takeRightPage,takeBindingPrint,pauseStockWorker,warmNextWall,takeWall,warmWall,wallsReady};
   }
 
   export function buildCraftsmanParticles(THREE, gsap) {
@@ -1809,7 +1954,7 @@ import {
       metalness: 0.14,
       envMapIntensity: 0.22,
       emissive: 0x160c04,
-      emissiveIntensity: 0.08
+      emissiveIntensity: 0.012
     });
     origamiFaceMatBase.onBeforeCompile = shader => {
       shader.uniforms.uCraftTime = craftShaderUniforms.uTime;
@@ -1896,7 +2041,7 @@ import {
     astrolabeGroup.position.set(0, WINDOW_CENTER + 0.015, -0.018);
     const ringBrassMat = new THREE.MeshStandardMaterial({
       color: 0xb68432, roughness: 0.36, metalness: 0.62, envMapIntensity: 0.92,
-      emissive: 0x2c1a06, emissiveIntensity: 0.16
+      emissive: 0x2c1a06, emissiveIntensity: 0.012
     });
     const outerGimbal = new THREE.Group();
     const outerRingMesh = new THREE.Mesh(new THREE.TorusGeometry(0.615, 0.0092, 10, 72), ringBrassMat);
@@ -2116,11 +2261,11 @@ import {
         const edgeTex = makeGlyphCardTexture(chars[i], "edge");
         const edgeMat = new THREE.MeshStandardMaterial({
           map: edgeTex, alphaTest: 0.34, transparent: false, side: THREE.DoubleSide,
-          roughness: 0.68, metalness: 0.14, envMapIntensity: 0.24, emissive: 0x2d1908, emissiveIntensity: 0.04
+          roughness: 0.68, metalness: 0.14, envMapIntensity: 0.24, emissive: 0x2d1908, emissiveIntensity: 0.012
         });
         const faceMat = new THREE.MeshStandardMaterial({
           map: faceTex, alphaTest: 0.34, transparent: false, side: THREE.DoubleSide,
-          roughness: 0.64, metalness: 0.18, envMapIntensity: 0.20, emissive: 0x1a0c03, emissiveIntensity: 0.04
+          roughness: 0.64, metalness: 0.18, envMapIntensity: 0.20, emissive: 0x1a0c03, emissiveIntensity: 0.012
         });
         const faceDepthMat = new THREE.MeshDepthMaterial({
           depthPacking: THREE.RGBADepthPacking, map: faceTex, alphaTest: 0.34, side: THREE.DoubleSide
@@ -3373,13 +3518,20 @@ import {
     { w: 1.88, h: 1.62, archRise: 0.13, z: -0.39, tone: "#efe8da", edgeHex: 0xe7ddc9, layerTag: "L3", seed: 404,
       aperture: { type: "circle", cx: -0.05, cy: 0.81, r: 0.34 } },
     { w: 1.80, h: 1.68, archRise: 0.14, z: -0.52, tone: "#e9e1d0", edgeHex: 0xe0d5bf, layerTag: "L4", seed: 405,
-      aperture: { type: "circle", cx: -0.06, cy: 0.84, r: 0.27 } }
+      aperture: { type: "circle", cx: -0.06, cy: 0.84, r: 0.27 } },
+    { w: 1.71, h: 1.72, archRise: .17, z: -.65, tone: "#ded1b2", edgeHex: 0xd7c19c, layerTag:"L5", seed:406,
+      aperture:{type:"circle",cx:-.065,cy:.85,r:.218} }
   ].map((spec,i) => ({
     ...spec, pattern: "radial-vortex", heritageMotif: i < 4 ? "lotus-mandala" : "none",
     stars: i < 3, niches: false
   }));
 
-  function paintWall(THREE, spec, canvas) {
+  function ridgeCut(spec,x){
+    if(spec.seed<400) return 0;
+    const seed=spec.seed-400;
+    return .045*(1+Math.cos(x*8+seed*1.42)) + .018*(1+Math.sin(23*x+seed)) + .003*(1+Math.sin(135*x));
+  }
+  function paintWall(THREE, spec, canvas, field, transfer = false) {
     const {
       w = 2.08,
       h = 1.48,
@@ -3396,11 +3548,11 @@ import {
     } = spec;
 
     const totalH = h + archRise;
-    const cw = 1280;
-    const ch = Math.round(cw * (totalH / w));
-    canvas.width = cw;
-    canvas.height = ch;
+    // Artwork uses drawing units; the taller upload grid does not squeeze arch radii.
+    const cw=1280, ch=cw*totalH/w;
+    canvas.width = canvas.height = 2048;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.scale(canvas.width/cw,canvas.height/ch);
 
     // Coordinate helpers: world (x in [-w/2, w/2], y in [0, totalH]) <-> canvas (px, py)
     const toX = x => ((x + w * 0.5) / w) * cw;
@@ -3409,7 +3561,7 @@ import {
     const scaleY = ch / totalH;
     const topYAt = x => {
       const nx = THREE.MathUtils.clamp(x / (w * 0.5), -1, 1);
-      return h + archRise * (1 - nx * nx * 0.88);
+      return h + archRise * (1 - nx * nx * 0.88) - ridgeCut(spec,x);
     };
 
     // 1. Snow-ivory museum cotton cardstock gradient (clips cleanly to curved-top contour)
@@ -3418,7 +3570,7 @@ import {
       c.moveTo(toX(-w * 0.5), toY(0));
       c.lineTo(toX(w * 0.5), toY(0));
       c.lineTo(toX(w * 0.5), toY(topYAt(w * 0.5)));
-      const steps = 32;
+      const steps = seed>400 ? 128 : 48;
       for (let i = steps; i >= 0; i--) {
         const x = -w * 0.5 + (i / steps) * w;
         c.lineTo(toX(x), toY(topYAt(x)));
@@ -3599,7 +3751,7 @@ import {
       }
     } else {
       // Successive mountain ridges are drawn directly on the lifting leaves.
-      const ink=["#8f3431","#a44939","#bb694b","#d39766","#dfb57f"][level];
+      const ink=["#8f3431","#a44939","#bb694b","#d39766","#dfb57f","#cda571"][level];
       const wash=ctx.createLinearGradient(0,0,0,ch);
       wash.addColorStop(0,"#f9dbaf");
       wash.addColorStop(.39,"#fff1d5");
@@ -3978,15 +4130,17 @@ import {
     }
     ctx.restore();
 
+    if (transfer) return retainStock(ctx, field, true);
+    retainStock(ctx, field);
     return canvas;
   }
 
-  function createHalftonePaperWall(THREE, spec, plates) {
+  function createHalftonePaperWall(THREE, spec, plates, plate) {
     const {w,h,archRise,aperture,edgeHex,seed} = spec;
     const totalH = h + archRise;
-    const topYAt = x => h + archRise * (1 - .88 * (2*x/w)**2);
+    const topYAt = x => h + archRise * (1 - .88 * (2*x/w)**2) - ridgeCut(spec,x);
     const tex = plates?.get(seed) || configureTex(THREE,
-      new THREE.CanvasTexture(paintWall(THREE, spec, document.createElement("canvas"))), 8, true);
+      new THREE.CanvasTexture(paintWall(THREE, spec, document.createElement("canvas"),plate.image.data)), 8, true);
     // Mark the plate consumed, even when we used the synchronous fallback.
     plates?.set(seed,null);
 
@@ -3995,14 +4149,23 @@ import {
     outerShape.moveTo(-w * 0.5, 0);
     outerShape.lineTo(w * 0.5, 0);
     outerShape.lineTo(w * 0.5, topYAt(w * 0.5));
-    const curveSteps = 32;
+    const curveSteps = seed>400 ? 128 : 48;
     for (let i = curveSteps; i >= 0; i--) {
       const x = -w * 0.5 + (i / curveSteps) * w;
       outerShape.lineTo(x, topYAt(x));
     }
     outerShape.closePath();
 
-    const cardGeo = new THREE.ShapeGeometry(outerShape, 1);
+    // Sample the curved vault at regular intervals. A triangle fan would flatten
+    // the bow on the long edge between the two lower corners.
+    const bow = x => seed<400 ? -.115*(2*x/w)**2 : 0;
+    const cardGeo = new THREE.PlaneGeometry(w,totalH,curveSteps,6);
+    const verts=cardGeo.attributes.position;
+    for(let i=0;i<verts.count;i++){
+      const x=verts.getX(i),t=cardGeo.attributes.uv.getY(i);
+      verts.setXYZ(i,x,topYAt(x)*t,bow(x));
+    }
+    cardGeo.computeVertexNormals();
     const posAttr = cardGeo.attributes.position;
     const uvArr = new Float32Array(posAttr.count * 2);
     for (let i = 0; i < posAttr.count; i++) {
@@ -4016,13 +4179,13 @@ import {
     const foilPhase = { value: new THREE.Vector4(0,0,0,0) };
     const cardMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
       map: tex,
-      alphaTest: 0.45,
+      alphaTest: 0.48,
       side: THREE.DoubleSide,
       roughness: 0.72,
       metalness: 0.02,
       envMapIntensity: 0.38,
       emissive: 0x766855,
-      emissiveIntensity: 0.22
+      emissiveIntensity: 0.012
     }));
     {
       const priorCompile = cardMat.onBeforeCompile;
@@ -4062,14 +4225,20 @@ import {
                float x = vWallUv.x;
                float contact = smoothstep(.58,.76,x);
                float fault = contact * uFoilPhase.w;
-               vec3 status = mix(vec3(.04,.85,.70),vec3(1.,.085,.025),fault);
+               vec3 status = mix(vec3(.02,.82,.69),vec3(1.,.035,.009),fault);
                float scan = abs(vWallUv.y - uFoilPhase.z);
                float bar = (1.-smoothstep(.001,.032,scan))*(1.-gilt);
-               outgoingLight = mix(outgoingLight, diffuseColor.rgb, .59);
-               outgoingLight += status*(bar*.54 + (1.-gilt)*(.045+.17*fault));
+               outgoingLight = mix(outgoingLight, diffuseColor.rgb, .19);
+               vec2 delta = (vWallUv - vec2(.73,.29))*vec2(4.4,3.4);
+               vec2 adjacent = delta + vec2(1.62,0.);
+               float spill = max(0.,1.-dot(delta,delta));
+               float jadeSpill = max(0.,1.-dot(adjacent,adjacent));
+               outgoingLight += (.32+diffuseColor.rgb)*(status*(.48+1.35*fault)*spill*spill
+                 + vec3(.014,.20,.14)*jadeSpill*jadeSpill);
+               outgoingLight += status*(bar*.105 + (1.-gilt)*.012);
                outgoingLight += vec3(1.,.64,.21)*(gilt*(.15+shine*.88)+crown*.51);
              } else {
-               outgoingLight = mix(outgoingLight,diffuseColor.rgb,.58);
+               outgoingLight = mix(outgoingLight,diffuseColor.rgb,.22);
                outgoingLight += vec3(1.,.43,.14)*(crown*.47+gilt*shine*(.33+.25*uFoilPhase.y));
              }
              ` +
@@ -4079,13 +4248,16 @@ import {
             "}\n" +
             "#include <output_fragment>"
           );
+        transmitStock(shader, ".21");
+        shader.fragmentShader = shader.fragmentShader.replace("#include <output_fragment>",
+          "outgoingLight *= mix(.42,1.,smoothstep(0.,.085,vWallUv.y));\n#include <output_fragment>");
       };
       cardMat.customProgramCacheKey = () => priorKey() + "|halftone-solidify";
     }
     const depthMat = new THREE.MeshDepthMaterial({
       depthPacking: THREE.RGBADepthPacking,
       map: tex,
-      alphaTest: 0.45,
+      alphaTest: 0.48,
       side: THREE.DoubleSide
     });
 
@@ -4094,16 +4266,18 @@ import {
     cardMesh.castShadow = true;
     cardMesh.receiveShadow = true;
     cardMesh.customDepthMaterial = depthMat;
+    engrave(THREE,cardMesh,plate);
     group.add(cardMesh);
 
     // Ultra-slim 3D edge thickness strip (0.008m) along the curved outer silhouette so oblique views feel tactile!
     const rimPts = [];
     const rimHalfD = 0.0045;
     const addRimSeg = (x0, y0, x1, y1) => {
-      rimPts.push(x0, y0, -rimHalfD, x1, y1, -rimHalfD, x1, y1, rimHalfD);
-      rimPts.push(x0, y0, -rimHalfD, x1, y1, rimHalfD, x0, y0, rimHalfD);
+      const a=bow(x0), b=bow(x1);
+      rimPts.push(x0,y0,a-rimHalfD,x1,y1,b-rimHalfD,x1,y1,b+rimHalfD);
+      rimPts.push(x0,y0,a-rimHalfD,x1,y1,b+rimHalfD,x0,y0,a+rimHalfD);
     };
-    const outerLoop = [[-w * 0.5, 0], [w * 0.5, 0]];
+    const outerLoop = Array.from({length:curveSteps+1},(_,i)=>[w*(i/curveSteps-.5),0]);
     for (let i = curveSteps; i >= 0; i--) {
       const x = -w * 0.5 + (i / curveSteps) * w;
       outerLoop.push([x, topYAt(x)]);
@@ -4117,7 +4291,7 @@ import {
     rimGeo.setAttribute("position", new THREE.Float32BufferAttribute(rimPts, 3));
     rimGeo.computeVertexNormals();
     const rimMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: edgeHex, roughness: 0.68, metalness: 0.04, side: THREE.DoubleSide, emissive: 0x453520, emissiveIntensity: 0.08
+      color: edgeHex, roughness: 0.68, metalness: 0.04, side: THREE.DoubleSide, emissive: 0x453520, emissiveIntensity: 0.012
     }));
     const rimMesh = new THREE.Mesh(rimGeo, rimMat);
     rimMesh.receiveShadow = true;
@@ -4492,13 +4666,26 @@ import {
     }
     wctx.restore();
 
+    // Twenty-eight mansions, longer cardinal marks and a pierced lunar sight.
+    wctx.save();
+    wctx.translate(512,512);
+    for(let k=0;k<28;k++){
+      wctx.rotate(2*Math.PI/28);
+      wctx.fillStyle=k%7 ? "#925821":"#922b19";
+      wctx.fillRect(-2,-443,4,k%7?19:35);
+      wctx.beginPath();wctx.arc(0,-397,5,0,Math.PI*2);wctx.fill();
+    }
+    wctx.globalCompositeOperation="destination-out";
+    wctx.beginPath();wctx.arc(0,-165,52,.63,Math.PI*2-.63);
+    wctx.quadraticCurveTo(-37,-165,42,-134);wctx.fill();
+    wctx.restore();
     const wheelTex = configureTex(THREE, new THREE.CanvasTexture(wheelCanvas), 8, true);
     const wheelMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      map: wheelTex, alphaTest: 0.45, roughness: 0.74, metalness: 0.02, envMapIntensity: 0.30,
-      emissive: 0x3b2c1a, emissiveIntensity: 0.05, side: THREE.DoubleSide
+      map: wheelTex, alphaTest: 0.48, roughness: 0.74, metalness: 0.02, envMapIntensity: 0.30,
+      emissive: 0x3b2c1a, emissiveIntensity: 0.012, side: THREE.DoubleSide
     }));
     const wheelDepth = new THREE.MeshDepthMaterial({
-      depthPacking: THREE.RGBADepthPacking, map: wheelTex, alphaTest: 0.45, side: THREE.DoubleSide
+      depthPacking: THREE.RGBADepthPacking, map: wheelTex, alphaTest: 0.48, side: THREE.DoubleSide
     });
 
     const wheelGroup = new THREE.Group();
@@ -4576,7 +4763,7 @@ import {
   // V4 Masterpiece Chapter 3: 5-Layer Curved-Top Laser-Cut Halftone Arch Vault Isolation Chamber
   // Surpasses ILLUMINE + FX Foundry: 1,400+ real shadow-casting micro-perforations per wall, arched micro-niches,
   // triple-arch inner gallery, backlit luminous sandbox core + 3-stage Ghost Wireframe emergence + clickable portal!
-  export function buildIsolationChamber(THREE, tooth, plates) {
+  export function buildIsolationChamber(THREE, tooth, takeWall) {
     const pivot = new THREE.Group();
     pivot.name = "isolation-chamber-pivot";
     pivot.visible = false;
@@ -4602,10 +4789,10 @@ import {
     };
 
     const brassMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xd9ac5e, roughness: 0.28, metalness: 0.80, envMapIntensity: 1.15, emissive: 0x3b270b, emissiveIntensity: 0.08
+      color: 0xd9ac5e, roughness: 0.28, metalness: 0.80, envMapIntensity: 1.15, emissive: 0x3b270b, emissiveIntensity: 0.012
     }));
     const ivoryPodMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xfaf5eb, roughness: 0.68, metalness: 0.03, envMapIntensity: 0.34, emissive: 0x3b2c1a, emissiveIntensity: 0.08
+      color: 0xfaf5eb, roughness: 0.68, metalness: 0.03, envMapIntensity: 0.34, emissive: 0x3b2c1a, emissiveIntensity: 0.012
     }));
     const deckMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
       color: 0xe6dbc6, roughness: 0.76, metalness: 0.04, envMapIntensity: 0.28
@@ -4619,7 +4806,7 @@ import {
     const portalHitTargets = [];
 
     wallSpecs.forEach((sp, idx) => {
-      const layer = createHalftonePaperWall(THREE, sp, plates);
+      const layer = takeWall(sp);
       layer.group.position.set(0, 0.008, sp.z);
       pivot.add(layer.group);
       walls.push({ ...layer, baseZ: sp.z, idx });
@@ -4634,7 +4821,8 @@ import {
     const gctx = glowCanvas.getContext("2d", { willReadFrequently: true });
     const bgGrad = gctx.createRadialGradient(256, 178, 16, 256, 192, 240);
     bgGrad.addColorStop(0, "rgba(255, 248, 230, 0.96)");
-    bgGrad.addColorStop(0.45, "rgba(232, 212, 178, 0.62)");
+    bgGrad.addColorStop(0.32, "rgba(248, 164, 99, 0.48)");
+    bgGrad.addColorStop(0.45, "rgba(232, 166, 124, 0.32)");
     bgGrad.addColorStop(0.85, "rgba(156, 134, 108, 0.22)");
     bgGrad.addColorStop(1, "rgba(42, 34, 26, 0.0)");
     gctx.fillStyle = bgGrad;
@@ -4687,13 +4875,34 @@ import {
     restoreRing.position.set(0.36, 0.48, 0.08);
     l1Group.add(restoreRing);
 
-    const healthyColor = new THREE.Color(0x42b88a);
+    const healthyColor = new THREE.Color(0x21c9ab);
+    const spill={value:0};
     const faultColor = new THREE.Color(0xe04832);
     const restoringColor = new THREE.Color(0xf2ba54);
     const pods = [];
     const podGeo = createRoundedRectGeo(THREE, 0.25, 0.14, 0.50, 0.018, 0.005);
     const clampGeo = createRoundedRectGeo(THREE, 0.27, 0.16, 0.022, 0.020, 0.004);
     const winGeo = new THREE.PlaneGeometry(0.16, 0.075);
+    // All three grilles are rigid. Bake the six slats into one shared mesh
+    // so they use the same brass program as the clamp, even on a direct jump.
+    const slat = new THREE.BoxGeometry(.167, .005, .009).toNonIndexed();
+    const grille = new THREE.BufferGeometry();
+    for (const key of ["position", "normal", "uv"]) {
+      const src = slat.getAttribute(key);
+      const data = new Float32Array(src.array.length * 6);
+      for (let j = 0; j < 6; ++j) {
+        const start = j * src.array.length;
+        data.set(src.array, start);
+        if (key === "position") {
+          for (let i = start; i < start + src.array.length; i += 3) {
+            data[i + 1] += .215 + j * .013;
+            data[i + 2] += .077;
+          }
+        }
+      }
+      grille.setAttribute(key, new THREE.BufferAttribute(data, src.itemSize));
+    }
+    slat.dispose();
 
     ["env-01", "env-02", "env-03"].forEach((id, idx) => {
       const podPivot = new THREE.Group();
@@ -4710,9 +4919,10 @@ import {
       const win = new THREE.Mesh(winGeo, ledMat);
       win.position.set(0, 0.35, 0.078);
       podPivot.add(win);
+      podPivot.add(new THREE.Mesh(grille, brassMat));
       const label = new THREE.Mesh(
         new THREE.PlaneGeometry(0.22, 0.068),
-        new THREE.MeshBasicMaterial({ map: makeLabelTex(id, idx === 2 ? "PULL / FAULT" : "SANDBOX", "#faf4e8", "#1e140c", "#b83b20") })
+        new THREE.MeshBasicMaterial({ map: makeLabelTex(id.replace("env-", "env-demo-"), idx === 2 ? "PULL / FAULT" : "SANDBOX", "#faf4e8", "#1e140c", "#b83b20") })
       );
       label.position.set(0, 0.16, 0.078);
       podPivot.add(label);
@@ -4772,8 +4982,8 @@ import {
       for (let i = 0; i < walls.length; i++) {
         const wObj = walls[i];
         // V11 Slow Back-to-Front 5-Layer Cascade + Organic Paper-Fiber Condensation + Dead-Center Portal Tunnel Alignment!
-        const order = walls.length - 1 - i;
-        const delay = order * 0.118;
+        const order = i;
+        const delay = order * 0.094;
         const u = THREE.MathUtils.clamp((foldLevel - delay) / 0.52, 0, 1);
         const rise = u * u * u * (10 + u * (-15 + 6 * u));
         const tail = THREE.MathUtils.clamp((u - 0.64) / 0.36, 0, 1);
@@ -4955,6 +5165,7 @@ import {
         dirty = true;
       }
       const targetBarrier = mode === "fault" ? 1 : 0;
+      spill.value+=(targetBarrier-spill.value)*blend;
       if (Math.abs(barrierLevel - targetBarrier) > 0.002) {
         barrierLevel += (targetBarrier - barrierLevel) * blend;
         dirty = true;
@@ -4975,12 +5186,12 @@ import {
         portalGlow += (targetPortal - portalGlow) * blend;
         dirty = true;
       }
-      portalHaloMat.opacity = (0.20 + 0.56 * portalGlow + 0.34 * flySpread) * (0.88 + 0.12 * Math.sin(elapsed * 3.0));
+      portalHaloMat.opacity = (0.055 + 0.22 * portalGlow + 0.15 * flySpread) * (0.88 + 0.12 * Math.sin(elapsed * 3.0));
       portalHalo.scale.setScalar(1 + 0.08 * portalGlow + 0.22 * flySpread);
       return dirty;
     }
 
-    return { group: pivot, hitTargets, portalHitTargets, setFold, setProgress, setPortalHover, setFlySpread, injectFault, restoreSnapshot, toggleFault, getState, update };
+    return { group: pivot, hitTargets, portalHitTargets, spill, setFold, setProgress, setPortalHover, setFlySpread, injectFault, restoreSnapshot, toggleFault, getState, update };
   }
 
   // X13: 3D Sculpted Cinnabar Craftsman Seal Stamp + GLSL Xuan-Paper Capillary Ink-Bleed
@@ -5247,19 +5458,19 @@ import {
   // V4 Masterpiece Chapter 4: 5-Layer Eccentric Concentric Laser-Cut Halftone Tunnel ("Shape of Learning" evolved!)
   // Curved-top snow-ivory cardstock with 1,500+ through-hole shadow pinholes, celestial backlit core + vermilion focal dot,
   // golden neural filament web, subtle floating folio cards + 3-stage Ghost Wireframe emergence + clickable portal!
-  export function buildChapter4NotebookStand(THREE, plates) {
+  export function buildChapter4NotebookStand(THREE, takeWall) {
     const pivot = new THREE.Group();
     pivot.name = "chapter4-notebook-stand";
     pivot.visible = false;
 
     const ivoryCardMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xfaf6ee, roughness: 0.72, metalness: 0.03, envMapIntensity: 0.30, emissive: 0x3b2c1a, emissiveIntensity: 0.06
+      color: 0xfaf6ee, roughness: 0.72, metalness: 0.03, envMapIntensity: 0.30, emissive: 0x3b2c1a, emissiveIntensity: 0.012
     }));
     const brassTabMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
       color: 0xd9ac5e, roughness: 0.28, metalness: 0.78, envMapIntensity: 1.05
     }));
     const vermilionMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      color: 0xe0482b, roughness: 0.48, metalness: 0.05, envMapIntensity: 0.32, emissive: 0x450e05, emissiveIntensity: 0.16
+      color: 0xe0482b, roughness: 0.48, metalness: 0.05, envMapIntensity: 0.32, emissive: 0x450e05, emissiveIntensity: 0.012
     }));
 
     const makeCardFaceTex = (num, title, note, subline, tag, sketchKind) => {
@@ -5448,7 +5659,7 @@ import {
     slotGroup.add(slotBack, slotLip);
     pivot.add(slotGroup);
 
-    // 5 Curved-Top Snow-Ivory Eccentric Concentric Laser-Cut Halftone Walls (exact Shape of Learning crescent cascade!)
+    // Six offset ridges share a single 24-petal die.
 
 
     const tunnelLayers = [];
@@ -5456,7 +5667,7 @@ import {
     const portalHitTargets = [];
 
     archSpecs.forEach((sp, idx) => {
-      const wall = createHalftonePaperWall(THREE, sp, plates);
+      const wall = takeWall(sp);
       wall.group.position.set(0, 0.008, sp.z);
       pivot.add(wall.group);
       tunnelLayers.push({ ...wall, baseZ: sp.z, baseX: sp.aperture.cx, baseCy: sp.aperture.cy, idx });
@@ -5465,7 +5676,7 @@ import {
 
     // Radiant pearlescent-ivory backlit celestial core + iconic vermilion focal dot (ref_07 / ref_08!)
     const lanternGroup = new THREE.Group();
-    lanternGroup.position.set(-0.05, 0.82, -0.58);
+    lanternGroup.position.set(-0.05, 0.82, -0.72);
     const haloCanvas = document.createElement("canvas");
     haloCanvas.width = haloCanvas.height = 256;
     const hctx = haloCanvas.getContext("2d", { willReadFrequently: true });
@@ -5605,8 +5816,9 @@ import {
       const isFullRest = foldLevel >= 0.995 && wireLevel <= 0.005;
       for (let i = 0; i < tunnelLayers.length; i++) {
         const l = tunnelLayers[i];
-        const order = tunnelLayers.length - 1 - i;
-        const delay = order * 0.118;
+        const order = i;
+        l.iris.rotation.z = (i%2 ? -1:1)*(.11*displayFocus+.054*i+.26*flyEase);
+        const delay = order * 0.094;
         const u = THREE.MathUtils.clamp((foldLevel - delay) / 0.52, 0, 1);
         const rise = u * u * u * (10 + u * (-15 + 6 * u));
         const tail = THREE.MathUtils.clamp((u - 0.64) / 0.36, 0, 1);
@@ -5749,8 +5961,8 @@ import {
   }
 
   // V5 National-Treasure Heritage Chapter 5: "营造纸城 · Paper City" —
-  // Slender Open-Lattice Pagoda-Truss Skyscraper with tiered flying eaves & gilded spire finial + 3 carved Bubujin origami pavilions!
-  export function buildChapter5TimelineSteps(THREE, milestones = []) {
+  // Five-tier octagonal tower and four folding pavilions.
+  export function buildChapter5TimelineSteps(THREE, milestones = [], plate) {
     const pivot = new THREE.Group();
     pivot.name = "chapter5-timeline-steps";
     pivot.visible = false;
@@ -5764,8 +5976,11 @@ import {
       ctx.clearRect(0, 0, c.width, c.height);
 
       // Cinnabar timber with amber paper windows.
-      ctx.fillStyle = "rgba(247,152,57,.73)";
-      ctx.fillRect(48,0,c.width-96,c.height);
+      // Keep the octagon's backing continuous. Only the engraving die cuts
+      // through it, so that the gold outline cannot sever a diagonal web.
+      ctx.fillStyle = accentTop ? "#ac6122" : "rgba(203,179,128,.73)";
+      if (accentTop) ctx.fillRect(0,0,c.width,c.height);
+      else ctx.fillRect(48,0,c.width-96,c.height);
       ctx.fillStyle = "#872c1a";
       ctx.strokeStyle = "#993621";
       const margin = 24;
@@ -5811,7 +6026,7 @@ import {
       return configureTex(THREE, new THREE.CanvasTexture(c), 8, true);
     }
 
-    const spireTex = makeTrussWallTex(10, true);
+    const spireTex = makeTrussWallTex(5, true);
     const pavTex = makeTrussWallTex(2, false);
 
     // Ribbed-tile architectural paper roof texture (细雕筒瓦折痕飞檐屋面)
@@ -5832,12 +6047,12 @@ import {
     const roofTex = configureTex(THREE, new THREE.CanvasTexture(roofCanvas), 4, true);
 
     const makeTrussMat = tex => useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
-      map: tex, alphaTest: 0.45, side: THREE.DoubleSide,
+      map: tex, alphaTest: 0.48, side: THREE.DoubleSide,
       roughness: 0.72, metalness: 0.02, envMapIntensity: 0.34,
-      emissive: 0x3b2c1a, emissiveIntensity: 0.08
+      emissive: 0x3b2c1a, emissiveIntensity: 0.012
     }));
     const makeTrussDepth = tex => new THREE.MeshDepthMaterial({
-      depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.45, side: THREE.DoubleSide
+      depthPacking: THREE.RGBADepthPacking, map: tex, alphaTest: 0.48, side: THREE.DoubleSide
     });
 
     const spireMat = makeTrussMat(spireTex);
@@ -5849,7 +6064,7 @@ import {
     }));
     const roofMat = useExteriorShadow(THREE, new THREE.MeshStandardMaterial({
       map: roofTex, color: 0xfdf9f0, roughness: 0.72, metalness: 0.02, side: THREE.DoubleSide,
-      emissive: 0x3b2c1a, emissiveIntensity: 0.07
+      emissive: 0x3b2c1a, emissiveIntensity: 0.012
     }));
 
     // Crisp architectural Paper City ground site plan with traditional compass rose
@@ -5884,6 +6099,14 @@ import {
       sctx.strokeStyle=color;sctx.lineWidth=width;sctx.stroke();
     }
     const siteTex = configureTex(THREE, new THREE.CanvasTexture(siteCanvas), 4, true);
+    sctx.save();
+    sctx.translate(880,162);
+    for(let k=0;k<96;k++){
+      sctx.rotate(Math.PI/48);
+      sctx.fillStyle="#836034";
+      sctx.fillRect(0,-129,k%6?1:2,k%6?7:19);
+    }
+    sctx.restore();
     const sitePlan = new THREE.Mesh(
       new THREE.PlaneGeometry(2.14, 0.78),
       new THREE.MeshBasicMaterial({ map: siteTex, transparent: true, depthWrite: false })
@@ -5928,7 +6151,21 @@ import {
         [d, h, -w * 0.5, h * 0.5, 0, -Math.PI / 2]
       ];
       const meshes = [];
-      for (const [pw, ph, px, py, pz, ry] of panels) {
+      solid.add(brackets(THREE,w,d,h,withFinial));
+      if(withFinial){
+        const body=new THREE.CylinderGeometry(w*.5/Math.cos(Math.PI/8),w*.5/Math.cos(Math.PI/8),h,8,1,true,Math.PI/8);
+        const u=body.attributes.uv;
+        for(let i=0;i<u.count;i++) u.setX(i,u.getX(i)*8);
+        // Eight panels repeat the same continuous die, with no corner seam.
+        plate.wrapS=THREE.RepeatWrapping;
+        plate.needsUpdate=true;
+        mat.map.wrapS=THREE.RepeatWrapping;
+        const tower=new THREE.Mesh(body,mat);
+        tower.position.y=h/2;
+        tower.customDepthMaterial=depthMat;
+        solid.add(engrave(THREE,tower,plate));
+        meshes.push(tower);
+      }else for (const [pw, ph, px, py, pz, ry] of panels) {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), mat);
         m.position.set(px, py, pz);
         m.rotation.y = ry;
@@ -5949,8 +6186,14 @@ import {
         meshes.push(ridge);
       }
       if (withFinial) {
-        for (const [frac, flare] of [[.23,2.24],[.47,2.05],[.71,1.86],[.97,1.69]]) {
-          const eave = new THREE.Mesh(curvedEaves(w*flare,d*flare,.122,0),roofMat);
+        const fretwork=useExteriorShadow(THREE,roofMat.clone());
+        let fretDepth;
+        for (const [frac, flare] of [[.18,2.02],[.38,1.87],[.58,1.74],[.78,1.61],[.98,1.52]]) {
+          const eave = new THREE.Mesh(curvedEaves(w*flare,d*flare,.067,0),fretwork);
+          if (!fretDepth) {
+            engrave(THREE,eave,plate);
+            fretDepth=eave.customDepthMaterial;
+          } else eave.customDepthMaterial=fretDepth;
           eave.position.y=h*frac;
           eave.castShadow=eave.receiveShadow=true;
           solid.add(eave);
@@ -6003,10 +6246,11 @@ import {
     };
 
     const specs = [
-      { date: "2026.09", label: "Python 启程", x: -0.78, z: -0.02, w: 0.24, d: 0.20, h: 0.21, spire: false },
-      { date: "2026.11", label: "边缘产品线", x: -0.34, z: -0.08, w: 0.24, d: 0.20, h: 0.28, spire: false },
-      { date: "2026.12", label: "隔离架构原型", x: 0.12, z: -0.04, w: 0.26, d: 0.21, h: 0.34, spire: false },
-      { date: "V4.0", label: "造物典藏书", x: 0.82, z: 0.01, w: 0.165, d: 0.165, h: 0.78, spire: true }
+      { date: "2026.09", label: "Python 启程", x: -.92, z: -.06, w: .208, d: .19, h: .21, spire: false },
+      { date: "2026.11", label: "边缘产品线", x: -.52, z: -.19, w: .216, d: .19, h: .29, spire: false },
+      { date: "2026.12", label: "隔离架构原型", x: -.10, z: -.012, w: .214, d: .2, h: .25, spire: false },
+      { date: "V4.0", label: "造物典藏书", x: .33, z: -.16, w: .22, d: .19, h: .37, spire: false },
+      {x:.82, z:.01, w:.18, d:.18, h:.87, spire:true}
     ];
 
     const steps = [];
@@ -6015,25 +6259,56 @@ import {
       if (milestones[idx]) Object.assign(sp, milestones[idx]);
       const holder = new THREE.Group();
       holder.position.set(sp.x, 0, sp.z);
+      // Bake the tiny contact into the already transparent site print.
+      sctx.save();
+      sctx.translate((.5+sp.x/2.14)*1024, (.5+(sp.z+.06)/.78)*384);
+      sctx.scale(sp.w*370, sp.d*366);
+      const shadow = sctx.createRadialGradient(0,0,.29,0,0,1.);
+      shadow.addColorStop(0,"rgba(34,13,4,.69)");
+      shadow.addColorStop(.62,"rgba(41,21,7,.30)");
+      shadow.addColorStop(1,"rgba(41,21,7,0)");
+      sctx.fillStyle=shadow;
+      sctx.fillRect(-1,-1,2,2);
+      sctx.restore();
+      const windowGlow={value:0};
+      const screens=sp.spire?spireMat:useExteriorShadow(THREE,pavMat.clone());
+      if(!sp.spire){
+        const prior=screens.onBeforeCompile;
+        screens.customProgramCacheKey=()=>"lantern-paper";
+        screens.onBeforeCompile=shader=>{
+          prior.call(screens,shader);
+          shader.uniforms.windowGlow=windowGlow;
+          shader.fragmentShader="uniform float windowGlow;\n"+shader.fragmentShader.replace("#include <output_fragment>",`
+            float pane = (1.-smoothstep(.76,.995,diffuseColor.a));
+            outgoingLight*=1.-.78*pane*(1.-windowGlow);
+            outgoingLight+=vec3(1.65,.46,.046)*windowGlow*pane;
+            #include <output_fragment>`);
+        };
+      }
       const bld = buildOpenTrussTower(
         sp.w, sp.d, sp.h,
-        sp.spire ? spireMat : pavMat,
+        screens,
         sp.spire ? spireDepth : pavDepth,
         !sp.spire,
         sp.spire
       );
       holder.add(bld.grp);
+      if(sp.spire){
+        pivot.add(holder);
+        steps.push({holder,bld,liftY:0,idx});
+        return;
+      }
 
       const cap = new THREE.Mesh(
         new THREE.PlaneGeometry(0.36, 0.135),
         new THREE.MeshBasicMaterial({ map: makeGroundCaption(sp.date, sp.label), transparent: true, depthWrite: false })
       );
       cap.rotation.x = -Math.PI / 2;
-      cap.position.set(0, 0.016, sp.d * 0.5 + 0.085);
+      cap.position.set(0, .016, .21-sp.z);
       holder.add(cap);
 
       pivot.add(holder);
-      steps.push({ date: sp.date, label: sp.label, holder, bld, liftY: 0, idx });
+      steps.push({ date: sp.date, label: sp.label, holder, bld, windowGlow, liftY: 0, idx });
       hitTargets.push(...bld.meshes, cap);
     });
 
@@ -6044,7 +6319,8 @@ import {
     const seeds = Array.from({length:trailCount}, (_,i)=>[i/trailCount, (i*37%83)/83, i%3]).flat();
     // Keep the lit windows in the same draw as the sundial's constellation.
     specs.forEach((sp,i)=>{
-      const rows=sp.spire ? 4 : 1;
+      const rows=sp.spire ? 5 : 1;
+      if(sp.spire)seeds.push(sp.x,sp.h+.256,sp.z);
       for(let row=0;row<rows;row++) for (const side of [-1,1]) {
         seeds.push(sp.x+side*sp.w*.21,sp.h*(row+.41)/rows,sp.z+sp.d*.5+.008);
       }
@@ -6053,7 +6329,7 @@ import {
     const lights=new Float32Array(seeds.length/3);
     let slot=trailCount;
     specs.forEach((sp,i)=>{
-      const count=sp.spire ? 8 : 2;
+      const count=sp.spire ? 11 : 2;
       lights.fill(i+1,slot,slot+count);
       slot+=count;
     });
@@ -6062,19 +6338,19 @@ import {
     const beacon = new THREE.Vector3();
     const orbit = new THREE.ShaderMaterial({
       transparent:true, depthWrite:false,
-      uniforms:{ clock:{value:0}, strength:{value:0}, illumination:{value:illumination}, beacon:{value:beacon} },
+      uniforms:{ clock:{value:0}, strength:{value:0}, finial:{value:0}, illumination:{value:illumination}, beacon:{value:beacon} },
       vertexShader:`
         attribute float lantern;
         uniform vec4 illumination;
         uniform vec3 beacon;
-        uniform float clock, strength;
+        uniform float clock, strength, finial;
         varying float intensity, rare;
         void main() {
           if(lantern>.5) {
-            float glow=lantern<1.5 ? illumination.x : lantern<2.5 ? illumination.y : lantern<3.5 ? illumination.z : illumination.w;
+            float glow=lantern<1.5 ? illumination.x : lantern<2.5 ? illumination.y : lantern<3.5 ? illumination.z : lantern<4.5 ? illumination.w : finial;
             rare=-1.;
             intensity=strength*(.13+.86*glow)*(.96+.04*sin(clock*5.+position.y*17.));
-            gl_Position=projectionMatrix*modelViewMatrix*vec4(position+vec3(0.,glow*.062,0.),1.);
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(position+vec3(0.,glow*.008,0.),1.);
             gl_PointSize=(9.+glow*12.)*strength;
             return;
           }
@@ -6095,7 +6371,7 @@ import {
           if(rare<0.){
             float lamp=1.-smoothstep(.15,.29,length(p*vec2(1.25,.81)));
             gl_FragColor=vec4(mix(vec3(1.,.34,.025),vec3(1.,.94,.51),lamp),
-              intensity*(lamp+.63*pow(max(0.,1.-length(p)),2.)));
+              intensity*(lamp+.38*smoothstep(.63,1.,intensity)*pow(max(0.,1.-length(p)),2.)));
             return;
           }
           float rays = max(0.,1.-min(p.x,p.y)*10.) * max(0.,1.-length(p));
@@ -6120,10 +6396,10 @@ import {
       pivot.visible = foldLevel > 0.002 || wireLevel > 0.002;
       if (!pivot.visible) return;
       const isFullRest = foldLevel >= 0.995 && wireLevel <= 0.005;
-      // V11 Staggered Architectural Skyline Rise: 3 carved pavilions unfold left-to-right, then the gilded pagoda spire unfolds majestically last!
+      // The four timeline pavilions precede the independent five-eave tower.
       for (let i = 0; i < steps.length; i++) {
         const s = steps[i];
-        const delay = i * 0.145;
+        const delay = i * .109;
         const u = THREE.MathUtils.clamp((foldLevel - delay) / 0.56, 0, 1);
         const rise = u * u * u * (10 + u * (-15 + 6 * u));
         const tail = THREE.MathUtils.clamp((u - 0.66) / 0.34, 0, 1);
@@ -6171,23 +6447,24 @@ import {
       const blend = 1 - Math.exp(-Math.min(dt, 0.05) * 10);
       for (let i = 0; i < steps.length; i++) {
         const s = steps[i];
-        const target = i === activeStep ? 0.062 : 0;
+        const target = i<=activeStep || (i===4 && sundialProgress>.93) ? .008 : 0;
         const prev = s.liftY;
         s.liftY += (target - s.liftY) * blend;
         if (Math.abs(s.liftY - prev) > 0.0005) dirty = true;
         s.holder.position.y = s.liftY;
-        illumination.setComponent(i,s.liftY/.062);
+        if(i<4){s.windowGlow.value=s.liftY/.008;illumination.setComponent(i,s.windowGlow.value);}
       }
-      const chosen = specs[activeStep];
-      destination.set(chosen.x, chosen.h + steps[activeStep].liftY + (chosen.spire ? .22 : .14), chosen.z);
+      const chosen = specs[sundialProgress>.93 ? 4:activeStep];
+      destination.set(chosen.x, chosen.h + steps[activeStep].liftY + (chosen.spire ? .25 : .14), chosen.z);
       const power = THREE.MathUtils.smoothstep(foldLevel,.84,1);
       if (orbit.uniforms.strength.value < .01) beacon.copy(destination);
       beacon.lerp(destination,blend);
       orbit.uniforms.clock.value += dt;
+      orbit.uniforms.finial.value=steps[4].liftY/.008;
       orbit.uniforms.strength.value = power;
       constellation.visible = power > .01;
       return dirty;
     }
 
-    return { group: pivot, hitTargets, setFold, setSundial, cycleStep, getState, update };
+    return { group: pivot, hitTargets, beacon, illumination, setFold, setSundial, cycleStep, getState, update };
   }

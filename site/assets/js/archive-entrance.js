@@ -412,18 +412,32 @@
     return slot;
   }
 
-  function warmSheetSlots() {
-    if (prepareSlotsFrame) return;
+  function warmSheetSlots(deferRest = true) {
     prepareSheetSlot(pageSlots, 1);
     prepareSheetSlot(plateSlots, 1);
+    if (!deferRest || prepareSlotsFrame) return;
     const queue = chapters.slice(2).flatMap(({index}) => [[pageSlots, index], [plateSlots, index]]);
     queue.push([plateSlots, 5, true]);
     let next = 0;
-    function prepare() {
-      prepareSheetSlot(...queue[next++]);
-      prepareSlotsFrame = next < queue.length ? requestAnimationFrame(prepare) : 0;
+    const runToken = serial;
+    function scheduleNext() {
+      if (runToken !== serial || next >= queue.length) { prepareSlotsFrame = 0; return; }
+      prepareSlotsFrame = setTimeout(() => {
+        if (runToken !== serial) { prepareSlotsFrame = 0; return; }
+        // Never mutate heavy 1.5x DOM sheet slots during lamp-on or cover-turn animations.
+        const sc = stage.dataset.scene;
+        if (sc === "loading" || sc === "entrance" || sc === "lamp-on" || sc === "cover-turn") {
+          scheduleNext();
+          return;
+        }
+        requestAnimationFrame(() => {
+          if (runToken !== serial) { prepareSlotsFrame = 0; return; }
+          if (next < queue.length) prepareSheetSlot(...queue[next++]);
+          scheduleNext();
+        });
+      }, 110);
     }
-    prepareSlotsFrame = requestAnimationFrame(prepare);
+    scheduleNext();
   }
 
   function projectSheetSlot(slots, surface, show, earlier = false) {
@@ -2774,6 +2788,7 @@
   }
 
   function shutStage(focus = false, keepRenderer = false, preserveResume = false) {
+    clearTimeout(prepareSlotsFrame);
     cancelAnimationFrame(prepareSlotsFrame);
     prepareSlotsFrame = 0;
     serial++;
@@ -3132,9 +3147,12 @@
       });
 
       if (initialForParam) engine.setCustomPressText?.(initialForParam, true);
+      // Mount Chapter 1 DOM slots BEFORE warmOpening finishes so layout/raster happens during loading, not lamp-on.
+      prepareSheetSlot(pageSlots, 1);
+      prepareSheetSlot(plateSlots, 1);
       await engine.warmOpening();
       if (serial !== token) return;
-      warmSheetSlots();
+      warmSheetSlots(true);
       engine.setRendering(true);
       if (skipPending || pendingBookChapter !== null) {
         openDirectToChapter(pendingBookChapter || 1, true);

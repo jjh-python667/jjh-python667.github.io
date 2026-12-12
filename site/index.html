@@ -27,11 +27,17 @@
         if (gl) {
           let tier = "high";
           try {
-            const dbg = gl.getExtension("WEBGL_debug_renderer_info");
-            const raw = String((dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "") || gl.getParameter(gl.RENDERER) || "");
-            if (/swiftshader|llvmpipe|subzero|software|basic render|mesa offscreen/i.test(raw)) tier = "software";
-            else if (/intel\(r\)\s*(uhd|hd)\s*graphics|intel\s+(uhd|hd)\s+graphics|mali-|adreno|powervr/i.test(raw)) tier = "low";
-            else if ((navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 4) tier = "low";
+            const qTier = new URLSearchParams(location.search).get("tier");
+            if (qTier === "high" || qTier === "mid" || qTier === "low" || qTier === "software") {
+              tier = qTier;
+            } else {
+              const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+              const raw = String((dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "") || gl.getParameter(gl.RENDERER) || "");
+              if (/swiftshader|llvmpipe|subzero|software|basic render|mesa offscreen/i.test(raw)) tier = "software";
+              else if (/intel\(r\)\s*(uhd|hd)\s*graphics|intel\s+(uhd|hd)\s+graphics|mali-|adreno|powervr/i.test(raw)) tier = "low";
+              else if (/intel.*(iris|xe|arc)|amd.*(radeon.*graphics|vega|780m|680m)|apple\s+m[1-3]\b|mx[1-5]\d0/i.test(raw)) tier = "mid";
+              else if ((navigator.hardwareConcurrency || 8) <= 4 && (navigator.deviceMemory || 8) <= 4) tier = "low";
+            }
           } catch {}
           root.dataset.archivePerfTier = tier;
           if (tier === "software") {
@@ -42,7 +48,8 @@
             const fastOpts = { antialias: false, stencil: true, powerPreference: "high-performance" };
             gl = fastProbe.getContext("webgl2", fastOpts) || fastProbe.getContext("webgl", fastOpts);
           } else {
-            const pixelRatio = Math.min(window.devicePixelRatio || 1, tier === "low" ? 1.25 : 2);
+            const cap = tier === "low" ? 1.15 : tier === "mid" ? 1.5 : 2;
+            const pixelRatio = Math.min(window.devicePixelRatio || 1, cap);
             probe.width = Math.max(1, Math.floor(innerWidth * pixelRatio));
             probe.height = Math.max(1, Math.floor(innerHeight * pixelRatio));
           }
@@ -57,6 +64,9 @@
             ["js/book-shaders.js", "module"],
             ["js/book-physics.js", "module"],
             ["js/book-papercraft.js", "module"],
+            ["js/book-engraving.js", "module"],
+            ["js/book-optics.js", "module"],
+            ["js/book-reliefs.js", "module"],
             ["js/book-interactions.js", "module"],
             ["js/book-audio.js", "module"],
             ["vendor/three-0.149.0.min.js", "script"],
@@ -104,6 +114,7 @@
   <meta name="twitter:image" content="https://jjh-python667.github.io/assets/img/og.png">
   <link rel="icon" href="assets/img/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="preload" as="image" href="assets/img/misty-river.webp" fetchpriority="high">
   <link rel="preload" as="image" href="assets/img/screenshots/jjh-builds-replay.webp" fetchpriority="high">
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/base.css">
@@ -190,7 +201,7 @@
               <button type="button" class="replay-ctrl-btn" data-replay-toggle aria-pressed="false">▶ 播放回放</button>
             </div>
             <div class="device-screen">
-              <img class="platform-preview-poster" src="assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" fetchpriority="high" alt="">
+              <img class="platform-preview-poster" src="assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" fetchpriority="high" decoding="async" alt="">
               <video class="platform-preview-video" data-replay-video hidden muted loop playsinline preload="none" poster="assets/img/screenshots/jjh-builds-replay.webp" width="798" height="401" aria-label="合成回放静音短片：请求经过模型路由时通道 A 第 1 次尝试返回 429，随后切换到通道 B 返回 200 并记录最终回执">
                 <source src="assets/video/jjh-builds-replay-429.webm" type="video/webm">
                 <source src="assets/video/jjh-builds-replay-429.mp4" type="video/mp4">
@@ -342,7 +353,7 @@
               </dl>
               <ul class="tags"><li>TypeScript</li><li>Cloudflare</li><li>D1</li><li>RSS</li></ul>
               <div class="card-actions"><a class="btn btn-primary" href="https://dealhunter.gongjiang667.workers.dev/" target="_blank" rel="noopener noreferrer">访问线上门户 ↗</a><a class="btn btn-secondary" href="https://github.com/jjh-python667/dealhunter" target="_blank" rel="noopener noreferrer">查看源码</a><a class="btn btn-ghost card-detail-link" href="projects/dealhunter.html">查看项目 <span class="card-arrow" aria-hidden="true">→</span></a></div></div>
-              <a class="card-cover card-cover-dealhunter" href="projects/dealhunter.html" aria-label="查看全球羊毛情报中心项目"><img src="assets/img/screenshots/dealhunter-desktop.webp" alt="优惠情报站界面：JetBrains 学生开发工具包中文简介、免费标值与英文原文对照入口" width="1440" height="900" decoding="async"><span class="cover-caption">中文导读与原文核验对照 · 公开数据快照</span></a>
+              <a class="card-cover card-cover-dealhunter" href="projects/dealhunter.html" aria-label="查看全球羊毛情报中心项目"><img src="assets/img/screenshots/dealhunter-desktop.webp" alt="优惠情报站界面：JetBrains 学生开发工具包中文简介、免费标值与英文原文对照入口" width="1440" height="900" loading="lazy" decoding="async"><span class="cover-caption">中文导读与原文核验对照 · 公开数据快照</span></a>
             </article>
             <article class="card card-interactive large" data-project="newsdesk" data-tags="JavaScript,Cloudflare Workers,D1,RSS,资讯工具" style="--vt-title: vt-title-newsdesk; --vt-cover: vt-cover-newsdesk;">
               <div class="card-body"><div class="card-top"><span class="status">个人自用 · 公开源码</span></div>

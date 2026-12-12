@@ -487,6 +487,20 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
         }
       });
       fctx.restore();
+      // Chased wave crests share the embossed foil, never painted above the title.
+      fctx.save();
+      fctx.beginPath();fctx.rect(119,1135,786,79);fctx.clip();
+      for(let row=0;row<4;row++) for(let cell=0;cell<13;cell++){
+        const x=116+cell*72+36*(row%2);
+        for(let k=0;k<5;k++){
+          fctx.beginPath();
+          fctx.strokeStyle="rgba(255,255,255,"+(.68-k*.086)+")";
+          fctx.lineWidth=1.28;
+          fctx.arc(x,1180+row*19,36-k*4,Math.PI,2*Math.PI);
+          fctx.stroke();
+        }
+      }
+      fctx.restore();
       // Tint a warm burnished-gold copy of the filigree mask in software memory to avoid a 280ms GPU->CPU Skia readback!
       const goldTint = document.createElement("canvas");
       goldTint.width = bw; goldTint.height = bh;
@@ -1158,7 +1172,7 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
 \t\t#elif defined( SHADOWMAP_TYPE_PCF_SOFT )`;
 
   // Two lobes. The tight disk keeps 工 holes as openings. The wide disk feathers the long frame edge.
-  function densePenumbraFn(fnName, contactSpread) {
+  function densePenumbraFn(fnName) {
     const golden = Math.PI * (3 - Math.sqrt(5));
     const lobe = (count, name, reachName) => {
       const offsets = [];
@@ -1184,7 +1198,7 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
       lines.push(`\t\t\t${name} *= ${(1 / count).toFixed(8)};`);
       return lines.join("\n");
     };
-    const guardSamples = contactSpread ? `
+    const guardSamples = `
 \t\t\tvec4 blockers = vec4(
 \t\t\t  unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + guard ) ),
 \t\t\t  unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + vec2( guard.x, -guard.y ) ) ),
@@ -1194,16 +1208,11 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
 \t\t\tvec4 blocked = 1.0 - step( vec4( shadowCoord.z ), blockers );
 \t\t\tfloat centerBlocked = 1.0 - step( shadowCoord.z, center );
 \t\t\tfloat blockCount = dot( vec4( 1.0 ), blocked ) + centerBlocked;
-\t\t\tfloat guardCoverage = 5.0 - blockCount;` : `
-\t\t\tfloat guardCoverage = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z )
-\t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy + guard * vec2( 1., 1. ), shadowCoord.z )
-\t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy + guard * vec2( 1., -1. ), shadowCoord.z )
-\t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy + guard * vec2( -1., 1. ), shadowCoord.z )
-\t\t\t  + texture2DCompare( shadowMap, shadowCoord.xy - guard, shadowCoord.z );`;
-    const spread = contactSpread ? `
+\t\t\tfloat guardCoverage = 5.0 - blockCount;`;
+    const spread = `
 \t\t\tfloat blockerDepth = ( dot( blocked, blockers ) + center * centerBlocked ) / blockCount;
 \t\t\tfloat separation = max( 0.0, shadowCoord.z - blockerDepth );
-\t\t\tvec2 penumbra = clamp( separation * deskEmitterProjection, .65 * texelSize, .86 * guard );` : "";
+\t\t\tvec2 penumbra = ${fnName === "getDeskShadow" ? "clamp( separation * deskEmitterProjection, .65 * texelSize, .86 * guard )" : "mix(1.05 * texelSize, guard, smoothstep(.00065,.012,separation))"};`;
     return `
 \tfloat ${fnName}( sampler2D shadowMap, vec2 shadowMapSize, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
 \t\tfloat shadow = 1.0;
@@ -1212,7 +1221,7 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
 \t\tbool inFrustum = shadowCoord.x >= 0.0 && shadowCoord.x <= 1.0 && shadowCoord.y >= 0.0 && shadowCoord.y <= 1.0;
 \t\tif ( inFrustum && shadowCoord.z <= 1.0 ) {
 \t\t\tvec2 texelSize = vec2( 1.0 ) / shadowMapSize;
-\t\t\tvec2 guard = shadowRadius * ${contactSpread ? "4.2" : "2.55"} * texelSize;
+\t\t\tvec2 guard = shadowRadius * 4.2 * texelSize;
 ${guardSamples}
 \t\t\tif ( guardCoverage <= 0.0 ) return 0.0;
 \t\t\tif ( guardCoverage >= 5.0 ) return 1.0;
@@ -1220,17 +1229,17 @@ ${spread}
 \t\t\tfloat spin = fract( sin( dot( shadowCoord.xy , vec2( 23.14069, 91.29188 ) ) ) * 43758.5453 ) * 6.2831853;
 \t\t\tfloat cs = cos( spin );
 \t\t\tfloat sn = sin( spin );
-\t\t\tvec2 tightReach = ${contactSpread ? "penumbra * .30" : "shadowRadius * .38 * texelSize"};
-\t\t\tvec2 wideReach = ${contactSpread ? "penumbra" : "shadowRadius * 3.4 * texelSize"};
-${lobe(contactSpread ? 6 : 5, "shadowTight", "tightReach")}
-${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
-\t\t\tshadow = mix( shadowWide, shadowTight, ${contactSpread ? ".76" : ".78"} );
+\t\t\tvec2 tightReach = penumbra * .30;
+\t\t\tvec2 wideReach = penumbra;
+${lobe(6, "shadowTight", "tightReach")}
+${lobe(5, "shadowWide", "wideReach")}
+\t\t\tshadow = mix( shadowWide, shadowTight, mix(.84,.48,smoothstep(.001,.018,separation)) );
 \t\t}
 \t\treturn shadow;
 \t}`;
   }
-  const DENSE_SHADOW_FN = densePenumbraFn("getDenseShadow", false);
-  const DESK_SHADOW_FN = densePenumbraFn("getDeskShadow", true);
+  const DENSE_SHADOW_FN = densePenumbraFn("getDenseShadow");
+  const DESK_SHADOW_FN = densePenumbraFn("getDeskShadow");
   const PCF_BLOCK = /#if defined\( SHADOWMAP_TYPE_PCF \)\n\t\t\tvec2 texelSize = vec2\( 1\.0 \) \/ shadowMapSize;[\s\S]*?#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)/;
 
   const LATTICE_SHADOW = (() => {
@@ -1274,15 +1283,15 @@ ${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
         float gap = dot(gaps, vec4(1.0)) / max(1.0, blockerCount);
         float outerGap = max(max(gaps.x, gaps.y), max(gaps.z, gaps.w));
         // A nearer cut sets the firm shadow while deeper walls spread its penumbra.
-        float distanceFalloff = smoothstep(0.003, 0.075, gap);
+        float distanceFalloff = smoothstep(0.0015, 0.058, gap);
         float edgeFalloff = smoothstep(0.006, 0.18, outerGap);
-        vec2 contactReach = radius * mix(0.11, 0.22, distanceFalloff) * texel;
+        vec2 contactReach = radius * mix(0.075, 0.34, distanceFalloff) * texel;
         vec2 falloffReach = radius * mix(0.58, 2.32, edgeFalloff) * texel;
         ${disk("contact", 6)}
         ${disk("falloff", 8)}
         // Keep a bright opening bounded by stock instead of averaging it into that stock.
         float pinhole = smoothstep(0.42, 0.88, contact) * smoothstep(1.6, 3.8, blockerCount);
-        float softness = mix(0.18, 0.63, distanceFalloff) * (1.0 - 0.93 * pinhole);
+        float softness = mix(0.09, 0.70, distanceFalloff) * (1.0 - 0.93 * pinhole);
         return mix(1.0, mix(contact, falloff, softness), edgeCoverage);
       }
     `;
@@ -1713,6 +1722,15 @@ ${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
         vec2 deskToBook = deskContactXZ - contactBookPose.xy;
         vec2 footprint = mat2(contactBookPose.z, contactBookPose.w, -contactBookPose.w, contactBookPose.z) * deskToBook;
         outgoingLight *= contactSurfaceLight;
+        if (deskContactXZ.x < -3.05) {
+          float dish = length(deskContactXZ - vec2(-3.84, -.68)) - .25;
+          float lid = length(deskContactXZ - vec2(-3.66, -1.32)) - .285;
+          vec2 pen = mat2(.1304, .9915, -.9915, .1304) * (deskContactXZ - vec2(-3.46, .78));
+          float foot = length(max(abs(pen - vec2(.06,0.)) - vec2(.15,.035), 0.));
+          float barrel = length(vec2(max(abs(pen.x)-.72,0.),pen.y));
+          outgoingLight *= (.32 + .68*smoothstep(-.012,.135,min(foot,min(lid,dish))))
+                         * (.66 + .34*smoothstep(.01,.15,barrel));
+        }
         float rear = contactBoardExtent.y + .42;
         float side = contactBoardExtent.x * 2. + 2.4;
         if (abs(footprint.x) < side && footprint.y > -rear && footprint.y < rear + 3.4) {
@@ -1738,34 +1756,22 @@ ${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
     }
   }
 
-  /* Procedural Studio PMREM Environment Map so brushed brass, anodized titanium, and gold foil gleam realistically */
+  // Both CubeUV and the PMREM fallback use the same linear HDR emitters.
+  const studioStrips = [
+    { pos: [-4.5, 6.5, -2.5], w: 13, h: .96, tint: 0xffdb9c, peak: 6.4 },
+    { pos: [7.2, 4.2, -5.5], w: 10, h: .74, tint: 0x93dfff, peak: 4.6 },
+    { pos: [1.5, 2.5, 9], w: 12, h: .82, tint: 0xffbf78, peak: 5.2 }
+  ];
   function createStudioEnvScene(THREE) {
-    var envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x070709);
-
-    var warmStrip = new THREE.Mesh(
-      new THREE.PlaneGeometry(14, 4.5),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe1ac).multiplyScalar(2.6), side: THREE.DoubleSide })
-    );
-    warmStrip.position.set(-4.5, 6.5, -2.5);
-    warmStrip.lookAt(0, 0, 0);
-    envScene.add(warmStrip);
-
-    var titaniumStrip = new THREE.Mesh(
-      new THREE.PlaneGeometry(10, 2.2),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(0xa6cae3).multiplyScalar(1.9), side: THREE.DoubleSide })
-    );
-    titaniumStrip.position.set(7.2, 4.2, -5.5);
-    titaniumStrip.lookAt(0, 0, 0);
-    envScene.add(titaniumStrip);
-
-    var frontBounce = new THREE.Mesh(
-      new THREE.PlaneGeometry(16, 6),
-      new THREE.MeshBasicMaterial({ color: new THREE.Color(0x8e6f40).multiplyScalar(0.85), side: THREE.DoubleSide })
-    );
-    frontBounce.position.set(1.5, 2.5, 9.0);
-    frontBounce.lookAt(0, 0, 0);
-    envScene.add(frontBounce);
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(.002, .002, .003);
+    for (const {pos, w, h, tint, peak} of studioStrips) {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({color: new THREE.Color(tint).multiplyScalar(peak), side: THREE.DoubleSide}));
+      strip.position.set(...pos);
+      strip.lookAt(0, 0, 0);
+      envScene.add(strip);
+    }
     return envScene;
   }
 
@@ -1779,13 +1785,10 @@ ${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
     const data = new Uint16Array(width * height * 4);
     const toHalf = THREE.DataUtils.toHalfFloat;
     const halfOne = toHalf(1);
-    const bg = new THREE.Color(0x070709);
+    const bg = new THREE.Color(.002, .002, .003);
     const up = new THREE.Vector3(0, 1, 0);
-    const strips = [
-      { pos: [-4.5, 6.5, -2.5], w: 14, h: 4.5, col: new THREE.Color(0xffe1ac).multiplyScalar(2.6) },
-      { pos: [7.2, 4.2, -5.5], w: 10, h: 2.2, col: new THREE.Color(0xa6cae3).multiplyScalar(1.9) },
-      { pos: [1.5, 2.5, 9.0], w: 16, h: 6.0, col: new THREE.Color(0x8e6f40).multiplyScalar(0.85) }
-    ].map(s => {
+    const strips = studioStrips.map(s => {
+      const col = new THREE.Color(s.tint).multiplyScalar(s.peak);
       const p = new THREE.Vector3(...s.pos);
       const d = p.length();
       const C = p.clone().divideScalar(d);
@@ -1799,7 +1802,7 @@ ${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
         ux: U.x, uy: U.y, uz: U.z,
         vx: V.x, vy: V.y, vz: V.z,
         tanU: Math.tan(hu), tanV: Math.tan(hv), omega,
-        r: s.col.r, g: s.col.g, b: s.col.b
+        r: col.r, g: col.g, b: col.b
       };
     });
     // Fast smooth box-vs-Gaussian approximation in tangent space (no atan2/erf per pixel -> ~4ms total).
@@ -1813,8 +1816,8 @@ ${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
       return 1 - t * t * (3 - 2 * t);
     };
     const levels = [
-      [32, 0, 0, 0.08],
-      [16, 0, 64, 0.18],
+      [32, 0, 0, 0.033],
+      [16, 0, 64, 0.095],
       [16, 48, 64, 0.28],
       [16, 96, 64, 0.40],
       [16, 144, 64, 0.54],
@@ -1852,7 +1855,7 @@ ${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
                 const gu = boxBell((dx * s.ux + dy * s.uy + dz * s.uz) * invW, s.tanU, sigma);
                 const gv = boxBell((dx * s.vx + dy * s.vy + dz * s.vz) * invW, s.tanV, sigma);
                 const fade = wDot >= 0.22 ? 1 : (wDot - 0.02) * 5;
-                specW = gu * gv * fade;
+                specW = gu * gv * fade * Math.min(1, s.tanV / (sigma * .74));
               }
               const diffW = tDiff > 0 ? (s.omega / Math.PI) * Math.max(0, 0.22 + 0.78 * wDot) : 0;
               const weight = specW * (1 - tDiff) + diffW * tDiff;
@@ -1921,7 +1924,7 @@ ${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
     }));
     const lampHoverUniform = { value: 0 };
     const copperBase = new T.MeshStandardMaterial({
-      color:0xb88130, metalness:.92, roughness:.22, envMapIntensity:1.95, emissive:0x3a2008,
+      color:0xb88130, metalness:.92, roughness:.19, envMapIntensity:1.95, emissive:0x3a2008,
       bumpMap:brushedTex, bumpScale:.0011
     });
     // V4: Spun-lathe anisotropic brushed burnished-gold brass highlight + molten specular ribbon on conical shade
@@ -1936,9 +1939,9 @@ ${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
         "vec3 bN = normalize(normal);\n" +
         "float bAniso = pow(clamp(1.0 - abs(dot(bV, bN)), 0.0, 1.0), 1.9);\n" +
         "float bLathe = 0.80 + 0.20 * sin(brassLocalPos.y * 220.0);\n" +
-        "float bCrest = pow(clamp(dot(bN, normalize(vec3(0.55, 0.58, 0.60))), 0.0, 1.0), 5.0);\n" +
-        "float bBand = pow(clamp(dot(bN, normalize(vec3(-0.35, 0.72, 0.60))), 0.0, 1.0), 3.2);\n" +
-        "outgoingLight = outgoingLight * 0.88 + vec3(0.46, 0.29, 0.09) * bAniso * bLathe * (0.42 + 0.85 * lampHover) + vec3(0.92, 0.68, 0.28) * (bCrest * 0.52 + bBand * 0.24);\n" +
+        "float bCrest = pow(clamp(dot(bN, normalize(vec3(0.55, 0.58, 0.60))), 0.0, 1.0), 26.0);\n" +
+        "float bBand = pow(clamp(dot(bN, normalize(vec3(-0.35, 0.72, 0.60))), 0.0, 1.0), 12.0);\n" +
+        "outgoingLight = outgoingLight * 0.88 + vec3(0.46, 0.29, 0.09) * bAniso * bLathe * (0.42 + 0.85 * lampHover) + vec3(0.92, 0.68, 0.28) * (bCrest * 0.69 + bBand * 0.14);\n" +
         "#include <output_fragment>"
       );
     };
@@ -2011,8 +2014,8 @@ ${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
     const hctx = haloCanvas.getContext("2d", { willReadFrequently: true });
     const hGrad = hctx.createRadialGradient(64, 64, 2, 64, 64, 62);
     hGrad.addColorStop(0, "rgba(255, 238, 196, 0.92)");
-    hGrad.addColorStop(0.32, "rgba(255, 206, 128, 0.48)");
-    hGrad.addColorStop(0.68, "rgba(232, 152, 68, 0.14)");
+    hGrad.addColorStop(0.32, "rgba(255, 146, 67, 0.29)");
+    hGrad.addColorStop(0.68, "rgba(232, 78, 35, 0.055)");
     hGrad.addColorStop(1, "rgba(232, 152, 68, 0)");
     hctx.fillStyle = hGrad;
     hctx.fillRect(0, 0, 128, 128);
@@ -2269,7 +2272,7 @@ ${lobe(contactSpread ? 5 : 4, "shadowWide", "wideReach")}
         if (!fixture.visible) return;
         lens.color.copy(moodLensColor).lerp(light.color,.28).multiplyScalar(.58 + .52*lit + lampHoverUniform.value*.10);
         mouthHaloMat.color.copy(moodBeamColor).lerp(light.color,.35);
-        mouthHaloMat.opacity = intensity * (.36 + lampHoverUniform.value * .16 + boost * .12);
+        mouthHaloMat.opacity = intensity * lit * (.24 + lampHoverUniform.value * .09 + boost * .07);
         darkMetal.emissiveIntensity = lit*(.14 + lampHoverUniform.value*.08);
         copper.emissiveIntensity = lit*(.22 + lampHoverUniform.value*.16);
         reflector.emissiveIntensity = lit*(.58 + lampHoverUniform.value*.18);

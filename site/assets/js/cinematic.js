@@ -1,5 +1,44 @@
-(function initCinematic() {
+(function bootstrapCinematic() {
   "use strict";
+  var started = false;
+  function launchCinematic() {
+    if (started) return;
+    started = true;
+    initCinematic();
+  }
+  var rootEl = document.documentElement;
+  var stageElBoot = document.getElementById("archive-stage");
+  function isBookBusyOpening() {
+    if (rootEl.dataset.archiveLoading === "true") return true;
+    if (stageElBoot && stageElBoot.open) {
+      var sc = stageElBoot.dataset.scene || "";
+      if (sc === "loading" || sc === "entrance" || sc === "lamp-on" || sc === "cover-turn" || sc === "blank-page" || sc === "printed" || sc === "pop-up") return true;
+    }
+    return false;
+  }
+  if (isBookBusyOpening()) {
+    var deferTimer = 0;
+    var checkReady = function () {
+      if (started || isBookBusyOpening()) return;
+      obs.disconnect();
+      if (stageObs) stageObs.disconnect();
+      clearTimeout(deferTimer);
+      // Wait 240ms after book-open settles so initial toolbar/UI paint has 0 contention.
+      deferTimer = setTimeout(function () {
+        if (typeof requestIdleCallback === "function") requestIdleCallback(launchCinematic, { timeout: 900 });
+        else launchCinematic();
+      }, 240);
+    };
+    var obs = new MutationObserver(checkReady);
+    obs.observe(rootEl, { attributes: true, attributeFilter: ["data-archive-loading", "class"] });
+    var stageObs = stageElBoot ? new MutationObserver(checkReady) : null;
+    if (stageObs) stageObs.observe(stageElBoot, { attributes: true, attributeFilter: ["open", "data-scene"] });
+    setTimeout(function () { obs.disconnect(); if (stageObs) stageObs.disconnect(); launchCinematic(); }, 16000);
+    return;
+  }
+  launchCinematic();
+
+  function initCinematic() {
   var desktop = matchMedia("(min-width: 860px)");
   if (!desktop.matches) {
     desktop.addEventListener("change", initCinematic, { once: true });
@@ -31,37 +70,45 @@
     ".detail-lead-card", ".detail-lead > figure", ".detail-sections > article"
   ];
   if (!main.classList.contains("detail-page") && !document.body.classList.contains("portfolio-home")) selectors.push("main.wrap.section");
-  document.querySelectorAll(selectors.join(",")).forEach(function (node, index) {
-    if (registry.some(function (parent) { return parent.contains(node); })) return;
-    node.dataset.cinematicModule = "module-" + index;
-    mark(node, "entered");
-    registry.push(node);
-  });
-  // Glow surfaces are independent, non-interactive border masks.
-  document.querySelectorAll(".creative-stage, .workshop-card, .preview-project, .updates, .panel, .agent-launch-card, .agent-feature-list, .demo-companion, .agent-progress-card, .detail-shot, .detail-lead-card, .detail-sections > article, .agent-demo-grid > .cover-flow").forEach(function (node) {
-    node.classList.add("glow-surface");
-    var glow = document.createElement("span");
-    glow.className = "surface-glow";
-    glow.setAttribute("aria-hidden", "true");
-    node.appendChild(glow);
-    node.addEventListener("pointermove", function (event) {
-      if (!enabled() || !fine.matches || event.pointerType === "touch") return;
-      var rect = node.getBoundingClientRect();
-      glowTarget = node;
-      glowX = Math.max(0, Math.min(100, (event.clientX - rect.left) / rect.width * 100));
-      glowY = Math.max(0, Math.min(100, (event.clientY - rect.top) / rect.height * 100));
-      if (!hoverFrame) hoverFrame = requestAnimationFrame(function () {
-        glowTarget.style.setProperty("--glow-x", glowX.toFixed(2) + "%");
-        glowTarget.style.setProperty("--glow-y", glowY.toFixed(2) + "%");
-        hoverFrame = 0;
+  // Defer flat-page DOM glow/entrance setup while the 3D book covers the viewport so book-open has 0 DOM reflow stalls.
+  var flatMounted = false;
+  function mountFlatPageCinematic() {
+    if (flatMounted) return;
+    flatMounted = true;
+    document.querySelectorAll(selectors.join(",")).forEach(function (node, index) {
+      if (registry.some(function (parent) { return parent.contains(node); })) return;
+      node.dataset.cinematicModule = "module-" + index;
+      mark(node, "entered");
+      registry.push(node);
+    });
+    // Glow surfaces are independent, non-interactive border masks.
+    document.querySelectorAll(".creative-stage, .workshop-card, .preview-project, .updates, .panel, .agent-launch-card, .agent-feature-list, .demo-companion, .agent-progress-card, .detail-shot, .detail-lead-card, .detail-sections > article, .agent-demo-grid > .cover-flow").forEach(function (node) {
+      node.classList.add("glow-surface");
+      var glow = document.createElement("span");
+      glow.className = "surface-glow";
+      glow.setAttribute("aria-hidden", "true");
+      node.appendChild(glow);
+      node.addEventListener("pointermove", function (event) {
+        if (!enabled() || !fine.matches || event.pointerType === "touch") return;
+        var rect = node.getBoundingClientRect();
+        glowTarget = node;
+        glowX = Math.max(0, Math.min(100, (event.clientX - rect.left) / rect.width * 100));
+        glowY = Math.max(0, Math.min(100, (event.clientY - rect.top) / rect.height * 100));
+        if (!hoverFrame) hoverFrame = requestAnimationFrame(function () {
+          glowTarget.style.setProperty("--glow-x", glowX.toFixed(2) + "%");
+          glowTarget.style.setProperty("--glow-y", glowY.toFixed(2) + "%");
+          hoverFrame = 0;
+        });
+      });
+      node.addEventListener("pointerleave", function () {
+        if (hoverFrame && glowTarget === node) { cancelAnimationFrame(hoverFrame); hoverFrame = 0; }
+        node.style.setProperty("--glow-x", "50%");
+        node.style.setProperty("--glow-y", "0%");
       });
     });
-    node.addEventListener("pointerleave", function () {
-      if (hoverFrame && glowTarget === node) { cancelAnimationFrame(hoverFrame); hoverFrame = 0; }
-      node.style.setProperty("--glow-x", "50%");
-      node.style.setProperty("--glow-y", "0%");
-    });
-  });
+    diagnostic.modules = registry.length;
+    build();
+  }
   var diagnostic = { version: gsap && gsap.version, personality: "premium", openingDuration: 0,
     modules: registry.length, sectionTitles: document.querySelectorAll(".section-display").length,
     entryStrategy: "intersection-once", maxConcurrentEntries: maxEntrances };
@@ -178,7 +225,17 @@
   });
   window.addEventListener("pagehide", teardown);
   window.addEventListener("pageshow", function (event) { if (event.persisted) build(); });
-  build();
+  if (!root.classList.contains("archive-active") && !root.dataset.archiveLoading) {
+    mountFlatPageCinematic();
+  } else {
+    var flatObs = new MutationObserver(function () {
+      if (!root.classList.contains("archive-active") && !root.dataset.archiveLoading) {
+        flatObs.disconnect();
+        requestAnimationFrame(mountFlatPageCinematic);
+      }
+    });
+    flatObs.observe(root, { attributes: true, attributeFilter: ["class", "data-archive-loading"] });
+  }
 
   /* ---------- Living Warm-Gold × Celadon Silk Aurora, Architectural Ink-Wave Contours & Delicate Motes ---------- */
   (function initLivingBackdrops() {
@@ -744,4 +801,5 @@
       get animating() { return controllers.some(function (c) { return c.isAnimating(); }); }
     };
   })();
+  }
 })();
