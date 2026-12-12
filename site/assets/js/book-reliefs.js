@@ -47,8 +47,8 @@ function relief(T) {
 // The rolled edge cross-section uses the same registration on both faces.
 export function register(T,volume,i,plate,clock) {
   const frame=relief(T), floral=volume===1;
-  const tint=floral ? [0xe6be71,0x6c301d,0xcfa461][i] :
-    [0x192f43,0x915723,0x0e2132,0xbb8745,0x283a47][i];
+  const tint=floral ? [0xdab166,0x241c18,0xbfa06a][i] :
+    [0x142436,0x2a241e,0x0d1a29,0x8f6632,0x1b2d3e][i];
   function point(t,r,z,c) {
     const a=TAU*t, x=Math.cos(a), y=Math.sin(a);
     const f=1/Math.max(.001,Math.abs(x),Math.abs(y));
@@ -68,9 +68,9 @@ export function register(T,volume,i,plate,clock) {
   const profile=[[0,-.005],[0,.005],[.018,.009],[.97,.009],[1,.005],[1,-.005],[.97,-.009],[.018,-.009],[0,-.005]];
   for(let j=1;j<profile.length;j++) frame.strip(160,(t,e)=>{
     const [r,z]=profile[j-1+e];
-    return point(t,r,z,j===3||j===7?tint:0xffcd75);
+    return point(t,r,z,j===3||j===7?tint:0xf0ca7e);
   });
-  const m=frame.mesh(floral?"Ruyi octagon":"Escapement arch",{roughness:.45,metalness:.28});
+  const m=frame.mesh(floral?"Astrolabe octagon":"Escapement arch",{roughness:.42,metalness:.32});
   if(!floral) m.material.onBeforeCompile=shader=>{
     shader.uniforms.escapement=clock;
     shader.fragmentShader="uniform vec3 escapement;\n"+shader.fragmentShader.replace("#include <output_fragment>",`
@@ -79,61 +79,73 @@ export function register(T,volume,i,plate,clock) {
       float minute=step(.84,vUv.y);
       float edge=1.-smoothstep(.002,.018,min(abs(vUv.y-.842),abs(vUv.y-.1)));
       outgoingLight*=.55+.38*minute;
-      outgoingLight+=vec3(.72,.436,.13)*(minute*vernier+.87*edge);
+      outgoingLight+=vec3(.74,.52,.20)*(minute*vernier+.87*edge);
       float channel=step(2.35,escapement.y);
       float lane=abs(vUv.y-mix(.30,.69,channel));
       float travel=fract(vUv.x*4.-escapement.x*.42);
-      vec3 dye=mix(vec3(.74,.037,.01),vec3(.024,.49,.28),channel);
+      vec3 dye=mix(vec3(.84,.10,.04),vec3(.10,.62,.46),channel);
       outgoingLight+=dye*max(0.,1.-lane*3.)*(.04+.55*pow(travel,5.));
       #include <output_fragment>`);
   };
   return engrave(T,m,plate);
 }
 
+// Precision stepped brass & pine-ink optical vernier shutter ring for Vol 4 aperture.
 export function lotus(T,index,radius) {
   const f=relief(T);
-  for(let k=0;k<24;k++){
-    const a=k*TAU/24;
-    // Each tip springs from the continuous copper hoop.
-    for(let half=0;half<2;half++) f.strip(10,(t,e)=>{
-      const f=half+e-1,arc=Math.sin(Math.PI*t);
-      const q=a+f*.103*arc+.102*t;
-      const r=radius*(1.045-.215*t);
-      return [r*Math.cos(q),r*Math.sin(q),(.024+.023*(1-f*f))*arc+t*.009,
-        !f ? 0xffdd82 : (index%2?0xb54423:0xe79148)];
+  const blades=24;
+  for(let k=0;k<blades;k++){
+    const a=k*TAU/blades;
+    const cardinal=k%6===0;
+    const innerR=radius*.915, outerR=radius*1.045;
+    const bladeTint=cardinal ? 0x9e281b : (k%2 ? 0x2a2420 : 0xd5a858);
+    // Angled shutter vane & stepped vernier tick
+    f.strip(4,(t,e)=>{
+      const w=(e-.5)*(cardinal?.042:.030)*(1-.32*t);
+      const q=a+t*.085+w;
+      const r=outerR-(outerR-innerR)*t;
+      return [r*Math.cos(q),r*Math.sin(q),.009+.015*Math.sin(Math.PI*t)+t*.006,bladeTint];
     });
-    f.strip(10,(t,e)=>{
-      const q=a+.102*t;
-      const r=radius*(1.045-.215*t)+.004*e;
-      return [r*Math.cos(q),r*Math.sin(q),.047*Math.sin(Math.PI*t)+t*.009+.001,0xffda8b];
+    // Fine raised brushed-brass vernier rib along vane spine
+    f.strip(4,(t,e)=>{
+      const q=a+t*.085+.004*e;
+      const r=outerR-(outerR-innerR)*t;
+      return [r*Math.cos(q),r*Math.sin(q),.026*Math.sin(Math.PI*t)+.014,0xefd088];
     });
   }
-  f.strip(144,(u,e)=>[(radius+.009*e)*Math.cos(TAU*u),(radius+.009*e)*Math.sin(TAU*u),.006,0xce933d]);
-  return f.mesh("Lotus iris "+index,{metalness:.18,roughness:.43});
+  // Outer turned brass bezel + inner pine-ink collar
+  f.strip(144,(u,e)=>[(radius*1.04+.014*e)*Math.cos(TAU*u),(radius*1.04+.014*e)*Math.sin(TAU*u),.007,0xc89948]);
+  f.strip(144,(u,e)=>[(radius*.995+.010*e)*Math.cos(TAU*u),(radius*.995+.010*e)*Math.sin(TAU*u),.012,0x231e1b]);
+  return f.mesh("Vernier aperture ring "+index,{metalness:.46,roughness:.32});
 }
 
+// Sculpted architectural brass & obsidian drafting caliper arches framing Vol 4 flanks.
 export function blossomBough(T,side) {
   const f=relief(T);
   const p=(x,y,z)=>new T.Vector3(side*x,y,z);
-  const stem=new T.CubicBezierCurve3(p(.98,.12,.008),p(.69,.57,.08),p(1.08,.87,.065),p(.39,1.35,.024));
-  f.tube(stem,t=>.027-.022*t,0x411a10,30,7);
-  for(let j=0;j<11;j++){
-    const base=stem.getPoint(.15+.079*j), sign=j%2?1:-1;
-    const tip=base.clone().add(p(sign*(.085+.048*Math.cos(j)),.09+.046*Math.sin(j),.078));
-    f.tube(new T.QuadraticBezierCurve3(base,base.clone().add(p(sign*.12,.012,.03)),tip),t=>.008-.005*t,0x542617,7);
-    const radius=.058+.035*(.5+.5*Math.cos(j*2.3));
-    const tint=(j+(side>0?1:0))%3===0 ? 0xfffbe8:0xbd160e;
-    for(let k=0;k<5;k++){
-      const a=k*TAU/5+j;
-      for(let h=0;h<2;h++) f.strip(9,(t,e)=>{
-        const w=(h+e-1)*.51*Math.sin(Math.PI*t), r=radius*t;
-        return [tip.x+r*Math.cos(a)-radius*w*Math.sin(a),tip.y+r*Math.sin(a)+radius*w*Math.cos(a),
-          tip.z+radius*(.48*t*t+w*w*.55+.15*Math.sin(Math.PI*t)),tint];
-      });
-      f.line(tip.toArray(),[tip.x+.015*Math.cos(a),tip.y+.015*Math.sin(a),tip.z+.031],.003,0xf7b345);
+  const outerArc=new T.CubicBezierCurve3(p(.97,.10,.010),p(.84,.48,.055),p(.92,.96,.048),p(.54,1.34,.020));
+  const innerArc=new T.CubicBezierCurve3(p(.87,.12,.008),p(.76,.50,.042),p(.83,.94,.038),p(.47,1.26,.016));
+  f.tube(outerArc,t=>.014-.005*t,0xc99a48,28,6);
+  f.tube(innerArc,t=>.009-.003*t,0x27211d,24,6);
+  // Precision horizontal vernier cross-ties, sighting diamonds & restrained cinnabar index pins
+  for(let j=0;j<9;j++){
+    const t=.10+j*.102;
+    const o=outerArc.getPoint(t), inn=innerArc.getPoint(t);
+    f.line(o.toArray(),inn.toArray(),.0045,j%3===0?0xead086:0x8e6b36);
+    const major=j===2 || j===6;
+    const r=major?.026:.015;
+    const col=major?0x9e281b:0xd8ae5c;
+    // Stepped square registration stud at arc vertex
+    for(let k=0;k<4;k++){
+      const a0=k*Math.PI/2+Math.PI/4, a1=(k+1)*Math.PI/2+Math.PI/4;
+      f.line([o.x+r*Math.cos(a0),o.y+r*Math.sin(a0),o.z+.006],
+             [o.x+r*Math.cos(a1),o.y+r*Math.sin(a1),o.z+.006],major?.0045:.003,col);
+    }
+    if(major){
+      f.line(o.toArray(),[o.x,o.y,o.z+.024],.005,0xeec97a);
     }
   }
-  return f.mesh("Prunus in relief",{roughness:.69,metalness:.01});
+  return f.mesh("Drafting caliper arch",{roughness:.36,metalness:.58});
 }
 
 export function brackets(T,w,d,h,tower) {
@@ -143,20 +155,20 @@ export function brackets(T,w,d,h,tower) {
     return [Math.sin(angle)*w*.5*r/Math.cos(Math.PI/n),y,Math.cos(angle)*d*.5*r/Math.cos(Math.PI/n)];
   };
   for(let i=0;i<n;i++){
-    f.line(point(i,0),point(i,h),tower?.006:.011,0x882612);
+    f.line(point(i,0),point(i,h),tower?.006:.011,tower?0x5c2618:0x3e241a);
     for(const q of tower?[.18,.38,.58,.78,.98]:[1]){
       const y=h*q;
-      f.line(point(i,y-.048),point(i,y,1.45),.007,0xad4f1b);
-      f.line(point(i,y-.022,.96),point(i,y-.022,1.36),.005,0xedb054);
-      f.line(point(i,y,1.32),point(i+1,y,1.32),.004,0xf3c56c);
+      f.line(point(i,y-.048),point(i,y,1.45),.007,0x8a5828);
+      f.line(point(i,y-.022,.96),point(i,y-.022,1.36),.005,0xdcb15c);
+      f.line(point(i,y,1.32),point(i+1,y,1.32),.004,0xe8c474);
       if(tower){
-        f.line(point(i,y-.085,1.11),point(i+1,y-.085,1.11),.004,0xc5772b);
-        f.line(point(i,y-.135),point(i+1,y-.085),.0035,0xdc9b42);
-        f.line(point(i+1,y-.135),point(i,y-.085),.0035,0xdc9b42);
+        f.line(point(i,y-.085,1.11),point(i+1,y-.085,1.11),.004,0xb87832);
+        f.line(point(i,y-.135),point(i+1,y-.085),.0035,0xd8a650);
+        f.line(point(i+1,y-.135),point(i,y-.085),.0035,0xd8a650);
       }
     }
   }
-  return f.mesh("Vermilion posts and dougong",{metalness:.33,roughness:.33});
+  return f.mesh("Bronze walnut posts and dougong",{metalness:.42,roughness:.32});
 }
 
 export function furniture(T,width,height,y) {

@@ -67,19 +67,19 @@ import { PORTFOLIO_PAPER_LAYERS, createRoundedRectGeo } from "./book-physics.js"
   function paintPaperBase(ctx, w, h, side) {
     var grad = ctx.createLinearGradient(0, 0, w, 0);
     if (side === "left") {
-      grad.addColorStop(0, "#f5f0e5");
-      grad.addColorStop(0.76, "#faf6ee");
-      grad.addColorStop(0.89, "#ebe3d3");
-      grad.addColorStop(0.955, "#c9b99f");
-      grad.addColorStop(0.985, "#877155");
-      grad.addColorStop(1, "#4e3c28");
+      grad.addColorStop(0, "#f8f4ec");
+      grad.addColorStop(0.76, "#fdfbf6");
+      grad.addColorStop(0.89, "#eee7da");
+      grad.addColorStop(0.955, "#c9bda8");
+      grad.addColorStop(0.985, "#7d6b56");
+      grad.addColorStop(1, "#43362a");
     } else {
-      grad.addColorStop(0, "#4e3c28");
-      grad.addColorStop(0.015, "#877155");
-      grad.addColorStop(0.045, "#c9b99f");
-      grad.addColorStop(0.11, "#ebe3d3");
-      grad.addColorStop(0.24, "#faf6ee");
-      grad.addColorStop(1, "#f5f0e5");
+      grad.addColorStop(0, "#43362a");
+      grad.addColorStop(0.015, "#7d6b56");
+      grad.addColorStop(0.045, "#c9bda8");
+      grad.addColorStop(0.11, "#eee7da");
+      grad.addColorStop(0.24, "#fdfbf6");
+      grad.addColorStop(1, "#f8f4ec");
     }
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);

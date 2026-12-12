@@ -35,6 +35,18 @@ export function cutPlate(volume) {
         c.closePath();c.fillStyle="#000";c.fill();
         count++;
       }
+    } else if (volume === 4) {
+      // Architectural movable-type drafting grid & stepped slotted apertures (replaces organic dots).
+      const weight = .34 + .66 * v;
+      const major = (i % 4 === 0) || (j % 3 === 0);
+      rx = dx * (major ? .24 : .16) * (.75 + .35 * weight);
+      ry = dy * (major ? .26 : .18) * (.75 + .35 * weight);
+      c.beginPath();
+      c.rect(x - rx, y - ry, rx * 2, ry * 2);
+      c.fillStyle = "#000000";
+      c.fill();
+      count++;
+      continue;
     } else {
       const arch=volume===3;
       const weight=arch ? .42+.58*Math.sin(Math.PI*u) : .28+.72*v;
@@ -179,9 +191,9 @@ export function engrave(T, mesh, plate) {
     shader.fragmentShader=shader.fragmentShader.replace("#include <alphamap_fragment>",`
       vec4 die = ${sample};
       diffuseColor.a *= die.g;
-      diffuseColor.rgb*=mix(vec3(.32,.175,.066),vec3(1.),smoothstep(.49,.94,die.g));
-      diffuseColor.rgb *= mix(vec3(1.),vec3(.75,.44,.21),die.a);
-      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.98,.62,.19),die.b);
+      diffuseColor.rgb*=mix(vec3(.26,.19,.12),vec3(1.),smoothstep(.49,.94,die.g));
+      diffuseColor.rgb *= mix(vec3(1.),vec3(.70,.56,.40),die.a);
+      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.96,.75,.36),die.b);
     `).replace("#include <metalnessmap_fragment>",`
       #include <metalnessmap_fragment>
       metalnessFactor=mix(metalnessFactor,.94,die.b);
