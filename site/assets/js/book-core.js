@@ -320,7 +320,7 @@ class FrameBudgetScheduler {
       return "high";
     };
     const gpuTier = detectGpuTier(renderer.getContext());
-    const shadowsAllowed = gpuTier !== "software";
+    let shadowsAllowed = gpuTier !== "software";
     if (stageShell?.dataset && (gpuTier === "software" || gpuTier === "low")) stageShell.dataset.perfTier = "low";
     if (edition === "portfolio") renderer.debug.checkShaderErrors = false;
     function sizeDrawingBuffer(width, height, ratio) {
@@ -328,8 +328,8 @@ class FrameBudgetScheduler {
       renderer.domElement.style.width = width + "px";
       renderer.domElement.style.height = height + "px";
     }
-    const maxDpr = gpuTier === "software" ? 0.72 : gpuTier === "low" ? 1.15 : gpuTier === "mid" ? 1.5 : 2;
-    const pixelCap = gpuTier === "software" ? 0.8e6 : gpuTier === "low" ? 1.35e6 : gpuTier === "mid" ? 2.25e6 : Infinity;
+    const maxDpr = gpuTier === "software" ? 0.72 : gpuTier === "low" ? 1.05 : gpuTier === "mid" ? 1.5 : 2;
+    const pixelCap = gpuTier === "software" ? 0.8e6 : gpuTier === "low" ? 1.15e6 : gpuTier === "mid" ? 2.25e6 : Infinity;
     function computeNativeRatio(viewW, viewH) {
       const base = Math.min(window.devicePixelRatio || 1, maxDpr);
       if (!Number.isFinite(pixelCap) || viewW <= 0 || viewH <= 0) return base;
@@ -387,7 +387,7 @@ class FrameBudgetScheduler {
     keySpot.target.position.copy(defaultSpotTarget);
     keySpot.castShadow = shadowsAllowed;
     keySpot.shadow.autoUpdate = edition !== "portfolio";
-    const keyShadowDim = gpuTier === "software" ? 512 : (gpuTier === "low" || gpuTier === "mid") ? 1024 : 2048;
+    const keyShadowDim = gpuTier === "software" ? 512 : gpuTier === "low" ? 768 : gpuTier === "mid" ? 1024 : 2048;
     keySpot.shadow.mapSize.width = keyShadowDim;
     keySpot.shadow.mapSize.height = keyShadowDim;
     keySpot.shadow.camera.near = 0.35;
@@ -423,7 +423,7 @@ class FrameBudgetScheduler {
       shadowCamera.right = 2.36;
       shadowCamera.top = 2.36;
       shadowCamera.bottom = -2.36;
-      const patShadowDim = gpuTier === "software" ? 1024 : gpuTier === "low" ? 1024 : gpuTier === "mid" ? 1536 : 2048;
+      const patShadowDim = gpuTier === "software" ? 768 : gpuTier === "low" ? 768 : gpuTier === "mid" ? 1536 : 2048;
       patternLight.shadow.mapSize.set(patShadowDim, patShadowDim);
       patternLight.shadow.bias = -0.00004;
       patternLight.shadow.normalBias = 0.0008;
@@ -5101,6 +5101,7 @@ class FrameBudgetScheduler {
 
     let lastIdleRenderAt = 0;
     let idlePaced = false;
+    let severeFreezeStreak = 0;
     let bookOpenStartedAt = null;
     function tick(now) {
       if (disposed) return;
@@ -5156,6 +5157,23 @@ class FrameBudgetScheduler {
           }
         }
         runtimeLowPerf = gpuTier === "software" || adaptiveResolution.isStruggling();
+        // Emergency catastrophic-freeze watchdog: if an unknown/throttled GPU driver stalls >280ms (<3.5 FPS)
+        // for 10 consecutive active frames even at minimum resolution, shed dynamic shadows to rescue responsiveness!
+        if (!wasIdlePaced && !calmRest && shadowsAllowed && adaptiveResolution.isStruggling()) {
+          if (dt > 0.28) {
+            if (++severeFreezeStreak >= 10) {
+              shadowsAllowed = false;
+              keySpot.castShadow = false;
+              if (patternLight) patternLight.castShadow = false;
+              renderer.shadowMap.enabled = false;
+              renderer.shadowMap.needsUpdate = false;
+            }
+          } else {
+            severeFreezeStreak = Math.max(0, severeFreezeStreak - 1);
+          }
+        } else {
+          severeFreezeStreak = 0;
+        }
         if (stageShell?.dataset) {
           if (runtimeLowPerf || gpuTier === "low") {
             if (stageShell.dataset.perfTier !== "low") stageShell.dataset.perfTier = "low";

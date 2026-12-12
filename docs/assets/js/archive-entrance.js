@@ -3580,5 +3580,10 @@
     get orbit() { return engine?.getOrbitState() ?? { yaw: 0, pitch: 0 }; },
     get windowBounds() { return engine?.getWindowBounds?.() ?? null; }
   };
-  if (syncEligibility() && (pendingBookChapter !== null || fromCover || ((!location.hash || location.hash === "#main") && window.scrollY < 120))) startTheater();
+  const skipSoftwareAuto = root.dataset.archivePerfTier === "software" &&
+    new URLSearchParams(location.search).get("tier") !== "software";
+  if (syncEligibility() && !skipSoftwareAuto &&
+      (pendingBookChapter !== null || fromCover || ((!location.hash || location.hash === "#main") && window.scrollY < 120))) {
+    startTheater();
+  }
 })();

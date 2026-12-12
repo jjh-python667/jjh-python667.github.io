@@ -26,10 +26,12 @@
         let gl = probe.getContext("webgl2", options) || probe.getContext("webgl", options);
         if (gl) {
           let tier = "high";
+          let explicitSoftware = false;
           try {
             const qTier = new URLSearchParams(location.search).get("tier");
             if (qTier === "high" || qTier === "mid" || qTier === "low" || qTier === "software") {
               tier = qTier;
+              explicitSoftware = qTier === "software";
             } else {
               const dbg = gl.getExtension("WEBGL_debug_renderer_info");
               const raw = String((dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : "") || gl.getParameter(gl.RENDERER) || "");
@@ -40,7 +42,11 @@
             }
           } catch {}
           root.dataset.archivePerfTier = tier;
-          if (tier === "software") {
+          if (tier === "software" && !explicitSoftware) {
+            // CPU software WebGL (SwiftShader/llvmpipe/Basic Render): do NOT auto-boot the 3D stage so visitors never freeze!
+            gl.getExtension("WEBGL_lose_context")?.loseContext();
+            gl = null;
+          } else if (tier === "software") {
             gl.getExtension("WEBGL_lose_context")?.loseContext();
             const fastProbe = document.createElement("canvas");
             fastProbe.width = Math.max(1, Math.floor(innerWidth * 0.72));
@@ -48,7 +54,7 @@
             const fastOpts = { antialias: false, stencil: true, powerPreference: "high-performance" };
             gl = fastProbe.getContext("webgl2", fastOpts) || fastProbe.getContext("webgl", fastOpts);
           } else {
-            const cap = tier === "low" ? 1.15 : tier === "mid" ? 1.5 : 2;
+            const cap = tier === "low" ? 1.05 : tier === "mid" ? 1.5 : 2;
             const pixelRatio = Math.min(window.devicePixelRatio || 1, cap);
             probe.width = Math.max(1, Math.floor(innerWidth * pixelRatio));
             probe.height = Math.max(1, Math.floor(innerHeight * pixelRatio));
@@ -91,10 +97,12 @@
             document.head.append(link);
           }
           setTimeout(() => {
-            root.archiveContext?.getExtension("WEBGL_lose_context")?.loseContext();
-            delete root.archiveContext;
+            if (!root.classList.contains("archive-active")) {
+              root.archiveContext?.getExtension("WEBGL_lose_context")?.loseContext();
+              delete root.archiveContext;
+            }
             delete root.dataset.archiveLoading;
-          }, 18000);
+          }, 15000);
         }
       }
     } catch {}
@@ -120,7 +128,7 @@
 
 
 
-  <link rel="preload" as="script" href="/assets/js/portfolio-972dfa3d3e10.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
+  <link rel="preload" as="script" href="/assets/js/portfolio-e2be4f164fe4.js" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-entry>
   <link rel="preload" as="style" href="/assets/css/site-221205b11162.css" media="(min-width:860px) and (prefers-reduced-motion:no-preference)" data-archive-styles>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://jjh-python667.github.io/#author","name":"工匠","alternateName":"jjh-python667","url":"https://jjh-python667.github.io/","sameAs":["https://github.com/jjh-python667"],"description":"人工智能专业大一学生 · 可追踪 AI 工作流、Rust 系统隔离与 Web 产品实践者","knowsAbout":["AI Agent Workflows","Python","Rust Systems Programming","Win32 Process Isolation","WebGL / Three.js","Cloudflare Workers"]},{"@type":"WebSite","@id":"https://jjh-python667.github.io/#website","url":"https://jjh-python667.github.io/","name":"工匠的 GitHub 工坊","description":"工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。","inLanguage":"zh-CN","author":{"@id":"https://jjh-python667.github.io/#author"}}]}</script>
   <style>

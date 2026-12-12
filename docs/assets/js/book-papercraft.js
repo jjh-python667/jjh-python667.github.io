@@ -768,6 +768,7 @@ import {
     const cursor = { value: new THREE.Vector3(0, 0, 0) };
     const material = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
+      extensions: { derivatives: true },
       uniforms: { progress, lightTime, cursor, dial, season, lampPoint: { value: lamp.position }, lampTint: { value: lamp.color } },
       vertexShader: `
         attribute vec3 rootPoint;
