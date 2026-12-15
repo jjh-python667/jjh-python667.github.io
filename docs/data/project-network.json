@@ -2,7 +2,7 @@
   "meta": {
     "title": "项目网络",
     "description": "按真实关系整理工匠公开作品集的入口与模块：JJH Builds 作为中心枢纽，周围是平台里的五个判断模块、公开工作回放与独立模块示例；其余节点按同一产品入口或主题相近标注，不编造技术依赖。",
-    "updatedAt": "2026-12-05"
+    "updatedAt": "2026-12-15"
   },
   "nodes": [
     {
@@ -243,6 +243,20 @@
       "href": "projects/star-wars-mini.html",
       "external": false,
       "summary": "Python / Pygame 入门射击练习，30 项回归测试通过；作为独立节点呈现，与 JJH Builds 平台无连接关系。"
+    },
+    {
+      "id": "tavern-chronicle",
+      "label": "跑团编年史（TRPG Chronicle）",
+      "shortLabel": "跑团编年史",
+      "displayLines": ["跑团编年史", "确定性桌面端"],
+      "group": "project",
+      "groupLabel": "精选作品",
+      "val": 14,
+      "pos": [-24, -138, 42],
+      "pos2d": [-48, 178],
+      "href": "projects/tavern-chronicle.html",
+      "external": false,
+      "summary": "面向 CoC 7e 与 D&D 5e 的确定性事件溯源桌面与局域网联机跑团端（Tauri v2 + React 19 + Fastify + node:sqlite），含席位级战争迷雾、30 套剧本、8 张 VTT v2 战棋图与三层轻量动态背景。"
     }
   ],
   "links": [
@@ -336,6 +350,13 @@
       "type": "theme",
       "label": "同专题的执行层与调度层",
       "detail": "通过合成沙盘观察独立环境的状态变化和处置回执。"
+    },
+    {
+      "source": "jjh-builds",
+      "target": "tavern-chronicle",
+      "type": "theme",
+      "label": "主题不是依赖",
+      "detail": "共享「确定性事件账本、动作幂等留痕与本地可控执行边界」工程思路，二者为独立项目"
     }
   ]
 }

@@ -743,6 +743,7 @@
     if (switcher) {
       const summaries = {
         "jjh-builds-platform": "追踪 AI 请求，回放限流后的自动换路",
+        "tavern-chronicle": "确定性双规则桌面与联机跑团端，含战争迷雾与动态背景",
         dealhunter: "先看优惠门槛，再决定是否值得买",
         newsdesk: "按主题整理资讯，集中阅读更新",
         "isolation-architecture": "用 Rust 管理隔离环境与虚拟机快照",

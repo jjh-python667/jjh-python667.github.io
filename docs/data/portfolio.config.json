@@ -10,7 +10,7 @@
     "githubUrl": "https://github.com/jjh-python667",
     "baseUrl": "https://jjh-python667.github.io",
     "locale": "zh-CN",
-    "description": "工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、Rust 多环境隔离浏览器架构原型、边缘产品与可核对的公开成长记录。",
+    "description": "工匠的个人作品集。主项目 JJH Builds 本地 AI 工作平台、跑团编年史（TRPG Chronicle）确定性桌面与联机跑团引擎、Rust 多环境隔离架构原型、边缘产品与可核对的公开成长记录。",
     "footerLine": "工匠 · AI 产品、系统隔离与工作流",
     "ogImage": "https://jjh-python667.github.io/assets/img/og.png",
     "navigation": [
@@ -43,16 +43,19 @@
   "author": {
     "name": "工匠",
     "alternateName": "jjh-python667",
-    "role": "人工智能专业大一学生 · 可追踪 AI 工作流、Rust 系统隔离与 Web 产品实践者",
+    "role": "人工智能专业大一学生 · 可追踪 AI 工作流、确定性互动桌面端、Rust 系统隔离与 Web 产品实践者",
     "knowsAbout": [
       "AI Agent Workflows",
       "Python",
+      "TypeScript",
+      "Tauri v2",
+      "React 19",
       "Rust Systems Programming",
       "Win32 Process Isolation",
       "WebGL / Three.js",
       "Cloudflare Workers"
     ],
-    "bio": "我是人工智能专业的大一学生，已独立搭建可追踪 AI 工作流与 429 容错路由（JJH Builds）、12-Crate Rust 多环境隔离与 VM 快照原型，以及 Cloudflare Workers 边缘上线产品。我关注 AI 产品的界面与执行可审计性：先理清问题怎样拆解与核对，再借助 AI 编程助手实现、验证和迭代。"
+    "bio": "我是人工智能专业的大一学生，已独立搭建可追踪 AI 工作流与 429 容错路由（JJH Builds）、跑团编年史确定性事件溯源桌面与联机跑团端（TRPG Chronicle）、12-Crate Rust 多环境隔离与 VM 快照原型，以及 Cloudflare Workers 边缘上线产品。我关注 AI 产品的界面与执行可审计性：先理清问题怎样拆解与核对，再借助 AI 编程助手实现、验证和迭代。"
   },
   "theme": {
     "light": {
@@ -210,6 +213,20 @@
       "title": "本地系统与工具",
       "projects": [
         {
+          "id": "tavern-chronicle",
+          "title": "跑团编年史",
+          "href": "projects/tavern-chronicle.html",
+          "tags": [
+            "TypeScript",
+            "Tauri v2",
+            "React 19",
+            "Fastify",
+            "SQLite",
+            "WebSocket"
+          ],
+          "repository": "https://github.com/jjh-python667/tavern-chronicle"
+        },
+        {
           "id": "isolation-architecture",
           "title": "JJH Browser 与隔离执行流水线",
           "href": "projects/isolation-architecture.html",
@@ -296,6 +313,7 @@
     { "label": "JJH Builds 平台案例", "hint": "主项目 · 429/雷达", "href": "projects/jjh-builds-platform.html", "keywords": "jjh builds 429 路由 雷达 算法 平台 主项目" },
     { "label": "打开 429 换路回放", "hint": "demo-route-01 · 第 3 步 ↗", "href": "https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&step=3", "external": true, "keywords": "replay 回放 429 限流 换路 演示 demo-route-01" },
     { "label": "JJH Browser 与隔离执行流水线", "hint": "Rust · VM · 沙箱", "href": "projects/isolation-architecture.html", "keywords": "rust browser 浏览器 指纹 虚拟机 vm 隔离 沙箱 流水线 jobobject" },
+    { "label": "跑团编年史 TRPG Chronicle", "hint": "桌面跑团端 · Tauri v2 + SQLite", "href": "projects/tavern-chronicle.html", "keywords": "trpg tavern chronicle 跑团 编年史 coc dnd tauri react fastify sqlite websocket vtt 动态背景" },
     { "label": "全球羊毛情报中心 Deal Hunter", "hint": "线上产品 · Workers + D1", "href": "projects/dealhunter.html", "keywords": "dealhunter 全球羊毛情报中心 羊毛 优惠 workers d1 44 测试" },
     { "label": "资讯台 Newsdesk", "hint": "线上产品 · RSS 阅读", "href": "projects/newsdesk.html", "keywords": "newsdesk 资讯台 资讯 科技 rss workers d1 聚合 阅读" },
     { "label": "案头 ANTOU v3.2", "hint": "本地办公 Agent", "href": "projects/antou-office-agent.html", "keywords": "antou 案头 excel word 办公 agent python sqlite" },
@@ -306,7 +324,7 @@
     { "label": "雨酱 DeepSeek 本地部署记录", "hint": "部署边界 · 2 项 MIT 组件", "href": "projects/yujiang-deepseek.html", "keywords": "yujiang 雨酱 deepseek qq bot 部署 本地 组件" },
     { "label": "算法与算例（复算 0.77）", "hint": "429 · 模块示例", "href": "projects/jjh-builds-platform.html#algorithms", "keywords": "算法 算例 0.77 429 推荐 评分 route health" },
     { "label": "平台结构树", "hint": "从属层级", "href": "projects/platform-tree.html", "keywords": "tree 结构树 层级 架构" },
-    { "label": "项目网络", "hint": "17 节点关系图谱", "href": "projects/network.html", "keywords": "network 网络 关系图 3d 节点" },
+    { "label": "项目网络", "hint": "18 节点关系图谱", "href": "projects/network.html", "keywords": "network 网络 关系图 3d 节点" },
     { "label": "JJH Builds 平台案例册", "hint": "五章证据", "href": "projects/platform-folio.html", "keywords": "folio 案例册 翻页 证据" },
     { "label": "精选作品", "hint": "#works", "href": "index.html#works", "keywords": "works 作品 首页" },
     { "label": "近期交付", "hint": "#updates", "href": "index.html#updates", "keywords": "updates 动态 交付" },

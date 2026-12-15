@@ -1,8 +1,16 @@
 {
-  "synced_at": "2026-12-05T15:10:00.000Z",
+  "synced_at": "2026-12-15T12:50:00.000Z",
   "source": "portfolio_curated",
   "github_user": "jjh-python667",
   "items": [
+    {
+      "name": "tavern-chronicle",
+      "description": "跑团编年史 TRPG Chronicle：面向 CoC 7e 与 D&D 5e 的确定性事件溯源桌面与联机跑团端，含席位战争迷雾、30 套剧本、动态导演与三层动态背景（205 项测试 + 4 套 Edge 回归）。",
+      "language": "TypeScript",
+      "pushed_at": "2026-12-15T12:45:00Z",
+      "html_url": "https://github.com/jjh-python667/tavern-chronicle",
+      "topics": ["trpg", "tauri", "typescript", "react", "fastify", "sqlite"]
+    },
     {
       "name": "jjh-python667.github.io",
       "description": "非遗纸艺造物典藏书与全站体验升级：10 倍减薄 90gsm 宣纸对角掀页、故宫金丝步步锦与阳刻海棠云纹/24瓣莲花藻井/飞檐镂空宝塔日晷，以及全站 10 项信息架构与交互体验优化。",

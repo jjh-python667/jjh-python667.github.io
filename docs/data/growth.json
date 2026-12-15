@@ -15,6 +15,12 @@
   ],
   "done": [
     {
+      "date": "2026-12-15",
+      "title": "推进跑团编年史（TRPG Chronicle）：三层动态舞台、动态导演与全链路 E2E 收口",
+      "description": "为 CoC 7e / D&D 5e 确定性跑团桌面端补齐 30 套剧本库、VTT v2 战术图与公开投影、AI Director 动态导演与元叙事钩子、三层轻量动态背景（11 种预设、三档动效切换与不可见暂停），并跑通 205 项自动化测试与 4 套 Edge 端到端回归。",
+      "href": "projects/tavern-chronicle.html"
+    },
+    {
       "id": "jjh-builds-book",
       "date": "2026-12-05",
       "title": "发布非遗纸艺典藏书与全站 10 项体验升级",

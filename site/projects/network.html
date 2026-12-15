@@ -102,13 +102,13 @@
       <h2 id="network-list-title">文字关系列表</h2>
       <p class="network-list-intro">按作品和关系查阅，选中项目名称即可打开案例或公开回放。</p>
       <aside class="network-count-note" aria-label="图谱与列表计数口径说明">
-        <strong>计数口径说明（为什么图里是 17/13，列表是 15/11）：</strong>
-        上方交互关系图按子层展开计 <strong>17 个节点、13 条边</strong>——其中将「隔离架构专题」细拆为 3 个节点（<code>JJH Browser（Rust）</code>、<code>虚拟机快照边界</code>、<code>环境生命周期调度</code>）及 2 条同专题层间连线；下方文字列表便于快速扫读，将这三层归并记为 1 条专题条目，因此列为 <strong>15 项节点、11 条主关系</strong>，两边数据同源。
+        <strong>计数口径说明（为什么图里是 18/14，列表是 16/12）：</strong>
+        上方交互关系图按子层展开计 <strong>18 个节点、14 条边</strong>——其中将「隔离架构专题」细拆为 3 个节点（<code>JJH Browser（Rust）</code>、<code>虚拟机快照边界</code>、<code>环境生命周期调度</code>）及 2 条同专题层间连线；下方文字列表便于快速扫读，将这三层归并记为 1 条专题条目，因此列为 <strong>16 项节点、12 条主关系</strong>，两边数据同源。
       </aside>
 
       <div class="network-list-grid">
         <div class="network-list-block">
-          <h3>全部节点（归并 15 项 / 图谱展开 17 节点）</h3>
+          <h3>全部节点（归并 16 项 / 图谱展开 18 节点）</h3>
           <ol class="network-semantic-nodes">
             <li>
               <a href="jjh-builds-platform.html">JJH Builds 平台</a>（主项目）
@@ -181,6 +181,11 @@
               <p>12 个 Rust crate 组成的进程监管原型，同专题还记录<a href="isolation-architecture.html#vm-boundary">虚拟机快照边界</a>与<a href="isolation-architecture.html#lifecycle-pipeline">环境生命周期调度</a>。</p>
             </li>
             <li>
+              <a href="tavern-chronicle.html">跑团编年史（TRPG Chronicle）</a>（精选作品）
+              <button type="button" class="network-focus-trigger" data-network-focus="tavern-chronicle">在图中聚焦</button>
+              <p>确定性事件溯源 CoC 7e / D&amp;D 5e 桌面与联机跑团端，含席位级战争迷雾、30 套剧本、VTT v2 战术图与三层动态背景。</p>
+            </li>
+            <li>
               <a href="star-wars-mini.html">星球大战 mini</a>（独立入门练习）
               <button type="button" class="network-focus-trigger" data-network-focus="star-wars-mini">在图中聚焦</button>
               <p>Python / Pygame 入门射击练习，30 项回归测试通过；独立节点，与 JJH Builds 平台无连接。</p>
@@ -189,7 +194,7 @@
         </div>
 
         <div class="network-list-block">
-          <h3>项目之间的关系（归并 11 条 / 图谱展开 13 条边）</h3>
+          <h3>项目之间的关系（归并 12 条 / 图谱展开 14 条边）</h3>
           <ol class="network-semantic-edges">
             <li><span class="network-rel-badge is-comp">组成</span><strong>JJH Builds 平台 ↔ 两条通道都可用，我怎么选</strong><p>平台里的判断模块：候选通道六项权重评分。</p></li>
             <li><span class="network-rel-badge is-comp">组成</span><strong>JJH Builds 平台 ↔ 429 之后，通道怎样重新参与选路</strong><p>平台里的判断模块：429 冷却后线性恢复权重。</p></li>
@@ -202,6 +207,7 @@
             <li><span class="network-rel-badge is-theme">主题不是依赖</span><strong>全球羊毛情报中心 ↔ 资讯台</strong><p>同属 Cloudflare Workers + RSS 信息聚合主题，二者没有代码调用或共用后端。</p></li>
             <li><span class="network-rel-badge is-theme">主题不是依赖</span><strong>案头 ↔ 学习搭子</strong><p>同属本地 Python AI Agent 原型主题，二者没有代码调用或共用后端。</p></li>
             <li><span class="network-rel-badge is-theme">主题不是依赖</span><strong>JJH Builds 平台 ↔ JJH Browser 与隔离执行流水线</strong><p>共享「可控隔离执行边界、状态留痕与异常回滚」系统工程思路，当前为独立本地原型与架构专题。</p></li>
+            <li><span class="network-rel-badge is-theme">主题不是依赖</span><strong>JJH Builds 平台 ↔ 跑团编年史（TRPG Chronicle）</strong><p>共享「确定性事件账本、动作幂等留痕与本地可控执行边界」工程思路，二者为独立项目。</p></li>
           </ol>
           <p class="network-scope-note">星球大战 mini 是独立练习。雨酱和 AI 工具工作流笔记收录在<a href="../index.html#works">作品目录</a>。</p>
         </div>
