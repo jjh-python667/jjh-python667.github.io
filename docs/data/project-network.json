@@ -256,7 +256,7 @@
       "pos2d": [-48, 178],
       "href": "projects/tavern-chronicle.html",
       "external": false,
-      "summary": "面向 CoC 7e 与 D&D 5e 的确定性事件溯源桌面与局域网联机跑团端（Tauri v2 + React 19 + Fastify + node:sqlite），含席位级战争迷雾、30 套剧本、8 张 VTT v2 战棋图与三层轻量动态背景。"
+      "summary": "面向 CoC 7e 与 D&D 5e 的确定性事件溯源桌面与局域网联机跑团端（Tauri v2 + React 19 + Fastify + node:sqlite），含席位级战争迷雾、31 套剧本、12 张带交互门与暗门隔离的 VTT 战棋图、36 幅原画与三层轻量动态背景。"
     }
   ],
   "links": [
