@@ -23,18 +23,23 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22.23.4'
+          cache: 'npm'
 
-      - name: Static checks
+      - name: Install build dependencies
+        run: npm ci
+
+      - name: Static & QA checks
         run: |
           set -euo pipefail
           node --check scripts/patrol.mjs
           node scripts/patrol.mjs --self-check
+          node scripts/qa.mjs --check-docs
 
   patrol:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -46,10 +51,10 @@ jobs:
       models: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22.23.4'
 
@@ -79,7 +84,7 @@ jobs:
 
       - name: Upload patrol report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: site-patrol-report
           path: patrol-out/

@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-18
+
+- Synced TRPG Chronicle (`tavern-chronicle`) release metadata across `site/data/milestones.json`, `site/data/growth.json`, `site/data/updates.json`, `site/data/site.json`, `site/data/project-network.json`, `site/data/platform-tree.json`, `site/projects/network.html`, and `README.md` to match the verified `v2.0.0` release (31 worlds, 2 AI flagship theaters, 315 tests, 300 simulations, 16 Edge regressions), eliminating stale `v2.4` / `234 tests` / 9-project counts.
+- Added the missing `#theaters` (`两部 AI 旗舰剧场`) TOC entry, `section-display` heading rhythm, and `target="_blank" rel="noopener noreferrer"` on the external v2.0.0 release link in `site/projects/tavern-chronicle.html`.
+- Hardened `scripts/qa.mjs` to enforce internal link/`#fragment` anchor integrity, duplicate-ID checks, `sitemap.xml` ↔ HTML parity, and bidirectional SHA-256 content parity between `dist/` and `docs/` (`--check-docs`).
+- Added `.woff2`, `.ico`, and `.webmanifest` MIME types to `scripts/preview.mjs`, removed dead v1.1.0 `scripts/optimize-featured.{mjs,py}` scripts referencing deleted PNGs, hardened `.gitignore` (`patrol-out/` and key/cookie guards), upgraded `.github/workflows/site-patrol.yml` actions to Node 24-native `v7` with PR QA checks, and refreshed `.github/patrol/baseline.json` to match `docs/index.html`.
+
+## 2026-12-16
+
+- Updated the homepage card and `projects/tavern-chronicle.html` to present **TRPG Chronicle v2.0.0** with its two standalone AI flagship theaters (*The Thirteenth Lot* & *Daylight Drowns at Platform 4*) and verified release metrics (315 tests, 300 simulations, 16 Edge regressions, 276.94 kB entry bundle).
+
+## 2026-12-15
+
+- Added the **TRPG Chronicle (`projects/tavern-chronicle.html`)** case study, screenshots, beginner guide, multiplayer host-key-sharing overview, and core mechanics across the homepage `#works`, command palette, project network (18 nodes / 14 links), platform tree, and sitemap.
+
+## 2026-12-05 — 2026-12-14
+
+- Delivered the V5 non-heritage papercraft 3D archive book (90gsm page turn, 4-layer Bubujin filigree, 28-mansion armillary, isolation pavilion, 24-petal lotus caisson, pagoda sundial), guided five-volume butterfly story, 4-tier GPU pacing & software-WebGL auto-boot guard, mobile pocket-book fallback, `projects/isolation-architecture.html` interactive sandbox, single-source `site/data/portfolio.config.json` template (`templateVersion 2.0.0`), and the 7-gate `npm run qa` suite.
+
 ## 2026-12-02
 
 - Added muted 429 fallback preview videos (`jjh-builds-replay-429.webm` and faststart H.264 `.mp4`, both well under 2 MB) inside a pure-CSS device frame on the homepage lead preview and case study, with hover/focus playback on desktop, viewport playback on touch/narrow viewports, poster pause under `prefers-reduced-motion`, and a build guard that fails non-zero if preview video assets are missing.

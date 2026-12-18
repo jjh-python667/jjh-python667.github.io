@@ -2,7 +2,7 @@
   "meta": {
     "title": "项目网络",
     "description": "按真实关系整理工匠公开作品集的入口与模块：JJH Builds 作为中心枢纽，周围是平台里的五个判断模块、公开工作回放与独立模块示例；其余节点按同一产品入口或主题相近标注，不编造技术依赖。",
-    "updatedAt": "2026-12-15"
+    "updatedAt": "2026-12-16"
   },
   "nodes": [
     {
@@ -256,7 +256,7 @@
       "pos2d": [-48, 178],
       "href": "projects/tavern-chronicle.html",
       "external": false,
-      "summary": "面向 CoC 7e 与 D&D 5e 的确定性事件溯源桌面与局域网联机跑团端（Tauri v2 + React 19 + Fastify + node:sqlite），含席位级战争迷雾、31 套剧本、12 张带交互门与暗门隔离的 VTT 战棋图、36 幅原画与三层轻量动态背景。"
+      "summary": "面向 CoC 7e 与 D&D 5e 的确定性事件溯源桌面与局域网联机跑团端（v2.0.0 · Tauri v2 + React 19 + Fastify + node:sqlite），含席位级战争迷雾、31 个世界、2 部独立 AI 旗舰剧场、12 套带交互门与暗门隔离的 VTT 战棋图、36 幅原画与三层轻量动态背景。"
     }
   ],
   "links": [

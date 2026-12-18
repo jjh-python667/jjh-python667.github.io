@@ -11,13 +11,13 @@
 - **公开作品集：** [https://jjh-python667.github.io/](https://jjh-python667.github.io/)
 - **主项目案例页：** [projects/jjh-builds-platform.html](https://jjh-python667.github.io/projects/jjh-builds-platform.html)（含[五个可复算算法算例](https://jjh-python667.github.io/projects/jjh-builds-platform.html#algorithms)、429 冷却恢复走读与开发记录）
 - **429 合成工作回放：** [https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&step=3](https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&step=3)
-- **独立交互专题页：** [多环境隔离架构沙盘（Rust / VM）](https://jjh-python667.github.io/projects/isolation-architecture.html) · [JJH Builds 平台案例册](https://jjh-python667.github.io/projects/platform-folio.html) · [项目关系网络（SVG + 按需 3D）](https://jjh-python667.github.io/projects/network.html) · [平台结构树](https://jjh-python667.github.io/projects/platform-tree.html) · [免登录学习空间示例](https://jjh-python667.github.io/agent.html)
+- **独立交互专题页：** [多环境隔离架构沙盘（Rust / VM）](https://jjh-python667.github.io/projects/isolation-architecture.html) · [跑团编年史（TRPG Chronicle v2.0.0）](https://jjh-python667.github.io/projects/tavern-chronicle.html) · [JJH Builds 平台案例册](https://jjh-python667.github.io/projects/platform-folio.html) · [项目关系网络（SVG + 按需 3D）](https://jjh-python667.github.io/projects/network.html) · [平台结构树](https://jjh-python667.github.io/projects/platform-tree.html) · [免登录学习空间示例](https://jjh-python667.github.io/agent.html)
 - **主项目公开源码：** [jjh-builds-platform-public](https://github.com/jjh-python667/jjh-builds-platform-public) · 配套短示例：[platform-module-examples](https://github.com/jjh-python667/platform-module-examples)
 - **作者 GitHub 主页：** [@jjh-python667](https://github.com/jjh-python667)
 
-本仓库（`package.json` 版本 `1.3.0`，配置模板架构 `templateVersion 2.0.0`）负责作品集静态页面、三维典藏书舞台脚本、构建与 QA 门禁，以及 GitHub Actions 每日站点巡检。JJH Builds 的脱敏源码、合成回放与独立模块示例位于各自仓库；案头、学习搭子、资讯台与优惠情报站的后端或 Cloudflare Worker 代码也不在本仓库内。
+本仓库（`package.json` 版本 `1.3.0`，配置模板架构 `templateVersion 2.0.0`）负责作品集静态页面、三维典藏书舞台脚本、构建与 QA 门禁，以及 GitHub Actions 每日站点巡检。JJH Builds 的脱敏源码、合成回放与独立模块示例位于各自仓库；跑团编年史（TRPG Chronicle v2.0.0）、案头、学习搭子、资讯台与优惠情报站的源码与后端/Worker 代码也分别位于各自仓库。
 
-> **English Overview.** Static personal portfolio for a first-year AI undergraduate (`@jjh-python667`), featuring an interactive **desktop WebGL 3D five-chapter papercraft archive book** (with automatic zero-WebGL fallback on mobile or `prefers-reduced-motion`), a single-config static generator (`site/data/portfolio.config.json`), a 7-gate automated QA suite (`npm run qa`), and daily GitHub Actions link/Lighthouse/hash-baseline patrols.
+> **English Overview.** Static personal portfolio for a first-year AI undergraduate (`@jjh-python667`), featuring an interactive **desktop WebGL 3D five-chapter papercraft archive book** (with automatic zero-WebGL fallback and pocket-book viewer on mobile or `prefers-reduced-motion`), case studies for **JJH Builds**, **TRPG Chronicle v2.0.0**, and the **Rust/VM isolation sandbox**, a single-config static generator (`site/data/portfolio.config.json`), a 7-gate automated QA suite (`npm run qa`), and daily GitHub Actions link/Lighthouse/hash-baseline patrols.
 
 ---
 
@@ -45,10 +45,11 @@
 | 页面 / 区块 | 内容说明 |
 | :--- | :--- |
 | 首页开场与正文 | 桌面端三维典藏书 + 一键直达正文；移动端与减少动态直接展示平面首屏与 429 预览 |
-| `#works` 精选作品 | 支持搜索与技术筛选，由 `site/data/portfolio.config.json` 单源驱动（四组共 9 项） |
-| `#updates` 近期交付 | 构建时从 `site/data/milestones.json` 注入，汇总三维书、隔离架构与各项目交付 |
+| `#works` 精选作品 | 支持搜索与技术筛选，由 `site/data/portfolio.config.json` 单源驱动（四组共 10 项） |
+| `#updates` 近期交付 | 构建时从 `site/data/milestones.json` 注入，汇总跑团编年史、三维书、隔离架构与各项目交付 |
 | `#growth` 成长记录 | 构建时从 `site/data/growth.json` 注入「正在推进」与「已完成」时间线 |
 | `projects/jjh-builds-platform.html` | JJH Builds 案例页：429 回放预览、5 段可复算算法算例、主题化原理/架构文档与开发记录 |
+| `projects/tavern-chronicle.html` | 跑团编年史（TRPG Chronicle v2.0.0）：CoC 7e / D&D 5e 确定性桌面与联机跑团端、31 个世界、2 部 AI 旗舰剧场与 12 套交互战图 |
 | `projects/isolation-architecture.html` | JJH Browser（Rust 12-Crate）、VM 快照边界与单舱熔断交互沙盘 |
 | `projects/platform-folio.html` | 独立平台案例册（桌面按需 3D 翻页 + 平面章节清单） |
 | `projects/network.html` | 项目关系网络（`site/data/project-network.json`，默认轻量 SVG，兼容设备按需进入 3D） |
@@ -62,6 +63,7 @@
 | **旗舰平台** | **JJH Builds 平台**（主项目） | [案例页](https://jjh-python667.github.io/projects/jjh-builds-platform.html) · [429 回放](https://jjh-python667.github.io/jjh-builds-platform-public/?scenario=fallback&step=3) | [jjh-builds-platform-public](https://github.com/jjh-python667/jjh-builds-platform-public) · [platform-module-examples](https://github.com/jjh-python667/platform-module-examples) |
 | **线上产品** | 全球羊毛情报中心 · Deal Hunter | [介绍](https://jjh-python667.github.io/projects/dealhunter.html) | [dealhunter](https://github.com/jjh-python667/dealhunter) |
 | **线上产品** | 资讯台 · Newsdesk | [介绍](https://jjh-python667.github.io/projects/newsdesk.html) | [newsdesk](https://github.com/jjh-python667/newsdesk) |
+| **本地系统与工具** | 跑团编年史 · TRPG Chronicle（v2.0.0） | [介绍](https://jjh-python667.github.io/projects/tavern-chronicle.html) | [tavern-chronicle](https://github.com/jjh-python667/tavern-chronicle) |
 | **本地系统与工具** | JJH Browser 与隔离执行流水线 | [架构专题与沙盘](https://jjh-python667.github.io/projects/isolation-architecture.html) | 脱敏架构与合成沙盘展示 |
 | **本地系统与工具** | 案头 · ANTOU | [介绍](https://jjh-python667.github.io/projects/antou-office-agent.html) | [antou-office-agent](https://github.com/jjh-python667/antou-office-agent) |
 | **本地系统与工具** | 学习搭子 · Personal Learning Agent | [介绍](https://jjh-python667.github.io/projects/personal-learning-agent.html) · [示例](https://jjh-python667.github.io/agent.html) | [personal-learning-agent](https://github.com/jjh-python667/personal-learning-agent) |
@@ -85,10 +87,9 @@ npm run preview
 
 常用维护命令：
 
-- **`npm run qa`**（或 `node scripts/qa.mjs --check-docs`）：一键执行 7 项自动化质量门禁——干净构建、孤立资源审计、6 份 JSON 数据结构校验、合规与域名锁检查、全站 HTML 的 JSON-LD / 命令板 / 404 路径检查、6 项锁定三维书工艺常量校验，以及 `dist/` ↔ `docs/` 同步一致性校验。
+- **`npm run qa`**（或 `node scripts/qa.mjs --check-docs`）：一键执行 7 项自动化质量门禁——干净构建、孤立资源审计、6 份 JSON 数据结构校验、合规与域名锁检查、全站 HTML 的 JSON-LD / 命令板 / 站内链接与锚点 / `sitemap.xml` / 404 路径检查、6 项锁定三维书工艺常量校验，以及 `dist/` ↔ `docs/` 双向文件与 SHA-256 内容一致性校验。
 - **`npm run prepare:pages`**：重新构建并将 `dist/` 同步至 `docs/`（保留 `.nojekyll`），不会自动提交或推送；同时校验页面引用的本地视频存在且未超体积上限。
 - **`npm run sync`**：拉取公开 GitHub 仓库元数据更新 `site/data/updates.json` 快照（失败时保留上一次成功快照）。
-- **`node scripts/optimize-featured.mjs`**：缩略图维护脚本（可选，需本机 Pillow，日常构建不依赖）。
 
 在 `site/data/portfolio.config.json` 中集中修改站点元信息、作者简介、主题强调色、作品分组、命令板与五章书页文案。CSS 源码依次为 `tokens.css`、`base.css`、`components.css`、`sections.css` 与 `archive-stage.css`，构建按页面生成压缩包；首页仅在符合桌面 WebGL 条件时才加载三维舞台脚本与样式。
 
@@ -98,7 +99,7 @@ npm run preview
 
 ```text
 site/          页面源文件：HTML、CSS、JS（含 book-core/physics/shaders/mechanisms）、data、图片/视频、vendor UMD、robots.txt、sitemap.xml
-scripts/       build、render、preview、prepare-pages、qa、check-assets、sync、optimize、patrol
+scripts/       build、render、preview、prepare-pages、qa、check-assets、sync、patrol
 docs/          GitHub Pages 发布目录，只放构建产物
 .github/       巡检 workflow、首页哈希基线与样例报告 .github/patrol/sample.md
 ```

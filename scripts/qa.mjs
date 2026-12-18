@@ -5,6 +5,7 @@
  * 404 root-safe links, JSON-LD SEO injection, and locked 3D book craft constants.
  */
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -103,11 +104,15 @@ async function main() {
   record("Brand & compliance locks", forbiddenHits.length === 0,
     forbiddenHits.length === 0 ? `0 forbidden domain/ICP hits across ${textFiles.length} built files` : forbiddenHits.join("; "));
 
-  // 5. All HTML pages: JSON-LD, command palette, and 404 root-safe links
+  // 5. All HTML pages: JSON-LD, command palette, 404 root-safe links, internal link/anchor & sitemap parity
+  const distFileSet = new Set(distFiles);
   const htmlFiles = distFiles.filter(f => f.endsWith(".html"));
   const htmlIssues = [];
+  const htmlBodies = new Map();
+  const idIndex = new Map();
   for (const file of htmlFiles) {
     const body = await readFile(path.join(distDir, file), "utf8");
+    htmlBodies.set(file, body);
     if (!body.includes('type="application/ld+json"')) htmlIssues.push(`${file} missing JSON-LD`);
     if (!body.includes("data-cmdk-search")) htmlIssues.push(`${file} missing searchable cmdk`);
     if (file === "404.html") {
@@ -115,9 +120,52 @@ async function main() {
         htmlIssues.push("404.html has relative assets/ link");
       }
     }
+    const ids = new Map();
+    for (const match of body.matchAll(/\bid="([^"]+)"/g)) {
+      ids.set(match[1], (ids.get(match[1]) || 0) + 1);
+    }
+    idIndex.set(file, ids);
+    for (const [id, count] of ids.entries()) {
+      if (count > 1) htmlIssues.push(`${file} duplicate id="${id}" (${count}x)`);
+    }
+  }
+  for (const file of htmlFiles) {
+    const body = htmlBodies.get(file);
+    for (const match of body.matchAll(/\b(href|src|poster|data-href|data-fallback-href|data-shadow-img)="([^"]+)"/g)) {
+      const [, attr, raw] = match;
+      if (!raw || /^(?:https?:|mailto:|tel:|data:|javascript:)/i.test(raw)) continue;
+      const [pathPart, hash] = raw.split("#");
+      const cleanPath = pathPart.split("?")[0];
+      let targetFile = file;
+      if (cleanPath) {
+        targetFile = cleanPath.startsWith("/")
+          ? (cleanPath.slice(1) || "index.html")
+          : path.posix.normalize(path.posix.join(path.posix.dirname(file), cleanPath));
+        if (targetFile.endsWith("/")) targetFile += "index.html";
+      }
+      if (!distFileSet.has(targetFile)) {
+        htmlIssues.push(`${file} broken ${attr}="${raw}" (-> ${targetFile})`);
+      } else if (hash && targetFile.endsWith(".html") && !idIndex.get(targetFile)?.has(hash)) {
+        htmlIssues.push(`${file} broken anchor ${attr}="${raw}" (#${hash} not in ${targetFile})`);
+      }
+    }
+  }
+  if (distFileSet.has("sitemap.xml")) {
+    const sitemap = await readFile(path.join(distDir, "sitemap.xml"), "utf8");
+    const sitemapPages = new Set(
+      [...sitemap.matchAll(/<loc>https?:\/\/[^/]+\/([^<]*)<\/loc>/g)].map(m => m[1] || "index.html")
+    );
+    for (const file of htmlFiles) {
+      if (file !== "404.html" && !sitemapPages.has(file)) {
+        htmlIssues.push(`sitemap.xml missing ${file}`);
+      }
+    }
+    for (const entry of sitemapPages) {
+      if (!distFileSet.has(entry)) htmlIssues.push(`sitemap.xml references missing ${entry}`);
+    }
   }
   record("HTML pages & SEO", htmlIssues.length === 0,
-    htmlIssues.length === 0 ? `${htmlFiles.length} HTML pages verified (JSON-LD, cmdk, 404 root paths)` : htmlIssues.join("; "));
+    htmlIssues.length === 0 ? `${htmlFiles.length} HTML pages verified (JSON-LD, cmdk, links/anchors, sitemap, 404 root paths)` : htmlIssues.join("; "));
 
   // 6. Locked 3D book craft invariants
   const physicsSrc = await readFile(path.join(siteDir, "assets", "js", "book-physics.js"), "utf8");
@@ -135,13 +183,30 @@ async function main() {
   record("3D craft invariants", brokenLocks.length === 0,
     brokenLocks.length === 0 ? "all 6 locked geometry/camera constants intact" : `broken: ${brokenLocks.join(", ")}`);
 
-  // 7. Optional docs/ parity check (after prepare:pages)
+  // 7. Optional docs/ bidirectional & SHA-256 content parity check (after prepare:pages)
   if (checkDocs) {
-    const docsFiles = (await listFiles(docsDir)).filter(f => !f.endsWith(".br") && !f.endsWith(".gz"));
-    const distSet = new Set(distFiles.filter(f => !f.endsWith(".br") && !f.endsWith(".gz")));
-    const missingInDocs = [...distSet].filter(f => !docsFiles.includes(f));
-    record("docs/ sync parity", missingInDocs.length === 0,
-      missingInDocs.length === 0 ? `${distSet.size} built files synced to docs/` : `missing in docs/: ${missingInDocs.join(", ")}`);
+    const docsFiles = await listFiles(docsDir);
+    const docsSet = new Set(docsFiles);
+    const distSet = new Set(distFiles);
+    const missingInDocs = [...distSet].filter(f => !docsSet.has(f));
+    const extraInDocs = docsFiles.filter(f => f !== ".nojekyll" && !distSet.has(f));
+    const driftedInDocs = [];
+    for (const file of distSet) {
+      if (!docsSet.has(file)) continue;
+      const [a, b] = await Promise.all([
+        readFile(path.join(distDir, file)),
+        readFile(path.join(docsDir, file))
+      ]);
+      const hashA = createHash("sha256").update(a).digest("hex");
+      const hashB = createHash("sha256").update(b).digest("hex");
+      if (hashA !== hashB) driftedInDocs.push(file);
+    }
+    const syncProblems = [];
+    if (missingInDocs.length) syncProblems.push(`missing in docs/: ${missingInDocs.join(", ")}`);
+    if (extraInDocs.length) syncProblems.push(`stale in docs/: ${extraInDocs.join(", ")}`);
+    if (driftedInDocs.length) syncProblems.push(`content drift: ${driftedInDocs.join(", ")}`);
+    record("docs/ sync parity", syncProblems.length === 0,
+      syncProblems.length === 0 ? `${distSet.size} built files byte-identical in docs/` : syncProblems.join(" | "));
   }
 
   const failed = results.filter(r => !r.ok);

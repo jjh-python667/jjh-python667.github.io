@@ -1,13 +1,13 @@
 {
-  "synced_at": "2026-12-15T15:15:00.000Z",
+  "synced_at": "2026-12-16T11:26:00.000Z",
   "source": "portfolio_curated",
   "github_user": "jjh-python667",
   "items": [
     {
       "name": "tavern-chronicle",
-      "description": "跑团编年史 TRPG Chronicle v2.4：面向 CoC 7e 与 D&D 5e 的确定性桌面与联机跑团端，含 31 套剧本（旗舰《零秒乘客》）、36 幅原画、12 套顶视战图与服务端暗门隔离交互门（234 项测试 + 8 套 Edge 回归）。",
+      "description": "跑团编年史 TRPG Chronicle v2.0.0：面向 CoC 7e 与 D&D 5e 的确定性桌面与联机跑团端，含 31 个世界、2 部 AI 旗舰剧场、36 幅原画、12 套顶视交互战图与服务端暗门隔离（315 项测试 + 300 局模拟 + 16 套 Edge 回归）。",
       "language": "TypeScript",
-      "pushed_at": "2026-12-15T15:15:00Z",
+      "pushed_at": "2026-12-16T11:26:00Z",
       "html_url": "https://github.com/jjh-python667/tavern-chronicle",
       "topics": ["trpg", "tauri", "typescript", "react", "fastify", "sqlite"]
     },
