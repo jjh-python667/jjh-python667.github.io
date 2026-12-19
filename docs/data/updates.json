@@ -1,8 +1,51 @@
 {
-  "synced_at": "2026-12-16T11:26:00.000Z",
+  "synced_at": "2026-12-19T12:48:02Z",
   "source": "portfolio_curated",
   "github_user": "jjh-python667",
   "items": [
+    {
+      "name": "AIStudyPlugins",
+      "description": "AIStudyPlugins v1.1.0 支持从讲义制卡。四个学习插件共用六个 MCP 工具。提取讲义里的公式和候选题后，可以同步到工作台，也可以导出 Anki TSV 或离线 HTML。",
+      "language": "JavaScript",
+      "pushed_at": "2026-12-19T11:54:43Z",
+      "html_url": "https://github.com/jjh-python667/AIStudyPlugins",
+      "topics": []
+    },
+    {
+      "name": "ai-finals-workbench",
+      "description": "AI 期末冲刺工作台 v1.0.0 上线。打开工作台就能用 24 张起步卡练习。公式由本地 KaTeX 渲染，推导可逐步展开。模拟考答错的题会回到错题本，接着就能复习。",
+      "language": "JavaScript",
+      "pushed_at": "2026-12-19T11:54:37Z",
+      "html_url": "https://github.com/jjh-python667/ai-finals-workbench",
+      "topics": [
+        "ai-education",
+        "anki",
+        "flashcards",
+        "fsrs",
+        "katex",
+        "nodejs",
+        "spaced-repetition",
+        "study-app"
+      ]
+    },
+    {
+      "name": "tg-comic-dl",
+      "description": "tg-comic-dl v1.0.0 上线，支持本地阅读。用示例包就能浏览封面墙、翻漫画和读小说，无需登录 Telegram。下载可按文件数和容量设限，局域网访客只能阅读或下载已有资源。",
+      "language": "Python",
+      "pushed_at": "2026-12-19T11:54:31Z",
+      "html_url": "https://github.com/jjh-python667/tg-comic-dl",
+      "topics": [
+        "cbz",
+        "comic-downloader",
+        "epub",
+        "manga",
+        "python",
+        "tdl",
+        "telegram",
+        "telethon",
+        "windows"
+      ]
+    },
     {
       "name": "tavern-chronicle",
       "description": "跑团编年史 TRPG Chronicle v2.0.0：面向 CoC 7e 与 D&D 5e 的确定性桌面与联机跑团端，含 31 个世界、2 部 AI 旗舰剧场、36 幅原画、12 套顶视交互战图与服务端暗门隔离（315 项测试 + 300 局模拟 + 16 套 Edge 回归）。",

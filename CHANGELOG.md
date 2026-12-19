@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-19
+
+- Added release links for AI Finals Workbench v1.0.0, AIStudyPlugins v1.1.0 and tg-comic-dl v1.0.0 to the homepage and refreshed the curated GitHub snapshot.
+- Added personal notes on preserving flashcard history during concurrent edits, testing early HTTP rejections on Windows and publishing four smaller projects.
+
 ## 2026-12-18
 
 - Synced TRPG Chronicle (`tavern-chronicle`) release metadata across `site/data/milestones.json`, `site/data/growth.json`, `site/data/updates.json`, `site/data/site.json`, `site/data/project-network.json`, `site/data/platform-tree.json`, `site/projects/network.html`, and `README.md` to match the verified `v2.0.0` release (31 worlds, 2 AI flagship theaters, 315 tests, 300 simulations, 16 Edge regressions), eliminating stale `v2.4` / `234 tests` / 9-project counts.

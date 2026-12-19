@@ -7,6 +7,9 @@
     "jjh-python667.github.io"
   ],
   "project_descriptions": {
+    "ai-finals-workbench": "AI 期末冲刺工作台 v1.0.0 上线。打开工作台就能用 24 张起步卡练习。公式由本地 KaTeX 渲染，推导可逐步展开。模拟考答错的题会回到错题本，接着就能复习。",
+    "AIStudyPlugins": "AIStudyPlugins v1.1.0 支持从讲义制卡。四个学习插件共用六个 MCP 工具。提取讲义里的公式和候选题后，可以同步到工作台，也可以导出 Anki TSV 或离线 HTML。",
+    "tg-comic-dl": "tg-comic-dl v1.0.0 上线，支持本地阅读。用示例包就能浏览封面墙、翻漫画和读小说，无需登录 Telegram。下载可按文件数和容量设限，局域网访客只能阅读或下载已有资源。",
     "personal-learning-agent": "围绕资料分步讲解与答题，通过邀请账户分别保存资料、聊天和学习进度。",
     "antou-office-agent": "案头 v3.2：流式办公 Agent、Excel / Word 交付、本机会话与任务历史。",
     "newsdesk": "资讯台：Cloudflare RSS 聚合、搜索、收藏与已读同步；私人实例需本人登录。",

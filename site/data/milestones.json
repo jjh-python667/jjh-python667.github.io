@@ -1,5 +1,23 @@
 [
   {
+    "date": "2026-12-19",
+    "title": "AI 期末冲刺工作台 v1.0.0 上线",
+    "summary": "打开工作台就能用 24 张起步卡练习。公式由本地 KaTeX 渲染，推导可逐步展开。模拟考答错的题会回到错题本，接着就能复习。",
+    "href": "https://github.com/jjh-python667/ai-finals-workbench/releases/tag/v1.0.0"
+  },
+  {
+    "date": "2026-12-19",
+    "title": "AIStudyPlugins v1.1.0 支持从讲义制卡",
+    "summary": "四个学习插件共用六个 MCP 工具。提取讲义里的公式和候选题后，可以同步到工作台，也可以导出 Anki TSV 或离线 HTML。",
+    "href": "https://github.com/jjh-python667/AIStudyPlugins/releases/tag/v1.1.0"
+  },
+  {
+    "date": "2026-12-19",
+    "title": "tg-comic-dl v1.0.0 上线，支持本地阅读",
+    "summary": "用示例包就能浏览封面墙、翻漫画和读小说，无需登录 Telegram。下载可按文件数和容量设限，局域网访客只能阅读或下载已有资源。",
+    "href": "https://github.com/jjh-python667/tg-comic-dl/releases/tag/v1.0.0"
+  },
+  {
     "date": "2026-12-16",
     "title": "跑团编年史发布 v2.0.0：31 个世界、2 部 AI 旗舰剧场与 315 项测试验收",
     "summary": "补齐两部独立 AI 旗舰剧场（《第十三件拍品》《白昼溺亡于第四站台》）、31 个可玩世界、36 幅水彩图鉴、12 套顶视交互战图与服务端暗门隔离；315 项单测/集成测试（Core 163 + Server 152，0 跳过）、300 局模拟与 16 套 Edge 端到端回归全部通过。",
